@@ -1238,3 +1238,9 @@ body.logic-modal-open { overflow: hidden; }
 .race-table tbody tr.multi-payout-row .payout-cell {
   height: auto !important;
 }
+
+/* Annual summaries reuse the red overall-card design. */
+.year-group { margin-bottom: 14px; }
+.year-days[hidden] { display: none !important; }
+.year-collapsed .year-toggle .day-toggle-icon { transform: rotate(45deg) translate(-1px, -1px); }
+.year-heading .day-toggle { color: var(--ink); }
