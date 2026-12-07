@@ -909,19 +909,28 @@ def estimate_popularities(races: dict[str, RaceModel]) -> tuple[dict[str, dict[i
         "random_state": 1,
     }
 
+    # A deterministic classifier is identical for every race on the same date.
+    # Fit once per date, not once per race; never admit same-day labels.
+    trained_date = None
+    classifier = None
+    train_races = 0
     for rid, race in sorted(races.items(), key=lambda item: (item[1].date, item[0])):
         target_date = pd.Timestamp(race.date)
-        train = teacher[teacher["_teacher_date"] < target_date]
-        train_races = int(train["race_id"].nunique()) if not train.empty else 0
+        if target_date != trained_date:
+            train = teacher[teacher["_teacher_date"] < target_date]
+            train_races = int(train["race_id"].nunique()) if not train.empty else 0
+            classifier = None
+            if len(train) >= 500 and train_races >= 8:
+                classifier = HistGradientBoostingClassifier(**model_params)
+                classifier.fit(
+                    train[FEATURE_COLS].astype(float).fillna(0.5).to_numpy(),
+                    train["is_top3"].astype(int).to_numpy(),
+                )
+            trained_date = target_date
         train_race_counts.append(train_races)
         feats = race.popularity_features.copy()
 
-        if len(train) >= 500 and train_races >= 8:
-            classifier = HistGradientBoostingClassifier(**model_params)
-            classifier.fit(
-                train[FEATURE_COLS].astype(float).fillna(0.5).to_numpy(),
-                train["is_top3"].astype(int).to_numpy(),
-            )
+        if classifier is not None:
             feats["_pred_market"] = classifier.predict_proba(
                 feats[FEATURE_COLS].astype(float).fillna(0.5).to_numpy()
             )[:, 1]
