@@ -113,7 +113,10 @@ jobs:
         shell: bash
         run: |
           if [[ "${{ steps.args.outputs.mode }}" == "recovery" ]]; then
-            python scripts/recover_results.py --date "${{ steps.args.outputs.date }}" --diagnostics "$RUNNER_TEMP/update-race-diagnostics.json"
+            # Manual recovery and workflow updates drain the current backlog in one run.
+            MAX_DAYS=3
+            if [[ "${{ github.event_name }}" != "schedule" ]]; then MAX_DAYS=120; fi
+            python scripts/recover_results.py --date "${{ steps.args.outputs.date }}" --max-days "$MAX_DAYS" --diagnostics "$RUNNER_TEMP/update-race-diagnostics.json"
           else
             python scripts/run_update_races_safe.py \
               --mode "${{ steps.args.outputs.mode }}" \
