@@ -1262,7 +1262,7 @@ if (document.readyState === 'loading') {
 } else {
   initializeApp();
 }
-).test(file)) throw new Error('Invalid history filename');
+      if (!/^\d{4}-\d{2}\.json$/.test(file) || !file.startsWith(year + '-')) throw new Error('Invalid history filename');
       const res = await fetch(ARCHIVE_ROOT + file + '?v=' + encodeURIComponent(entry.version), { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
