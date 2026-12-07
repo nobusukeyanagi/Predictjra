@@ -2,19 +2,25 @@ name: Update race data
 
 on:
   schedule:
-    - cron: '0 15 * * *'
-      timezone: 'Asia/Tokyo'
-    - cron: '0 19 * * *'
-      timezone: 'Asia/Tokyo'
+    # Explicit UTC: 15:00 / 19:00 JST; do not rely on timezone support.
+    - cron: '0 6 * * *'
+    - cron: '0 10 * * *'
+    # Retry incomplete past days, independent of today's update.
+    - cron: '17 1,4,13,16 * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/update-races.yml'
   workflow_dispatch:
     inputs:
       mode:
-        description: 'prepare = 出馬表/指数/予想, result = 結果/判定'
+        description: 'prepare = 出馬表/指数/予想, result = 結果/判定, recovery = 過去未取得結果の補完'
         required: true
         type: choice
         options:
           - prepare
           - result
+          - recovery
         default: prepare
       target_date:
         description: '対象日 YYYY-MM-DD（空欄なら自動）'
@@ -51,7 +57,10 @@ jobs:
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             MODE="${{ inputs.mode }}"
             DATE="${{ inputs.target_date }}"
-          elif [[ "${{ github.event.schedule }}" == "0 15 * * *" ]]; then
+          elif [[ "${{ github.event_name }}" == "push" || "${{ github.event.schedule }}" == "17 1,4,13,16 * * *" ]]; then
+            MODE="recovery"
+            DATE=""
+          elif [[ "${{ github.event.schedule }}" == "0 6 * * *" ]]; then
             MODE="prepare"
             DATE=""
           else
@@ -60,7 +69,20 @@ jobs:
           fi
 
           if [[ -z "$DATE" ]]; then
-            if [[ "$MODE" == "prepare" ]]; then
+            if [[ "$MODE" == "recovery" ]]; then
+              if [[ "$(TZ=Asia/Tokyo date +%H)" < "19" ]]; then
+                DATE="$(TZ=Asia/Tokyo date -d yesterday +%F)"
+              else
+                DATE="$(TZ=Asia/Tokyo date +%F)"
+              fi
+            elif [[ "${{ github.event_name }}" == "schedule" && "$(TZ=Asia/Tokyo date +%H)" < "06" ]]; then
+              # A scheduled job delayed past midnight belongs to the prior day.
+              if [[ "$MODE" == "prepare" ]]; then
+                DATE="$(TZ=Asia/Tokyo date +%F)"
+              else
+                DATE="$(TZ=Asia/Tokyo date -d yesterday +%F)"
+              fi
+            elif [[ "$MODE" == "prepare" ]]; then
               DATE="$(TZ=Asia/Tokyo date -d tomorrow +%F)"
             else
               DATE="$(TZ=Asia/Tokyo date +%F)"
@@ -90,10 +112,14 @@ jobs:
       - name: Fetch, index and update
         shell: bash
         run: |
-          python scripts/run_update_races_safe.py \
-            --mode "${{ steps.args.outputs.mode }}" \
-            --date "${{ steps.args.outputs.date }}" \
-            --diagnostics "$RUNNER_TEMP/update-race-diagnostics.json"
+          if [[ "${{ steps.args.outputs.mode }}" == "recovery" ]]; then
+            python scripts/recover_results.py --date "${{ steps.args.outputs.date }}" --diagnostics "$RUNNER_TEMP/update-race-diagnostics.json"
+          else
+            python scripts/run_update_races_safe.py \
+              --mode "${{ steps.args.outputs.mode }}" \
+              --date "${{ steps.args.outputs.date }}" \
+              --diagnostics "$RUNNER_TEMP/update-race-diagnostics.json"
+          fi
 
       - name: Verify live update completed safely
         shell: bash
@@ -149,7 +175,7 @@ jobs:
         id: changes
         shell: bash
         run: |
-          if git diff --quiet -- data/races.json data/market_history.json; then
+          if [[ -z "$(git status --porcelain -- data/races.json data/market_history.json data/result_recovery.json)" ]]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "No race-data changes."
           else
@@ -164,6 +190,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/races.json data/market_history.json
+          if [[ -f data/result_recovery.json ]]; then git add data/result_recovery.json; fi
           git commit -m "Update JRA race data (${{ steps.args.outputs.mode }} ${{ steps.args.outputs.date }})"
 
           # Normally Rebuild cannot overlap because both workflows use the same
@@ -195,7 +222,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/discord-notification"
-          if [[ "${{ steps.changes.outputs.changed }}" == "true" ]]; then
+          if [[ "${{ steps.changes.outputs.changed }}" == "true" && "${{ steps.args.outputs.mode }}" != "recovery" ]]; then
             python scripts/build_discord_notification.py \
               --mode "${{ steps.args.outputs.mode }}" \
               --date "${{ steps.args.outputs.date }}" \
