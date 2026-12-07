@@ -414,13 +414,19 @@ def result_day(data: dict, target: date, diagnostics: dict) -> int:
 
             finalized_status = {"result-only"} if debut else {"hit", "miss"}
             stored_result = race.get("result") or {}
+            stored_valid = False
             if (
                 race.get("status") in finalized_status
                 and stored_result
                 and stored_result.get("winPayouts")
                 and (debut or "winReturn" in race)
             ):
-                legacy.validate_result_payload(stored_result, race_id)
+                try:
+                    legacy.validate_result_payload(stored_result, race_id)
+                    stored_valid = True
+                except (ValueError, TypeError, KeyError) as exc:
+                    print(f"REFETCH invalid stored result {race_id}: {exc}")
+            if stored_valid:
                 staged_races.append(race)
                 pending_market_updates.extend(
                     market_result_updates(race, stored_result, target.isoformat())
