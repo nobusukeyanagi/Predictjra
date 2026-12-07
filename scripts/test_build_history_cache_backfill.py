@@ -49,7 +49,7 @@ def sample_payout(race_id: str = "202606010301") -> pd.DataFrame:
         "combination": "1-2-3",
         "amount": 2380,
         "popularity": 3,
-    }])
+    }, {"race_id": race_id, "bet_type": "単勝", "combination": "1", "amount": 250, "popularity": 1}])
 
 
 def test_result_projection_is_leakage_safe() -> None:
@@ -78,6 +78,8 @@ def test_result_and_payout_must_agree_and_dead_heat_is_allowed() -> None:
     payout = pd.DataFrame([
         {"race_id": "202606010301", "bet_type": "三連単", "combination": "1-2-3", "amount": 1200, "popularity": 1},
         {"race_id": "202606010301", "bet_type": "三連単", "combination": "2-1-3", "amount": 1300, "popularity": 2},
+        {"race_id": "202606010301", "bet_type": "単勝", "combination": "1", "amount": 200, "popularity": 1},
+        {"race_id": "202606010301", "bet_type": "単勝", "combination": "2", "amount": 300, "popularity": 2},
     ])
     bhc.validate_result_payout(dead, payout, "202606010301")
 
@@ -139,7 +141,7 @@ def sports_html(race_id: str = "202606010101") -> str:
       <h2>サラ系3歳未勝利</h2>
       <div>ダート・右 1200m 天気：晴 馬場：良</div>
       <table><tr><th>馬券</th><th>馬番</th><th>払戻金</th><th>人気</th></tr>
-      <tr><td>3連単</td><td>1-2-3</td><td>2,380円</td><td>3</td></tr></table>
+      <tr><td>3連単</td><td>1-2-3</td><td>2,380円</td><td>3</td></tr><tr><td>単勝</td><td>1</td><td>250円</td><td>1</td></tr></table>
       <table><tr><th>着順</th><th>枠番</th><th>馬番</th><th>馬名性齢/馬体重</th><th>タイム着差</th><th>通過順位上がり3F</th><th>騎手名斤量</th><th>人気（オッズ）</th><th>調教師</th></tr>
       {''.join(rows)}
       </table>
@@ -159,6 +161,7 @@ def test_sportsnavi_result_and_payout_parser() -> None:
     assert int(result.iloc[0]["popularity"]) == 1
     assert payout.iloc[0]["combination"] == "1-2-3"
     assert int(payout.iloc[0]["amount"]) == 2380
+    assert payout.loc[payout["bet_type"] == "単勝", "amount"].tolist() == [250]
 
 
 def test_payout_only_repair_preserves_valid_result() -> None:
@@ -327,7 +330,7 @@ def test_netkeiba_parser_still_works() -> None:
         f"<td>{i}</td><td>{1+i:.1f}</td><td>38.0</td><td>1-1</td>"
         f"<td><a href='/trainer/{2000+i:05d}/'>調教師{i}</a></td><td>450(0)</td></tr>"
         for i in range(1, 13)
-    ) + """</table><table><tr><th>三連単</th><td>1 → 2 → 3</td><td>2,380</td><td>3</td></tr></table></body></html>"""
+    ) + """</table><table><tr><th>三連単</th><td>1 → 2 → 3</td><td>2,380</td><td>3</td></tr><tr><th>単勝</th><td>1</td><td>250</td><td>1</td></tr></table></body></html>"""
     result, payout = bhc.parse_netkeiba_full_result(html, "202606010101", pd.Timestamp("2026-01-04").date())
     assert len(result) == 12
     assert int(payout.iloc[0]["amount"]) == 2380
