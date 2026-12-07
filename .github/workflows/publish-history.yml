@@ -1,0 +1,103 @@
+name: Publish historical year archives
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-history.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: predictjra-year-archive
+  cancel-in-progress: false
+
+jobs:
+  publish-known:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements.txt pandas numpy
+      - name: Verify front-end and safety contracts
+        run: |
+          node --check app.js
+          python -m compileall -q scripts
+          PYTHONPATH=scripts python scripts/test_build_history_cache_backfill.py
+          python scripts/test_update_races_safety.py
+      - name: Publish already-cached 2024 and 2025
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+        run: bash scripts/publish_history_archive.sh 2024 2025
+
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements.txt pandas numpy
+      - name: Test historical result and payout contracts
+        run: PYTHONPATH=scripts python scripts/test_build_history_cache_backfill.py
+      - name: Obtain and validate 2022 onward facts
+        run: |
+          git clone --depth 1 --branch claude/horse-racing-predictor-ak6crm https://github.com/sugaimo15/keibayosoku.git "$RUNNER_TEMP/keibayosoku"
+          python -u scripts/build_history_cache.py --source-root "$RUNNER_TEMP/keibayosoku" --cache-dir data/history_cache
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          m = json.loads(Path("data/history_cache/manifest.json").read_text())
+          dates = m["safeDates"]
+          for y in (2022, 2023, 2024, 2025):
+              d = sorted(x for x in dates if x.startswith(str(y)))
+              assert d and d[0].startswith(f"{y}-01-") and d[-1].startswith(f"{y}-12-"), f"Incomplete year {y}"
+          assert not m.get("skippedDates"), "Unsafe dates remain"
+          PY
+      - name: Save validated cache separately from live data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history_cache
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Store verified 2022-2026 historical facts"
+          for attempt in 1 2 3 4; do
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch origin main
+            if ! git rebase origin/main; then git rebase --abort || true; exit 1; fi
+            sleep $((attempt * 3))
+          done
+          exit 1
+
+  publish-expanded:
+    needs: [publish-known, acquire]
+    if: always() && needs.acquire.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements.txt pandas numpy
+      - name: Rebuild 2022 through 2025 chronologically and publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+        run: bash scripts/publish_history_archive.sh 2022 2025
