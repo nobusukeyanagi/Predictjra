@@ -224,6 +224,41 @@ def test_jra_program_parser_does_not_create_cancelled_notice_race() -> None:
     assert "202601010804" not in ids
 
 
+def test_structured_payout_cells_with_icon_separators() -> None:
+    from bs4 import BeautifulSoup
+    html = """
+    <table>
+      <tr><th>着順</th><th>馬番</th></tr>
+      <tr><td>1</td><td>1</td></tr>
+      <tr><td>2</td><td>2</td></tr>
+      <tr><td>3</td><td>3</td></tr>
+    </table>
+    <table>
+      <tr><th>単勝</th><td>1</td><td>380</td><td>3</td></tr>
+      <tr><th>3連単</th><td><span>1</span><i></i><span>2</span><i></i><span>3</span></td><td>2,380</td><td>7</td></tr>
+    </table>
+    """
+    result = legacy.parse_result_generic(html)
+    assert result is not None
+    assert result["winPayouts"] == [{"horses": [1], "payout": 380}]
+    assert result["trifectas"] == [{"horses": [1, 2, 3], "payout": 2380}]
+    legacy.validate_result_payload(result, RID1)
+
+
+def test_recovery_queue_rotates_and_ignores_finalized_results() -> None:
+    from recover_results import pending_days
+    complete = sample_race(RID1)
+    complete.update(status="hit", result=sample_result(), winReturn=380)
+    data = {"days": [
+        {"date": "2026-09-05", "races": [sample_race(RID1)]},
+        {"date": "2026-09-06", "races": [sample_race(RID2)]},
+        {"date": "2026-09-07", "races": [complete]},
+        {"date": "2026-12-31", "races": [sample_race(RID2)]},
+    ]}
+    attempts = {"2026-09-05": {"lastAttempt": "2026-12-07T10:00:00+09:00"}}
+    assert pending_days(data, date(2026, 12, 7), attempts) == ["2026-09-06", "2026-09-05"]
+
+
 if __name__ == "__main__":
     tests = [
         test_result_requires_prepared_day,
@@ -235,6 +270,8 @@ if __name__ == "__main__":
         test_debut_result_only_has_no_prediction_or_stake,
         test_win_payout_parser_and_validation,
         test_jra_program_parser_does_not_create_cancelled_notice_race,
+        test_structured_payout_cells_with_icon_separators,
+        test_recovery_queue_rotates_and_ignores_finalized_results,
     ]
     for test in tests:
         test()
