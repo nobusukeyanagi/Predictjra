@@ -255,6 +255,17 @@ def _top3_groups(result: pd.DataFrame) -> dict[int, set[int]]:
     return groups
 
 
+def parse_win_payout_rows(soup: BeautifulSoup, race_id: str) -> list[dict]:
+    # The historical repair used to store only trifecta payouts. Preserve official
+    # win payout amounts (including dead heats) directly from payout-table cells.
+    from update_races import parse_win_payouts_generic
+    rows = parse_win_payouts_generic(soup)
+    if not rows:
+        raise ValueError(f"{race_id}: official win payout not parsed")
+    return [{"race_id": race_id, "bet_type": "単勝", "combination": str(row["horses"][0]),
+             "amount": int(row["payout"]), "popularity": ""} for row in rows]
+
+
 def validate_result_payout(result: pd.DataFrame, payout: pd.DataFrame, race_id: str) -> None:
     """Fail closed when final-result and trifecta-payout archives disagree."""
     for name, frame in (("result", result), ("payout", payout)):
@@ -287,6 +298,19 @@ def validate_result_payout(result: pd.DataFrame, payout: pd.DataFrame, race_id: 
 
     if "bet_type" not in payout.columns or "combination" not in payout.columns or "amount" not in payout.columns:
         raise ValueError(f"{race_id}: payout schema missing bet_type/combination/amount")
+    win = payout[payout["bet_type"].astype(str).str.strip().eq("単勝")]
+    winners = set()
+    for _, row in win.iterrows():
+        nums = re.findall(r"\d+", clean_str(row.get("combination")))
+        amount = pd.to_numeric(pd.Series([row.get("amount")]), errors="coerce").iloc[0]
+        if len(nums) != 1 or pd.isna(amount) or float(amount) <= 0:
+            raise ValueError(f"{race_id}: malformed win payout row")
+        horse = int(nums[0])
+        if horse in winners:
+            raise ValueError(f"{race_id}: duplicate win payout")
+        winners.add(horse)
+    if winners != groups[1]:
+        raise ValueError(f"{race_id}: win payout horses disagree with official winners")
     tri = payout[payout["bet_type"].astype(str).str.replace("3", "三").str.contains("三連単", na=False)]
     if tri.empty:
         # Some archives use the ASCII leading 3 without conversion-friendly spelling.
@@ -1174,6 +1198,7 @@ def parse_netkeiba_full_result(html: str, race_id: str, target: date) -> tuple[p
     payout = pd.DataFrame(payout_rows)
     if payout.empty:
         raise ValueError(f"{race_id}: netkeiba trifecta payout not parsed")
+    payout = pd.concat([payout, pd.DataFrame(parse_win_payout_rows(soup, race_id))], ignore_index=True)
     validate_result_payout(result, payout, race_id)
     return result, payout
 
@@ -1225,7 +1250,7 @@ def parse_netkeiba_trifecta_payout(html: str, race_id: str) -> pd.DataFrame:
     payout = pd.DataFrame(payout_rows)
     if payout.empty:
         raise ValueError(f"{race_id}: netkeiba trifecta payout not parsed")
-    return payout
+    return pd.concat([payout, pd.DataFrame(parse_win_payout_rows(soup, race_id))], ignore_index=True)
 
 
 def _sports_entity_id(cell, kind: str) -> str:
@@ -1292,7 +1317,7 @@ def parse_sportsnavi_trifecta_payout(html: str, race_id: str) -> pd.DataFrame:
             }])
     if payout.empty:
         raise ValueError(f"{race_id}: SportsNavi trifecta payout not parsed")
-    return payout
+    return pd.concat([payout, pd.DataFrame(parse_win_payout_rows(soup, race_id))], ignore_index=True)
 
 
 def parse_sportsnavi_full_result(
