@@ -299,6 +299,13 @@ def discover_race_ids(target: date) -> tuple[list[str], str]:
         print(f"DISCOVERY source=JBIS-exact-links races={len(ids)}")
         return ids, "jbis-exact-links"
 
+    try:
+        ids = discover_race_ids_jra(target)
+        if ids:
+            print(f"DISCOVERY source=JRA-calendar races={len(ids)}")
+            return ids, "jra-calendar"
+    except Exception as exc:
+        print(f"DISCOVERY JRA-calendar unavailable: {exc}")
     return [], "none"
 
 
@@ -624,7 +631,35 @@ def parse_result_places_generic(soup: BeautifulSoup) -> list[list[int]]:
     return [place_map[p] for p in sorted(place_map)]
 
 
+def parse_payout_cells(soup: BeautifulSoup, bet: str, count: int) -> list[dict]:
+    """Read explicit combination and amount cells, including icon-only separators."""
+    found = {}
+    for row in soup.find_all("tr"):
+        cells = row.find_all(["th", "td"], recursive=False)
+        if len(cells) < 3 or clean(cells[0].get_text(" ", strip=True)) not in (
+            ("単勝",) if bet == "win" else ("3連単", "三連単", "３連単")
+        ):
+            continue
+        combo = cells[1].get_text(" ", strip=True)
+        amount = cells[2].get_text(" ", strip=True)
+        nums = [int(v) for v in re.findall(r"(?<!\d)\d{1,2}(?!\d)", combo)]
+        amounts = [int(v.replace(",", "")) for v in re.findall(r"(?<!\d)\d[\d,]*(?!\d)", amount)]
+        if not nums or len(nums) != count * len(amounts):
+            continue
+        for i, payout in enumerate(amounts):
+            horses = tuple(nums[i * count:(i + 1) * count])
+            if not all(1 <= h <= 18 for h in horses) or len(set(horses)) != count or payout <= 0:
+                continue
+            if horses in found and found[horses] != payout:
+                raise ValueError("conflicting payout rows")
+            found[horses] = payout
+    return [{"horses": list(h), "payout": p} for h, p in found.items()]
+
+
 def parse_trifectas_generic(soup: BeautifulSoup) -> list[dict]:
+    structured = parse_payout_cells(soup, "trifecta", 3)
+    if structured:
+        return structured
     combos: list[dict] = []
     seen = set()
 
@@ -653,6 +688,9 @@ def parse_trifectas_generic(soup: BeautifulSoup) -> list[dict]:
 
 def parse_win_payouts_generic(soup: BeautifulSoup) -> list[dict]:
     """Parse official 単勝 payouts, including dead-heat multiple winners."""
+    structured = parse_payout_cells(soup, "win", 1)
+    if structured:
+        return structured
     payouts: list[dict] = []
     seen: set[tuple[int, int]] = set()
 
@@ -911,6 +949,7 @@ def fetch_result(race_id: str, target: date) -> tuple[dict | None, str]:
         ("jbis", jbis_url(target, race_id, result=True), parse_result_generic, "https://www.jbis.or.jp/"),
         ("sportsnavi", sports_url(race_id, result=True), parse_result_generic, "https://sports.yahoo.co.jp/keiba/"),
         ("netkeiba", netkeiba_url(race_id, result=True), parse_result_netkeiba, "https://race.netkeiba.com/"),
+        ("netkeiba-db", f"https://db.netkeiba.com/race/{race_id}/", parse_result_netkeiba, "https://db.netkeiba.com/"),
     ]
 
     errors: list[str] = []
