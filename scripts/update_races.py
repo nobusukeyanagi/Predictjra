@@ -1014,7 +1014,12 @@ def save_data(data: dict) -> None:
             key=lambda r: (TRACK_ORDER.get(r.get("venue", ""), 99), int(r.get("raceNo", 99))),
         )
     DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
-    DATA_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    if len(text.encode("utf-8")) > 85 * 1024 * 1024:
+        text = json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"
+    if len(text.encode("utf-8")) > 90 * 1024 * 1024:
+        raise ValueError("Live data is approaching the GitHub file size limit; publication blocked")
+    DATA_PATH.write_text(text, encoding="utf-8")
 
 
 def find_day(data: dict, target: date, create: bool = False) -> dict | None:
