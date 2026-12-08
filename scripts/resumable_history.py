@@ -322,8 +322,10 @@ def acquire(year, source, minutes):
                     print(f"RETRY {day} {rid}: {exc}", flush=True)
                 write(path, rec)
                 dirty = True
-                since += 1
-                # Save after every five attempted races or at the end of each day.
+                # Archived local pairs are cheap; checkpoint each day. For web
+                # retrieval, limit the amount of unsaved work to five attempts.
+                if rec["pairs"].get(rid, {}).get("source") != "archive":
+                    since += 1
                 if since >= 5:
                     checkpoint(year)
                     dirty = False
@@ -393,7 +395,9 @@ def main():
     elif args.command == "needed":
         print("true" if not state(y)["complete"] else "false")
     elif args.command == "ready":
-        print("true" if state(y)["complete"] and not published(y) else "false")
+        entry = next((e for e in (read(INDEX, {}) or {}).get("years", []) if int(e["year"]) == y), {})
+        needs_prior = y == 2023 and state(2022)["complete"] and 2022 not in entry.get("priorCheckpointYears", [])
+        print("true" if state(y)["complete"] and (not published(y) or needs_prior) else "false")
     elif args.command == "prepare":
         prepare(y, args.source, args.output, args.manifest)
     else:
