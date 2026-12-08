@@ -8,6 +8,9 @@ on:
   schedule:
     - cron: '7,37 * * * *'
   workflow_dispatch:
+  workflow_run:
+    workflows: ['Update race data']
+    types: [completed]
 
 permissions:
   contents: write
@@ -42,7 +45,7 @@ jobs:
           done = read(root / "complete.json")
           totals = {2022: 3456, 2023: 3456, 2024: 3454, 2025: 3455}
           complete = all(entries.get(y, {}).get("raceCount") == n for y, n in totals.items()) and 2022 in entries.get(2023, {}).get("priorCheckpointYears", [])
-          active = not (complete and done.get("deployed") and done.get("verificationVersion") == 2)
+          active = not (complete and done.get("deployed") and done.get("verificationVersion") == 3)
           years = [y for y in (2023, 2022) if not read(root / str(y) / "progress.json").get("complete")]
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("active=" + str(active).lower() + "\n")
@@ -173,8 +176,101 @@ jobs:
           git clone --depth 1 --branch claude/horse-racing-predictor-ak6crm https://github.com/sugaimo15/keibayosoku.git "$RUNNER_TEMP/keibayosoku"
           bash scripts/publish_resumable_year.sh 2022 "$RUNNER_TEMP/keibayosoku"
 
-  verify-deployment:
+  audit-2026:
     needs: [plan, acquire, publish-2023, publish-2022]
+    if: always() && needs.plan.outputs.active == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    concurrency:
+      group: predictjra-data-writer
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Check 2026 audit readiness
+        id: ready
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path("data/history_cache/backfill/2026/coverage.json")
+          c = json.loads(p.read_text()) if p.exists() else {}
+          active = not (c.get("complete") is True and c.get("cutoff") == "2026-12-07")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("active=" + str(active).lower() + "\n")
+          PY
+      - uses: actions/setup-python@v7
+        if: steps.ready.outputs.active == 'true'
+        with:
+          python-version: '3.13'
+      - if: steps.ready.outputs.active == 'true'
+        run: pip install -r requirements.txt pandas numpy
+      - name: Validate audit and existing return contracts
+        if: steps.ready.outputs.active == 'true'
+        run: |
+          python scripts/test_audit_2026_history.py
+          python scripts/test_v55_returns_display.py
+          python scripts/test_update_races_safety.py
+      - name: Enumerate official completed dates and recover missing facts
+        if: steps.ready.outputs.active == 'true'
+        env:
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git clone --depth 1 --branch claude/horse-racing-predictor-ak6crm https://github.com/sugaimo15/keibayosoku.git "$RUNNER_TEMP/keibayosoku"
+          python -u scripts/audit_2026_history.py audit --minutes 8
+          python -u scripts/audit_2026_history.py fetch --source "$RUNNER_TEMP/keibayosoku" --minutes 8
+      - name: Save official audit and fetched checkpoints before rebuilding
+        if: always() && steps.ready.outputs.active == 'true'
+        run: |
+          test -d data/history_cache/backfill/2026 || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history_cache/backfill/2026
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Checkpoint 2026 official coverage and missing-race facts"
+          for n in 1 2 3 4 5 6; do
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch origin main
+            if ! git rebase origin/main; then git rebase --abort || true; exit 1; fi
+            sleep $((n * 3))
+          done
+          exit 1
+      - name: Apply one independently validated gap batch
+        if: steps.ready.outputs.active == 'true'
+        env:
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+        run: python -u scripts/audit_2026_history.py apply --source "$RUNNER_TEMP/keibayosoku"
+      - name: Publish recovered data without replacing existing predictions
+        if: always() && steps.ready.outputs.active == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          test -d data/history_cache/backfill/2026 || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          changed=false
+          if ! git diff --quiet -- data/races.json; then changed=true; fi
+          git add data/races.json data/history_cache/backfill/2026
+          if ! git diff --cached --quiet; then
+            git commit -m "Save validated 2026 backfill results and coverage"
+            pushed=false
+            for n in 1 2 3 4 5 6; do
+              if git push origin HEAD:main; then pushed=true; break; fi
+              git fetch origin main
+              if ! git rebase origin/main; then git rebase --abort || true; exit 1; fi
+              sleep $((n * 3))
+            done
+            test "$pushed" = true
+          fi
+          if [[ "$changed" == true ]]; then gh workflow run pages.yml --ref main; fi
+
+  verify-deployment:
+    needs: [plan, acquire, publish-2023, publish-2022, audit-2026]
     if: always() && needs.plan.outputs.active == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -208,7 +304,7 @@ jobs:
           from pathlib import Path
           from datetime import datetime, timezone
           report = json.loads(Path(sys.argv[1]).read_text())
-          report.update(deployed=True, verificationVersion=2, verifiedAt=datetime.now(timezone.utc).isoformat(), years=[2022,2023,2024,2025])
+          report.update(deployed=True, verificationVersion=3, verifiedAt=datetime.now(timezone.utc).isoformat(), years=[2022,2023,2024,2025,2026])
           Path("data/history_cache/backfill/complete.json").write_text(json.dumps(report, indent=2) + "\n")
           PY
           git config user.name "github-actions[bot]"
@@ -227,7 +323,7 @@ jobs:
           exit 1
 
   continue:
-    needs: [plan, acquire, publish-2023, publish-2022, verify-deployment]
+    needs: [plan, acquire, publish-2023, publish-2022, audit-2026, verify-deployment]
     if: always() && needs.plan.outputs.active != 'false' && needs.verify-deployment.outputs.verified != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -239,7 +335,7 @@ jobs:
         run: |
           # Schedule is a redundant watchdog; chaining does not depend on its delivery.
           # Back off on failed work to avoid a tight failure loop.
-          if [[ "${{ needs.plan.result }} ${{ needs.acquire.result }} ${{ needs.publish-2023.result }} ${{ needs.publish-2022.result }} ${{ needs.verify-deployment.result }}" =~ failure|cancelled ]]; then
+          if [[ "${{ needs.plan.result }} ${{ needs.acquire.result }} ${{ needs.publish-2023.result }} ${{ needs.publish-2022.result }} ${{ needs.audit-2026.result }} ${{ needs.verify-deployment.result }}" =~ failure|cancelled ]]; then
             sleep 120
           else
             sleep 30
