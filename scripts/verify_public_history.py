@@ -12,6 +12,63 @@ ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "data/history_years"
 BASE = "https://nobusukeyanagi.github.io/Predictjra/"
 TOTALS = {2022: 3456, 2023: 3456, 2024: 3454, 2025: 3455}
+COVERAGE = ROOT / "data/history_cache/backfill/2026/coverage.json"
+CUTOFF = "2026-12-07"
+
+
+def read_coverage():
+    return json.loads(COVERAGE.read_text(encoding="utf-8")) if COVERAGE.is_file() else {}
+
+
+def live_coverage_ready():
+    c = read_coverage()
+    return c.get("complete") is True and c.get("cutoff") == CUTOFF
+
+
+def check_live(data, coverage):
+    expected = coverage.get("expectedByDate", {})
+    days = {}
+    ids = set()
+    total = predicted = reconstructed = 0
+    for d in data.get("days", []):
+        day = d["date"]
+        if not day.startswith("2026-") or day > CUTOFF:
+            continue
+        if day in days:
+            raise ValueError(f"Duplicate live date {day}")
+        rows = d.get("races", [])
+        days[day] = {r["raceId"] for r in rows}
+        if len(days[day]) != len(rows):
+            raise ValueError(f"Duplicate live race on {day}")
+        for r in rows:
+            rid = r["raceId"]
+            if rid in ids:
+                raise ValueError(f"Duplicate live race ID {rid}")
+            ids.add(rid)
+            total += 1
+            result = r.get("result") or {}
+            if not all(result.get(k) for k in ("places", "winPayouts", "trifectas")):
+                raise ValueError(f"Missing live result {rid}")
+            if r.get("predictionDisabled") or "新馬" in str(r.get("raceName", "")):
+                if r.get("status") != "result-only" or r.get("prediction") or r.get("stake") or r.get("winStake"):
+                    raise ValueError(f"Invalid live result-only row {rid}")
+                continue
+            p = r.get("prediction") or {}
+            axes = p.get("axes", [])
+            opponents = p.get("opponents", [])
+            if len(axes) != 2 or not opponents or r.get("winStake") != 100:
+                raise ValueError(f"Missing live prediction {rid}")
+            main = int(r.get("winMain") or axes[0])
+            win = sum(int(x["payout"]) for x in result["winPayouts"] if main in x["horses"])
+            tri = sum(int(x["payout"]) for x in result["trifectas"] if set(axes).issubset(set(x["horses"])) and len(set(opponents) & set(x["horses"])) == 1)
+            if r.get("winReturn") != win or r.get("payout") != tri or r.get("stake") != 600 * len(opponents) or r.get("status") != ("hit" if tri else "miss"):
+                raise ValueError(f"Incorrect live returns {rid}")
+            predicted += 1
+            reconstructed += int(r.get("historicalReconstruction") is True)
+    if set(days) != set(expected) or any(days[d] != set(expected[d]) for d in days):
+        raise ValueError("Public 2026 dates/race IDs do not match official coverage")
+    return {"raceCount": total, "dateCount": len(days), "predictedCount": predicted, "reconstructedCount": reconstructed, "cutoff": CUTOFF}
+
 
 
 def load_index():
@@ -20,7 +77,7 @@ def load_index():
 
 def local_complete(index):
     entries = {int(e["year"]): e for e in index.get("years", [])}
-    return all(entries.get(y, {}).get("raceCount") == count for y, count in TOTALS.items()) and 2022 in entries.get(2023, {}).get("priorCheckpointYears", [])
+    return all(entries.get(y, {}).get("raceCount") == count for y, count in TOTALS.items()) and 2022 in entries.get(2023, {}).get("priorCheckpointYears", []) and live_coverage_ready()
 
 
 def remote(path):
@@ -90,13 +147,10 @@ def verify():
     for marker in ("renderYearSummary", "renderYearGroup", "loadYearArchive", "history_years/"):
         if marker not in app:
             raise ValueError(f"Public app missing archive support: {marker}")
-    # Verify the 2026 live file is served and is valid; full race coverage is audited
-    # separately against the official calendar, not inferred from presence alone.
     live = json.loads(remote("data/races.json"))
-    live_days = [d for d in live.get("days", []) if d["date"].startswith("2026-")]
-    if not live_days or not all(d.get("races") for d in live_days):
-        raise ValueError("Public live data missing")
-    return {"archives": checked, "live2026Dates": len(live_days), "live2026Races": sum(len(d["races"]) for d in live_days),
+    live_checked = check_live(live, read_coverage())
+    print("PUBLIC VERIFIED 2026:", live_checked, flush=True)
+    return {"archives": checked, "live2026": live_checked,
             "indexSha256": hashlib.sha256((ARCHIVE / "index.json").read_bytes()).hexdigest()}
 
 
