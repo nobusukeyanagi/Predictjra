@@ -97,6 +97,9 @@ def publish(rebuilt_path, manifest_path, output, first, last, version):
                                      "winRecovery": 100 * win / (100 * n) if n else 0,
                                      "triRecovery": 100 * tri / tri_stake if tri_stake else 0},
                          "totals": {"winStake": 100 * n, "winReturn": win, "triStake": tri_stake, "triReturn": tri}}
+        if "priorCheckpointYears" in manifest:
+            entries[year]["priorCheckpointYears"] = manifest["priorCheckpointYears"]
+            entries[year]["verifiedAnnualRaceCount"] = manifest["verifiedAnnualRaceCount"]
         print(f"Validated {year}: {len(days)} days / {races} races / {n} predictions")
     write(index_path, {"years": [entries[y] for y in sorted(entries, reverse=True)]})
 
