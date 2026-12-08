@@ -146,10 +146,16 @@ def report(state, data):
         if actual[day]:
             unexpected[day] = sorted(actual[day])
     flat = [rid for d in expected.values() for rid in d]
+    raw_days = [d for d in data.get("days", []) if d["date"].startswith("2026-") and d["date"] <= CUTOFF]
+    from collections import Counter
+    duplicate_dates = sorted(d for d, n in Counter(d["date"] for d in raw_days).items() if n > 1)
+    duplicate_ids = sorted(r for r, n in Counter(r["raceId"] for d in raw_days for r in d.get("races", [])).items() if n > 1)
     state.update(missing=missing, unexpected=unexpected, unsettled=invalid,
+                 duplicateDates=duplicate_dates, duplicateRaceIds=duplicate_ids,
                  expectedCount=len(flat), enumeratedDays=len(expected),
                  complete=bool(state.get("dates")) and set(state["dates"]) == set(expected)
-                 and len(flat) == len(set(flat)) and not missing and not invalid and not unexpected,
+                 and len(flat) == len(set(flat)) and not missing and not invalid and not unexpected
+                 and not duplicate_dates and not duplicate_ids,
                  updatedAt=checkpoints.now())
     checkpoints.write(COVERAGE, state)
     print("2026 COVERAGE", json.dumps({k: v for k, v in state.items() if k not in ("dates", "expectedByDate", "sources", "attempts")}, ensure_ascii=False), flush=True)
@@ -268,8 +274,11 @@ def apply(source):
     state = report(checkpoints.read(COVERAGE, {}) or {}, live.load_data())
     data = live.load_data()
     actual = index_data(data)
-    for day in sorted(set(state["missing"]) | set(state["unsettled"])):
-        rec = checkpoints.read(DIR / (day + ".json"), {}) or {}
+    queue = sorted(set(state["missing"]) | set(state["unsettled"]),
+                   key=lambda d: ((checkpoints.read(DIR / (d + ".json"), {}) or {}).get("lastApplyAttempt", ""), d))
+    for day in queue:
+        path = DIR / (day + ".json")
+        rec = checkpoints.read(path, {}) or {}
         wanted = set(state["missing"].get(day, [])) | set(state["unsettled"].get(day, []))
         rows = {}
         for rid in wanted & set(rec.get("results", {})):
@@ -279,14 +288,27 @@ def apply(source):
         pairs = {rid: rec["pairs"][rid] for rid in wanted & set(rec.get("pairs", {}))
                  if not actual.get(day, {}).get(rid) or not usable_prediction(actual[day][rid])}
         if pairs:
-            restored = reconstruct(source, day, pairs)
-            for rid, row in restored.items():
-                row["historicalReconstruction"] = True
-                row["dataSources"] = {**row.get("dataSources", {}), "result": pairs[rid]["source"],
-                                      "prediction": "retrospective reconstruction; not a previously published prediction"}
-                if not settled(row):
-                    raise ValueError(f"Invalid reconstructed race {rid}")
-                rows[rid] = row
+            rec["lastApplyAttempt"] = checkpoints.now()
+            checkpoints.write(path, rec)
+            try:
+                restored = reconstruct(source, day, pairs)
+                staged = {}
+                for rid, row in restored.items():
+                    row["historicalReconstruction"] = True
+                    row["dataSources"] = {**row.get("dataSources", {}), "result": pairs[rid]["source"],
+                                          "prediction": "retrospective reconstruction; not a previously published prediction"}
+                    if not settled(row):
+                        raise ValueError(f"Invalid reconstructed race {rid}")
+                    staged[rid] = row
+                rows.update(staged)
+                rec.pop("rebuildError", None)
+            except Exception as exc:
+                rec["rebuildError"] = str(exc)[:2000]
+                print("REBUILD RETRY", day, exc, flush=True)
+            checkpoints.write(path, rec)
+            # Bound the expensive reconstruction to one date per run; failed dates rotate.
+            if not rows:
+                break
         if not rows:
             continue
         target = live.find_day(data, date.fromisoformat(day), create=True)
