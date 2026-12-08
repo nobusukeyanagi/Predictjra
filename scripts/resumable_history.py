@@ -288,6 +288,42 @@ def acquire(year, source, minutes):
             if rec.get("expected") and set(rec["expected"]) == set(rec.get("pairs", {})):
                 continue
             queue.append((rec.get("lastAttempt", ""), day))
+        if not queue and not state(year)["complete"]:
+            # A calendar/count mismatch is not successful completion. Re-enumerate
+            # one bounded slice from the oldest independent audit and keep all
+            # validated pair data, including superseded pairs for investigation.
+            fresh_dates = calendar_dates(facts._request_web(CALENDAR.format(year=year), attempts=2), year)
+            fresh_dates = sorted(set(fresh_dates) | set(observed))
+            if fresh_dates != plan["dates"]:
+                plan["dates"] = fresh_dates
+                write(plan_path(year), plan)
+                checkpoint(year)
+            audit_queue = sorted(plan["dates"], key=lambda d: ((read(day_path(year, d), {}) or {}).get("lastEnumerationAudit", ""), d))
+            for day in audit_queue:
+                check_budget()
+                path = day_path(year, day)
+                rec = read(path, {}) or {"date": day, "pairs": {}, "errors": {}}
+                rec["lastEnumerationAudit"] = now()
+                try:
+                    ids, src = enumerate_day(day, observed.get(day, set()))
+                    rec["expected"] = ids
+                    rec["enumerationSource"] = src
+                    rec.setdefault("excludedPairs", {})
+                    for rid in list(rec.get("pairs", {})):
+                        if rid not in ids:
+                            rec["excludedPairs"][rid] = rec["pairs"].pop(rid)
+                    for rid in ids:
+                        if rid in rec["excludedPairs"] and rid not in rec["pairs"]:
+                            rec["pairs"][rid] = rec["excludedPairs"].pop(rid)
+                    rec.setdefault("errors", {}).pop("enumerationAudit", None)
+                except Exception as exc:
+                    rec.setdefault("errors", {})["enumerationAudit"] = str(exc)[:1500]
+                write(path, rec)
+                checkpoint(year)
+                if state(year)["complete"]:
+                    break
+            print("ANNUAL COUNT REAUDIT", json.dumps(state(year)), flush=True)
+            return
         for _, day in sorted(queue):
             check_budget()
             path = day_path(year, day)
