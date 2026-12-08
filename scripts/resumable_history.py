@@ -243,7 +243,7 @@ def checkpoint(year):
     if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT).returncode == 0:
         return
     subprocess.run(["git", "commit", "-m", f"Checkpoint {year}: {progress['validatedRaces']}/{TOTALS[year]} races"], cwd=ROOT, check=True)
-    for attempt in range(4):
+    for attempt in range(10):
         if subprocess.run(["git", "push", "origin", "HEAD:main"], cwd=ROOT).returncode == 0:
             print("PROGRESS " + json.dumps(progress), flush=True)
             return
@@ -251,7 +251,7 @@ def checkpoint(year):
         if subprocess.run(["git", "rebase", "origin/main"], cwd=ROOT).returncode:
             subprocess.run(["git", "rebase", "--abort"], cwd=ROOT)
             raise RuntimeError("Checkpoint conflicts with newer main; refusing force push")
-        time.sleep(attempt + 1)
+        time.sleep(min(30, 3 * (attempt + 1)))
     raise RuntimeError("Checkpoint could not be pushed")
 
 
@@ -267,10 +267,12 @@ def acquire(year, source, minutes):
     facts._request_web = bounded
     observed = observed_dates(source, year)
     plan = read(plan_path(year), {}) or {}
-    def alarm(*_):
-        raise BudgetExpired()
-    signal.signal(signal.SIGALRM, alarm)
-    signal.alarm(minutes * 60)
+    # A cooperative deadline is checked between races and dates. Never interrupt
+    # a git transaction or rebase using SIGALRM, which can strand a checkpoint.
+    deadline = time.monotonic() + minutes * 60
+    def check_budget():
+        if time.monotonic() >= deadline:
+            raise BudgetExpired()
     dirty = False
     try:
         if not plan.get("dates"):
@@ -287,6 +289,7 @@ def acquire(year, source, minutes):
                 continue
             queue.append((rec.get("lastAttempt", ""), day))
         for _, day in sorted(queue):
+            check_budget()
             path = day_path(year, day)
             rec = read(path, {}) or {"date": day, "pairs": {}, "errors": {}}
             rec["lastAttempt"] = now()
@@ -311,6 +314,7 @@ def acquire(year, source, minutes):
             for rid in rec["expected"]:
                 if rid in rec["pairs"]:
                     continue
+                check_budget()
                 try:
                     result, payout, src = obtain(source, rid, day)
                     rec["pairs"][rid] = {"result": result.to_csv(index=False),
@@ -336,7 +340,6 @@ def acquire(year, source, minutes):
     except BudgetExpired:
         print("Time budget reached; saving checkpoint for next scheduled run", flush=True)
     finally:
-        signal.alarm(0)
         facts._request_web = original
         if dirty:
             checkpoint(year)
