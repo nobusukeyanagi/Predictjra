@@ -67,8 +67,14 @@ def test_frontend_contract() -> None:
     css = (ROOT / "styles.css").read_text(encoding="utf-8")
 
     # Stable result/summary behavior.  Avoid exact copy assertions for labels that can change.
-    for text in ("<th>単勝</th><th>三連単</th>", "単回収率", "三回収率", "総合成績"):
+    for text in ("<th>単勝</th><th>三連単</th>", "単回収率", "三回収率"):
         assert text in app, text
+    for token in ("renderYearSummary", "renderYearGroup", "overallSummary(loaded)",
+                  "year-toggle", "year-collapsed", "year-days-", "aria-expanded",
+                  "loadYearArchive"):
+        assert token in app, token
+    assert "総合成績" not in app
+    assert ".year-days[hidden]" in css
 
     # Prediction-disabled/debut rows must still have an explicit structural path.
     for token in (
