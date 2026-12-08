@@ -40,8 +40,9 @@ jobs:
           index = read(Path("data/history_years/index.json"))
           entries = {int(e["year"]): e for e in index.get("years", [])}
           done = read(root / "complete.json")
-          complete = all(entries.get(y, {}).get("raceCount") == 3456 for y in (2022, 2023)) and 2022 in entries.get(2023, {}).get("priorCheckpointYears", [])
-          active = not (complete and done.get("deployed"))
+          totals = {2022: 3456, 2023: 3456, 2024: 3454, 2025: 3455}
+          complete = all(entries.get(y, {}).get("raceCount") == n for y, n in totals.items()) and 2022 in entries.get(2023, {}).get("priorCheckpointYears", [])
+          active = not (complete and done.get("deployed") and done.get("verificationVersion") == 2)
           years = [y for y in (2023, 2022) if not read(root / str(y) / "progress.json").get("complete")]
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("active=" + str(active).lower() + "\n")
@@ -54,11 +55,11 @@ jobs:
     if: needs.plan.outputs.active == 'true'
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 1
       matrix:
         year: ${{ fromJSON(needs.plan.outputs.years) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         if: matrix.year != 0
@@ -173,47 +174,82 @@ jobs:
           bash scripts/publish_resumable_year.sh 2022 "$RUNNER_TEMP/keibayosoku"
 
   verify-deployment:
-    needs: [plan, publish-2023, publish-2022]
+    needs: [plan, acquire, publish-2023, publish-2022]
     if: always() && needs.plan.outputs.active == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
+    outputs:
+      verified: ${{ steps.verify.outputs.verified }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: main
-      - name: Check final annual coverage and redeploy automatically
+      - name: Validate annual archive coverage and actual public files
+        id: verify
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          entries = {int(e["year"]): e for e in json.loads(Path("data/history_years/index.json").read_text()).get("years", [])}
-          complete = all(entries.get(y, {}).get("raceCount") == 3456 for y in (2022, 2023)) and 2022 in entries.get(2023, {}).get("priorCheckpointYears", [])
-          Path("/tmp/history-ready").write_text("yes" if complete else "no")
-          PY
-          if [[ "$(cat /tmp/history-ready)" != yes ]]; then
-            echo "Remaining acquisition or publication will resume on the next scheduled run."
+          if [[ "$(python scripts/verify_public_history.py --ready)" != true ]]; then
+            echo "Historical archives are still incomplete."
             exit 0
           fi
-          STARTED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          gh workflow run pages.yml --ref main
-          for attempt in $(seq 1 30); do
-            if gh run list --workflow pages.yml --limit 20 --json createdAt,status,conclusion,event | jq -e --arg t "$STARTED" 'any(.[]; .createdAt >= $t and .status == "completed" and .conclusion == "success")' >/dev/null; then
-              mkdir -p data/history_cache/backfill
-              printf '{"deployed":true,"verifiedAt":"%s","years":[2022,2023]}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > data/history_cache/backfill/complete.json
-              git config user.name "github-actions[bot]"
-              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-              git add data/history_cache/backfill/complete.json
-              git commit -m "Verify completed 2022 and 2023 archive deployment"
-              for n in 1 2 3 4; do
-                if git push origin HEAD:main; then exit 0; fi
-                git fetch origin main
-                if ! git rebase origin/main; then git rebase --abort || true; exit 1; fi
-                sleep $((n * 3))
-              done
-              exit 1
+          mkdir -p data/history_cache/backfill
+          REPORT="$RUNNER_TEMP/public-history-verification.json"
+          if ! python scripts/verify_public_history.py --output "$REPORT"; then
+            gh workflow run pages.yml --ref main
+            for attempt in 1 2 3; do
+              sleep 30
+              if python scripts/verify_public_history.py --output "$REPORT"; then break; fi
+            done
+          fi
+          test -s "$REPORT"
+          python - "$REPORT" <<'PY'
+          import json, sys
+          from pathlib import Path
+          from datetime import datetime, timezone
+          report = json.loads(Path(sys.argv[1]).read_text())
+          report.update(deployed=True, verificationVersion=2, verifiedAt=datetime.now(timezone.utc).isoformat(), years=[2022,2023,2024,2025])
+          Path("data/history_cache/backfill/complete.json").write_text(json.dumps(report, indent=2) + "\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history_cache/backfill/complete.json
+          git commit -m "Verify all historical public archives and annual performance"
+          for n in 1 2 3 4 5 6; do
+            if git push origin HEAD:main; then
+              echo "verified=true" >> "$GITHUB_OUTPUT"
+              exit 0
             fi
-            sleep 10
+            git fetch origin main
+            if ! git rebase origin/main; then git rebase --abort || true; exit 1; fi
+            sleep $((n * 3))
           done
-          echo "::warning::Deployment has not yet been verified; next scheduled run will retry."
+          exit 1
+
+  continue:
+    needs: [plan, acquire, publish-2023, publish-2022, verify-deployment]
+    if: always() && needs.plan.outputs.active != 'false' && needs.verify-deployment.outputs.verified != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Queue next bounded run even after errors or timeout
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # Schedule is a redundant watchdog; chaining does not depend on its delivery.
+          # Back off on failed work to avoid a tight failure loop.
+          if [[ "${{ needs.plan.result }} ${{ needs.acquire.result }} ${{ needs.publish-2023.result }} ${{ needs.publish-2022.result }} ${{ needs.verify-deployment.result }}" =~ failure|cancelled ]]; then
+            sleep 120
+          else
+            sleep 30
+          fi
+          for attempt in 1 2 3 4; do
+            if gh workflow run publish-history.yml --ref main; then
+              echo "Continuation queued. The next run resumes from committed checkpoints."
+              exit 0
+            fi
+            sleep $((attempt * 10))
+          done
+          echo "::error::Continuation dispatch failed; scheduled watchdog remains enabled."
+          exit 1
