@@ -1245,8 +1245,13 @@ body.logic-modal-open { overflow: hidden; }
 .year-collapsed .year-toggle .day-toggle-icon { transform: rotate(45deg) translate(-1px, -1px); }
 .year-heading .day-toggle { color: var(--ink); }
 
-/* Research navigation; race table and modal styles remain unchanged. */
-.lab-entry { display:flex; justify-content:flex-end; max-width: 760px; margin: 0 auto 8px; }
-.lab-entry a { color:var(--green); font-size:13px; font-weight:750; text-decoration:none; padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:var(--surface); }
-.lab-entry a:hover { background:#e8f5e9; }
-.lab-entry a:focus-visible { outline:2px solid var(--green); outline-offset:2px; }
+
+/* Logic Lab: reuse the adjacent information button's appearance. */
+.site-lab-button { left: calc(100% + 38px); text-decoration: none; }
+@media (min-width: 761px) {
+  .site-title-wrap { max-width: calc(100% - 128px); }
+}
+@media (max-width: 760px) {
+  .site-title { max-width: calc(100% - 66px); font-size: clamp(15px, 5.2vw, 26px); }
+  .site-lab-button { left: auto; }
+}
