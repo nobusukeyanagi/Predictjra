@@ -1,0 +1,148 @@
+name: Unify main selection across all races
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/unified-main.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '19,49 * * * *'
+  workflow_run:
+    workflows: ['Update race data']
+    types: [completed]
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: predictjra-unified-main
+  cancel-in-progress: false
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    concurrency:
+      group: predictjra-data-writer
+      cancel-in-progress: false
+    outputs:
+      done: ${{ steps.finish.outputs.done }}
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Check durable progress
+        id: state
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path("data/history_cache/unified_main_v1.json")
+          s = json.loads(p.read_text()) if p.exists() else {}
+          current = s.get("version") == "unified-d3-main-v1"
+          done = current and s.get("deployed") is True
+          years = s.get("years", {}) if current else {}
+          year = next((y for y in range(2022,2027) if str(y) not in years),0)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("done=" + str(done).lower() + "\n")
+              f.write("year=" + str(year) + "\n")
+          print("Completed years:", sorted(years), "next:", year)
+          PY
+      - uses: actions/setup-python@v7
+        if: steps.state.outputs.done != 'true'
+        with:
+          python-version: '3.13'
+      - name: Test shared selection and settlement
+        if: steps.state.outputs.done != 'true'
+        run: |
+          pip install -r requirements.txt pandas numpy
+          node --check app.js
+          python -m compileall -q scripts
+          python scripts/test_unified_main.py
+          python scripts/test_settlement_rules.py
+          python scripts/test_single_win_runtime.py
+          python scripts/test_update_races_safety.py
+          python scripts/test_frame_colors.py
+          python scripts/test_v55_returns_display.py
+      - name: Replay one season and commit completed checkpoint
+        if: steps.state.outputs.done != 'true' && steps.state.outputs.year != '0'
+        env:
+          YEAR: ${{ steps.state.outputs.year }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python -u scripts/reselect_unified_main.py --year "$YEAR"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history_years data/races.json data/history_cache/unified_main_v1.json
+          git commit -m "Replay $YEAR: unified single-win and trifecta main"
+          pushed=false
+          for n in 1 2 3 4 5 6; do
+            if git push origin HEAD:main; then pushed=true; break; fi
+            git fetch origin main
+            if ! git rebase origin/main; then git rebase --abort || true; exit 1; fi
+            sleep $((n * 3))
+          done
+          test "$pushed" = true
+          gh workflow run pages.yml --ref main
+      - name: Verify all public results after five seasons
+        if: steps.state.outputs.done != 'true' && steps.state.outputs.year == '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          REPORT="$RUNNER_TEMP/unified-public.json"
+          gh workflow run pages.yml --ref main
+          for n in 1 2 3; do
+            sleep 30
+            if python scripts/verify_public_history.py --unified-main --output "$REPORT"; then break; fi
+          done
+          test -s "$REPORT"
+          python - "$REPORT" <<'PY'
+          import json, sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+          p = Path("data/history_cache/unified_main_v1.json")
+          s = json.loads(p.read_text())
+          assert set(s["years"]) == {str(y) for y in range(2022,2027)}
+          s.update(deployed=True, verifiedAt=datetime.now(timezone.utc).isoformat(), publicVerification=json.loads(Path(sys.argv[1]).read_text()))
+          p.write_text(json.dumps(s, ensure_ascii=False, indent=2) + "\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history_cache/unified_main_v1.json
+          git commit -m "Verify all five seasons with unified main on public Pages"
+          for n in 1 2 3 4 5 6; do
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch origin main
+            if ! git rebase origin/main; then git rebase --abort || true; exit 1; fi
+            sleep $((n * 3))
+          done
+          exit 1
+      - name: Report completion
+        id: finish
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path("data/history_cache/unified_main_v1.json")
+          s = json.loads(p.read_text()) if p.exists() else {}
+          done = s.get("version") == "unified-d3-main-v1" and s.get("deployed") is True
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f: f.write("done=" + str(done).lower() + "\n")
+          PY
+  continue:
+    needs: replay
+    if: always() && needs.replay.outputs.done != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Continue remaining seasons or retry failed work
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [[ "${{ needs.replay.result }}" == success ]]; then sleep 30; else sleep 120; fi
+          for n in 1 2 3 4; do
+            if gh workflow run unified-main.yml --ref main; then exit 0; fi
+            sleep $((n * 10))
+          done
+          exit 1

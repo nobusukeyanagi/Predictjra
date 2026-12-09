@@ -88,7 +88,24 @@ def remote(path):
         return response.read()
 
 
-def verify():
+def check_unified_main(r):
+    if r.get("predictionDisabled") or "新馬" in str(r.get("raceName", "")):
+        return
+    from unified_main import VERSION, promote
+    record = (r.get("modelMeta") or {}).get("unifiedMain") or {}
+    main = settlement.main_horse(r["prediction"])
+    if record.get("version") != VERSION or record.get("main") != main or r.get("winMain") != main:
+        raise ValueError(f"Unified main missing {r.get('raceId')}")
+    if promote(record["basePrediction"], main) != r["prediction"]:
+        raise ValueError(f"Selected set/axis rule mismatch {r.get('raceId')}")
+    detail = (r.get("modelMeta") or {}).get("indexDetail") or {}
+    if detail.get("prediction") and (detail["prediction"].get("axes") != r["prediction"]["axes"] or detail["prediction"].get("opponents") != r["prediction"]["opponents"]):
+        raise ValueError(f"Index display prediction mismatch {r.get('raceId')}")
+    if any(r.get(k) != v for k, v in settlement.fields(r["prediction"], r.get("result")).items()):
+        raise ValueError(f"Unified main settlement mismatch {r.get('raceId')}")
+
+
+def verify(unified=False):
     index = load_index()
     if not local_complete(index):
         raise ValueError("Annual archive coverage incomplete")
@@ -115,6 +132,8 @@ def verify():
                 dates.add(day["date"])
                 for r in day["races"]:
                     rid = r["raceId"]
+                    if unified:
+                        check_unified_main(r)
                     if rid in ids or not rid.startswith(str(y)):
                         raise ValueError("Duplicate or wrong-year race")
                     ids.add(rid)
@@ -153,6 +172,10 @@ def verify():
             raise ValueError(f"Public app missing archive support: {marker}")
     live = json.loads(remote("data/races.json"))
     live_checked = check_live(live, read_coverage())
+    if unified:
+        for d in live.get("days", []):
+            for r in d.get("races", []):
+                check_unified_main(r)
     print("PUBLIC VERIFIED 2026:", live_checked, flush=True)
     return {"archives": checked, "live2026": live_checked,
             "indexSha256": hashlib.sha256((ARCHIVE / "index.json").read_bytes()).hexdigest()}
@@ -161,12 +184,13 @@ def verify():
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--ready", action="store_true")
+    p.add_argument("--unified-main", action="store_true")
     p.add_argument("--output", type=Path)
     args = p.parse_args()
     if args.ready:
         print("true" if local_complete(load_index()) else "false")
         return
-    report = verify()
+    report = verify(unified=args.unified_main)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
