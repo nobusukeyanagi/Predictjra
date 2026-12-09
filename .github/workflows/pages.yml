@@ -27,7 +27,6 @@ on:
   workflow_run:
     workflows:
       - 'Update race data'
-      - 'Logic Lab - continuous strategy research'
     types: [completed]
 
 permissions:
@@ -38,7 +37,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:

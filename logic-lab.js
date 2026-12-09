@@ -43,7 +43,7 @@ function render(d){
  const rbody=$('lab-rounds');rbody.replaceChildren();for(let i=1;i<=d.maxRounds;i++){let r=d.rounds.find(x=>x.round===i);row(rbody,[i,fmt(r?.candidateCount),(r?.years||[]).map(y=>y.year).join('・')||'―',r?.complete?'完了':r?'検証中': '未開始']);}
  const c=d.comparison,b=$('lab-yearly');b.replaceChildren();
  $('lab-comparison-label').textContent=c?.label||'全年度集計待ち';
- $('lab-champion').textContent=c?.champion?'最有力候補：'+describe(c.champion)+' ｜ '+gate(c.gate)+' ｜ 本番未採用':'研究候補はまだ集計されていません。';
+ $('lab-champion').textContent=c?.champion?'最有力候補：'+describe(c.champion)+' ｜ '+gate(c.gate)+' ｜ '+((d.production?.events||[]).some(e=>e.event==='promote'&&e.id===c.champion.id)?'昇格履歴あり':'本番未採用'):'研究候補はまだ集計されていません。';
  if(c){const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(b)-Number(a));for(const y of ys){const base=c.baseline[y],cand=c.champion?.yearly?.[y];row(b,[y,pct(base?.winROI),compare(cand?.winROI,base?.winROI),pct(base?.triROI),compare(cand?.triROI,base?.triROI)]);}}else empty(b,5,'集計待ち');
  renderCandidates();
  const hb=$('lab-history');hb.replaceChildren();const hist=d.history||[];if(!hist.length)empty(hb,5,'継続研究の集計待ち');else [...hist].reverse().forEach(h=>row(hb,[h.epoch+'-'+h.round,fmt(h.candidateCount),pct(h.champion?.check?.winROI),pct(h.champion?.check?.triROI),gate(h.champion?.gate)]));chart(hist.filter(h=>h.epoch===d.epoch));

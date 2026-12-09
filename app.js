@@ -337,11 +337,11 @@ const INDEX_LOGIC_V3_HTML = `
   </section>
   <section class="index-logic-item">
     <h3>単EV</h3>
-    <p>全予想対象レースで本命の単勝を100円購入する前提の参考指数です。最終的な本命はD3の推定勝率・期待収益と安定性を用いて選定します。当日オッズは使わず、総合・近走・今回の時/展/実からレース内の勝率を推定し、想人から作った市場支持率の代理値と比較します。さらに近5走の評価ブレが小さい馬を安定性として加点し、今回の時・展・実による条件適合度を補正します。50前後を市場評価相当の目安とする相対指数で、実際の回収率や配当予測そのものではありません。</p>
+    <p>全予想対象レースで本命の単勝を100円購入する前提の参考指数です。従来方式の本命はD3の推定勝率・期待収益と安定性を用いて選定します。昇格済み理論では別の選定方法を使用する場合があります。当日オッズは使わず、総合・近走・今回の時/展/実からレース内の勝率を推定し、想人から作った市場支持率の代理値と比較します。さらに近5走の評価ブレが小さい馬を安定性として加点し、今回の時・展・実による条件適合度を補正します。50前後を市場評価相当の目安とする相対指数で、実際の回収率や配当予測そのものではありません。</p>
   </section>
   <section class="index-logic-item">
     <h3>想人・予想選定</h3>
-    <p>想人は当日オッズ・当日実人気・馬体重/増減を使わず、過去人気・近走評価・騎手/調教師など事前情報から市場人気を推定します。想定1〜3番人気のうち総合指数が最も低い1頭を危険馬として除外し、残りから出走頭数の半数切り上げ・最大7頭を総合指数順に選定します。過去確定レースで学習したD3で単勝向きの馬を選定し、その馬を本命（単勝購入馬・三連単第1軸）に統一します。選定頭数と危険馬は維持します。過去年の成績は新方針で再構築した検証値を含みます。単勝は見送りを設けず、全予想対象レースで100円購入します。</p>
+    <p>想人は当日オッズ・当日実人気・馬体重/増減を使わず、過去人気・近走評価・騎手/調教師など事前情報から市場人気を推定します。想定1〜3番人気のうち総合指数が最も低い1頭を危険馬として除外し、残りから出走頭数の半数切り上げ・最大7頭を総合指数順に選定します。過去確定レースで学習したD3で単勝向きの馬を選定し、その馬を本命（単勝購入馬・三連単第1軸）に統一します。これは従来方式の説明です。Logic Labの昇格済み理論では危険馬・選定頭数・評価式が変わる場合があり、表示指数は参考値です。過去年の成績は新方針で再構築した検証値を含みます。単勝は見送りを設けず、全予想対象レースで100円購入します。</p>
   </section>`;
 
 function raceDetail(race) {
@@ -397,6 +397,7 @@ function syncRaceDetailFromData(race, dayDate) {
   detail.title = detail.title || `${race.venue}${race.raceNo}R`;
   detail.date = dayDate || detail.date || '';
   detail.logicVersion = race?.modelMeta?.version || detail.logicVersion || '';
+  detail.promotedTheory = race?.modelMeta?.labProduction?.id || null;
 
   detail.horses.forEach(horse => {
     const rank = Number(popularity[String(horse.no)] ?? popularity[horse.no] ?? horse.expectedPopularity);
@@ -931,6 +932,7 @@ function renderIndexDetail(detail, raceId) {
           </div>
           <button class="index-modal-close" type="button" data-index-close="true" aria-label="指数表を閉じる">×</button>
         </div>
+        ${detail.promotedTheory ? `<p class="index-theory-note">Logic Lab 採用理論：${String(detail.promotedTheory).replace(/[^a-zA-Z0-9_-]/g, '')} ｜ 各指数は参考値</p>` : ''}
         <div class="index-table-scroll">
           <table class="index-table">
             <thead>

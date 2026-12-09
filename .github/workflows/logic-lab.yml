@@ -57,6 +57,17 @@ jobs:
             sleep $((n * 3))
           done
           exit 1
+      - name: Publish saved dashboard checkpoint
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for n in 1 2 3; do
+            if gh workflow run pages.yml --ref main; then exit 0; fi
+            sleep $((n * 5))
+          done
+          echo "::warning::Dashboard dispatch failed; next research checkpoint retries."
       - name: Determine whether another research slice is needed
         id: finish
         run: echo "active=$(python scripts/continuous_lab.py --active)" >> "$GITHUB_OUTPUT"
