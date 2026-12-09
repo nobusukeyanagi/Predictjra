@@ -6,7 +6,7 @@ Store deterministic daily gzip checkpoints and explicit coverage, not fabricated
 from __future__ import annotations
 import argparse,csv,gzip,hashlib,io,json,math,re,tarfile,time,unicodedata
 from collections import Counter,defaultdict
-from datetime import date,datetime,timezone
+from datetime import date,datetime,timezone,timedelta
 from pathlib import Path
 from urllib.parse import urlparse
 import build_history_cache as facts
@@ -161,7 +161,9 @@ def collect(minutes,max_web):
     for rid,(day,race) in race_map.items():
         rec=records[day].get(rid,{})
         gaps=missing(rec.get("rows",{}),race)
-        if gaps:queue.append((not bool(gaps.get("race") or gaps.get("runner")),rec.get("lastAttempt",""),day,rid))
+        retry_before=(datetime.now(timezone.utc)-timedelta(hours=6)).isoformat()
+        if gaps and rec.get("lastAttempt","")<retry_before:
+            queue.append((not bool(gaps.get("race") or gaps.get("runner")),rec.get("lastAttempt",""),day,rid))
     # Missing races first; then rotate all incomplete fields by oldest attempt.
     # Never keep retrying one unavailable site/race at the expense of later races.
     queue.sort()
@@ -188,7 +190,7 @@ def collect(minutes,max_web):
             y["expected"]+=1;y["acquired"]+=bool(rows);y["complete"]+=not gaps and not rec.get("conflicts")
             y["runnerMissing"]+=gaps.get("runner",0);y["conflicts"]+=bool(rec.get("conflicts"))
             all_missing.update(gaps);source_counts.update(urlparse(v).hostname or v for v in rec.get("sources",[]));conflicts+=bool(rec.get("conflicts"))
-            digest.update(json.dumps([rid,rows],ensure_ascii=False,sort_keys=True,separators=(",",":")).encode())
+            digest.update(json.dumps([rid,rows,rec.get("conflicts",[])],ensure_ascii=False,sort_keys=True,separators=(",",":")).encode())
     result={"version":VERSION,"updatedAt":now(),"years":years,"missingFields":dict(all_missing),
             "sources":dict(source_counts),"conflictingRaces":conflicts,"fingerprint":digest.hexdigest()}
     write(STORE/"coverage.json",result);print("RAW COVERAGE",years,flush=True)

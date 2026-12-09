@@ -1,0 +1,74 @@
+name: Raw racing continuous theory research
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/raw_racing_research.py','scripts/test_raw_racing_data.py','.github/workflows/raw-racing-research.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '7,37 * * * *'
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: predictjra-raw-theories
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Test raw research
+        run: |
+          python -m pip install -r requirements.txt pandas numpy
+          python scripts/test_raw_racing_data.py
+      - name: Evaluate raw theory round
+        run: python -u scripts/raw_racing_research.py
+      - name: Save research only
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history_cache/raw_racing/research.json data/history_cache/raw_racing/research_rounds
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Raw racing: checkpoint continuous theory round"
+          for n in 1 2 3 4 5 6; do
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort; exit 1; }
+            sleep $((n * 3))
+          done
+          exit 1
+      - name: Publish results
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run pages.yml --ref main
+  continue:
+    needs: research
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Continue research
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [[ "${{ needs.research.result }}" == success ]]; then sleep 20; else sleep 120; fi
+          for n in 1 2 3 4; do
+            if gh workflow run raw-racing-research.yml --ref main; then exit 0; fi
+            sleep $((n * 10))
+          done
+          exit 1

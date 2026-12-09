@@ -17,3 +17,17 @@ try:features("2026-01-01",race,{"no":1,"name":"馬A"},{"馬A":[r["rows"]["1"]]})
 except AssertionError:pass
 else:raise AssertionError("same-day result leaked")
 print("PASS raw result reconciliation, coverage and strictly past features")
+
+from raw_racing_research import configuration,policy_grid,feature_subset,market_proxy,select,score
+import numpy as np
+assert len(policy_grid())==24
+assert configuration(1)==configuration(1)
+assert len(feature_subset(f,"form"))==72
+assert len(feature_subset(f,"speed"))==57
+assert abs(sum(market_proxy([f,f]))-1)<1e-8
+hs=[{"no":i} for i in range(1,7)]
+pred={"axes":[1,2],"opponents":[3,4]}
+for policy in policy_grid():
+    p=select(hs,np.array([.3,.25,.2,.15,.07,.03]),np.array([.8,.7,.6,.5,.4,.3]),np.ones(6)/6,pred,policy)
+    assert len(set(p["axes"]+p["opponents"]))==4+policy["delta"]
+print("PASS continuous raw candidate policies and feature sets")
