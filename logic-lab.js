@@ -66,6 +66,7 @@ function render(d){
   });
  }
  const c=d.comparison,b=$('lab-yearly');b.replaceChildren();
+ document.querySelectorAll('.lab-champion-number').forEach(th=>{th.textContent=c?.champion?.theoryNumber||'―';});
  $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?c.label+' 結果':c.label):'年度別回収率（集計待ち）';
  const champion=$('lab-champion');champion.replaceChildren();
  if(c?.champion){
