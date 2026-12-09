@@ -51,6 +51,33 @@ function chart(history){
  host.append(svg);const legend=node('div',null,'lab-chart-legend');legend.append(node('span','● 単勝'),node('span','● 三連単'));legend.children[0].style.color='#174c35';legend.children[1].style.color='#b3261e';host.append(legend);
  if(values.some(v=>v<min||v>max))host.append(node('p','40～120%の範囲外の値はグラフ表示範囲外です。実数値は履歴表で確認できます。','lab-note'));
 }
+function adoptionTable(host,headers,rows){
+ const wrap=node('div',null,'lab-scroll'),table=node('table'),head=node('thead'),tr=node('tr'),body=node('tbody');
+ headers.forEach(label=>tr.append(node('th',label)));head.append(tr);table.append(head,body);
+ rows.forEach(cells=>row(body,cells));wrap.append(table);host.append(wrap);
+}
+function decision(v){return {t:v===true?'通過':v===false?'未通過':'未判定',c:v===true?'lab-up':v===false?'lab-down':''};}
+function renderAdoption(d){
+ const s=d.shadow,summary=$('lab-adoption-status'),hist=$('lab-adoption-historical'),shadow=$('lab-shadow');
+ summary.replaceChildren();hist.replaceChildren();shadow.replaceChildren();
+ const status={running:'検証中',promoted:'本番採用決定',not_qualified:'採用条件未達',superseded:'検証終了'}[s?.status]||'判定待ち';
+ summary.append(node('div','検証対象理論 '+(s?.theoryNumber||s?.id||'―')+' ｜ '+status),node('div','過去検証 '+(s?.historical?.passed===true?'通過':s?.historical?.passed===false?'未通過':'未判定')+' ｜ 事前検証審査 '+fmt(s?.looks??0)+' / 3 回'));
+ if(s?.id&&d.comparison?.champion?.id&&s.id!==d.comparison.champion.id)summary.append(node('div','事前検証対象は固定済みの理論です。最新の最有力理論とは異なります。','lab-note'));
+ hist.append(node('h2','過去データ検証'));
+ const c=s?.historical?.checks||{},worst=s?.historical?.worstAnnualDelta;
+ adoptionTable(hist,['評価項目','採用条件','判定'],[
+ ['研究期間の回収率','通常・高額配当制限とも単勝・三連単がR0以上',decision(c.developmentBoth)],
+ ['研究期間の改善幅','単勝・三連単のいずれかが5pt以上改善',decision(c.developmentGain)],
+ ['確認期間の回収率','通常・高額配当制限とも単勝・三連単がR0以上',decision(c.checkBoth)],
+ ['確認期間の改善幅','単勝・三連単のいずれかが5pt以上改善',decision(c.checkGain)],
+ ['年度別安定性','最大悪化10pt以内'+(Number.isFinite(worst)?'（現在 '+worst.toFixed(2)+'pt）':''),decision(c.annualStability)]
+ ]);
+ shadow.append(node('p',fmt(s?.dates??0)+'開催日・'+fmt(s?.races??0)+'レース ｜ 審査 '+fmt(s?.looks??0)+' / 3 回'));
+ adoptionTable(shadow,['審査','開催日数','レース数','状態'],[[30,1000],[60,2000],[90,3000]].map(([days,races],i)=>[i+1,fmt(days),fmt(races),(s?.looks||0)>i?'審査済み':(s?.status==='promoted'||s?.status==='not_qualified'||s?.status==='superseded')?'終了':(s?.dates||0)>=days&&(s?.races||0)>=races?'審査待ち':'未到達']));
+ const metrics=[['単勝','winROI'],['三連単','triROI'],['単勝（高額配当制限）','winCappedROI'],['三連単（高額配当制限）','triCappedROI']];
+ const roi=node('div',null,'lab-adoption-part');shadow.append(roi);
+ adoptionTable(roi,['回収率','本番理論','検証対象理論'],metrics.map(([label,key])=>[label,pct(s?.baseline?.[key]),compare(s?.candidate?.[key],s?.baseline?.[key])]));
+}
 function render(d){
  data=d;$('lab-content').hidden=false;
  $('lab-status').textContent=(d.state==='waiting'?'次ラウンド開始待ち':d.state==='research'?'研究継続中（保存済み進捗）':'研究開始待ち')+' ｜ 最終保存 '+dt(d.checkpointAt)+' ｜ 公開 '+dt(d.publishedAt);
@@ -85,7 +112,7 @@ function render(d){
  }else empty(b,5,'集計待ち');
  renderCandidates();
  const hb=$('lab-history');hb.replaceChildren();const hist=d.history||[];if(!hist.length)empty(hb,6,'継続研究の集計待ち');else [...hist].reverse().forEach(h=>row(hb,[h.round,fmt(h.candidateCount),h.champion?.theoryNumber||'―',pct(h.champion?.check?.winROI),pct(h.champion?.check?.triROI),gate(h.champion?.gate)]));chart([...hist].sort((a,b)=>a.round-b.round));
- const s=d.shadow;const shadow=$('lab-shadow');shadow.replaceChildren();if(!s){shadow.append(node('p','検証対象理論の確定待ち。'));}else{shadow.append(node('p','検証対象理論 '+(s.theoryNumber||s.id)+' ｜ '+fmt(s.dates)+'開催日・'+fmt(s.races)+'レース ｜ '+(s.enoughForReview?'最低検証数到達':'検証中')));const wrap=node('div',null,'lab-scroll'),table=node('table'),body=node('tbody');row(body,['比較','単勝','三連単']);row(body,['本番理論',pct(s.baseline?.winROI),pct(s.baseline?.triROI)]);row(body,['検証対象理論',pct(s.candidate?.winROI),pct(s.candidate?.triROI)]);table.append(body);wrap.append(table);shadow.append(wrap);if(s.historical)shadow.append(node('p','過去検証審査：'+(s.historical.passed?'通過':'未通過')+' ｜ 事前検証審査 '+fmt(s.looks)+' / 3 回','lab-note'));}
+ renderAdoption(d);
  const prod=$('lab-production');prod.replaceChildren();const events=d.production?.events||[];prod.append(node('p',events.length?'直近の変更：'+(events.at(-1).event==='promote'?'本番採用':'旧理論へ復帰')+' / '+(events.at(-1).theoryNumber||events.at(-1).id)+' / 適用開始 '+events.at(-1).effectiveDate:'現行：unified-d3-main-v1（新理論採用待ち）'));if(events.length)for(const e of [...events].reverse())prod.append(node('p',e.effectiveDate+' ｜ '+(e.event==='promote'?'本番採用':'旧理論へ復帰')+' ｜ '+(e.theoryNumber||e.id),'lab-note'));
 }
 async function refresh(){if(busy)return;busy=true;$('reload').disabled=true;try{const r=await fetch('./data/logic-lab.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(d.version!==1)throw Error('schema');render(d);}catch(e){$('lab-status').textContent='研究データを取得できませんでした。'+(data?'直前の取得内容を表示中。':'公開後に再読み込みしてください。');}finally{busy=false;$('reload').disabled=false;}}
