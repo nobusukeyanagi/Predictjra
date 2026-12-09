@@ -30,7 +30,7 @@ function describe(c){
 }
 let data=null,showAll=false,busy=false;
 function kpi(label,value){const div=node('div',null,'lab-kpi');div.append(node('span',label),node('strong',value));return div;}
-function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[];if(!list.length)empty(b,7,'理論の全年度検証を待っています');else list.slice(0,showAll?list.length:10).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',{t:describe(c),c:'lab-left'},pct(c.development?.winROI),pct(c.development?.triROI),pct(c.check?.winROI),pct(c.check?.triROI)]));$('lab-more').hidden=list.length<=10;$('lab-more').textContent=showAll?'上位10件のみ表示':'すべて表示（'+list.length+'件）';}
+function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[];if(!list.length)empty(b,7,'理論の全年度検証を待っています');else list.slice(0,showAll?list.length:3).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',{t:describe(c),c:'lab-left'},pct(c.development?.winROI),pct(c.development?.triROI),pct(c.check?.winROI),pct(c.check?.triROI)]));$('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'上位3件のみ表示':'すべて表示（'+list.length+'件）';}
 function chart(history){
  const host=$('lab-chart');host.replaceChildren();
  if(!history.length){host.append(node('p','継続研究のラウンド1集計後に表示します。','lab-note'));return;}
@@ -55,7 +55,6 @@ function render(d){
  const rbody=$('lab-rounds');rbody.replaceChildren();{const r=d.rounds.find(x=>x.round===d.round);row(rbody,[d.round,fmt(r?.candidateCount),(r?.years||[]).map(y=>y.year).join('・')||'―',r?.complete?'完了':r?'検証中':'開始待ち']);}
  const c=d.comparison,b=$('lab-yearly');b.replaceChildren();
  $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?c.label+' 結果':c.label):'年度別回収率（集計待ち）';
- $('lab-candidate-title').textContent=c?.label&&/^ラウンド\d+$/.test(c.label)?c.label+' 研究理論一覧':'研究理論一覧';
  const champion=$('lab-champion');champion.replaceChildren();
  if(c?.champion){
   champion.append(node('div','最有力理論 '+(c.champion.theoryNumber||'―')),node('div',describe(c.champion)+' ｜ '+gate(c.gate)+' ｜ '+((d.production?.events||[]).some(e=>e.event==='promote'&&e.id===c.champion.id)?'本番採用履歴あり':'本番未採用')));
