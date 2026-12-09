@@ -65,13 +65,20 @@ def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
     market_payload = load_market_history()
 
     context = None
+    lab_context = None
+    lab_loaded = False
     def select_main(row):
-        nonlocal context
+        nonlocal context, lab_context, lab_loaded
         if unified.applied(row):
             return
         if (row.get("modelMeta") or {}).get("indexDetail", {}).get("horses") and context is None:
             context = unified.live_context(data, target.isoformat())
         unified.apply_live(row, target.isoformat(), context)
+        from promotion_gate import live_context as promoted_context, apply_live as promoted_apply
+        if not lab_loaded:
+            lab_context = promoted_context(data, target.isoformat())
+            lab_loaded = True
+        promoted_apply(row, target.isoformat(), lab_context)
 
     for race_id in ids:
         existing_race = existing.get(race_id)

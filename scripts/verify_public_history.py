@@ -94,10 +94,17 @@ def check_unified_main(r):
     from unified_main import VERSION, promote
     record = (r.get("modelMeta") or {}).get("unifiedMain") or {}
     main = settlement.main_horse(r["prediction"])
-    if record.get("version") != VERSION or record.get("main") != main or r.get("winMain") != main:
-        raise ValueError(f"Unified main missing {r.get('raceId')}")
-    if promote(record["basePrediction"], main) != r["prediction"]:
-        raise ValueError(f"Selected set/axis rule mismatch {r.get('raceId')}")
+    production=(r.get("modelMeta") or {}).get("labProduction")
+    if production:
+        if production.get("version")!="promotion-v1" or r.get("winMain")!=main or not production.get("eventId"):
+            raise ValueError(f"Promoted main mismatch {r.get('raceId')}")
+        if not set(r["prediction"]["axes"]+r["prediction"]["opponents"])<=set(int(h["no"]) for h in (r.get("modelMeta") or {}).get("indexDetail",{}).get("horses",[])):
+            raise ValueError(f"Promoted horse outside field {r.get('raceId')}")
+    else:
+        if record.get("version") != VERSION or record.get("main") != main or r.get("winMain") != main:
+            raise ValueError(f"Unified main missing {r.get('raceId')}")
+        if promote(record["basePrediction"], main) != r["prediction"]:
+            raise ValueError(f"Selected set/axis rule mismatch {r.get('raceId')}")
     detail = (r.get("modelMeta") or {}).get("indexDetail") or {}
     if detail.get("prediction") and (detail["prediction"].get("axes") != r["prediction"]["axes"] or detail["prediction"].get("opponents") != r["prediction"]["opponents"]):
         raise ValueError(f"Index display prediction mismatch {r.get('raceId')}")

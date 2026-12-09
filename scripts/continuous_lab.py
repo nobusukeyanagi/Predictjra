@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 import logic_lab as old
+import theory_lab as theory
 import unified_main as unified
 import settlement_rules as settlement
 from single_win_d2 import race_feature_rows
@@ -115,6 +116,13 @@ def plan(s):
         best=prev["champion"]["spec"]
         for b,c in product((-.10,.10),(-.10,.10)):
             specs.append({**best,"second":round(best["second"]+b,2),"other":round(best["other"]+c,2)})
+    # Keep already committed plans immutable; new plans evolve using only development-ranked parents.
+    parents=[]
+    for report_path in reversed(s.get("reports",[])):
+        prior=load(ROOT/report_path)
+        parents.extend(x["spec"] for x in prior.get("ranked",[])[:4])
+        if len(parents)>=8:break
+    specs.extend(theory.evolve(s["epoch"],s["round"],parents,12))
     unique={spec_id(x):x for x in specs}
     result={"version":VERSION,"sourceCommit":s["sourceCommit"],"epoch":s["epoch"],
             "round":s["round"],"specs":unique}
@@ -157,6 +165,8 @@ def features(day,r,training=False):
 class Model:
     def __init__(self,families):
         self.families=set(families)
+        self.ensemble="ensemble" in self.families
+        if self.ensemble:self.families=(self.families-{"ensemble"})|{"index","components","market"}
         self.base=None;self.other={}
     def fit(self,rows):
         self.base=D3Model().fit(rows)
@@ -191,9 +201,11 @@ class Model:
                          d3_payout_ev=ev,d3_ev=max(.8*edge,1e-9)**.7*max(ev,1e-9)**.3,direct_ev=float(direct[i]))
                 out.append(q)
             result[fam]=out
+        if self.ensemble:result["ensemble"]=theory.blend(result)
         return result
 
 def choose(scored,danger,n,spec):
+    if spec.get("grammar"):return theory.choose(scored,danger,n,spec)
     pool=[r for r in scored if not spec["danger"] or int(r["horse_number"]) not in danger]
     n=min(len(pool),max(3,n+spec["delta"]))
     if n<3: raise ValueError("Insufficient pool")
@@ -220,6 +232,12 @@ def choose(scored,danger,n,spec):
     settlement.main_horse(p)
     return p
 
+def original_pool(r):
+    meta=r.get("modelMeta") or {}
+    base=(meta.get("unifiedMain") or {}).get("basePrediction") or r["prediction"]
+    danger=(meta.get("labProduction") or {}).get("originalDanger",r.get("danger") or [])
+    return 2+len(base["opponents"]),set(danger)
+
 def evaluate(s,p,year):
     specs=p["specs"];days=read_year(s["sourceCommit"],year)
     totals={k:old.bucket() for k in ("baseline",*specs)}
@@ -236,7 +254,7 @@ def evaluate(s,p,year):
             if excluded(r):continue
             result=r["result"];legacy.validate_result_payload(result,r["raceId"])
             rows=features(day,r);scored=model.score(rows)
-            n=2+len(r["prediction"]["opponents"]);danger=set(r.get("danger") or [])
+            n,danger=original_pool(r)
             picks={"baseline":r["prediction"],**{k:choose(scored[x["family"]],danger,n,x) for k,x in specs.items()}}
             for k,pred in picks.items():
                 old.add(totals[k],pred,result);old.add(monthly[day[:7]][k],pred,result)
@@ -355,7 +373,8 @@ def run():
     if not s.get("sourceCommit") or (s["round"]>=MAX_ROUNDS and s["fingerprint"]!=fingerprint(days)):
         s=start_epoch(s,days);write(STATE,s)
     # Shadow recording runs independently of whether historical search is exhausted.
-    shadow()
+    from promotion_gate import tick
+    tick(days)
     if s["round"]>=MAX_ROUNDS:
         print("Epoch exhausted; recurring schedule waits for new completed racing data.",flush=True)
         return
@@ -372,5 +391,7 @@ if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--active",action="store_true");p.add_argument("--shadow-only",action="store_true")
     a=p.parse_args()
     if a.active:print("true" if active() else "false")
-    elif a.shadow_only:shadow()
+    elif a.shadow_only:
+        from promotion_gate import tick
+        tick(live_data())
     else:run()

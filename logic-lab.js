@@ -12,9 +12,9 @@ function gate(x){return x===true?'過去検証基準通過':x===false?'未通過
 function describe(c){
  if(!c)return '未選定';
  const s=c.spec||{};
- const fam={index:'指数モデル',components:'個別成分モデル',market:'市場情報モデル',independent:'独立モデル'}[s.family]||s.family||'モデル';
- const main={policy:'D3',prob:'勝率',win:'勝率',edge:'期待値',value:'期待値',balanced:'バランス',direct:'直接収益推定'}[s.main]||s.main||'―';
- return [fam,s.danger?'危険馬除外':'危険馬除外なし','本命 '+main,s.second!=null?'対抗 '+s.second:null,s.other!=null?'相手 '+s.other:null,s.tri!=null?'三連単 '+s.tri:null,s.delta!=null?'選定頭数 '+(s.delta>0?'+':'')+s.delta:null,s.pool||null].filter(Boolean).join(' / ');
+ const fam={index:'指数モデル',components:'個別成分モデル',market:'市場情報モデル',ensemble:'複合モデル',independent:'独立モデル'}[s.family]||s.family||'モデル';
+ const main={policy:'D3',prob:'勝率',win:'勝率',edge:'期待値',value:'期待値',balanced:'バランス',direct:'直接収益推定',formula:'進化式'}[s.main]||s.main||'―';
+ return [fam,s.danger?'危険馬除外':'危険馬除外なし','本命 '+main,s.second!=null?'対抗 '+s.second:null,s.other!=null?'相手 '+s.other:null,s.tri!=null?'三連単 '+s.tri:null,s.delta!=null?'選定頭数 '+(s.delta>0?'+':'')+s.delta:null,s.grammar?'進化理論 '+(s.pairMode==='joint'?'組合せ評価':'独立評価'):null,s.pool||null].filter(Boolean).join(' / ');
 }
 let data=null,showAll=false,busy=false;
 function kpi(label,value){const div=node('div',null,'lab-kpi');div.append(node('span',label),node('strong',value));return div;}
@@ -47,7 +47,8 @@ function render(d){
  if(c){const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(b)-Number(a));for(const y of ys){const base=c.baseline[y],cand=c.champion?.yearly?.[y];row(b,[y,pct(base?.winROI),compare(cand?.winROI,base?.winROI),pct(base?.triROI),compare(cand?.triROI,base?.triROI)]);}}else empty(b,5,'集計待ち');
  renderCandidates();
  const hb=$('lab-history');hb.replaceChildren();const hist=d.history||[];if(!hist.length)empty(hb,5,'継続研究の集計待ち');else [...hist].reverse().forEach(h=>row(hb,[h.epoch+'-'+h.round,fmt(h.candidateCount),pct(h.champion?.check?.winROI),pct(h.champion?.check?.triROI),gate(h.champion?.gate)]));chart(hist.filter(h=>h.epoch===d.epoch));
- const s=d.shadow;const shadow=$('lab-shadow');shadow.replaceChildren();if(!s){shadow.append(node('p','事前検証候補の確定待ち。'));}else{shadow.append(node('p','候補 '+s.id+' ｜ '+fmt(s.dates)+'開催日・'+fmt(s.races)+'レース ｜ '+(s.enoughForReview?'レビュー条件到達':'検証中')));const wrap=node('div',null,'lab-scroll'),table=node('table'),body=node('tbody');row(body,['比較','単勝','三連単']);row(body,['本番',pct(s.baseline?.winROI),pct(s.baseline?.triROI)]);row(body,['候補',pct(s.candidate?.winROI),pct(s.candidate?.triROI)]);table.append(body);wrap.append(table);shadow.append(wrap);}
+ const s=d.shadow;const shadow=$('lab-shadow');shadow.replaceChildren();if(!s){shadow.append(node('p','事前検証候補の確定待ち。'));}else{shadow.append(node('p','候補 '+s.id+' ｜ '+fmt(s.dates)+'開催日・'+fmt(s.races)+'レース ｜ '+(s.enoughForReview?'レビュー条件到達':'検証中')));const wrap=node('div',null,'lab-scroll'),table=node('table'),body=node('tbody');row(body,['比較','単勝','三連単']);row(body,['本番',pct(s.baseline?.winROI),pct(s.baseline?.triROI)]);row(body,['候補',pct(s.candidate?.winROI),pct(s.candidate?.triROI)]);table.append(body);wrap.append(table);shadow.append(wrap);if(s.historical)shadow.append(node('p','過去検証条件：'+(s.historical.passed?'通過':'未通過')+' ｜ 事前検証判定 '+fmt(s.looks)+' / 3 回','lab-note'));}
+ const prod=$('lab-production');prod.replaceChildren();const events=d.production?.events||[];prod.append(node('p',events.length?'直近の変更：'+events.at(-1).event+' / '+events.at(-1).id+' / 適用開始 '+events.at(-1).effectiveDate:'現行：unified-d3-main-v1（昇格待ち）'));if(events.length)for(const e of [...events].reverse())prod.append(node('p',e.effectiveDate+' ｜ '+(e.event==='promote'?'昇格':'旧版へ復帰')+' ｜ '+e.id,'lab-note'));
 }
 async function refresh(){if(busy)return;busy=true;$('reload').disabled=true;try{const r=await fetch('./data/logic-lab.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(d.version!==1)throw Error('schema');render(d);}catch(e){$('lab-status').textContent='研究データを取得できませんでした。'+(data?'直前の取得内容を表示中。':'公開後に再読み込みしてください。');}finally{busy=false;$('reload').disabled=false;}}
 $('reload').addEventListener('click',refresh);$('lab-more').addEventListener('click',()=>{showAll=!showAll;renderCandidates();});refresh();setInterval(refresh,60000);

@@ -2,7 +2,7 @@ name: Logic Lab - continuous strategy research
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/logic-lab.yml', 'scripts/continuous_lab.py']
+    paths: ['.github/workflows/logic-lab.yml', 'scripts/continuous_lab.py', 'scripts/theory_lab.py', 'scripts/promotion_gate.py']
   workflow_dispatch:
   schedule:
     - cron: '23,53 * * * *'
@@ -38,6 +38,7 @@ jobs:
           pip install -r requirements.txt
           python scripts/test_continuous_lab.py
           python scripts/test_settlement_rules.py
+          python scripts/test_theory_promotion.py
       - name: Freeze future predictions and checkpoint a bounded research slice
         run: python -u scripts/continuous_lab.py
       - name: Save research state only, never public predictions

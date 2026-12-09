@@ -93,6 +93,15 @@ def build():
                        "races":(shadow or {}).get("races",0),"baseline":totals((shadow or {}).get("baseline")),
                        "candidate":totals((shadow or {}).get("candidate")),
                        "enoughForReview":(shadow or {}).get("enoughForReview",False)}
+    gate_root=STORE/"promotion"
+    gate=load(gate_root/"summary.json")
+    prod=load(gate_root/"production.json",{"events":[]})
+    if gate:
+        shadow_public={"id":gate["id"],"dates":gate["dates"],"races":gate["races"],
+                       "baseline":totals(gate.get("baseline")),"candidate":totals(gate.get("candidate")),
+                       "enoughForReview":gate["dates"]>=30 and gate["races"]>=1000,
+                       "status":gate["status"],"historical":gate["historical"],"looks":gate["looks"],
+                       "intervals":gate.get("intervals",{})}
     current_round=next((x for x in rounds if x["round"]==current+1),None)
     tasks=completed*(len(years)+1)+(len(current_round["years"]) if current_round else 0)
     return {"version":1,"publishedAt":datetime.now(timezone.utc).isoformat(),"checkpointAt":updated,
@@ -102,7 +111,9 @@ def build():
             "candidateYearEvaluations":year_checks+initial.get("candidateCount",0)*len(initial.get("baseline",{}).get("yearly",{})),
             "state":"waiting" if current>=MAX_ROUNDS else "research" if s else "not_started",
             "comparison":comparison,"history":history,"shadow":shadow_public,
-            "initialFactorCoverage":initial.get("factorCoverage",{}),"productionPromoted":False}
+            "initialFactorCoverage":initial.get("factorCoverage",{}),
+            "production":{"events":prod["events"],"monitor":load(gate_root/"monitor.json"),"automaticGate":True},
+            "productionPromoted":any(e["event"]=="promote" for e in prod["events"])}
 
 def main():
     p=argparse.ArgumentParser();p.add_argument("--output",required=True,type=Path);a=p.parse_args()
