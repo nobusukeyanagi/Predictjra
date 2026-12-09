@@ -18,9 +18,9 @@ def predicted(rid: str, *, win_return: int, tri_return: int, tri_stake: int = 30
         "raceId": rid,
         "prediction": {"axes": [1, 2], "opponents": [3, 4, 5, 6, 7]},
         "result": {
-            "places": [[1 if win_return else 8], [2], [3]],
-            "winPayouts": [{"horses": [1 if win_return else 8], "payout": win_return or 220}],
-            "trifectas": [{"horses": [1, 2, 3], "payout": 5000}],
+            "places": [[1], [2], [8]] if win_return else [[2], [1], [3]],
+            "winPayouts": [{"horses": [1 if win_return else 2], "payout": win_return or 220}],
+            "trifectas": [{"horses": [1, 2, 8] if win_return else [2, 1, 3], "payout": tri_return or 5000}],
         },
         "status": "hit" if tri_return else "miss",
         "winReturn": win_return,

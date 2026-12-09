@@ -6,6 +6,7 @@ import argparse
 import json
 from datetime import date
 from pathlib import Path
+import settlement_rules as settlement
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "data" / "races.json"
@@ -41,14 +42,12 @@ def result_summary(day: dict) -> tuple[int, int, float, float]:
         if not is_debut_race(r) and r.get("prediction")
     ]
     finished = [r for r in races if r.get("status") in {"hit", "miss"} and r.get("result")]
-    hits = sum(
-        1 for r in finished
-        if int(r.get("winReturn") or 0) > 0 or int(r.get("payout") or 0) > 0
-    )
-    win_return = sum(int(r.get("winReturn") or 0) for r in finished)
-    win_stake = len(finished) * 100
-    tri_return = sum(int(r.get("payout") or 0) for r in finished)
-    tri_stake = sum(int(r.get("stake") or DEFAULT_STAKE) for r in finished)
+    amounts = [settlement.fields(r["prediction"], r["result"]) for r in finished]
+    hits = sum(bool(a["winReturn"] or a["payout"]) for a in amounts)
+    win_return = sum(a["winReturn"] for a in amounts)
+    win_stake = sum(a["winStake"] for a in amounts)
+    tri_return = sum(a["payout"] for a in amounts)
+    tri_stake = sum(a["stake"] for a in amounts)
     win_recovery = win_return / win_stake * 100 if win_stake else 0.0
     tri_recovery = tri_return / tri_stake * 100 if tri_stake else 0.0
     return hits, len(races), win_recovery, tri_recovery

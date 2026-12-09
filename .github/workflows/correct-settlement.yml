@@ -1,0 +1,135 @@
+name: Correct all published race settlements
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/correct-settlement.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_run:
+    workflows: ['Update race data']
+    types: [completed]
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: predictjra-settlement-correction
+  cancel-in-progress: false
+jobs:
+  correct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: predictjra-data-writer
+      cancel-in-progress: false
+    outputs:
+      done: ${{ steps.finish.outputs.done }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Check correction state
+        id: state
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path("data/history_cache/settlement_v1.json")
+          state = json.loads(p.read_text()) if p.exists() else {}
+          done = state.get("version") == "published-main-v1" and state.get("deployed") is True
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("done=" + str(done).lower() + "\n")
+              f.write("calculated=" + str(state.get("version") == "published-main-v1").lower() + "\n")
+          PY
+      - uses: actions/setup-python@v7
+        if: steps.state.outputs.done != 'true'
+        with:
+          python-version: '3.13'
+      - name: Test exact result rules and ordinary update compatibility
+        if: steps.state.outputs.done != 'true'
+        run: |
+          pip install -r requirements.txt pandas numpy
+          node --check app.js
+          python -m compileall -q scripts
+          python scripts/test_settlement_rules.py
+          python scripts/test_update_races_safety.py
+          python scripts/test_update_races_no_race.py
+          python scripts/test_frame_colors.py
+          python scripts/test_v55_returns_display.py
+          python scripts/test_discord_notification_format.py
+          python scripts/test_audit_2026_history.py
+      - name: Recalculate every stored race from official results
+        if: steps.state.outputs.done != 'true' && steps.state.outputs.calculated != 'true'
+        run: |
+          python -u scripts/resettle_all.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history_years data/races.json data/history_cache/settlement_v1.json
+          git commit -m "Recalculate every JRA race using displayed main and two-axis multi"
+          for attempt in 1 2 3 4 5 6; do
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch origin main
+            if ! git rebase origin/main; then git rebase --abort || true; exit 1; fi
+            sleep $((attempt * 3))
+          done
+          exit 1
+      - name: Verify public data and publish if needed
+        if: steps.state.outputs.done != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          REPORT="$RUNNER_TEMP/settlement-public.json"
+          gh workflow run pages.yml --ref main
+          for attempt in 1 2 3; do
+            sleep 30
+            if python scripts/verify_public_history.py --output "$REPORT"; then break; fi
+          done
+          test -s "$REPORT"
+          python - "$REPORT" <<'PY'
+          import json, sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+          p = Path("data/history_cache/settlement_v1.json")
+          state = json.loads(p.read_text())
+          state.update(deployed=True, verifiedAt=datetime.now(timezone.utc).isoformat(), publicVerification=json.loads(Path(sys.argv[1]).read_text()))
+          p.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history_cache/settlement_v1.json
+          git commit -m "Verify corrected 2022-2026 settlement on public Pages"
+          for attempt in 1 2 3 4 5 6; do
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch origin main
+            if ! git rebase origin/main; then git rebase --abort || true; exit 1; fi
+            sleep $((attempt * 3))
+          done
+          exit 1
+      - name: Mark completion
+        id: finish
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path("data/history_cache/settlement_v1.json")
+          state = json.loads(p.read_text()) if p.exists() else {}
+          assert state.get("deployed") is True and state.get("version") == "published-main-v1"
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f: f.write("done=true\n")
+          PY
+  retry:
+    needs: correct
+    if: always() && needs.correct.outputs.done != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Resume from durable committed state
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sleep 120
+          for attempt in 1 2 3 4; do
+            if gh workflow run correct-settlement.yml --ref main; then exit 0; fi
+            sleep $((attempt * 10))
+          done
+          exit 1

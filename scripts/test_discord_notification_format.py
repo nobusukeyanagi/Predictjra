@@ -9,9 +9,11 @@ def synthetic_day() -> dict:
     races = []
     for i in range(36):
         races.append({
-            "prediction": {"axes": [1, 2], "opponents": [3]},
+            "prediction": {"axes": [1, 2], "opponents": [3, 4, 5, 6, 7]},
             "status": "hit" if i == 0 else "miss",
-            "result": {"finish": [1, 2, 3]},
+            "result": {"places": [[1], [2], [3]] if i == 0 else [[8], [9], [10]],
+                       "winPayouts": [{"horses": [1 if i == 0 else 8], "payout": 3298 if i == 0 else 220}],
+                       "trifectas": [{"horses": [1, 2, 3] if i == 0 else [8, 9, 10], "payout": 98928 if i == 0 else 2000}]},
             "winReturn": 3298 if i == 0 else 0,
             "payout": 98928 if i == 0 else 0,
             "stake": 3000,
