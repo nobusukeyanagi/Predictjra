@@ -51,7 +51,6 @@ function render(d){
  data=d;$('lab-content').hidden=false;
  $('lab-status').textContent=(d.state==='waiting'?'次ラウンド開始待ち':d.state==='research'?'研究継続中（保存済み進捗）':'研究開始待ち')+' ｜ 最終保存 '+dt(d.checkpointAt)+' ｜ 公開 '+dt(d.publishedAt);
  replace('lab-kpis',kpi('ラウンド',fmt(d.round)),kpi('進捗',fmt(d.completedTasks)+' / '+fmt(d.totalTasks)),kpi('検証済み理論数（累計）',fmt(d.candidateEvaluations)),kpi('年度別検証数（累計）',fmt(d.candidateYearEvaluations)));
- $('lab-progress').max=Math.max(1,d.totalTasks);$('lab-progress').value=d.completedTasks;$('lab-progress-label').hidden=true;
  const rbody=$('lab-rounds');rbody.replaceChildren();{
   const r=d.rounds.find(x=>x.round===d.round);
   row(rbody,[d.round,fmt(r?.candidateCount),'',r?.complete?'完了':r?'検証中':'開始待ち']);
