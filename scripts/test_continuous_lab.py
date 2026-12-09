@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-from continuous_lab import fixed_grid,choose,features,MAX_ROUNDS,component_features
+from continuous_lab import fixed_grid,choose,features,GRID_COUNT,component_features
 from settlement_rules import main_horse
 rows=[dict(horse_number=i,_total=90-i,_recent=90-i,_field=6,_rank=i,_expected_popularity=i,
            _today=80,_legacy_ev=50,d3_win_prob=.25-.025*i,d3_top3_prob=.8-.08*i,
            d3_market_prob=.22-.025*i,d3_ev=.6+.1*i,d3_edge=1.,d3_payout_ev=1.,direct_ev=.6+.1*i,
            current_run=.7,current_flow=.7,current_power=.7,today_index=.7,recent_index=.7) for i in range(1,7)]
-for n in range(MAX_ROUNDS):
+for n in range(GRID_COUNT):
     for spec in fixed_grid(n):
         p=choose(rows,{1},4,spec)
         assert main_horse(p)==p["axes"][0]
@@ -20,27 +20,35 @@ assert len(pre)==5 and not any(x["is_winner"] or x["win_payout"] for x in pre)
 assert len(pre[0]["components"])==29 and len(pre[0]["market"])==6
 print("PASS continuous research grids, betting contract, and strict target-result isolation")
 
-# Exercise generation rollover and same-snapshot deduplication without real race data.
+# Migration and uninterrupted round progression.
 import continuous_lab as lab
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 with TemporaryDirectory() as directory:
     root=Path(directory);store=root/"lab"
-    prior={"epoch":1,"round":lab.MAX_ROUNDS,"sourceCommit":"frozen",
-           "fingerprint":"unchanged","years":[2022,2023,2024,2025],"reports":[]}
-    with patch.object(lab,"ROOT",root),patch.object(lab,"STORE",store),patch.object(lab,"fingerprint",return_value="unchanged"),patch.object(lab,"head",return_value="fresh"):
-        next_state=lab.start_epoch(prior,[])
-        assert next_state["epoch"]==2 and next_state["round"]==0
+    old_state={"version":lab.VERSION,"epoch":3,"round":4,"sourceCommit":"frozen",
+               "fingerprint":"unchanged","years":[2022,2023,2024,2025],"reports":[]}
+    with patch.object(lab,"ROOT",root),patch.object(lab,"STORE",store),patch.object(lab,"STATE",store/"state.json"),patch.object(lab,"fingerprint",return_value="unchanged"),patch.object(lab,"head",return_value="fresh"):
+        lab.write(lab.STATE,old_state)
+        legacy=store/"epochs"/"3"/"4"
+        lab.write(legacy/"plan.json",{"sourceCommit":"frozen","specs":{}})
+        migrated=lab.state()
+        assert migrated["round"]==21 and lab.round_dir(migrated)==legacy
+        assert lab.prepare_round(migrated,[])==migrated
+        next_state={**migrated,"round":22};next_state.pop("legacyPath")
+        next_state=lab.prepare_round(next_state,[])
         assert next_state["sameSnapshot"] and next_state["sourceCommit"]=="frozen"
         first=lab.plan(next_state)
-        assert len(first["specs"])>=36
-        assert lab.plan(next_state)==first
-        next_state["round"]=1
+        assert len(first["specs"])>=36 and lab.plan(next_state)==first
+        next_state["round"]=23
         second=lab.plan(next_state)
         assert not set(first["specs"])&set(second["specs"])
         assert lab.active()
+        next_state["round"]=24
         with patch.object(lab,"fingerprint",return_value="changed"):
-            fresh=lab.start_epoch(prior,[])
+            fresh=lab.prepare_round(next_state,[])
             assert not fresh["sameSnapshot"] and fresh["sourceCommit"]=="fresh"
-print("PASS continuous generation rollover and unique candidate plans")
+        assert lab.report_number({"epoch":1,"round":0})==1
+        assert lab.report_number({"round":24})==24
+print("PASS continuous numbering, legacy checkpoint migration, unique candidate plans and new data")

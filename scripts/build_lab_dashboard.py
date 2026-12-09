@@ -11,7 +11,15 @@ import argparse, json, subprocess
 ROOT=Path(__file__).resolve().parents[1]
 STORE=ROOT/"data/history_cache/continuous_lab"
 INITIAL=ROOT/"data/history_cache/logic_lab/report.json"
-MAX_ROUNDS=8
+LEGACY_ROUNDS=8
+
+def round_number(record):
+    return (int(record['epoch'])-1)*LEGACY_ROUNDS+int(record['round'])+1 if 'epoch' in record else int(record['round'])
+
+def report_path(record):
+    if record.get('legacyPath'):return STORE/record['legacyPath']
+    if 'epoch' in record:return STORE/'epochs'/str(record['epoch'])/str(record['round'])
+    return STORE/'rounds'/str(record['round'])
 
 def load(p,default=None):
     return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else default
@@ -44,38 +52,37 @@ def baselines(report,round_path=None):
 def build():
     s=load(STORE/"state.json",{})
     initial=load(INITIAL,{})
-    epoch=int(s.get("epoch",0));current=int(s.get("round",0));years=s.get("years",[])
-    rounds=[];history=[];completed=0;verified_candidates=0;year_checks=0
-    for ep in sorted((STORE/"epochs").glob("*"),key=lambda p:int(p.name) if p.name.isdigit() else 0):
-        if not ep.is_dir() or not ep.name.isdigit():continue
-        for rp in sorted(ep.glob("*"),key=lambda p:int(p.name) if p.name.isdigit() else 0):
-            if not rp.is_dir() or not rp.name.isdigit():continue
-            plan=load(rp/"plan.json",{})
-            if not plan:continue
-            report=load(rp/"report.json")
-            ys=[]
-            for y in sorted(rp.glob("[0-9][0-9][0-9][0-9].json")):
-                data=load(y,{})
-                if data.get("sourceCommit")==plan.get("sourceCommit") and data.get("version")==plan.get("version"):
-                    ys.append({"year":int(y.stem),"races":data.get("raceCount"),"predicted":data.get("totals",{}).get("baseline",{}).get("n")})
-            count=len(plan.get("specs",{}))
-            year_checks+=len(ys)*count
-            if report:
-                verified_candidates+=report.get("candidateCount",0)
-                c=report.get("champion",{})
-                history.append({"epoch":int(ep.name),"round":int(rp.name)+1,"candidateCount":report.get("candidateCount"),
-                                "champion":compact(c),"sourceCommit":report.get("sourceCommit")})
-            if int(ep.name)==epoch:
-                if report:completed+=1
-                rounds.append({"round":int(rp.name)+1,"candidateCount":count,"years":ys,"complete":bool(report),
-                               "sourceCommit":plan.get("sourceCommit")})
+    current=round_number(s) if s else 1;years=s.get("years",[])
+    rounds=[];history=[];verified_candidates=0;year_checks=0
+    paths=[((int(p.parent.name)-1)*LEGACY_ROUNDS+int(p.name)+1,p)
+           for p in (STORE/"epochs").glob("*/*") if p.is_dir() and p.name.isdigit() and p.parent.name.isdigit()]
+    paths.extend((int(p.name),p) for p in (STORE/"rounds").glob("*") if p.is_dir() and p.name.isdigit())
+    for number,rp in sorted(paths):
+        plan=load(rp/"plan.json",{})
+        if not plan:continue
+        report=load(rp/"report.json")
+        ys=[]
+        for y in sorted(rp.glob("[0-9][0-9][0-9][0-9].json")):
+            data=load(y,{})
+            if data.get("sourceCommit")==plan.get("sourceCommit") and data.get("version")==plan.get("version"):
+                ys.append({"year":int(y.stem),"races":data.get("raceCount"),"predicted":data.get("totals",{}).get("baseline",{}).get("n")})
+        count=len(plan.get("specs",{}))
+        year_checks+=len(ys)*count
+        if report:
+            verified_candidates+=report.get("candidateCount",0)
+            history.append({"round":number,"candidateCount":report.get("candidateCount"),
+                            "champion":compact(report.get("champion")),"sourceCommit":report.get("sourceCommit")})
+        if number==current:
+            rounds.append({"round":number,"candidateCount":count,"years":ys,"complete":bool(report),
+                           "sourceCommit":plan.get("sourceCommit")})
+    completed=len(history)
     latest=load(STORE/"latest.json")
-    rp=STORE/"epochs"/str(latest["epoch"])/str(latest["round"]) if latest else None
+    rp=report_path(latest) if latest else None
     report=latest or initial
     if latest:
         champion=compact(latest.get("champion"));baseline=baselines(latest,rp)
         candidates=[compact(x) for x in latest.get("ranked",[])]
-        comparison={"label":f"第{latest['epoch']}世代・第{latest['round']+1}ラウンド","champion":champion,
+        comparison={"label":f"第{round_number(latest)}ラウンド","champion":champion,
                     "baseline":baseline,"candidates":candidates,"gate":champion.get("gate") if champion else None}
     elif initial:
         champion=compact(initial.get("finalist"))
@@ -102,14 +109,14 @@ def build():
                        "enoughForReview":gate["dates"]>=30 and gate["races"]>=1000,
                        "status":gate["status"],"historical":gate["historical"],"looks":gate["looks"],
                        "intervals":gate.get("intervals",{})}
-    current_round=next((x for x in rounds if x["round"]==current+1),None)
-    tasks=completed*(len(years)+1)+(len(current_round["years"]) if current_round else 0)
+    current_round=next((x for x in rounds if x["round"]==current),None)
+    tasks=len(current_round["years"]) if current_round else 0
     return {"version":1,"publishedAt":datetime.now(timezone.utc).isoformat(),"checkpointAt":updated,
-            "epoch":epoch,"round":min(current+1,MAX_ROUNDS),"completedRounds":completed,"maxRounds":MAX_ROUNDS,
-            "years":years,"completedTasks":tasks,"totalTasks":MAX_ROUNDS*(len(years)+1),
+            "round":current,"completedRounds":completed,
+            "years":years,"completedTasks":tasks,"totalTasks":len(years)+1,
             "rounds":rounds,"candidateEvaluations":verified_candidates+initial.get("candidateCount",0),
             "candidateYearEvaluations":year_checks+initial.get("candidateCount",0)*len(initial.get("baseline",{}).get("yearly",{})),
-            "state":"waiting" if current>=MAX_ROUNDS else "research" if s else "not_started",
+            "state":"research" if s else "not_started",
             "comparison":comparison,"history":history,"shadow":shadow_public,
             "initialFactorCoverage":initial.get("factorCoverage",{}),
             "production":{"events":prod["events"],"monitor":load(gate_root/"monitor.json"),"automaticGate":True},
@@ -120,6 +127,6 @@ def main():
     d=build()
     a.output.parent.mkdir(parents=True,exist_ok=True)
     a.output.write_text(json.dumps(d,ensure_ascii=False,separators=(",",":"),allow_nan=False)+"\n",encoding="utf-8")
-    print("Logic Lab dashboard",d["epoch"],d["completedTasks"],"/",d["totalTasks"],"candidates",d["candidateEvaluations"])
+    print("Logic Lab dashboard",d["round"],d["completedTasks"],"/",d["totalTasks"],"candidates",d["candidateEvaluations"])
 
 if __name__=="__main__":main()

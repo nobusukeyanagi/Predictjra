@@ -58,7 +58,7 @@ def historical_gate(candidate,report):
         a=candidate[period];base=b[period]
         checks[period+"Both"]=all(a[m]>=base[m] for m in METRICS)
         checks[period+"Gain"]=max(a[m]-base[m] for m in METRICS[:2])>=MIN_GAIN
-    rp=STORE/"epochs"/str(report["epoch"])/str(report["round"])
+    rp=lab().round_dir(report)
     annual=True;worst=0.
     for y,v in candidate["yearly"].items():
         d=load(rp/f"{y}.json",{})
@@ -270,7 +270,7 @@ def tick(days):
     if any(t and t["id"]==champion["id"] and t["baselineId"]==current["id"] and t["codeDigest"]==digest() and (t["historical"]["passed"] or not hist["passed"]) for t in previous):return
     number=len(previous)+1;trial_id=lab().sha([champion["id"],current["id"],digest(),number])[:20]
     trial={"version":VERSION,"id":champion["id"],"trialId":trial_id,"number":number,"spec":champion["spec"],
-           "historical":hist,"sourceCommit":latest["sourceCommit"],"epoch":latest["epoch"],"round":latest["round"],
+           "historical":hist,"sourceCommit":latest["sourceCommit"],"round":lab().report_number(latest),
            "baselineId":current["id"],"codeDigest":digest(),"startedAt":now(),"status":"running","looks":[]}
     path=GATE/"trials"/trial_id
     write(path/"trial.json",trial);write(GATE/"trial.json",{"trialId":trial_id})

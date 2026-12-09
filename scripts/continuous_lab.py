@@ -24,7 +24,8 @@ ROOT=old.ROOT
 STORE=ROOT/"data/history_cache/continuous_lab"
 STATE=STORE/"state.json"
 VERSION="continuous-v1"
-MAX_ROUNDS=8
+LEGACY_ROUNDS=8
+GRID_COUNT=8
 MIN_TRAIN=180
 JST=timezone(timedelta(hours=9))
 DEV=(2022,2023,2024)
@@ -69,30 +70,49 @@ def read_year(commit,year):
     assert all(complete_day(d) for d in days)
     return sorted(days,key=lambda d:d["date"])
 
+def report_number(record):
+    if "epoch" in record:
+        return (int(record["epoch"])-1)*LEGACY_ROUNDS+int(record["round"])+1
+    return int(record["round"])
+
+def round_dir(record):
+    if record.get("legacyPath"):
+        return STORE/record["legacyPath"]
+    if "epoch" in record:
+        return STORE/"epochs"/str(record["epoch"])/str(record["round"])
+    return STORE/"rounds"/str(record["round"])
+
 def state():
     s=load(STATE,{})
     if s.get("version")!=VERSION:
-        return {"version":VERSION,"epoch":0,"round":0,"reports":[]}
-    return s
+        return {"version":VERSION,"round":1,"reports":[]}
+    if "epoch" not in s:return s
+    # Migrate only the state pointer; old reports and partially evaluated
+    # plans stay at their original paths, and are never rewritten.
+    n=report_number(s)
+    recent=prior_reports(s)[-2:]
+    path=round_dir(s)
+    result={k:v for k,v in s.items() if k not in ("epoch","round","priorReports","reports")}
+    result.update(round=n,reports=recent)
+    if s["round"]<LEGACY_ROUNDS and (path/"plan.json").exists():
+        result["legacyPath"]=str(path.relative_to(STORE))
+    return result
 
-def round_dir(s): return STORE/"epochs"/str(s["epoch"])/str(s["round"])
-
-def start_epoch(s,days):
+def prepare_round(s,days):
+    # A plan is immutable once started. New results enter the next round,
+    # never partway through the five annual checks.
+    if (round_dir(s)/"plan.json").exists():return s
     years=sorted(set(OLD_COUNTS)|{int(d["date"][:4]) for d in live_complete(days)})
     fp=fingerprint(days)
     same=bool(s.get("sourceCommit") and s.get("fingerprint")==fp and s.get("years")==years)
-    # Keep the exact data snapshot for comparable scores across generations.
-    # A newly completed result starts a new snapshot and resets its champion.
-    return {"version":VERSION,"epoch":s.get("epoch",0)+1,"round":0,"reports":[],
-            "sourceCommit":s["sourceCommit"] if same else head(),"fingerprint":fp,"years":years,
-            "sameSnapshot":same,"priorReports":s.get("reports",[])[-2:] if same else [],
+    return {**s,"sourceCommit":s["sourceCommit"] if same else head(),
+            "fingerprint":fp,"years":years,"sameSnapshot":same,
             "startedAt":datetime.now(timezone.utc).isoformat()}
 
 def spec_id(spec): return sha(spec)[:16]
 
 def fixed_grid(round_no):
-    # Each round has a predeclared different hypothesis. Finite search on one
-    # snapshot limits repeated fitting to noise; a new result starts a new epoch.
+    # Eight predefined hypotheses are a seed library, not a research limit.
     grids=[
         ("index",("policy","prob","edge"),(0.,.25,.5),(0.,.35), (0,), (True,False)),
         ("components",("prob","edge","direct"),(0.,.25,.5),(0.,.35), (0,), (True,False)),
@@ -114,7 +134,7 @@ def seen_specs(s):
     # Plans, including interrupted ones, are durable. Only the same immutable
     # data snapshot is deduplicated; changed data merits fresh validation.
     seen=set()
-    for path in (STORE/"epochs").glob("*/*/plan.json"):
+    for path in list((STORE/"epochs").glob("*/*/plan.json"))+list((STORE/"rounds").glob("*/plan.json")):
         p=load(path,{})
         if p.get("sourceCommit")==s["sourceCommit"]:
             seen.update(p.get("specs",{}))
@@ -126,8 +146,8 @@ def plan(s):
     if existing:
         assert existing["sourceCommit"]==s["sourceCommit"]
         return existing
-    # Fixed grids are useful once per snapshot, not every generation.
-    specs=[] if s.get("sameSnapshot") else fixed_grid(s["round"])
+    # Seed grids are optional; the exploration itself has no round limit.
+    specs=fixed_grid((s["round"]-1)%GRID_COUNT) if not s.get("sameSnapshot") or s["round"]<=GRID_COUNT else []
     reports=prior_reports(s)
     parents=[]
     for report_path in reversed(reports):
@@ -137,19 +157,23 @@ def plan(s):
     # Preserve the best development-only theory as an evolutionary parent.
     if reports:
         parents.insert(0,load(ROOT/reports[-1])["champion"]["spec"])
-    if s["round"]==MAX_ROUNDS-1 and reports:
-        best=load(ROOT/reports[-1])["champion"]["spec"]
-        for b,c in product((-.10,.10),(-.10,.10)):
-            specs.append({**best,"second":round(best["second"]+b,2),"other":round(best["other"]+c,2)})
+    if reports:
+        prior=load(ROOT/reports[-1])
+        best=prior["champion"]["spec"]
+        # Re-evaluate the incumbent on changed data before comparing scores.
+        if prior["sourceCommit"]!=s["sourceCommit"]:specs.append(best)
+        if s["round"]%GRID_COUNT==0:
+            for b,c in product((-.10,.10),(-.10,.10)):
+                specs.append({**best,"second":round(best["second"]+b,2),"other":round(best["other"]+c,2)})
     seen=seen_specs(s)
     unique={spec_id(x):x for x in specs if spec_id(x) not in seen}
     # Each slice mixes exploitation with independent exploration. Never use
     # check-year scores to choose parents, parameters or the search budget.
     target=max(36,len(unique)+12)
     for attempt in range(32):
-        seed_round=s["round"]+1000*attempt
-        for batch in (theory.evolve(s["epoch"],seed_round,parents,24),
-                      theory.evolve(s["epoch"],seed_round+500,[],12)):
+        seed_round=attempt*2
+        for batch in (theory.evolve(s["round"],seed_round,parents,24),
+                      theory.evolve(s["round"],seed_round+1,[],12)):
             for x in batch:
                 k=spec_id(x)
                 if k not in seen and k not in unique and len(unique)<target:
@@ -157,7 +181,7 @@ def plan(s):
         if len(unique)>=target:break
     if len(unique)<target:
         raise RuntimeError("Unable to generate enough distinct research theories")
-    result={"version":VERSION,"sourceCommit":s["sourceCommit"],"epoch":s["epoch"],
+    result={"version":VERSION,"sourceCommit":s["sourceCommit"],
             "round":s["round"],"specs":unique}
     write(p,result)
     return result
@@ -294,7 +318,7 @@ def evaluate(s,p,year):
             pending.extend(features(day,r,True))
         # No result from this date is used by predictions for any race this date.
         training.extend(pending);count+=len({r["race_id"] for r in pending})
-        if i%10==0:print("RESEARCH",s["epoch"],s["round"],day,totals["baseline"]["n"],flush=True)
+        if i%10==0:print("RESEARCH",s["round"],day,totals["baseline"]["n"],flush=True)
     assert all(t["n"]==totals["baseline"]["n"] and t["winStake"]==totals["baseline"]["winStake"] for t in totals.values())
     out={"version":VERSION,"sourceCommit":s["sourceCommit"],"year":year,
          "raceCount":sum(len(d["races"]) for d in days),"totals":totals,"monthly":monthly}
@@ -326,16 +350,19 @@ def summarize(s,p):
     records.sort(key=lambda x:(-x["score"],x["id"]))
     champion=records[0]
     if prior_reports(s):
-        previous=load(ROOT/prior_reports(s)[-1])["champion"]
-        if previous["score"]>champion["score"]:champion=previous
-    report={"version":VERSION,"sourceCommit":s["sourceCommit"],"epoch":s["epoch"],"round":s["round"],
+        prior=load(ROOT/prior_reports(s)[-1])
+        previous=prior["champion"]
+        if prior["sourceCommit"]==s["sourceCommit"] and previous["score"]>champion["score"]:champion=previous
+    report={"version":VERSION,"sourceCommit":s["sourceCommit"],"round":s["round"],
+            **({"legacyPath":s["legacyPath"]} if s.get("legacyPath") else {}),
             "candidateCount":len(records),"developmentYears":dev,"checkYears":check,
             "baseline":{"development":bd,"check":bc},"champion":champion,
             "ranked":records,"notUnseenHoldout":True,"productionPromoted":False}
     path=round_dir(s)/"report.json";write(path,report)
-    s["reports"].append(str(path.relative_to(ROOT)));s["round"]+=1
+    s["reports"]=(s.get("reports",[])+[str(path.relative_to(ROOT))])[-2:]
+    finished=s["round"];s["round"]+=1;s.pop("legacyPath",None)
     write(STORE/"latest.json",report);write(STATE,s)
-    print("ROUND DONE",s["round"],"champion",champion["id"],"gate",champion["gate"],flush=True)
+    print("ROUND DONE",finished,"champion",champion["id"],"gate",champion["gate"],flush=True)
 
 def shadow():
     """Freeze one finalist, then record genuinely future-day picks before results.
@@ -403,8 +430,7 @@ def shadow():
 
 def run():
     s=state();days=live_data()
-    if not s.get("sourceCommit") or s["round"]>=MAX_ROUNDS:
-        s=start_epoch(s,days);write(STATE,s)
+    s=prepare_round(s,days);write(STATE,s)
     # Prospective trials remain independent of continuous historical search.
     from promotion_gate import tick
     tick(days)
@@ -414,7 +440,7 @@ def run():
     else:summarize(s,p)
 
 def active():
-    # A completed generation always has a successor, even on weekdays.
+    # A completed round always has a successor, even on weekdays.
     return True
 
 if __name__=="__main__":

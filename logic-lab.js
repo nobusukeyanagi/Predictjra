@@ -26,27 +26,27 @@ function chart(history){
  svg.setAttribute('viewBox','0 0 640 210');svg.setAttribute('role','img');svg.setAttribute('aria-label','確認期間の単勝・三連単回収率推移');
  const add=(tag,attrs,t)=>{let e=document.createElementNS(ns,tag);for(let [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(t!=null)e.textContent=t;svg.append(e);return e;};
  const values=history.flatMap(h=>[h.champion?.check?.winROI,h.champion?.check?.triROI]).filter(Number.isFinite);
- const max=Math.max(100,Math.ceil(Math.max(...values,0)/25)*25);
+ const max=Math.max(100,Math.ceil(values.reduce((m,v)=>Math.max(m,v),0)/25)*25);
  const x=i=>45+(history.length===1?280:i*560/(history.length-1)),y=v=>175-v/max*145;
  for(let i=0;i<=4;i++){const v=max*i/4;add('line',{x1:45,y1:y(v),x2:605,y2:y(v),stroke:'#dce3df'});add('text',{x:40,y:y(v)+4,'text-anchor':'end',fill:'#65716a','font-size':10},v.toFixed(0)+'%');}
  const series=[['winROI','#174c35'],['triROI','#b3261e']];
  for(const [key,color] of series){const pts=history.map((h,i)=>[x(i),h.champion?.check?.[key]]).filter(p=>Number.isFinite(p[1]));if(pts.length>1)add('polyline',{points:pts.map(p=>p[0]+','+y(p[1])).join(' '),fill:'none',stroke:color,'stroke-width':2});for(const p of pts)add('circle',{cx:p[0],cy:y(p[1]),r:3,fill:color});}
  const stride=Math.max(1,Math.ceil(history.length/8));
- history.forEach((h,i)=>{if(i%stride===0||i===history.length-1)add('text',{x:x(i),y:192,'text-anchor':'middle',fill:'#65716a','font-size':10},h.epoch+'-'+h.round);});
+ history.forEach((h,i)=>{if(i%stride===0||i===history.length-1)add('text',{x:x(i),y:192,'text-anchor':'middle',fill:'#65716a','font-size':10},h.round);});
  host.append(svg);const legend=node('div',null,'lab-chart-legend');legend.append(node('span','● 単勝'),node('span','● 三連単'));legend.children[0].style.color='#174c35';legend.children[1].style.color='#b3261e';host.append(legend);
 }
 function render(d){
  data=d;$('lab-content').hidden=false;
- $('lab-status').textContent=(d.state==='waiting'?'研究一巡・次世代開始待ち':d.state==='research'?'研究継続中（保存済み進捗）':'研究開始待ち')+' ｜ 最終保存 '+dt(d.checkpointAt)+' ｜ 公開 '+dt(d.publishedAt);
- replace('lab-kpis',kpi('研究世代',fmt(d.epoch)),kpi('ラウンド',fmt(d.round)+' / '+fmt(d.maxRounds)),kpi('全年度検証済み候補（累計）',fmt(d.candidateEvaluations)),kpi('候補×年度の検証数（累計）',fmt(d.candidateYearEvaluations)));
+ $('lab-status').textContent=(d.state==='waiting'?'次ラウンド開始待ち':d.state==='research'?'研究継続中（保存済み進捗）':'研究開始待ち')+' ｜ 最終保存 '+dt(d.checkpointAt)+' ｜ 公開 '+dt(d.publishedAt);
+ replace('lab-kpis',kpi('ラウンド',fmt(d.round)),kpi('完了ラウンド数',fmt(d.completedRounds)),kpi('全年度検証済み候補（累計）',fmt(d.candidateEvaluations)),kpi('候補×年度の検証数（累計）',fmt(d.candidateYearEvaluations)));
  $('lab-progress').max=Math.max(1,d.totalTasks);$('lab-progress').value=d.completedTasks;$('lab-progress-label').textContent=fmt(d.completedTasks)+' / '+fmt(d.totalTasks)+' 処理';
- const rbody=$('lab-rounds');rbody.replaceChildren();for(let i=1;i<=d.maxRounds;i++){let r=d.rounds.find(x=>x.round===i);row(rbody,[i,fmt(r?.candidateCount),(r?.years||[]).map(y=>y.year).join('・')||'―',r?.complete?'完了':r?'検証中': '未開始']);}
+ const rbody=$('lab-rounds');rbody.replaceChildren();{const r=d.rounds.find(x=>x.round===d.round);row(rbody,[d.round,fmt(r?.candidateCount),(r?.years||[]).map(y=>y.year).join('・')||'―',r?.complete?'完了':r?'検証中':'開始待ち']);}
  const c=d.comparison,b=$('lab-yearly');b.replaceChildren();
  $('lab-comparison-label').textContent=c?.label||'全年度集計待ち';
  $('lab-champion').textContent=c?.champion?'最有力候補：'+describe(c.champion)+' ｜ '+gate(c.gate)+' ｜ '+((d.production?.events||[]).some(e=>e.event==='promote'&&e.id===c.champion.id)?'昇格履歴あり':'本番未採用'):'研究候補はまだ集計されていません。';
  if(c){const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(b)-Number(a));for(const y of ys){const base=c.baseline[y],cand=c.champion?.yearly?.[y];row(b,[y,pct(base?.winROI),compare(cand?.winROI,base?.winROI),pct(base?.triROI),compare(cand?.triROI,base?.triROI)]);}}else empty(b,5,'集計待ち');
  renderCandidates();
- const hb=$('lab-history');hb.replaceChildren();const hist=d.history||[];if(!hist.length)empty(hb,5,'継続研究の集計待ち');else [...hist].reverse().forEach(h=>row(hb,[h.epoch+'-'+h.round,fmt(h.candidateCount),pct(h.champion?.check?.winROI),pct(h.champion?.check?.triROI),gate(h.champion?.gate)]));chart([...hist].sort((a,b)=>a.epoch-b.epoch||a.round-b.round));
+ const hb=$('lab-history');hb.replaceChildren();const hist=d.history||[];if(!hist.length)empty(hb,5,'継続研究の集計待ち');else [...hist].reverse().forEach(h=>row(hb,[h.round,fmt(h.candidateCount),pct(h.champion?.check?.winROI),pct(h.champion?.check?.triROI),gate(h.champion?.gate)]));chart([...hist].sort((a,b)=>a.round-b.round));
  const s=d.shadow;const shadow=$('lab-shadow');shadow.replaceChildren();if(!s){shadow.append(node('p','事前検証候補の確定待ち。'));}else{shadow.append(node('p','候補 '+s.id+' ｜ '+fmt(s.dates)+'開催日・'+fmt(s.races)+'レース ｜ '+(s.enoughForReview?'レビュー条件到達':'検証中')));const wrap=node('div',null,'lab-scroll'),table=node('table'),body=node('tbody');row(body,['比較','単勝','三連単']);row(body,['本番',pct(s.baseline?.winROI),pct(s.baseline?.triROI)]);row(body,['候補',pct(s.candidate?.winROI),pct(s.candidate?.triROI)]);table.append(body);wrap.append(table);shadow.append(wrap);if(s.historical)shadow.append(node('p','過去検証条件：'+(s.historical.passed?'通過':'未通過')+' ｜ 事前検証判定 '+fmt(s.looks)+' / 3 回','lab-note'));}
  const prod=$('lab-production');prod.replaceChildren();const events=d.production?.events||[];prod.append(node('p',events.length?'直近の変更：'+events.at(-1).event+' / '+events.at(-1).id+' / 適用開始 '+events.at(-1).effectiveDate:'現行：unified-d3-main-v1（昇格待ち）'));if(events.length)for(const e of [...events].reverse())prod.append(node('p',e.effectiveDate+' ｜ '+(e.event==='promote'?'昇格':'旧版へ復帰')+' ｜ '+e.id,'lab-note'));
 }
