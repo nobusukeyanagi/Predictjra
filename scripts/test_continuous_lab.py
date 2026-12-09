@@ -52,3 +52,19 @@ with TemporaryDirectory() as directory:
         assert lab.report_number({"epoch":1,"round":0})==1
         assert lab.report_number({"round":24})==24
 print("PASS continuous numbering, legacy checkpoint migration, unique candidate plans and new data")
+
+# The existing data partition already implements fixed 2022-24 research and
+# expanding 2025+ validation. New dates enter only after the current plan.
+assert tuple(lab.DEV)==(2022,2023,2024)
+with TemporaryDirectory() as directory:
+    root=Path(directory);store=root/"lab"
+    s={"version":lab.VERSION,"round":100,"sourceCommit":"old","fingerprint":"old","years":[2022,2023,2024,2025,2026]}
+    with patch.object(lab,"STORE",store),patch.object(lab,"head",return_value="new"),patch.object(lab,"fingerprint",return_value="new"),patch.object(lab,"live_complete",return_value=[{"date":"2026-12-31"},{"date":"2027-01-02"}]):
+        lab.write(lab.round_dir(s)/"plan.json",{"sourceCommit":"old","specs":{}})
+        assert lab.prepare_round(s,[])==s
+        s={**s,"round":101}
+        next_state=lab.prepare_round(s,[])
+        assert [y for y in next_state["years"] if y in lab.DEV]==[2022,2023,2024]
+        assert [y for y in next_state["years"] if y not in lab.DEV]==[2025,2026,2027]
+        assert next_state["sourceCommit"]=="new"
+print("PASS fixed research years and expanding validation years at round boundary")
