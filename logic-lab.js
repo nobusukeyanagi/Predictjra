@@ -56,7 +56,10 @@ function render(d){
  const c=d.comparison,b=$('lab-yearly');b.replaceChildren();
  $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?'前回結果：'+c.label:c.label):'年度別回収率（集計待ち）';
  $('lab-candidate-title').textContent=c?.label&&/^ラウンド\d+$/.test(c.label)?c.label+' 研究理論一覧':'研究理論一覧';
- $('lab-champion').textContent=c?.champion?'最有力理論：'+(c.champion.theoryNumber?c.champion.theoryNumber+' ｜ ':'')+describe(c.champion)+' ｜ '+gate(c.gate)+' ｜ '+((d.production?.events||[]).some(e=>e.event==='promote'&&e.id===c.champion.id)?'本番採用履歴あり':'本番未採用'):'研究理論はまだ集計されていません。';
+ const champion=$('lab-champion');champion.replaceChildren();
+ if(c?.champion){
+  champion.append(node('div','最有力理論 '+(c.champion.theoryNumber||'―')),node('div',describe(c.champion)+' ｜ '+gate(c.gate)+' ｜ '+((d.production?.events||[]).some(e=>e.event==='promote'&&e.id===c.champion.id)?'本番採用履歴あり':'本番未採用')));
+ }else champion.textContent='研究理論はまだ集計されていません。';
  if(c){const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(b)-Number(a));for(const y of ys){const base=c.baseline[y],cand=c.champion?.yearly?.[y];row(b,[y,pct(base?.winROI),compare(cand?.winROI,base?.winROI),pct(base?.triROI),compare(cand?.triROI,base?.triROI)]);}
  if(ys.length){
   const bw=overallROI(ys,c.baseline,'win'),bt=overallROI(ys,c.baseline,'tri'),cw=overallROI(ys,c.champion?.yearly,'win'),ct=overallROI(ys,c.champion?.yearly,'tri');
