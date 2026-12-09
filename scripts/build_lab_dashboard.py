@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Build a compact public dashboard from committed research checkpoints.
+
+Standard library only. No raw race features or shadow picks are copied.
+The dashboard never edits the research or production data.
+"""
+from pathlib import Path
+from datetime import datetime, timezone
+import argparse, json, subprocess
+
+ROOT=Path(__file__).resolve().parents[1]
+STORE=ROOT/"data/history_cache/continuous_lab"
+INITIAL=ROOT/"data/history_cache/logic_lab/report.json"
+MAX_ROUNDS=8
+
+def load(p,default=None):
+    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else default
+
+def ratio(n,d): return 100*n/d if d else None
+
+def totals(t):
+    if not t:return None
+    return {"races":t.get("n",0),"winROI":ratio(t.get("win",0),t.get("winStake",0)),
+            "triROI":ratio(t.get("tri",0),t.get("triStake",0)),
+            "winCappedROI":ratio(t.get("winCapped",0),t.get("winStake",0)),
+            "triCappedROI":ratio(t.get("triCapped",0),t.get("triStake",0)),
+            "winStake":t.get("winStake",0),"triStake":t.get("triStake",0),
+            "winHits":t.get("winHits",0),"triHits":t.get("triHits",0)}
+
+def compact(c):
+    if not c:return None
+    return {"id":c["id"],"spec":c.get("spec",{}),"score":c.get("score"),
+            "gate":c.get("gate"),"development":totals(c.get("development")),
+            "check":totals(c.get("check")),
+            "yearly":{str(y):totals(t) for y,t in c.get("yearly",{}).items()}}
+
+def baselines(report,round_path=None):
+    if not report:return {}
+    if round_path:
+        return {str(y):totals(load(round_path/f"{y}.json",{}).get("totals",{}).get("baseline"))
+                for y in report.get("developmentYears",[])+report.get("checkYears",[])}
+    return {str(y):totals(t) for y,t in report.get("baseline",{}).get("yearly",{}).items()}
+
+def build():
+    s=load(STORE/"state.json",{})
+    initial=load(INITIAL,{})
+    epoch=int(s.get("epoch",0));current=int(s.get("round",0));years=s.get("years",[])
+    rounds=[];history=[];completed=0;verified_candidates=0;year_checks=0
+    for ep in sorted((STORE/"epochs").glob("*"),key=lambda p:int(p.name) if p.name.isdigit() else 0):
+        if not ep.is_dir() or not ep.name.isdigit():continue
+        for rp in sorted(ep.glob("*"),key=lambda p:int(p.name) if p.name.isdigit() else 0):
+            if not rp.is_dir() or not rp.name.isdigit():continue
+            plan=load(rp/"plan.json",{})
+            if not plan:continue
+            report=load(rp/"report.json")
+            ys=[]
+            for y in sorted(rp.glob("[0-9][0-9][0-9][0-9].json")):
+                data=load(y,{})
+                if data.get("sourceCommit")==plan.get("sourceCommit") and data.get("version")==plan.get("version"):
+                    ys.append({"year":int(y.stem),"races":data.get("raceCount"),"predicted":data.get("totals",{}).get("baseline",{}).get("n")})
+            count=len(plan.get("specs",{}))
+            year_checks+=len(ys)*count
+            if report:
+                verified_candidates+=report.get("candidateCount",0)
+                c=report.get("champion",{})
+                history.append({"epoch":int(ep.name),"round":int(rp.name)+1,"candidateCount":report.get("candidateCount"),
+                                "champion":compact(c),"sourceCommit":report.get("sourceCommit")})
+            if int(ep.name)==epoch:
+                if report:completed+=1
+                rounds.append({"round":int(rp.name)+1,"candidateCount":count,"years":ys,"complete":bool(report),
+                               "sourceCommit":plan.get("sourceCommit")})
+    latest=load(STORE/"latest.json")
+    rp=STORE/"epochs"/str(latest["epoch"])/str(latest["round"]) if latest else None
+    report=latest or initial
+    if latest:
+        champion=compact(latest.get("champion"));baseline=baselines(latest,rp)
+        candidates=[compact(x) for x in latest.get("ranked",[])]
+        comparison={"label":f"第{latest['epoch']}世代・第{latest['round']+1}ラウンド","champion":champion,
+                    "baseline":baseline,"candidates":candidates,"gate":champion.get("gate") if champion else None}
+    elif initial:
+        champion=compact(initial.get("finalist"))
+        comparison={"label":"初回72候補比較（継続研究前）","champion":champion,"baseline":baselines(initial),
+                    "candidates":[compact(c) for c in initial.get("ranked",[])],"gate":initial.get("retrospectiveGatePassed")}
+    else:comparison=None
+    try:
+        updated=subprocess.check_output(["git","log","-1","--format=%cI","--","data/history_cache/continuous_lab","data/history_cache/logic_lab"],cwd=ROOT,text=True).strip() or None
+    except subprocess.SubprocessError:updated=None
+    shadow=load(STORE/"shadow"/"summary.json")
+    trial=load(STORE/"shadow"/"trial.json")
+    shadow_public=None
+    if trial:
+        shadow_public={"id":trial["id"],"startedAt":trial.get("startedAt"),"dates":(shadow or {}).get("dates",0),
+                       "races":(shadow or {}).get("races",0),"baseline":totals((shadow or {}).get("baseline")),
+                       "candidate":totals((shadow or {}).get("candidate")),
+                       "enoughForReview":(shadow or {}).get("enoughForReview",False)}
+    current_round=next((x for x in rounds if x["round"]==current+1),None)
+    tasks=completed*(len(years)+1)+(len(current_round["years"]) if current_round else 0)
+    return {"version":1,"publishedAt":datetime.now(timezone.utc).isoformat(),"checkpointAt":updated,
+            "epoch":epoch,"round":min(current+1,MAX_ROUNDS),"completedRounds":completed,"maxRounds":MAX_ROUNDS,
+            "years":years,"completedTasks":tasks,"totalTasks":MAX_ROUNDS*(len(years)+1),
+            "rounds":rounds,"candidateEvaluations":verified_candidates+initial.get("candidateCount",0),
+            "candidateYearEvaluations":year_checks+initial.get("candidateCount",0)*len(initial.get("baseline",{}).get("yearly",{})),
+            "state":"waiting" if current>=MAX_ROUNDS else "research" if s else "not_started",
+            "comparison":comparison,"history":history,"shadow":shadow_public,
+            "initialFactorCoverage":initial.get("factorCoverage",{}),"productionPromoted":False}
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument("--output",required=True,type=Path);a=p.parse_args()
+    d=build()
+    a.output.parent.mkdir(parents=True,exist_ok=True)
+    a.output.write_text(json.dumps(d,ensure_ascii=False,separators=(",",":"),allow_nan=False)+"\n",encoding="utf-8")
+    print("Logic Lab dashboard",d["epoch"],d["completedTasks"],"/",d["totalTasks"],"candidates",d["candidateEvaluations"])
+
+if __name__=="__main__":main()

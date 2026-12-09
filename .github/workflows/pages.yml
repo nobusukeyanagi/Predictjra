@@ -9,6 +9,11 @@ on:
       - 'index.html'
       - 'app.js'
       - 'styles.css'
+      - 'logic-lab.html'
+      - 'logic-lab.js'
+      - 'logic-lab.css'
+      - 'scripts/build_lab_dashboard.py'
+      - '.github/workflows/pages.yml'
       - 'assets/**'
       - 'images/**'
       - 'favicon.ico'
@@ -22,6 +27,7 @@ on:
   workflow_run:
     workflows:
       - 'Update race data'
+      - 'Logic Lab - continuous strategy research'
     types: [completed]
 
 permissions:
@@ -72,6 +78,8 @@ jobs:
             --exclude '*.pyc' \
             --exclude '.DS_Store'
 
+          # Expose only compact aggregate research data, not raw caches or future picks.
+          python3 scripts/build_lab_dashboard.py --output _site/data/logic-lab.json
           touch _site/.nojekyll
 
       - name: Upload Pages artifact
