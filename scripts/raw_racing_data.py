@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""Independent raw JRA facts collection. Never alters published predictions.
+Reuse validated archives, reconcile fields, retry unresolved races across sites.
+Store deterministic daily gzip checkpoints and explicit coverage, not fabricated data.
+"""
+from __future__ import annotations
+import argparse,csv,gzip,hashlib,io,json,math,re,tarfile,time,unicodedata
+from collections import Counter,defaultdict
+from datetime import date,datetime,timezone
+from pathlib import Path
+import build_history_cache as facts
+
+ROOT=Path(__file__).resolve().parents[1]
+CACHE=ROOT/"data/history_cache"
+STORE=CACHE/"raw_racing"
+VERSION=1
+FIELDS=("race_id","date","race_name","surface","distance_m","direction","weather","track_condition",
+        "finish_position","waku","horse_number","horse_name","horse_id","sex_age","weight_carried",
+        "jockey","jockey_id","trainer","trainer_id","time","margin","popularity","win_odds",
+        "last_3f","passing_order","horse_weight")
+REQUIRED=("horse_name","horse_id","sex_age","weight_carried","jockey","trainer","surface","distance_m","waku")
+PERFORMANCE=("time","last_3f","passing_order","popularity","win_odds","track_condition")
+def now():return datetime.now(timezone.utc).isoformat()
+def load(p,default=None):
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else default
+def write(p,d):
+    p.parent.mkdir(parents=True,exist_ok=True);tmp=p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False)+"\n",encoding="utf-8");tmp.replace(p)
+def shard(day):return STORE/"days"/day[:4]/(day+".json.gz")
+def read_day(day):
+    p=shard(day)
+    return json.loads(gzip.decompress(p.read_bytes())) if p.exists() else {}
+def save_day(day,records):
+    p=shard(day);p.parent.mkdir(parents=True,exist_ok=True)
+    data=gzip.compress(json.dumps(records,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False).encode(),mtime=0)
+    if p.exists() and p.read_bytes()==data:return
+    tmp=p.with_suffix(".tmp");tmp.write_bytes(data);tmp.replace(p)
+def clean(v):
+    if v is None:return ""
+    s=unicodedata.normalize("NFKC",str(v)).strip()
+    return "" if s.lower() in ("nan","none","null","nat","-","--") else s
+def name(v):return re.sub(r"\s+","",clean(v))
+def integer(v):
+    try:
+        f=float(v);return int(f) if math.isfinite(f) and f==int(f) else None
+    except (ValueError,TypeError):return None
+def normalize(rows):
+    out={}
+    for raw in rows:
+        r={k:clean(raw.get(k)) for k in FIELDS}
+        n=integer(r["horse_number"])
+        if n is None or not 1<=n<=18 or str(n) in out:raise ValueError("invalid/duplicate runner number")
+        r["horse_number"]=str(n)
+        for k in ("horse_id","jockey_id","trainer_id"):
+            r[k]=re.sub(r"\.0$","",r[k])
+        r["date"]=r["date"].replace("/","-")[:10]
+        out[str(n)]=r
+    if not out:raise ValueError("empty result")
+    return out
+def csv_rows(s):return normalize(csv.DictReader(io.StringIO(s.lstrip("\ufeff"))))
+def expected_days():
+    days={}
+    for p in sorted((ROOT/"data/history_years").glob("20??-??.json")):
+        for d in load(p,{}).get("days",[]):days[d["date"]]=d
+    for d in load(ROOT/"data/races.json",{}).get("days",[]):
+        if d.get("races") and all(r.get("result") and r.get("status") in ("hit","miss","result-only") for r in d["races"]):days[d["date"]]=d
+    return {day:d["races"] for day,d in sorted(days.items()) if day>="2022-01-01"}
+def validate(rows,race,day):
+    rid=race["raceId"]
+    if any(r["race_id"]!=rid or r["date"]!=day for r in rows.values()):raise ValueError("race ID/date mismatch")
+    roster={str(k):name(v) for k,v in (race.get("horseNames") or {}).items()}
+    if not roster:
+        roster={str(h["no"]):name(h.get("name")) for h in (race.get("modelMeta") or {}).get("indexDetail",{}).get("horses",[])}
+    if roster:
+        for n,r in rows.items():
+            if n not in roster or (roster[n] and name(r["horse_name"])!=roster[n]):raise ValueError("runner identity mismatch: "+n)
+    places=(race.get("result") or {}).get("places",[])
+    # Verify all published top-three groups, including ties.
+    for i,group in enumerate(places[:3],1):
+        if any(str(n) not in rows or integer(rows[str(n)]["finish_position"])!=i for n in group):
+            # In dead heats the next official position may be skipped.
+            expected_rank=1+sum(len(g) for g in places[:i-1])
+            if any(str(n) not in rows or integer(rows[str(n)]["finish_position"])!=expected_rank for n in group):
+                raise ValueError("published finish mismatch")
+    return rows
+def missing(rows,race):
+    roster={str(k) for k in (race.get("horseNames") or {})}
+    if not roster:roster={str(h["no"]) for h in (race.get("modelMeta") or {}).get("indexDetail",{}).get("horses",[])}
+    non={str(n) for n in (race.get("modelMeta") or {}).get("nonStarters",[])}
+    missing_roster=sorted(roster-set(rows)-non)
+    counts=Counter()
+    if missing_roster:counts["runner"]=len(missing_roster)
+    if not rows:counts["race"]=1;return dict(counts)
+    if not roster and race.get("horseCount") and len(rows)<int(race["horseCount"])-len(non):
+        counts["runner"]=int(race["horseCount"])-len(non)-len(rows)
+    for n,r in rows.items():
+        if n in non:continue
+        for k in REQUIRED:
+            if not r.get(k):counts[k]+=1
+        if integer(r.get("finish_position")) is not None:
+            for k in PERFORMANCE:
+                if not r.get(k):counts[k]+=1
+            if integer(r["finish_position"])!=1 and not r.get("margin"):counts["margin"]+=1
+    return dict(counts)
+def merge(record,rows,source):
+    record.setdefault("rows",{});record.setdefault("sources",[])
+    if source not in record["sources"]:record["sources"].append(source)
+    conflicts=set(record.get("conflicts",[]))
+    for n,r in rows.items():
+        old=record["rows"].setdefault(n,{})
+        if old.get("horse_id") and r.get("horse_id") and old["horse_id"]!=r["horse_id"]:
+            conflicts.add(n+":horse_id");continue
+        for k,v in r.items():
+            if not v:continue
+            if not old.get(k):old[k]=v
+            elif k in ("time","last_3f","finish_position","horse_id") and old[k]!=v:
+                try:equal=float(old[k])==float(v)
+                except ValueError:equal=False
+                if not equal:conflicts.add(n+":"+k)
+    if conflicts:record["conflicts"]=sorted(conflicts)
+def archive_rows(wanted):
+    manifest=load(CACHE/"manifest.json",{}).get("archive",{})
+    path=CACHE/(manifest.get("path") or "history-source.tar.gz")
+    if not path.exists():return
+    with tarfile.open(path,"r:gz") as tar:
+        for member in tar:
+            m=re.search(r"/race_results/\d{4}/(\d{12})\.csv$",member.name)
+            if not m or m.group(1) not in wanted or not member.isfile():continue
+            try:
+                f=tar.extractfile(member)
+                if f:yield m.group(1),csv_rows(f.read().decode("utf-8-sig")),"archive"
+            except Exception as exc:print("ARCHIVE INVALID",m.group(1),str(exc),flush=True)
+def backfill_rows(day):
+    d=load(CACHE/"backfill"/day[:4]/(day+".json"),{})
+    for rid,pair in (d.get("pairs") or {}).items():
+        try:yield rid,csv_rows(pair["result"]),pair.get("source") or "validated-backfill"
+        except Exception as exc:print("BACKFILL INVALID",rid,str(exc),flush=True)
+def collect(minutes,max_web):
+    started=time.monotonic();deadline=started+60*minutes
+    expected=expected_days();race_map={r["raceId"]:(day,r) for day,rs in expected.items() for r in rs}
+    records={day:read_day(day) for day in expected}
+    # Reuse both archives first; this avoids unnecessary requests to external sites.
+    wanted={rid for rid,(day,r) in race_map.items() if missing(records[day].get(rid,{}).get("rows",{}),r)}
+    def accept(rid,rows,source):
+        if rid not in race_map:return
+        day,race=race_map[rid]
+        validate(rows,race,day);rec=records[day].setdefault(rid,{})
+        merge(rec,rows,source)
+    for day in expected:
+        for rid,rows,source in backfill_rows(day):
+            if rid in wanted:
+                try:accept(rid,rows,source)
+                except ValueError as exc:print("BACKFILL MISMATCH",rid,str(exc),flush=True)
+    for rid,rows,source in archive_rows(wanted):
+        try:accept(rid,rows,source)
+        except ValueError as exc:print("ARCHIVE MISMATCH",rid,str(exc),flush=True)
+    for day,rs in records.items():
+        if rs:save_day(day,rs)
+    queue=[]
+    for rid,(day,race) in race_map.items():
+        rec=records[day].get(rid,{})
+        gaps=missing(rec.get("rows",{}),race)
+        if gaps:queue.append((not bool(gaps.get("race") or gaps.get("runner")),rec.get("lastAttempt",""),day,rid))
+    # Missing races first; then rotate all incomplete fields by oldest attempt.
+    # Never keep retrying one unavailable site/race at the expense of later races.
+    queue.sort()
+    for _,_,day,rid in queue[:max_web]:
+        if time.monotonic()>=deadline:break
+        race=race_map[rid][1];rec=records[day].setdefault(rid,{})
+        errors=[]
+        for fetch in (facts.fetch_sportsnavi_result,facts.fetch_netkeiba_result_with_fallback):
+            if time.monotonic()>=deadline:break
+            try:
+                frame,_,url=fetch(rid,date.fromisoformat(day))
+                accept(rid,normalize(frame.to_dict("records")),url)
+                if not missing(rec.get("rows",{}),race):break
+            except Exception as exc:errors.append(str(exc)[:600])
+        rec["lastAttempt"]=now()
+        if errors:rec["errors"]=errors
+        else:rec.pop("errors",None)
+        save_day(day,records[day])
+    years={};all_missing=Counter();source_counts=Counter();conflicts=0;digest=hashlib.sha256()
+    for day,races in expected.items():
+        y=years.setdefault(day[:4],dict(expected=0,acquired=0,complete=0,runnerMissing=0,conflicts=0))
+        for race in races:
+            rid=race["raceId"];rec=records[day].get(rid,{});rows=rec.get("rows",{});gaps=missing(rows,race)
+            y["expected"]+=1;y["acquired"]+=bool(rows);y["complete"]+=not gaps and not rec.get("conflicts")
+            y["runnerMissing"]+=gaps.get("runner",0);y["conflicts"]+=bool(rec.get("conflicts"))
+            all_missing.update(gaps);source_counts.update(rec.get("sources",[]));conflicts+=bool(rec.get("conflicts"))
+            digest.update(json.dumps([rid,rows],ensure_ascii=False,sort_keys=True,separators=(",",":")).encode())
+    result={"version":VERSION,"updatedAt":now(),"years":years,"missingFields":dict(all_missing),
+            "sources":dict(source_counts),"conflictingRaces":conflicts,"fingerprint":digest.hexdigest()}
+    write(STORE/"coverage.json",result);print("RAW COVERAGE",years,flush=True)
+    return result
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser();p.add_argument("--minutes",type=float,default=18);p.add_argument("--max-web",type=int,default=40)
+    a=p.parse_args();collect(a.minutes,a.max_web)
