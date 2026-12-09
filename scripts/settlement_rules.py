@@ -56,9 +56,20 @@ def normalize(race):
     """Update settlement only, leaving the published prediction and results intact."""
     pred = race["prediction"]
     new = fields(pred, race.get("result"))
-    meta = single_metadata(pred)
+    model = race.setdefault("modelMeta", {})
+    existing = model.get("singleWin") or {}
+    unified = model.get("unifiedMain") or {}
+    if unified.get("version") == "unified-d3-main-v1" and existing.get("main") == new["winMain"]:
+        meta = existing
+    else:
+        meta = single_metadata(pred)
     if race.get("result"):
-        meta["actionReturns"] = {"published-main": new["winReturn"] / 100.0}
+        mains = meta.get("actionMains") or {"published-main": new["winMain"]}
+        meta["actionReturns"] = {
+            k: sum(int(x["payout"]) for x in race["result"]["winPayouts"]
+                   if int(n) in [int(h) for h in x["horses"]]) / 100.0
+            for k, n in mains.items()
+        }
     race.update(new)
-    race.setdefault("modelMeta", {})["singleWin"] = meta
+    model["singleWin"] = meta
     return race

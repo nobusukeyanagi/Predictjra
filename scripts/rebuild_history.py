@@ -57,6 +57,7 @@ from prediction_logic_candidate import (
 )
 
 import settlement_rules as settlement
+import unified_main as unified
 
 JST = ZoneInfo("Asia/Tokyo")
 
@@ -1502,8 +1503,15 @@ def main() -> int:
     audit_races = []
     daily = {}
     old_result_mismatches = []
+    selector = None
+    season = None
 
     for date_s in target_dates:
+        if season != date_s[:4]:
+            selector = unified.RollingRebuildSingleWin()
+            season = date_s[:4]
+        selector.begin_day(date_s)
+        pending_main = []
         day = existing_by_date.get(date_s)
         if day is None:
             day = {"date": date_s, "races": []}
@@ -1536,11 +1544,6 @@ def main() -> int:
             if old.get("result") and normalize_old_result(old) != normalize_new_result(result):
                 old_result_mismatches.append(rid)
 
-            winners = [t for t in result["trifectas"] if covered(prediction, t["horses"])]
-            payout_return = sum(int(t["payout"]) for t in winners)
-            stake = len(prediction["opponents"]) * 6 * 100
-            status = "hit" if winners else "miss"
-
             card = race.card.copy()
             card["horse_number"] = pd.to_numeric(card["horse_number"], errors="raise").astype(int)
             frames = {
@@ -1564,9 +1567,16 @@ def main() -> int:
                 "excluded": [int(danger)],
             }
 
-            win_main, win_return, _ = settlement.amounts(prediction, result)
-            single_win_meta = settlement.single_metadata(prediction)
-            single_win_meta["actionReturns"] = {"published-main": win_return / 100.0}
+            decision = {"raceId": rid, "raceNo": int(rid[-2:]), "horseCount": len(card),
+                        "prediction": prediction, "danger": [int(danger)], "result": result,
+                        "modelMeta": {"indexDetail": index_detail}}
+            win_main, single_win_meta, feature_rows = unified.rolling_decision(selector, date_s, decision)
+            unified.apply_choice(decision, win_main, single_win_meta, retrospective=True)
+            prediction = decision["prediction"]
+            single_win_meta = decision["modelMeta"]["singleWin"]
+            win_main, win_return, payout_return = settlement.amounts(prediction, result)
+            stake = decision["stake"]
+            status = decision["status"]
             any_hit = bool(win_return or payout_return)
             if any_hit:
                 day_hits += 1
@@ -1611,6 +1621,7 @@ def main() -> int:
                     "selectionRule": SELECTION_RULE_TEXT,
                     "logicSource": "scripts/prediction_logic_candidate.py",
                     "singleWin": single_win_meta,
+                    "unifiedMain": decision["modelMeta"]["unifiedMain"],
                     "nonStarters": sorted(
                         set(int(x) for x in race.card["horse_number"])
                         - set(race.actual_popularity)
@@ -1623,6 +1634,8 @@ def main() -> int:
                 },
             })
             rebuilt.append(updated)
+            if feature_rows:
+                pending_main.append((updated, single_win_meta, feature_rows))
 
             actual_pop = race.actual_popularity
             est_order = [
@@ -1664,6 +1677,8 @@ def main() -> int:
                 "oldResultMatchedArchive": rid not in old_result_mismatches,
             })
 
+
+        selector.finish_day(date_s, pending_main)
 
         # New-race races are restored as result-only rows after all predicted races.
         for pred_path in debut_files_by_date.get(date_s, []):

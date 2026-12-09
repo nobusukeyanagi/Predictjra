@@ -18,6 +18,7 @@ from pathlib import Path
 import update_races as legacy
 from predict_engine import MODEL_VERSION, build_prediction, fetch_rich_card
 import settlement_rules as settlement
+import unified_main as unified
 SINGLE_WIN_BRIDGE_VERSION = settlement.VERSION
 from market_history import (
     apply_updates as apply_market_updates,
@@ -63,6 +64,15 @@ def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
     debut_ids: set[str] = set()
     market_payload = load_market_history()
 
+    context = None
+    def select_main(row):
+        nonlocal context
+        if unified.applied(row):
+            return
+        if (row.get("modelMeta") or {}).get("indexDetail", {}).get("horses") and context is None:
+            context = unified.live_context(data, target.isoformat())
+        unified.apply_live(row, target.isoformat(), context)
+
     for race_id in ids:
         existing_race = existing.get(race_id)
         current_prediction = bool(
@@ -85,11 +95,13 @@ def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
                 before = (local.get("winMain"), local.get("winReturn"), local.get("payout"),
                           local.get("winStake"), local.get("stake"), local.get("status"),
                           (local.get("modelMeta") or {}).get("singleWin"))
+                if not local.get("result"):
+                    select_main(local)
                 settlement.normalize(local)
                 after = (local.get("winMain"), local.get("winReturn"), local.get("payout"),
                          local.get("winStake"), local.get("stake"), local.get("status"),
                          (local.get("modelMeta") or {}).get("singleWin"))
-                local_changed = before != after
+                local_changed = before != after or local.get("prediction") != existing_race.get("prediction") or unified.applied(local) != unified.applied(existing_race)
 
             frames_ok = legacy.horse_frame_map_complete(
                 local.get("horseFrames"), field_size
@@ -264,7 +276,12 @@ def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
                     "indexDetail": rich_source,
                 },
             })
+            if not race.get("result"):
+                select_main(race)
             settlement.normalize(race)
+            prediction = race["prediction"]
+            win_main = race["winMain"]
+            single_win_meta = race["modelMeta"]["singleWin"]
             staged.append(race)
             diagnostics["races"].append({
                 "raceId": race_id,
