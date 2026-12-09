@@ -21,7 +21,7 @@ function kpi(label,value){const div=node('div',null,'lab-kpi');div.append(node('
 function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[];if(!list.length)empty(b,6,'候補の全年度検証を待っています');else list.slice(0,showAll?list.length:10).forEach((c,i)=>row(b,[i+1,{t:describe(c),c:'lab-left'},pct(c.development?.winROI),pct(c.development?.triROI),pct(c.check?.winROI),pct(c.check?.triROI)]));$('lab-more').hidden=list.length<=10;$('lab-more').textContent=showAll?'上位10件のみ表示':'すべて表示（'+list.length+'件）';}
 function chart(history){
  const host=$('lab-chart');host.replaceChildren();
- if(!history.length){host.append(node('p','継続研究の第1ラウンド集計後に表示します。','lab-note'));return;}
+ if(!history.length){host.append(node('p','継続研究のラウンド1集計後に表示します。','lab-note'));return;}
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  svg.setAttribute('viewBox','0 0 640 210');svg.setAttribute('role','img');svg.setAttribute('aria-label','確認期間の単勝・三連単回収率推移');
  const add=(tag,attrs,t)=>{let e=document.createElementNS(ns,tag);for(let [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(t!=null)e.textContent=t;svg.append(e);return e;};
