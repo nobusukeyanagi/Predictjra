@@ -221,6 +221,22 @@ def monitor(cfg,days):
             summary["rolledBack"]=True
     write(GATE/"monitor.json",summary);return summary
 
+def trial_started(path,trial):
+    # A frozen prediction is evidence exposure even before results settle.
+    return bool(trial.get("looks")) or any((path/"days").glob("*.json"))
+
+def replacement_reason(trial,champion,hist,started):
+    if trial["id"]==champion["id"]:
+        # Refresh historical eligibility only before evidence has been frozen.
+        if not started and not trial["historical"]["passed"] and hist["passed"]:
+            return "historical_qualified_before_start"
+        return None
+    if not trial["historical"]["passed"] and hist["passed"]:
+        return "qualified_challenger"
+    if not started and (not trial["historical"]["passed"] or hist["passed"]):
+        return "latest_before_start"
+    return None
+
 def tick(days):
     cfg=config();mon=monitor(cfg,days);cfg=config()
     current=active_for(today(),cfg)
@@ -238,9 +254,10 @@ def tick(days):
         if trial.get("status")=="running" and (trial["codeDigest"]!=digest() or trial["baselineId"]!=current["id"]):
             trial["status"]="superseded"
         if trial.get("status")=="running":
-            # Rotate an exploratory, nonqualifying trial when a qualified champion arrives.
-            if not trial["historical"]["passed"] and hist["passed"] and champion["id"]!=trial["id"]:
+            reason=replacement_reason(trial,champion,hist,trial_started(path,trial))
+            if reason and not pending:
                 trial["status"]="superseded"
+                trial["supersededReason"]=reason
             elif not pending:
                 freeze_trial(path,trial,days)
                 looks=trial.setdefault("looks",[])
@@ -250,7 +267,8 @@ def tick(days):
                     # First prefix satisfying both conditions; no post-hoc choice.
                     k=next(i for i in range(n,len(rows)+1) if sum(x["baseline"]["n"] for x in rows[:i])>=r)
                     # Alpha spending over trial sequence and three predeclared looks.
-                    alpha=.05/(max(1,trial["number"])*(trial["number"]+1)*len(MILESTONES)*2)
+                    evidence_number=trial.get("evidenceNumber",trial["number"])
+                    alpha=.05/(max(1,evidence_number)*(evidence_number+1)*len(MILESTONES)*2)
                     evidence=paired(rows[:k],seed=trial["number"]*97+j,alpha=alpha)
                     looks.append(evidence)
                     if trial["historical"]["passed"] and prospective_gate(evidence):
@@ -266,10 +284,13 @@ def tick(days):
         if trial["status"]=="running" or pending:return
     if pending or champion["id"]==current["id"]:return
     # Avoid retrying the same hypothesis forever on the same production baseline.
-    previous=[load(p) for p in (GATE/"trials").glob("*/trial.json")]
-    if any(t and t["id"]==champion["id"] and t["baselineId"]==current["id"] and t["codeDigest"]==digest() and (t["historical"]["passed"] or not hist["passed"]) for t in previous):return
+    previous=[(p.parent,load(p)) for p in (GATE/"trials").glob("*/trial.json")]
+    exposed=[t for path,t in previous if t and trial_started(path,t)]
+    if any(t["id"]==champion["id"] and t["baselineId"]==current["id"] and t["codeDigest"]==digest() and (t["historical"]["passed"] or not hist["passed"]) for t in exposed):return
     number=len(previous)+1;trial_id=lab().sha([champion["id"],current["id"],digest(),number])[:20]
-    trial={"version":VERSION,"id":champion["id"],"trialId":trial_id,"number":number,"spec":champion["spec"],
+    # Empty rotations never consume an inferential trial's alpha allocation.
+    evidence_number=max((t.get("evidenceNumber",t["number"]) for t in exposed),default=0)+1
+    trial={"version":VERSION,"id":champion["id"],"trialId":trial_id,"number":number,"evidenceNumber":evidence_number,"spec":champion["spec"],
            "historical":hist,"sourceCommit":latest["sourceCommit"],"round":lab().report_number(latest),
            "baselineId":current["id"],"codeDigest":digest(),"startedAt":now(),"status":"running","looks":[]}
     path=GATE/"trials"/trial_id

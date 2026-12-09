@@ -1,6 +1,8 @@
 """Synthetic checks; never make real predictions or promote a live config."""
 from theory_lab import evolve,choose,blend,genome,VERSION
-from promotion_gate import paired,prospective_gate,active_for,effective_date
+from promotion_gate import paired,prospective_gate,active_for,effective_date,replacement_reason,trial_started
+from tempfile import TemporaryDirectory
+from pathlib import Path
 from settlement_rules import main_horse
 from logic_lab import bucket
 rows=[dict(horse_number=i,d3_win_prob=.25-.025*i,d3_top3_prob=.8-.08*i,d3_market_prob=.22-.025*i,
@@ -23,3 +25,24 @@ cfg={"events":[{"effectiveDate":"2027-01-01","id":"new","spec":{},"event":"promo
 assert active_for("2026-12-31",cfg)["id"]=="unified-d3-main-v1" and active_for("2027-01-01",cfg)["id"]=="new"
 assert effective_date([{"date":"2099-01-01","races":[{}]}])=="2099-01-02"
 print("PASS deterministic evolution, joint ticket contract, paired promotion gate, future-only activation")
+
+# A candidate may change before any frozen prediction; preserve exposed trials.
+old={"id":"old","historical":{"passed":False}}
+qualified={"id":"old","historical":{"passed":True}}
+new={"id":"new"}
+assert replacement_reason(old,new,{"passed":False},False)=="latest_before_start"
+assert replacement_reason(old,new,{"passed":False},True) is None
+assert replacement_reason(old,new,{"passed":True},True)=="qualified_challenger"
+assert replacement_reason(qualified,new,{"passed":False},False) is None
+assert replacement_reason(qualified,new,{"passed":True},False)=="latest_before_start"
+assert replacement_reason(qualified,new,{"passed":True},True) is None
+assert replacement_reason(old,{"id":"old"},{"passed":True},False)=="historical_qualified_before_start"
+assert replacement_reason(old,{"id":"old"},{"passed":True},True) is None
+with TemporaryDirectory() as directory:
+    path=Path(directory)
+    assert not trial_started(path,old)
+    (path/"days").mkdir()
+    (path/"days"/"2099-01-01.json").write_text("{}")
+    assert trial_started(path,old)
+assert trial_started(Path("/nonexistent"),{"looks":[{}]})
+print("PASS pre-freeze candidate rotation and immutable prospective evidence protection")
