@@ -1,0 +1,43 @@
+{
+  "version": "promotion-v1",
+  "id": "f56caa64e33036e0",
+  "trialId": "342b5f7651f8db9b2422",
+  "number": 5,
+  "evidenceNumber": 1,
+  "spec": {
+    "grammar": "theory-grammar-v1",
+    "family": "index",
+    "main": "formula",
+    "winPower": 0.6,
+    "placePower": 0.0,
+    "edgePower": 0.66,
+    "directPower": 0.0,
+    "minWinRatio": 0.84,
+    "jointPower": 0.7,
+    "marketPower": 0.29,
+    "second": 0.01,
+    "other": 0.23,
+    "delta": 1,
+    "danger": false,
+    "context": "field",
+    "pairMode": "joint"
+  },
+  "historical": {
+    "passed": false,
+    "checks": {
+      "developmentBoth": true,
+      "developmentGain": true,
+      "checkBoth": false,
+      "checkGain": true,
+      "annualStability": false
+    },
+    "worstAnnualDelta": -10.73966408268734
+  },
+  "sourceCommit": "3a4a67785371b31259b633fb911b533ce482d063",
+  "round": 27,
+  "baselineId": "unified-d3-main-v1",
+  "codeDigest": "c94d68ded75b2395371b7080edcd2afa1c0571e9fb8948c0fd2f81c01ddc3524",
+  "startedAt": "2026-12-09T08:06:53.929059+00:00",
+  "status": "running",
+  "looks": []
+}
