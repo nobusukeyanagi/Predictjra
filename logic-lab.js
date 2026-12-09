@@ -78,6 +78,20 @@ function renderAdoption(d){
  const roi=node('div',null,'lab-adoption-part');shadow.append(roi);
  adoptionTable(roi,['回収率','本番理論','検証対象理論'],metrics.map(([label,key])=>[label,pct(s?.baseline?.[key]),compare(s?.candidate?.[key],s?.baseline?.[key])]));
 }
+function renderRawRacing(d){
+ const host=$('lab-raw-racing');host.replaceChildren();
+ const coverage=d.rawRacing?.coverage,report=d.rawRacing?.research;
+ if(!coverage){host.append(node('p','競走データ取得・照合中。','lab-note'));return;}
+ const entries=Object.entries(coverage.years||{}).sort((a,b)=>Number(b[0])-Number(a[0]));
+ host.append(node('p','最終取得 '+dt(coverage.updatedAt)));
+ adoptionTable(host,['年度','対象レース','取得済み','全項目取得','出走馬欠損','不一致レース'],entries.map(([year,v])=>[year,fmt(v.expected),fmt(v.acquired),fmt(v.complete),fmt(v.runnerMissing),fmt(v.conflicts)]));
+ host.append(node('p','取得元：'+Object.keys(coverage.sources||{}).join('・'),'lab-note'));
+ if(!report){host.append(node('p','生データモデルの検証結果は集計待ちです。','lab-note'));return;}
+ const part=node('div',null,'lab-adoption-part');host.append(part);
+ part.append(node('h2','生データモデル（試験研究）'));
+ adoptionTable(part,['年度','検証レース','過去走情報あり','単勝 R0','単勝 生データ','三連単 R0','三連単 生データ'],Object.entries(report.years||{}).sort((a,b)=>Number(b[0])-Number(a[0])).map(([year,v])=>[year,fmt(v.races),pct(v.runners?100*v.rawHistoryRunners/v.runners:null),pct(v.baseline?.winROI),pct(v.raw_probability?.winROI),pct(v.baseline?.triROI),pct(v.raw_probability?.triROI)]));
+ part.append(node('p','過去の競走結果のみから学習する独立検証です。未取得項目・初期学習期間を含み、現在の採用判定には使用しません。'+(coverage.fingerprint!==report.fingerprint?' 最新取得分の再検証待ち。':''),'lab-note'));
+}
 function render(d){
  data=d;$('lab-content').hidden=false;
  $('lab-status').textContent=(d.state==='waiting'?'次ラウンド開始待ち':d.state==='research'?'研究継続中（保存済み進捗）':'研究開始待ち')+' ｜ 最終保存 '+dt(d.checkpointAt)+' ｜ 公開 '+dt(d.publishedAt);
@@ -113,6 +127,7 @@ function render(d){
  renderCandidates();
  const hb=$('lab-history');hb.replaceChildren();const hist=d.history||[];if(!hist.length)empty(hb,6,'継続研究の集計待ち');else [...hist].reverse().forEach(h=>row(hb,[h.round,fmt(h.candidateCount),h.champion?.theoryNumber||'―',pct(h.champion?.check?.winROI),pct(h.champion?.check?.triROI),h.champion?((d.production?.events||[]).some(e=>e.event==='promote'&&e.id===h.champion.id)?'採用':'不採用'):'未判定']));chart([...hist].sort((a,b)=>a.round-b.round));
  renderAdoption(d);
+ renderRawRacing(d);
  const prod=$('lab-production');prod.replaceChildren();const events=d.production?.events||[];prod.append(node('p',events.length?'直近の変更：'+(events.at(-1).event==='promote'?'本番採用':'旧理論へ復帰')+' / '+(events.at(-1).theoryNumber||events.at(-1).id)+' / 適用開始 '+events.at(-1).effectiveDate:'現行：unified-d3-main-v1（新理論採用待ち）'));if(events.length)for(const e of [...events].reverse())prod.append(node('p',e.effectiveDate+' ｜ '+(e.event==='promote'?'本番採用':'旧理論へ復帰')+' ｜ '+(e.theoryNumber||e.id),'lab-note'));
 }
 async function refresh(){if(busy)return;busy=true;$('reload').disabled=true;try{const r=await fetch('./data/logic-lab.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(d.version!==1)throw Error('schema');render(d);}catch(e){$('lab-status').textContent='研究データを取得できませんでした。'+(data?'直前の取得内容を表示中。':'公開後に再読み込みしてください。');}finally{busy=false;$('reload').disabled=false;}}

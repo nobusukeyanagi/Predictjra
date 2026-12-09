@@ -80,6 +80,7 @@ def evaluate():
         # Only after all predictions for a date: append result facts and labels.
         for x,w,p in pending:training.append(x);wins.append(w);places.append(p)
         for rec in raw.read_day(day).values():
+            if rec.get("conflicts"):continue
             for r in rec.get("rows",{}).values():
                 if r.get("date")==day and r.get("horse_name") and r.get("horse_id") and raw.integer(r.get("finish_position")) is not None:
                     history[raw.name(r["horse_name"])].append(r)

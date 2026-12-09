@@ -8,6 +8,7 @@ import argparse,csv,gzip,hashlib,io,json,math,re,tarfile,time,unicodedata
 from collections import Counter,defaultdict
 from datetime import date,datetime,timezone
 from pathlib import Path
+from urllib.parse import urlparse
 import build_history_cache as facts
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -186,7 +187,7 @@ def collect(minutes,max_web):
             rid=race["raceId"];rec=records[day].get(rid,{});rows=rec.get("rows",{});gaps=missing(rows,race)
             y["expected"]+=1;y["acquired"]+=bool(rows);y["complete"]+=not gaps and not rec.get("conflicts")
             y["runnerMissing"]+=gaps.get("runner",0);y["conflicts"]+=bool(rec.get("conflicts"))
-            all_missing.update(gaps);source_counts.update(rec.get("sources",[]));conflicts+=bool(rec.get("conflicts"))
+            all_missing.update(gaps);source_counts.update(urlparse(v).hostname or v for v in rec.get("sources",[]));conflicts+=bool(rec.get("conflicts"))
             digest.update(json.dumps([rid,rows],ensure_ascii=False,sort_keys=True,separators=(",",":")).encode())
     result={"version":VERSION,"updatedAt":now(),"years":years,"missingFields":dict(all_missing),
             "sources":dict(source_counts),"conflictingRaces":conflicts,"fingerprint":digest.hexdigest()}

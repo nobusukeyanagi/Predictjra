@@ -139,6 +139,8 @@ def build():
             "candidateYearEvaluations":year_checks+initial.get("candidateCount",0)*len(initial.get("baseline",{}).get("yearly",{})),
             "state":"research" if s else "not_started",
             "comparison":comparison,"history":history,"shadow":shadow_public,
+            "rawRacing":{"coverage":load(ROOT/"data/history_cache/raw_racing/coverage.json"),
+                         "research":load(ROOT/"data/history_cache/raw_racing/research.json")},
             "initialFactorCoverage":initial.get("factorCoverage",{}),
             "production":{"events":prod["events"],"monitor":load(gate_root/"monitor.json"),"automaticGate":True},
             "productionPromoted":any(e["event"]=="promote" for e in prod["events"])}
