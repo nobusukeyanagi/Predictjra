@@ -17,12 +17,8 @@ from pathlib import Path
 
 import update_races as legacy
 from predict_engine import MODEL_VERSION, build_prediction, fetch_rich_card
-from single_win_runtime import (
-    BRIDGE_VERSION as SINGLE_WIN_BRIDGE_VERSION,
-    build_live_context,
-    decide_live_race,
-    finalize_live_action_returns,
-)
+import settlement_rules as settlement
+SINGLE_WIN_BRIDGE_VERSION = settlement.VERSION
 from market_history import (
     apply_updates as apply_market_updates,
     enrich_card_with_market_history,
@@ -66,7 +62,6 @@ def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
     errors: list[dict] = []
     debut_ids: set[str] = set()
     market_payload = load_market_history()
-    single_win_context = build_live_context(data, target.isoformat())
 
     for race_id in ids:
         existing_race = existing.get(race_id)
@@ -85,42 +80,16 @@ def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
             local = copy.deepcopy(existing_race)
             local_changed = False
 
-            # v91 can upgrade an already-prepared current-model race to the new
-            # single-win bridge without refetching the card.  This preserves the
-            # frame-only repair path and avoids unnecessary network failures.
+            # Use the displayed first axis for every single-win ticket.
             if current_prediction:
-                single_meta = ((local.get("modelMeta") or {}).get("singleWin") or {})
-                if (
-                    single_meta.get("version") != SINGLE_WIN_BRIDGE_VERSION
-                    or local.get("winMain") is None
-                ):
-                    try:
-                        win_main, single_win_meta = decide_live_race(
-                            target.isoformat(), local, single_win_context
-                        )
-                    except ValueError as exc:
-                        # Legacy/current-model rows created before the bridge can lack
-                        # indexDetail in old fixtures or emergency data.  Preserve the
-                        # no-network repair path with the existing trifecta main rather
-                        # than turning a local repair into a fetch failure.
-                        if "no D3 feature rows" not in str(exc):
-                            raise
-                        win_main = int((local.get("prediction", {}).get("axes") or [0])[0] or 0)
-                        single_win_meta = {
-                            "version": SINGLE_WIN_BRIDGE_VERSION,
-                            "main": win_main,
-                            "action": "legacy-fallback",
-                            "actionScores": {},
-                            "actionMains": {"policy": win_main},
-                            "modelMode": "legacy-prepared-fallback",
-                            "trainingRaces": int(single_win_context.get("trainingRaces") or 0),
-                        }
-                    local["winMain"] = int(win_main)
-                    local["winStake"] = 100
-                    model_meta = dict(local.get("modelMeta") or {})
-                    model_meta["singleWin"] = single_win_meta
-                    local["modelMeta"] = model_meta
-                    local_changed = True
+                before = (local.get("winMain"), local.get("winReturn"), local.get("payout"),
+                          local.get("winStake"), local.get("stake"), local.get("status"),
+                          (local.get("modelMeta") or {}).get("singleWin"))
+                settlement.normalize(local)
+                after = (local.get("winMain"), local.get("winReturn"), local.get("payout"),
+                         local.get("winStake"), local.get("stake"), local.get("status"),
+                         (local.get("modelMeta") or {}).get("singleWin"))
+                local_changed = before != after
 
             frames_ok = legacy.horse_frame_map_complete(
                 local.get("horseFrames"), field_size
@@ -261,18 +230,8 @@ def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
             built["modelMeta"]["marketHorseIds"] = market_horse_ids
             built["modelMeta"]["historicalOddsAttached"] = int(odds_attached)
             prediction = built["prediction"]
-            single_win_input = {
-                "raceId": race_id,
-                "raceNo": int(race_no),
-                "horseCount": int(field_size),
-                "prediction": prediction,
-                "danger": built["danger"],
-                "predictionDisabled": False,
-                "modelMeta": built["modelMeta"],
-            }
-            win_main, single_win_meta = decide_live_race(
-                target.isoformat(), single_win_input, single_win_context
-            )
+            win_main = settlement.main_horse(prediction)
+            single_win_meta = settlement.single_metadata(prediction)
             built["modelMeta"]["singleWin"] = single_win_meta
 
             race = dict(existing_race or {})
@@ -305,6 +264,7 @@ def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
                     "indexDetail": rich_source,
                 },
             })
+            settlement.normalize(race)
             staged.append(race)
             diagnostics["races"].append({
                 "raceId": race_id,
@@ -427,6 +387,10 @@ def result_day(data: dict, target: date, diagnostics: dict) -> int:
                 except (ValueError, TypeError, KeyError) as exc:
                     print(f"REFETCH invalid stored result {race_id}: {exc}")
             if stored_valid:
+                if not debut:
+                    settlement.normalize(race)
+                    if race != original:
+                        changed += 1
                 staged_races.append(race)
                 pending_market_updates.extend(
                     market_result_updates(race, stored_result, target.isoformat())
@@ -495,7 +459,7 @@ def result_day(data: dict, target: date, diagnostics: dict) -> int:
                     if legacy.combo_is_covered(prediction, t["horses"])
                 ]
                 payout = sum(int(t["payout"]) for t in winning)
-                main = int(race.get("winMain") or (prediction.get("axes") or [0])[0] or 0)
+                main = settlement.main_horse(prediction)
                 win_return = sum(
                     int(item["payout"])
                     for item in result.get("winPayouts", [])
@@ -509,7 +473,7 @@ def result_day(data: dict, target: date, diagnostics: dict) -> int:
                 race["stake"] = legacy.stake_for_prediction(prediction)
                 race["winReturn"] = int(win_return)
                 race["winStake"] = 100
-                finalize_live_action_returns(race)
+                settlement.normalize(race)
                 diagnostics["races"].append({
                     "raceId": race_id,
                     "status": race["status"],

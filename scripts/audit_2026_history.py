@@ -21,6 +21,7 @@ import time
 import build_history_cache as facts
 import resumable_history as checkpoints
 import update_races as live
+import settlement_rules as settlement
 import rebuild_history as rebuild
 
 ROOT = checkpoints.ROOT
@@ -54,12 +55,12 @@ def settled(race):
             return (race.get("status") == "result-only" and not race.get("prediction")
                     and not race.get("stake") and not race.get("winStake"))
         p = race["prediction"]
-        main = int(race.get("winMain") or p["axes"][0])
+        main = settlement.main_horse(p)
         result = race["result"]
         w = sum(int(x["payout"]) for x in result["winPayouts"] if main in x["horses"])
         t = sum(int(x["payout"]) for x in result["trifectas"] if live.combo_is_covered(p, x["horses"]))
         return (race.get("status") == ("hit" if t else "miss")
-                and race.get("winStake") == 100 and race.get("stake") == live.stake_for_prediction(p)
+                and race.get("winMain") == main and race.get("winStake") == 100 and race.get("stake") == live.stake_for_prediction(p)
                 and race.get("winReturn") == w and race.get("payout") == t)
     except (ValueError, TypeError, KeyError, IndexError):
         return False
@@ -76,11 +77,12 @@ def fix_result(race, result, source):
                  status="result-only", payout=0, stake=0, winReturn=0, winStake=0)
     else:
         p = r["prediction"]
-        main = int(r.get("winMain") or p["axes"][0])
+        main = settlement.main_horse(p)
         t = sum(int(x["payout"]) for x in result["trifectas"] if live.combo_is_covered(p, x["horses"]))
         w = sum(int(x["payout"]) for x in result["winPayouts"] if main in x["horses"])
         r.update(status="hit" if t else "miss", payout=t, stake=live.stake_for_prediction(p),
                  winMain=main, winReturn=w, winStake=100)
+        settlement.normalize(r)
     if not settled(r):
         raise ValueError("Recovered record failed final settlement checks")
     return r

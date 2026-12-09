@@ -56,7 +56,7 @@ from prediction_logic_candidate import (
     select_prediction,
 )
 
-from single_win_runtime import RollingRebuildSingleWin
+import settlement_rules as settlement
 
 JST = ZoneInfo("Asia/Tokyo")
 
@@ -1172,10 +1172,7 @@ def build_debut_result_only(source_root: Path, date_s: str, pred_path: Path) -> 
     }
 
 def covered(prediction: dict, horses: list[int]) -> bool:
-    combo = set(horses)
-    axes = set(prediction.get("axes", []))
-    opponents = set(prediction.get("opponents", []))
-    return axes.issubset(combo) and bool(opponents & combo)
+    return settlement.covered(prediction, horses)
 
 
 def normalize_old_result(race: dict) -> tuple:
@@ -1505,7 +1502,6 @@ def main() -> int:
     audit_races = []
     daily = {}
     old_result_mismatches = []
-    single_win_selector = RollingRebuildSingleWin()
 
     for date_s in target_dates:
         day = existing_by_date.get(date_s)
@@ -1516,8 +1512,6 @@ def main() -> int:
 
         old_by_id = {r.get("raceId"): r for r in day.get("races", [])}
         rebuilt = []
-        single_win_selector.begin_day(date_s)
-        pending_single_win = []
 
         day_races = [r for r in races.values() if r.date == date_s]
         day_races.sort(key=lambda x: (int(x.race_id[4:6]), int(x.race_id[-2:])))
@@ -1546,7 +1540,6 @@ def main() -> int:
             payout_return = sum(int(t["payout"]) for t in winners)
             stake = len(prediction["opponents"]) * 6 * 100
             status = "hit" if winners else "miss"
-            # Single-win return is calculated after the separate D3 winMain is selected.
 
             card = race.card.copy()
             card["horse_number"] = pd.to_numeric(card["horse_number"], errors="raise").astype(int)
@@ -1571,34 +1564,9 @@ def main() -> int:
                 "excluded": [int(danger)],
             }
 
-            # D3.19/v91: single-win is a separate axis.  The trifecta prediction above
-            # is preserved exactly; only the compulsory 100-yen win ticket is reranked.
-            single_win_race = {
-                "raceId": rid,
-                "raceNo": int(rid[-2:]),
-                "horseCount": int(len(card)),
-                "prediction": prediction,
-                "danger": [int(danger)],
-                "predictionDisabled": False,
-                "result": result,
-                "modelMeta": {
-                    "indexDetail": index_detail,
-                    "nonStarters": sorted(
-                        set(int(x) for x in race.card["horse_number"])
-                        - set(race.actual_popularity)
-                    ),
-                },
-            }
-            win_main, single_win_meta, single_win_rows = single_win_selector.decide(
-                date_s, single_win_race
-            )
-            single_win_race["winMain"] = int(win_main)
-            single_win_race["modelMeta"]["singleWin"] = single_win_meta
-            win_return = sum(
-                int(item["payout"])
-                for item in result.get("winPayouts", [])
-                if int(win_main) in [int(x) for x in item.get("horses", [])]
-            )
+            win_main, win_return, _ = settlement.amounts(prediction, result)
+            single_win_meta = settlement.single_metadata(prediction)
+            single_win_meta["actionReturns"] = {"published-main": win_return / 100.0}
             any_hit = bool(win_return or payout_return)
             if any_hit:
                 day_hits += 1
@@ -1655,7 +1623,6 @@ def main() -> int:
                 },
             })
             rebuilt.append(updated)
-            pending_single_win.append((updated, single_win_meta, single_win_rows))
 
             actual_pop = race.actual_popularity
             est_order = [
@@ -1697,7 +1664,6 @@ def main() -> int:
                 "oldResultMatchedArchive": rid not in old_result_mismatches,
             })
 
-        single_win_selector.finish_day(date_s, pending_single_win)
 
         # New-race races are restored as result-only rows after all predicted races.
         for pred_path in debut_files_by_date.get(date_s, []):
@@ -1772,9 +1738,8 @@ def main() -> int:
             if r.get("winStake") != 100:
                 raise RuntimeError(f"{r['raceId']}: win stake invalid")
             win_main = int(r.get("winMain") or 0)
-            selected_numbers = set(int(x) for x in (p["axes"] + p["opponents"]))
-            if win_main not in selected_numbers:
-                raise RuntimeError(f"{r['raceId']}: winMain must stay inside selected set")
+            if win_main != settlement.main_horse(p):
+                raise RuntimeError(f"{r['raceId']}: winMain must equal published first axis")
             single_meta = (r.get("modelMeta", {}).get("singleWin") or {})
             if int(single_meta.get("main") or 0) != win_main:
                 raise RuntimeError(f"{r['raceId']}: singleWin metadata/main mismatch")

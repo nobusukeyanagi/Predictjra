@@ -1057,10 +1057,8 @@ def stake_for_prediction(prediction: dict, unit_yen: int = 100) -> int:
 
 
 def combo_is_covered(prediction: dict, combo: Iterable[int]) -> bool:
-    combo_set = set(combo)
-    axes = set(prediction.get("axes", []))
-    opponents = set(prediction.get("opponents", []))
-    return axes.issubset(combo_set) and bool(opponents & combo_set)
+    from settlement_rules import covered
+    return covered(prediction, combo)
 
 
 def prepare_day(data: dict, target: date) -> int:

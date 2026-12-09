@@ -501,8 +501,6 @@ function resultBoxes(result, race, prediction) {
 }
 
 function singleWinMain(race, prediction) {
-  const explicit = Number(race?.winMain ?? race?.modelMeta?.singleWin?.main);
-  if (Number.isFinite(explicit) && explicit > 0) return explicit;
   return Number(prediction?.axes?.[0]);
 }
 
@@ -532,20 +530,31 @@ function predictionSettled(race) {
     && race.result.places.length > 0;
 }
 
+function coveredTrifecta(prediction, horses) {
+  const axes = (prediction?.axes || []).map(Number);
+  const opponents = new Set((prediction?.opponents || []).map(Number));
+  const combo = new Set((horses || []).map(Number));
+  return axes.length === 2 && new Set(axes).size === 2
+    && axes.every(n => !opponents.has(n) && combo.has(n))
+    && (horses || []).length === 3 && combo.size === 3
+    && [...combo].filter(n => opponents.has(n)).length === 1;
+}
+
+function trifectaReturn(race, prediction = effectivePrediction(race)) {
+  if (!predictionSettled(race)) return 0;
+  return (race?.result?.trifectas || []).reduce((sum, item) =>
+    sum + (coveredTrifecta(prediction, item.horses) ? Number(item.payout || 0) : 0), 0);
+}
+
 function trifectaHit(race) {
-  return predictionSettled(race) && Number(race?.payout || 0) > 0;
+  return trifectaReturn(race) > 0;
 }
 
 function winReturn(race, prediction = effectivePrediction(race)) {
-  if (!predictionSettled(race)) return 0;
-  const stored = Number(race?.winReturn);
-  if (Number.isFinite(stored) && stored >= 0 && race?.result?.winPayouts) return stored;
+  if (!predictionSettled(race) || !mainHorseWon(race, prediction)) return 0;
   const main = singleWinMain(race, prediction);
-  if (!Number.isFinite(main)) return 0;
-  return (race?.result?.winPayouts || []).reduce((sum, item) => {
-    const horses = (item?.horses || []).map(Number);
-    return sum + (horses.includes(main) ? Number(item?.payout || 0) : 0);
-  }, 0);
+  return (race?.result?.winPayouts || []).reduce((sum, item) =>
+    sum + ((item?.horses || []).map(Number).includes(main) ? Number(item?.payout || 0) : 0), 0);
 }
 
 function anyPredictionHit(race, prediction = effectivePrediction(race)) {
@@ -567,8 +576,8 @@ function performanceSummary(races) {
   const hits = finished.filter(r => anyPredictionHit(r, effectivePrediction(r))).length;
   const winPayout = finished.reduce((sum, r) => sum + winReturn(r, effectivePrediction(r)), 0);
   const winStake = finished.length * 100;
-  const triPayout = finished.reduce((sum, r) => sum + Number(r.payout || 0), 0);
-  const triStake = finished.reduce((sum, r) => sum + Number(r.stake || STAKE_PER_RACE), 0);
+  const triPayout = finished.reduce((sum, r) => sum + trifectaReturn(r), 0);
+  const triStake = finished.reduce((sum, r) => sum + 600 * (effectivePrediction(r).opponents || []).length, 0);
   return {
     hits,
     predictedCount: predicted.length,
@@ -713,7 +722,7 @@ function renderDay(day, initiallyExpanded = true) {
     const triHit = !debut && settled && trifectaHit(r);
     const anyHit = winHit || triHit;
     const triRate = !debut && settled
-      ? (Number(r.payout || 0) / Number(r.stake || STAKE_PER_RACE) * 100)
+      ? (trifectaReturn(r, prediction) / (600 * prediction.opponents.length) * 100)
       : null;
     const rowClassBase = anyHit ? 'hit-row' : (debut ? 'debut-row' : (settled ? 'miss-row' : ''));
     const winItems = r?.result?.winPayouts || [];

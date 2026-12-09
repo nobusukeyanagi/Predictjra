@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import time
 from urllib.request import Request, urlopen
+import settlement_rules as settlement
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "data/history_years"
@@ -58,10 +59,10 @@ def check_live(data, coverage):
             opponents = p.get("opponents", [])
             if len(axes) != 2 or not opponents or r.get("winStake") != 100:
                 raise ValueError(f"Missing live prediction {rid}")
-            main = int(r.get("winMain") or axes[0])
+            main = settlement.main_horse(p)
             win = sum(int(x["payout"]) for x in result["winPayouts"] if main in x["horses"])
             tri = sum(int(x["payout"]) for x in result["trifectas"] if set(axes).issubset(set(x["horses"])) and len(set(opponents) & set(x["horses"])) == 1)
-            if r.get("winReturn") != win or r.get("payout") != tri or r.get("stake") != 600 * len(opponents) or r.get("status") != ("hit" if tri else "miss"):
+            if r.get("winMain") != main or r.get("winReturn") != win or r.get("payout") != tri or r.get("stake") != 600 * len(opponents) or r.get("status") != ("hit" if tri else "miss"):
                 raise ValueError(f"Incorrect live returns {rid}")
             predicted += 1
             reconstructed += int(r.get("historicalReconstruction") is True)
@@ -128,6 +129,9 @@ def verify():
                         raise ValueError(f"Missing prediction {rid}")
                     if r.get("winStake") != 100 or r.get("stake", 0) <= 0:
                         raise ValueError(f"Invalid stake {rid}")
+                    fields = settlement.fields(r["prediction"], result)
+                    if any(r.get(k) != v for k, v in fields.items()):
+                        raise ValueError(f"Incorrect historical returns {rid}")
                     total_predicted += 1
                     total_hits += int(r["winReturn"] > 0 or r["payout"] > 0)
                     total_win += r["winReturn"]

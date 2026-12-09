@@ -140,7 +140,7 @@ def test_single_win_is_stored_even_when_trifecta_misses() -> None:
 
 
 
-def test_single_win_uses_separate_win_main() -> None:
+def test_single_win_uses_published_main() -> None:
     data = sample_data(RID1)
     race = data["days"][0]["races"][0]
     race["prediction"] = {"axes": [1, 3], "opponents": [2, 4, 5, 6, 7]}
@@ -166,9 +166,10 @@ def test_single_win_uses_separate_win_main() -> None:
     finally:
         legacy.fetch_result = original_fetch
     out = data["days"][0]["races"][0]
-    assert out["winReturn"] == 510
-    assert out["winMain"] == 2
-    assert out["modelMeta"]["singleWin"]["actionReturns"]["policy"] == 5.1
+    assert out["winReturn"] == 0
+    assert out["winMain"] == 1
+    assert out["payout"] == 4100
+    assert out["modelMeta"]["singleWin"]["actionReturns"]["published-main"] == 0
 
 
 def test_debut_result_only_has_no_prediction_or_stake() -> None:
@@ -266,7 +267,7 @@ if __name__ == "__main__":
         test_confirmed_cancellation_is_removed_only_after_full_resolution,
         test_result_payout_mismatch_is_rejected,
         test_single_win_is_stored_even_when_trifecta_misses,
-        test_single_win_uses_separate_win_main,
+        test_single_win_uses_published_main,
         test_debut_result_only_has_no_prediction_or_stake,
         test_win_payout_parser_and_validation,
         test_jra_program_parser_does_not_create_cancelled_notice_race,

@@ -25,8 +25,8 @@ def main():
     old = deepcopy(r)
     fixed = audit.fix_result(r, result(), "test")
     assert r == old and fixed["prediction"] == old["prediction"]
-    assert fixed["modelMeta"] == old["modelMeta"] and fixed["winMain"] == 2
-    assert audit.settled(fixed) and fixed["winReturn"] == 420 and fixed["payout"] == 2340
+    assert fixed["modelMeta"]["original"] == old["modelMeta"]["original"] and fixed["winMain"] == 1
+    assert audit.settled(fixed) and fixed["winReturn"] == 0 and fixed["payout"] == 2340
     bad = deepcopy(fixed)
     bad["winReturn"] += 100
     assert not audit.settled(bad)

@@ -10,6 +10,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import update_races as legacy
+import settlement_rules as settlement
 
 
 def load(path):
@@ -73,7 +74,9 @@ def publish(rebuilt_path, manifest_path, output, first, last, version):
                     raise ValueError(f"Missing settled prediction {rid}")
                 if race.get("winStake") != 100 or int(race.get("stake", 0)) <= 0:
                     raise ValueError(f"Invalid stake {rid}")
-                main = int(race["winMain"])
+                main = settlement.main_horse(race["prediction"])
+                if race.get("winMain") != main:
+                    raise ValueError(f"Single-win main mismatch {rid}")
                 expected_win = sum(int(row["payout"]) for row in result["winPayouts"] if main in row["horses"])
                 expected_tri = sum(int(row["payout"]) for row in result["trifectas"] if legacy.combo_is_covered(race["prediction"], row["horses"]))
                 if int(race["winReturn"]) != expected_win or int(race["payout"]) != expected_tri:
