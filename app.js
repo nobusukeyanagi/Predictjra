@@ -631,8 +631,7 @@ function trifectaPayoutMarkup(items, rateText = '') {
 }
 
 function raceNameCell(race) {
-  const reconstructed = race.historicalReconstruction === true ? '<span class="reconstructed-mark" title="事前公開予想なし・過去データから再構築" aria-label="再構築予想">※</span>' : '';
-  const label = `<span class="venue">${race.venue}</span> ${race.raceNo}R${reconstructed}`;
+  const label = `<span class="venue">${race.venue}</span> ${race.raceNo}R`;
   if (!raceDetail(race)) return label;
   return `<button class="race-detail-trigger" type="button" data-race-id="${race.raceId}" aria-label="${race.venue}${race.raceNo}Rの指数表を表示">${label}</button>`;
 }
