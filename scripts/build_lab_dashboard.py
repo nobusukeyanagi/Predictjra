@@ -128,6 +128,18 @@ def build():
         frozen=load(gate_root/"trials"/trial_id/"trial.json",{}) if trial_id else {}
         n=round_number(frozen) if frozen.get("round") is not None else None
         shadow_public["theoryNumber"]=champion_numbers.get(n) or first_numbers.get(shadow_public["id"])
+        # Use the immutable report from which this trial was selected, never
+        # the latest champion or a later evaluation of the same theory.
+        frozen_path=next((p for number,p in paths if number==n),None)
+        frozen_report=load(frozen_path/"report.json",{}) if frozen_path else {}
+        candidate=frozen_report.get("champion") or {}
+        if (candidate.get("id")==shadow_public["id"] and
+                frozen_report.get("sourceCommit")==frozen.get("sourceCommit")):
+            shadow_public["historicalResults"]={
+                period:{"candidate":totals(candidate.get(period)),
+                        "baseline":totals(frozen_report.get("baseline",{}).get(period))}
+                for period in ("development","check")
+            }
     for event in prod["events"]:
         event["theoryNumber"]=first_numbers.get(event["id"])
     current_round=next((x for x in rounds if x["round"]==current),None)

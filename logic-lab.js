@@ -51,8 +51,9 @@ function chart(history){
  host.append(svg);const legend=node('div',null,'lab-chart-legend');legend.append(node('span','● 単勝'),node('span','● 三連単'));legend.children[0].style.color='#174c35';legend.children[1].style.color='#b3261e';host.append(legend);
  if(values.some(v=>v<min||v>max))host.append(node('p','40～120%の範囲外の値はグラフ表示範囲外です。実数値は履歴表で確認できます。','lab-note'));
 }
-function adoptionTable(host,headers,rows){
+function adoptionTable(host,headers,rows,tableClass){
  const wrap=node('div',null,'lab-scroll'),table=node('table'),head=node('thead'),tr=node('tr'),body=node('tbody');
+ if(tableClass)table.className=tableClass;
  headers.forEach(label=>tr.append(node('th',label)));head.append(tr);table.append(head,body);
  rows.forEach(cells=>row(body,cells));wrap.append(table);host.append(wrap);
 }
@@ -65,13 +66,25 @@ function renderAdoption(d){
  if(s?.id&&d.comparison?.champion?.id&&s.id!==d.comparison.champion.id)summary.append(node('div','事前検証対象は固定済みの理論です。最新の最有力理論とは異なります。','lab-note'));
  hist.append(node('h2','過去データ検証'));
  const c=s?.historical?.checks||{},worst=s?.historical?.worstAnnualDelta;
- adoptionTable(hist,['評価項目','採用条件','判定'],[
- ['研究期間（2022～2024年）の回収率','通常・高額配当制限とも単勝・三連単がR0以上',decision(c.developmentBoth)],
- ['研究期間の改善幅','単勝・三連単のいずれかが5pt以上改善',decision(c.developmentGain)],
- ['検証期間（2025年以降）の回収率','通常・高額配当制限とも単勝・三連単がR0以上',decision(c.checkBoth)],
- ['検証期間の改善幅','単勝・三連単のいずれかが5pt以上改善',decision(c.checkGain)],
- ['年度別安定性','最大悪化10pt以内'+(Number.isFinite(worst)?'（現在 '+worst.toFixed(2)+'pt）':''),decision(c.annualStability)]
- ]);
+ const results=s?.historicalResults||{};
+ const pt=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(2)+'pt':'―';
+ const roiText=period=>{
+  const a=results[period]?.candidate;
+  if(!a)return '―';
+  return '単勝 '+pct(a.winROI)+' ／ 三連単 '+pct(a.triROI)+'\n制限後 '+pct(a.winCappedROI)+' ／ '+pct(a.triCappedROI);
+ };
+ const gainText=period=>{
+  const a=results[period]?.candidate,b=results[period]?.baseline;
+  if(!a||!b)return '―';
+  return '単勝 '+pt(a.winROI-b.winROI)+' ／ 三連単 '+pt(a.triROI-b.triROI);
+ };
+ adoptionTable(hist,['評価項目','採用条件','結果','判定'],[
+ ['研究期間（2022～2024年）の回収率','通常・高額配当制限とも単勝・三連単がR0以上',roiText('development'),decision(c.developmentBoth)],
+ ['研究期間の改善幅','単勝・三連単のいずれかが5pt以上改善',gainText('development'),decision(c.developmentGain)],
+ ['検証期間（2025年以降）の回収率','通常・高額配当制限とも単勝・三連単がR0以上',roiText('check'),decision(c.checkBoth)],
+ ['検証期間の改善幅','単勝・三連単のいずれかが5pt以上改善',gainText('check'),decision(c.checkGain)],
+ ['年度別安定性','最大悪化10pt以内',pt(worst),decision(c.annualStability)]
+ ],'lab-historical-table');
  shadow.append(node('p',fmt(s?.dates??0)+'開催日・'+fmt(s?.races??0)+'レース ｜ 審査 '+fmt(s?.looks??0)+' / 3 回'));
  adoptionTable(shadow,['審査','開催日数','レース数','状態'],[[30,1000],[60,2000],[90,3000]].map(([days,races],i)=>[i+1,fmt(days),fmt(races),(s?.looks||0)>i?'審査済み':(s?.status==='promoted'||s?.status==='not_qualified'||s?.status==='superseded')?'終了':(s?.dates||0)>=days&&(s?.races||0)>=races?'審査待ち':'未到達']));
  const metrics=[['単勝','winROI'],['三連単','triROI'],['単勝（高額配当制限）','winCappedROI'],['三連単（高額配当制限）','triCappedROI']];

@@ -32,3 +32,6 @@
 .lab-adoption-part{margin-top:24px}
 #lab-more{margin-top:10px}
 @media(max-width:600px){.lab-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.lab-kpi strong{font-size:20px}.lab-panel{padding:9px}.lab-scroll td,.lab-scroll th{padding:6px}.lab-header{padding:0 2px}}
+
+.lab-scroll .lab-historical-table th:nth-child(-n+2),.lab-scroll .lab-historical-table td:nth-child(-n+2){text-align:left;white-space:normal}
+.lab-scroll .lab-historical-table td:nth-child(3){white-space:pre-line;min-width:190px}
