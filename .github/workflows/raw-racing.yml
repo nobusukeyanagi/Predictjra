@@ -33,7 +33,7 @@ jobs:
           python-version: '3.13'
       - name: Test raw coverage and leakage protection
         run: |
-          pip install -r requirements.txt
+          python -m pip install -r requirements.txt pandas numpy
           python scripts/test_raw_racing_data.py
       - name: Reuse archives and repair missing raw facts
         run: python -u scripts/raw_racing_data.py --minutes 18 --max-web 40
@@ -53,6 +53,12 @@ jobs:
             sleep $((n * 3))
           done
           exit 1
+      - name: Publish acquisition coverage before model evaluation
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run pages.yml --ref main
       - name: Independent chronological raw feature experiment
         run: timeout 30m python -u scripts/raw_racing_research.py
       - name: Persist research reference
