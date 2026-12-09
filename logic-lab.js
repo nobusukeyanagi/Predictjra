@@ -35,15 +35,16 @@ function chart(history){
  const host=$('lab-chart');host.replaceChildren();
  if(!history.length){host.append(node('p','継続研究のラウンド1集計後に表示します。','lab-note'));return;}
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
- svg.setAttribute('viewBox','0 0 640 210');svg.setAttribute('role','img');svg.setAttribute('aria-label','確認期間の単勝・三連単回収率推移');
+ const width=Math.max(280,Math.round(host.clientWidth||640)),left=42,right=width-14;
+ svg.setAttribute('viewBox',`0 0 ${width} 210`);svg.setAttribute('role','img');svg.setAttribute('aria-label','確認期間の単勝・三連単回収率推移');
  const add=(tag,attrs,t)=>{let e=document.createElementNS(ns,tag);for(let [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(t!=null)e.textContent=t;svg.append(e);return e;};
  const values=history.flatMap(h=>[h.champion?.check?.winROI,h.champion?.check?.triROI]).filter(Number.isFinite);
  const max=Math.max(100,Math.ceil(values.reduce((m,v)=>Math.max(m,v),0)/25)*25);
- const x=i=>45+(history.length===1?280:i*560/(history.length-1)),y=v=>175-v/max*145;
- for(let i=0;i<=4;i++){const v=max*i/4;add('line',{x1:45,y1:y(v),x2:605,y2:y(v),stroke:'#dce3df'});add('text',{x:40,y:y(v)+4,'text-anchor':'end',fill:'#65716a','font-size':10},v.toFixed(0)+'%');}
+ const x=i=>left+(history.length===1?(right-left)/2:i*(right-left)/(history.length-1)),y=v=>175-v/max*145;
+ for(let i=0;i<=4;i++){const v=max*i/4;add('line',{x1:left,y1:y(v),x2:right,y2:y(v),stroke:'#dce3df'});add('text',{x:left-5,y:y(v)+4,'text-anchor':'end',fill:'#65716a','font-size':10},v.toFixed(0)+'%');}
  const series=[['winROI','#174c35'],['triROI','#b3261e']];
  for(const [key,color] of series){const pts=history.map((h,i)=>[x(i),h.champion?.check?.[key]]).filter(p=>Number.isFinite(p[1]));if(pts.length>1)add('polyline',{points:pts.map(p=>p[0]+','+y(p[1])).join(' '),fill:'none',stroke:color,'stroke-width':2});for(const p of pts)add('circle',{cx:p[0],cy:y(p[1]),r:3,fill:color});}
- const stride=Math.max(1,Math.ceil(history.length/8));
+ const stride=Math.max(1,Math.ceil(history.length/Math.max(4,Math.floor((right-left)/55))));
  history.forEach((h,i)=>{if(i%stride===0||i===history.length-1)add('text',{x:x(i),y:192,'text-anchor':'middle',fill:'#65716a','font-size':10},h.round);});
  host.append(svg);const legend=node('div',null,'lab-chart-legend');legend.append(node('span','● 単勝'),node('span','● 三連単'));legend.children[0].style.color='#174c35';legend.children[1].style.color='#b3261e';host.append(legend);
 }
@@ -86,3 +87,5 @@ function render(d){
 }
 async function refresh(){if(busy)return;busy=true;$('reload').disabled=true;try{const r=await fetch('./data/logic-lab.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(d.version!==1)throw Error('schema');render(d);}catch(e){$('lab-status').textContent='研究データを取得できませんでした。'+(data?'直前の取得内容を表示中。':'公開後に再読み込みしてください。');}finally{busy=false;$('reload').disabled=false;}}
 $('reload').addEventListener('click',refresh);$('lab-more').addEventListener('click',()=>{showAll=!showAll;renderCandidates();});refresh();setInterval(refresh,60000);
+
+window.addEventListener('resize',()=>{if(data)chart([...(data.history||[])].sort((a,b)=>a.round-b.round));});
