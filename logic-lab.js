@@ -111,7 +111,7 @@ function render(d){
  }else empty(b,5,'集計待ち');
  }else empty(b,5,'集計待ち');
  renderCandidates();
- const hb=$('lab-history');hb.replaceChildren();const hist=d.history||[];if(!hist.length)empty(hb,6,'継続研究の集計待ち');else [...hist].reverse().forEach(h=>row(hb,[h.round,fmt(h.candidateCount),h.champion?.theoryNumber||'―',pct(h.champion?.check?.winROI),pct(h.champion?.check?.triROI),gate(h.champion?.gate)]));chart([...hist].sort((a,b)=>a.round-b.round));
+ const hb=$('lab-history');hb.replaceChildren();const hist=d.history||[];if(!hist.length)empty(hb,6,'継続研究の集計待ち');else [...hist].reverse().forEach(h=>row(hb,[h.round,fmt(h.candidateCount),h.champion?.theoryNumber||'―',pct(h.champion?.check?.winROI),pct(h.champion?.check?.triROI),h.champion?((d.production?.events||[]).some(e=>e.event==='promote'&&e.id===h.champion.id)?'採用':'不採用'):'未判定']));chart([...hist].sort((a,b)=>a.round-b.round));
  renderAdoption(d);
  const prod=$('lab-production');prod.replaceChildren();const events=d.production?.events||[];prod.append(node('p',events.length?'直近の変更：'+(events.at(-1).event==='promote'?'本番採用':'旧理論へ復帰')+' / '+(events.at(-1).theoryNumber||events.at(-1).id)+' / 適用開始 '+events.at(-1).effectiveDate:'現行：unified-d3-main-v1（新理論採用待ち）'));if(events.length)for(const e of [...events].reverse())prod.append(node('p',e.effectiveDate+' ｜ '+(e.event==='promote'?'本番採用':'旧理論へ復帰')+' ｜ '+(e.theoryNumber||e.id),'lab-note'));
 }
