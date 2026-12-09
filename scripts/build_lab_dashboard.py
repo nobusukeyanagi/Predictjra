@@ -35,9 +35,9 @@ def totals(t):
             "winStake":t.get("winStake",0),"triStake":t.get("triStake",0),
             "winHits":t.get("winHits",0),"triHits":t.get("triHits",0)}
 
-def compact(c):
+def compact(c,number=None):
     if not c:return None
-    return {"id":c["id"],"spec":c.get("spec",{}),"score":c.get("score"),
+    return {"id":c["id"],"theoryNumber":number,"spec":c.get("spec",{}),"score":c.get("score"),
             "gate":c.get("gate"),"development":totals(c.get("development")),
             "check":totals(c.get("check")),
             "yearly":{str(y):totals(t) for y,t in c.get("yearly",{}).items()}}
@@ -49,6 +49,11 @@ def baselines(report,round_path=None):
                 for y in report.get("developmentYears",[])+report.get("checkYears",[])}
     return {str(y):totals(t) for y,t in report.get("baseline",{}).get("yearly",{}).items()}
 
+def theory_numbers(number,plan):
+    # JSON preserves the immutable plan's insertion order (generation order).
+    # Rank order must never be used to assign a number.
+    return {key:f"R{number}-{i:02d}" for i,key in enumerate(plan.get("specs",{}),1)}
+
 def build():
     s=load(STORE/"state.json",{})
     initial=load(INITIAL,{})
@@ -57,9 +62,13 @@ def build():
     paths=[((int(p.parent.name)-1)*LEGACY_ROUNDS+int(p.name)+1,p)
            for p in (STORE/"epochs").glob("*/*") if p.is_dir() and p.name.isdigit() and p.parent.name.isdigit()]
     paths.extend((int(p.name),p) for p in (STORE/"rounds").glob("*") if p.is_dir() and p.name.isdigit())
+    by_round={};first_numbers={};last_numbers={};champion_numbers={}
     for number,rp in sorted(paths):
         plan=load(rp/"plan.json",{})
         if not plan:continue
+        numbers=theory_numbers(number,plan)
+        by_round[number]=numbers
+        for key,label in numbers.items():first_numbers.setdefault(key,label)
         report=load(rp/"report.json")
         ys=[]
         for y in sorted(rp.glob("[0-9][0-9][0-9][0-9].json")):
@@ -70,8 +79,12 @@ def build():
         year_checks+=len(ys)*count
         if report:
             verified_candidates+=report.get("candidateCount",0)
+            last_numbers.update(numbers)
+            c=report.get("champion")
+            label=last_numbers.get(c["id"]) if c else None
+            champion_numbers[number]=label
             history.append({"round":number,"candidateCount":report.get("candidateCount"),
-                            "champion":compact(report.get("champion")),"sourceCommit":report.get("sourceCommit")})
+                            "champion":compact(c,label),"sourceCommit":report.get("sourceCommit")})
         if number==current:
             rounds.append({"round":number,"candidateCount":count,"years":ys,"complete":bool(report),
                            "sourceCommit":plan.get("sourceCommit")})
@@ -80,8 +93,9 @@ def build():
     rp=report_path(latest) if latest else None
     report=latest or initial
     if latest:
-        champion=compact(latest.get("champion"));baseline=baselines(latest,rp)
-        candidates=[compact(x) for x in latest.get("ranked",[])]
+        n=round_number(latest)
+        champion=compact(latest.get("champion"),champion_numbers.get(n));baseline=baselines(latest,rp)
+        candidates=[compact(x,by_round.get(n,{}).get(x["id"])) for x in latest.get("ranked",[])]
         comparison={"label":f"ラウンド{round_number(latest)}","champion":champion,
                     "baseline":baseline,"candidates":candidates,"gate":champion.get("gate") if champion else None}
     elif initial:
@@ -109,6 +123,13 @@ def build():
                        "enoughForReview":gate["dates"]>=30 and gate["races"]>=1000,
                        "status":gate["status"],"historical":gate["historical"],"looks":gate["looks"],
                        "intervals":gate.get("intervals",{})}
+    if shadow_public:
+        trial_id=(gate or {}).get("trialId")
+        frozen=load(gate_root/"trials"/trial_id/"trial.json",{}) if trial_id else {}
+        n=round_number(frozen) if frozen.get("round") is not None else None
+        shadow_public["theoryNumber"]=champion_numbers.get(n) or first_numbers.get(shadow_public["id"])
+    for event in prod["events"]:
+        event["theoryNumber"]=first_numbers.get(event["id"])
     current_round=next((x for x in rounds if x["round"]==current),None)
     tasks=len(current_round["years"]) if current_round else 0
     return {"version":1,"publishedAt":datetime.now(timezone.utc).isoformat(),"checkpointAt":updated,
