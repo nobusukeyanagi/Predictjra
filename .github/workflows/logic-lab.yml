@@ -1,0 +1,105 @@
+name: Logic Lab - compare prediction strategies
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/logic-lab.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '23,53 * * * *'
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: predictjra-logic-lab
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      done: ${{ steps.finish.outputs.done }}
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      SOURCE: '1a9be792f639c14fd39a3b98a5bc6afea2a8788d'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Determine next missing research checkpoint
+        id: plan
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          root=Path("data/history_cache/logic_lab")
+          def valid(p):
+              if not p.exists(): return False
+              d=json.loads(p.read_text())
+              return d.get("version")=="roles-v1" and d.get("sourceCommit")==os.environ["SOURCE"]
+          done=valid(root/"report.json")
+          y=next((y for y in range(2022,2027) if not valid(root/f"{y}.json")),0)
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f: f.write(f"done={str(done).lower()}\nyear={y}\n")
+          print("Research complete:",done,"next year:",y)
+          PY
+      - uses: actions/setup-python@v7
+        if: steps.plan.outputs.done != 'true'
+        with:
+          python-version: '3.13'
+      - name: Test and evaluate fixed candidate grid
+        if: steps.plan.outputs.done != 'true'
+        env:
+          YEAR: ${{ steps.plan.outputs.year }}
+        run: |
+          pip install -r requirements.txt
+          python scripts/test_logic_lab.py
+          python scripts/test_settlement_rules.py
+          if [[ "$YEAR" == 0 ]]; then
+            python -u scripts/logic_lab.py --source "$SOURCE" --summary
+          else
+            python -u scripts/logic_lab.py --source "$SOURCE" --year "$YEAR"
+          fi
+      - name: Save research checkpoint only
+        if: steps.plan.outputs.done != 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history_cache/logic_lab
+          git commit -m "Logic Lab: save chronological strategy comparison"
+          for n in 1 2 3 4 5 6; do
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch origin main
+            if ! git rebase origin/main; then git rebase --abort || true; exit 1; fi
+            sleep $((n * 3))
+          done
+          exit 1
+      - name: Report completion
+        id: finish
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path("data/history_cache/logic_lab/report.json")
+          d=json.loads(p.read_text()) if p.exists() else {}
+          done=d.get("complete") is True and d.get("version")=="roles-v1" and d.get("sourceCommit")==os.environ["SOURCE"]
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f: f.write("done="+str(done).lower()+"\n")
+          PY
+  continue:
+    needs: research
+    if: always() && needs.research.outputs.done != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Continue remaining years or retry failed work
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [[ "${{ needs.research.result }}" == success ]]; then sleep 20; else sleep 120; fi
+          for n in 1 2 3 4; do
+            if gh workflow run logic-lab.yml --ref main; then exit 0; fi
+            sleep $((n * 10))
+          done
+          exit 1
