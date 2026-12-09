@@ -79,8 +79,13 @@ def round_dir(s): return STORE/"epochs"/str(s["epoch"])/str(s["round"])
 
 def start_epoch(s,days):
     years=sorted(set(OLD_COUNTS)|{int(d["date"][:4]) for d in live_complete(days)})
+    fp=fingerprint(days)
+    same=bool(s.get("sourceCommit") and s.get("fingerprint")==fp and s.get("years")==years)
+    # Keep the exact data snapshot for comparable scores across generations.
+    # A newly completed result starts a new snapshot and resets its champion.
     return {"version":VERSION,"epoch":s.get("epoch",0)+1,"round":0,"reports":[],
-            "sourceCommit":head(),"fingerprint":fingerprint(days),"years":years,
+            "sourceCommit":s["sourceCommit"] if same else head(),"fingerprint":fp,"years":years,
+            "sameSnapshot":same,"priorReports":s.get("reports",[])[-2:] if same else [],
             "startedAt":datetime.now(timezone.utc).isoformat()}
 
 def spec_id(spec): return sha(spec)[:16]
@@ -102,28 +107,56 @@ def fixed_grid(round_no):
     return [dict(family=family,main=m,second=b,other=c,delta=d,danger=e)
             for m,b,c,d,e in product(mains,second,other,delta,danger)]
 
+def prior_reports(s):
+    return s.get("priorReports",[])+s.get("reports",[])
+
+def seen_specs(s):
+    # Plans, including interrupted ones, are durable. Only the same immutable
+    # data snapshot is deduplicated; changed data merits fresh validation.
+    seen=set()
+    for path in (STORE/"epochs").glob("*/*/plan.json"):
+        p=load(path,{})
+        if p.get("sourceCommit")==s["sourceCommit"]:
+            seen.update(p.get("specs",{}))
+    return seen
+
 def plan(s):
     directory=round_dir(s); p=directory/"plan.json"
     existing=load(p)
     if existing:
         assert existing["sourceCommit"]==s["sourceCommit"]
         return existing
-    specs=fixed_grid(s["round"])
-    # Last round also refines the development-only incumbent. No check-period
-    # outcomes are used in choosing the refinement parameters.
-    if s["round"]==MAX_ROUNDS-1 and s.get("reports"):
-        prev=load(ROOT/s["reports"][-1])
-        best=prev["champion"]["spec"]
-        for b,c in product((-.10,.10),(-.10,.10)):
-            specs.append({**best,"second":round(best["second"]+b,2),"other":round(best["other"]+c,2)})
-    # Keep already committed plans immutable; new plans evolve using only development-ranked parents.
+    # Fixed grids are useful once per snapshot, not every generation.
+    specs=[] if s.get("sameSnapshot") else fixed_grid(s["round"])
+    reports=prior_reports(s)
     parents=[]
-    for report_path in reversed(s.get("reports",[])):
+    for report_path in reversed(reports):
         prior=load(ROOT/report_path)
         parents.extend(x["spec"] for x in prior.get("ranked",[])[:4])
         if len(parents)>=8:break
-    specs.extend(theory.evolve(s["epoch"],s["round"],parents,12))
-    unique={spec_id(x):x for x in specs}
+    # Preserve the best development-only theory as an evolutionary parent.
+    if reports:
+        parents.insert(0,load(ROOT/reports[-1])["champion"]["spec"])
+    if s["round"]==MAX_ROUNDS-1 and reports:
+        best=load(ROOT/reports[-1])["champion"]["spec"]
+        for b,c in product((-.10,.10),(-.10,.10)):
+            specs.append({**best,"second":round(best["second"]+b,2),"other":round(best["other"]+c,2)})
+    seen=seen_specs(s)
+    unique={spec_id(x):x for x in specs if spec_id(x) not in seen}
+    # Each slice mixes exploitation with independent exploration. Never use
+    # check-year scores to choose parents, parameters or the search budget.
+    target=max(36,len(unique)+12)
+    for attempt in range(32):
+        seed_round=s["round"]+1000*attempt
+        for batch in (theory.evolve(s["epoch"],seed_round,parents,24),
+                      theory.evolve(s["epoch"],seed_round+500,[],12)):
+            for x in batch:
+                k=spec_id(x)
+                if k not in seen and k not in unique and len(unique)<target:
+                    unique[k]=x
+        if len(unique)>=target:break
+    if len(unique)<target:
+        raise RuntimeError("Unable to generate enough distinct research theories")
     result={"version":VERSION,"sourceCommit":s["sourceCommit"],"epoch":s["epoch"],
             "round":s["round"],"specs":unique}
     write(p,result)
@@ -292,8 +325,8 @@ def summarize(s,p):
                         "gate":all(a[m]>=bd[m] and b[m]>=bc[m] for m in METRICS)})
     records.sort(key=lambda x:(-x["score"],x["id"]))
     champion=records[0]
-    if s["reports"]:
-        previous=load(ROOT/s["reports"][-1])["champion"]
+    if prior_reports(s):
+        previous=load(ROOT/prior_reports(s)[-1])["champion"]
         if previous["score"]>champion["score"]:champion=previous
     report={"version":VERSION,"sourceCommit":s["sourceCommit"],"epoch":s["epoch"],"round":s["round"],
             "candidateCount":len(records),"developmentYears":dev,"checkYears":check,
@@ -370,22 +403,19 @@ def shadow():
 
 def run():
     s=state();days=live_data()
-    if not s.get("sourceCommit") or (s["round"]>=MAX_ROUNDS and s["fingerprint"]!=fingerprint(days)):
+    if not s.get("sourceCommit") or s["round"]>=MAX_ROUNDS:
         s=start_epoch(s,days);write(STATE,s)
-    # Shadow recording runs independently of whether historical search is exhausted.
+    # Prospective trials remain independent of continuous historical search.
     from promotion_gate import tick
     tick(days)
-    if s["round"]>=MAX_ROUNDS:
-        print("Epoch exhausted; recurring schedule waits for new completed racing data.",flush=True)
-        return
     p=plan(s);directory=round_dir(s)
     year=next((y for y in s["years"] if not (directory/f"{y}.json").exists()),None)
     if year is not None:evaluate(s,p,year)
     else:summarize(s,p)
 
 def active():
-    s=state()
-    return bool(not s.get("sourceCommit") or s["round"]<MAX_ROUNDS or s["fingerprint"]!=fingerprint(live_data()))
+    # A completed generation always has a successor, even on weekdays.
+    return True
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--active",action="store_true");p.add_argument("--shadow-only",action="store_true")

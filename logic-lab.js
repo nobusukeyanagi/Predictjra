@@ -37,7 +37,7 @@ function chart(history){
 }
 function render(d){
  data=d;$('lab-content').hidden=false;
- $('lab-status').textContent=(d.state==='waiting'?'研究一巡・新規データ待ち':d.state==='research'?'研究継続中（保存済み進捗）':'研究開始待ち')+' ｜ 最終保存 '+dt(d.checkpointAt)+' ｜ 公開 '+dt(d.publishedAt);
+ $('lab-status').textContent=(d.state==='waiting'?'研究一巡・次世代開始待ち':d.state==='research'?'研究継続中（保存済み進捗）':'研究開始待ち')+' ｜ 最終保存 '+dt(d.checkpointAt)+' ｜ 公開 '+dt(d.publishedAt);
  replace('lab-kpis',kpi('研究世代',fmt(d.epoch)),kpi('ラウンド',fmt(d.round)+' / '+fmt(d.maxRounds)),kpi('全年度検証済み候補（累計）',fmt(d.candidateEvaluations)),kpi('候補×年度の検証数（累計）',fmt(d.candidateYearEvaluations)));
  $('lab-progress').max=Math.max(1,d.totalTasks);$('lab-progress').value=d.completedTasks;$('lab-progress-label').textContent=fmt(d.completedTasks)+' / '+fmt(d.totalTasks)+' 処理';
  const rbody=$('lab-rounds');rbody.replaceChildren();for(let i=1;i<=d.maxRounds;i++){let r=d.rounds.find(x=>x.round===i);row(rbody,[i,fmt(r?.candidateCount),(r?.years||[]).map(y=>y.year).join('・')||'―',r?.complete?'完了':r?'検証中': '未開始']);}
