@@ -52,7 +52,20 @@ function render(d){
  $('lab-status').textContent=(d.state==='waiting'?'次ラウンド開始待ち':d.state==='research'?'研究継続中（保存済み進捗）':'研究開始待ち')+' ｜ 最終保存 '+dt(d.checkpointAt)+' ｜ 公開 '+dt(d.publishedAt);
  replace('lab-kpis',kpi('ラウンド',fmt(d.round)),kpi('進捗',fmt(d.completedTasks)+' / '+fmt(d.totalTasks)),kpi('検証済み理論数（累計）',fmt(d.candidateEvaluations)),kpi('年度別検証数（累計）',fmt(d.candidateYearEvaluations)));
  $('lab-progress').max=Math.max(1,d.totalTasks);$('lab-progress').value=d.completedTasks;$('lab-progress-label').hidden=true;
- const rbody=$('lab-rounds');rbody.replaceChildren();{const r=d.rounds.find(x=>x.round===d.round);row(rbody,[d.round,fmt(r?.candidateCount),(r?.years||[]).map(y=>y.year).join('・')||'―',r?.complete?'完了':r?'検証中':'開始待ち']);}
+ const rbody=$('lab-rounds');rbody.replaceChildren();{
+  const r=d.rounds.find(x=>x.round===d.round);
+  row(rbody,[d.round,fmt(r?.candidateCount),'',r?.complete?'完了':r?'検証中':'開始待ち']);
+  const cell=rbody.lastElementChild.children[2];
+  const years=[...new Set((d.years?.length?d.years:[2022,2023,2024,2025,2026]).map(Number))].sort((a,b)=>a-b);
+  const completed=new Set((r?.years||[]).map(y=>Number(y.year)));
+  const steps=[...years.map(y=>[String(y),completed.has(y)||Boolean(r?.complete)]),['全年度',Boolean(r?.complete)]];
+  steps.forEach(([label,done],i)=>{
+   if(i)cell.append(node('span','・','lab-step-separator'));
+   const step=node('span',label,done?'lab-step-done':'lab-step-pending');
+   step.setAttribute('aria-label',label+(done?' 完了':' 未完了'));
+   cell.append(step);
+  });
+ }
  const c=d.comparison,b=$('lab-yearly');b.replaceChildren();
  $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?c.label+' 結果':c.label):'年度別回収率（集計待ち）';
  const champion=$('lab-champion');champion.replaceChildren();
