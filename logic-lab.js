@@ -54,7 +54,7 @@ function render(d){
  $('lab-progress').max=Math.max(1,d.totalTasks);$('lab-progress').value=d.completedTasks;$('lab-progress-label').hidden=true;
  const rbody=$('lab-rounds');rbody.replaceChildren();{const r=d.rounds.find(x=>x.round===d.round);row(rbody,[d.round,fmt(r?.candidateCount),(r?.years||[]).map(y=>y.year).join('・')||'―',r?.complete?'完了':r?'検証中':'開始待ち']);}
  const c=d.comparison,b=$('lab-yearly');b.replaceChildren();
- $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?'前回結果：'+c.label:c.label):'年度別回収率（集計待ち）';
+ $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?c.label+' 結果':c.label):'年度別回収率（集計待ち）';
  $('lab-candidate-title').textContent=c?.label&&/^ラウンド\d+$/.test(c.label)?c.label+' 研究理論一覧':'研究理論一覧';
  const champion=$('lab-champion');champion.replaceChildren();
  if(c?.champion){
