@@ -82,7 +82,7 @@ def build():
     if latest:
         champion=compact(latest.get("champion"));baseline=baselines(latest,rp)
         candidates=[compact(x) for x in latest.get("ranked",[])]
-        comparison={"label":f"第{round_number(latest)}ラウンド","champion":champion,
+        comparison={"label":f"ラウンド{round_number(latest)}","champion":champion,
                     "baseline":baseline,"candidates":candidates,"gate":champion.get("gate") if champion else None}
     elif initial:
         champion=compact(initial.get("finalist"))
