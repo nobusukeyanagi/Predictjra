@@ -44,3 +44,6 @@
 
 .lab-scroll .lab-validation-table{table-layout:fixed;min-width:588px}
 .lab-validation-table col{width:14.285714%}
+
+/* Keep every progress-stage cell at the same width. */
+#lab-rounds td.lab-step-done,#lab-rounds td.lab-step-pending{width:10%;min-width:68px;box-sizing:border-box}
