@@ -141,10 +141,16 @@ function paintResearchState(d){
   tile.querySelector('strong').textContent=alive?'研究中':'停止中';
   tile.title=actionsStatus===null?'Actionsの状態を直接取得できないため、直近の保存時刻から推定しています。':'GitHub Actionsの稼働状況に基づく表示です。';
  }
- const r=d.rounds.find(x=>x.round===d.round),cell=$('lab-rounds')?.firstElementChild?.children[2];
- if(cell&&!r){
-  cell.className=alive?'lab-step-active':'lab-step-pending';
-  cell.setAttribute('aria-label','理論生成'+(alive?' 準備・実行中':' 未完了'));
+ // The first unfinished stage is the current stage while research is alive.
+ // Saved checkpoints certify completion; stopped research has no active stage.
+ const cells=Array.from($('lab-rounds')?.firstElementChild?.children||[]).slice(2);
+ let marked=false;
+ for(const cell of cells){
+  const done=cell.classList.contains('lab-step-done');
+  const active=alive&&!done&&!marked;
+  if(active)marked=true;
+  cell.className=done?'lab-step-done':active?'lab-step-active':'lab-step-pending';
+  cell.setAttribute('aria-label',cell.textContent+(done?' 完了':active?' 実施中':' 未完了'));
  }
 }
 async function refreshActionsState(){
