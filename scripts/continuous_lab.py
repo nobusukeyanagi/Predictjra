@@ -224,6 +224,8 @@ def component_features(row,h,market=False):
 
 def features(day,r,training=False):
     pre=unified.pre_race(r)
+    original=(r.get('modelMeta') or {}).get('labProduction') or {}
+    if 'originalDanger' in original:pre['danger']=list(original['originalDanger'])
     if training:
         pre["result"]=r["result"]
         pre["modelMeta"]["nonStarters"]=(r.get("modelMeta") or {}).get("nonStarters",[])

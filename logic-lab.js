@@ -83,10 +83,11 @@ function renderAdoption(d){
  const events=d.production?.events||[];
  $('lab-production-section').hidden=!events.length;
  const active=events.filter(e=>e.effectiveDate<=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())).at(-1);
- const productionText=active&&active.id!=='unified-d3-main-v1'?(active.theoryNumber||active.id):'R0';
- const productionScore=productionText==='R0'?periodScore(Object.keys(d.comparison?.baseline||{}),d.comparison?.baseline):s?.historical?.incumbentId===active?.id?s.historical.incumbentScore:active?.totalScore;
+ const chosen=events.at(-1)||active;
+ const productionText=chosen&&chosen.id!=='unified-d3-main-v1'?(chosen.theoryNumber||chosen.id):'R0';
+ const productionScore=productionText==='R0'?periodScore(Object.keys(d.comparison?.baseline||{}),d.comparison?.baseline):s?.historical?.incumbentId===chosen?.id?s.historical.incumbentScore:chosen?.totalScore;
  const status={promoted:'採用',adopted:'採用',not_qualified:'不採用',implementation_pending:'不採用（本番適用準備中）',pending:'判定保留',comparison_pending:'判定保留（採用理論の再評価待ち）',previously_adopted:'不採用（再採用対象外）'}[s?.status]||'判定待ち';
- summary.append(node('div','判定対象 '+(d.comparison?.champion?.theoryNumber||s?.theoryNumber||'―')+' ｜ 総合評価 '+scoreText(d.comparison?.champion?.totalScore)+' ｜ '+status,'lab-summary-title'),node('div','採用理論 '+productionText+' ｜ 総合評価 '+scoreText(productionScore)));
+ summary.append(node('div','判定対象 '+(d.comparison?.champion?.theoryNumber||s?.theoryNumber||'―')+' ｜ 総合評価 '+scoreText(d.comparison?.champion?.totalScore)+' ｜ '+status,'lab-summary-title'),node('div','採用理論 '+productionText+' ｜ 総合評価 '+scoreText(productionScore)+(chosen&&chosen.eventId!==d.production?.replay?.eventId?' ｜ 本番反映準備中':'')));
  if(s?.id&&d.comparison?.champion?.id&&s.id!==d.comparison.champion.id)summary.append(node('div','判定対象は最新の選出理論とは異なります。','lab-note'));
  hist.append(node('h2','判定結果'));
  const h=s?.historical||{},c=h.checks||{};

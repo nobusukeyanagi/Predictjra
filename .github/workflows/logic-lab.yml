@@ -40,6 +40,7 @@ jobs:
           python scripts/test_integrated_research.py
           python scripts/test_settlement_rules.py
           python scripts/test_theory_promotion.py
+          python scripts/test_production_replay.py
       - name: Freeze future predictions and checkpoint a bounded research slice
         run: python -u scripts/continuous_lab.py
       - name: Save research state only, never public predictions
@@ -58,6 +59,15 @@ jobs:
             sleep $((n * 3))
           done
           exit 1
+      - name: Request independent public reconstruction if needed
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [[ "$(python3 scripts/production_replay.py --needed)" == true ]]; then
+            gh workflow run production-replay.yml --ref main || echo "::warning::Replay dispatch will retry at next checkpoint"
+          fi
       - name: Publish saved dashboard checkpoint
         if: success()
         env:

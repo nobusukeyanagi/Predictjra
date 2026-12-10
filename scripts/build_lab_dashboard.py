@@ -239,7 +239,8 @@ def build():
             "rawRacing":{"coverage":load(ROOT/"data/history_cache/raw_racing/coverage.json"),
                          "research":load(ROOT/"data/history_cache/raw_racing/research.json")},
             "initialFactorCoverage":initial.get("factorCoverage",{}),
-            "production":{"events":prod["events"],"monitor":load(gate_root/"monitor.json"),"automaticGate":True},
+            "production":{"events":prod["events"],"monitor":load(gate_root/"monitor.json"),"automaticGate":True,
+                          "replay":load(ROOT/"data/history_cache/production_replay/manifest.json")},
             "productionPromoted":any(e["event"]=="promote" for e in prod["events"])}
 
 def main():
