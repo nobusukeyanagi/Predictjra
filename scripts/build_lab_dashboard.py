@@ -135,6 +135,7 @@ def build():
         candidate=frozen_report.get("champion") or {}
         if (candidate.get("id")==shadow_public["id"] and
                 frozen_report.get("sourceCommit")==frozen.get("sourceCommit")):
+            shadow_public["historicalScore"]=candidate.get("score")
             shadow_public["historicalResults"]={
                 period:{"candidate":totals(candidate.get(period)),
                         "baseline":totals(frozen_report.get("baseline",{}).get(period))}
