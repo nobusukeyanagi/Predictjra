@@ -15,6 +15,7 @@ ROOT=Path(__file__).resolve().parents[1]
 CACHE=ROOT/"data/history_cache"
 STORE=CACHE/"raw_racing"
 VERSION=1
+RETRY_INTERVAL=timedelta(hours=6)
 FIELDS=("race_id","date","race_name","surface","distance_m","direction","weather","track_condition",
         "finish_position","waku","horse_number","horse_name","horse_id","sex_age","weight_carried",
         "jockey","jockey_id","trainer","trainer_id","time","margin","popularity","win_odds",
@@ -136,6 +137,16 @@ def backfill_rows(day):
     for rid,pair in (d.get("pairs") or {}).items():
         try:yield rid,csv_rows(pair["result"]),pair.get("source") or "validated-backfill"
         except Exception as exc:print("BACKFILL INVALID",rid,str(exc),flush=True)
+def retry_due(record,at):
+    """Earliest safe retry for an incomplete race; malformed legacy timestamps are due now."""
+    last=record.get("lastAttempt")
+    if not last:return at
+    try:
+        previous=datetime.fromisoformat(last)
+        if previous.tzinfo is None:previous=previous.replace(tzinfo=timezone.utc)
+        return previous+RETRY_INTERVAL
+    except (TypeError,ValueError):return at
+
 def collect(minutes,max_web):
     started=time.monotonic();deadline=started+60*minutes
     expected=expected_days();race_map={r["raceId"]:(day,r) for day,rs in expected.items() for r in rs}
@@ -158,11 +169,11 @@ def collect(minutes,max_web):
     for day,rs in records.items():
         if rs:save_day(day,rs)
     queue=[]
+    queue_time=datetime.now(timezone.utc)
     for rid,(day,race) in race_map.items():
         rec=records[day].get(rid,{})
         gaps=missing(rec.get("rows",{}),race)
-        retry_before=(datetime.now(timezone.utc)-timedelta(hours=6)).isoformat()
-        if gaps and rec.get("lastAttempt","")<retry_before:
+        if gaps and retry_due(rec,queue_time)<=queue_time:
             queue.append((not bool(gaps.get("race") or gaps.get("runner")),rec.get("lastAttempt",""),day,rid))
     # Missing races first; then rotate all incomplete fields by oldest attempt.
     # Never keep retrying one unavailable site/race at the expense of later races.
@@ -183,16 +194,23 @@ def collect(minutes,max_web):
         else:rec.pop("errors",None)
         save_day(day,records[day])
     years={};all_missing=Counter();source_counts=Counter();conflicts=0;digest=hashlib.sha256()
+    retry_time=datetime.now(timezone.utc);pending=ready=0;next_retry=None
     for day,races in expected.items():
         y=years.setdefault(day[:4],dict(expected=0,acquired=0,complete=0,runnerMissing=0,conflicts=0))
         for race in races:
             rid=race["raceId"];rec=records[day].get(rid,{});rows=rec.get("rows",{});gaps=missing(rows,race)
             y["expected"]+=1;y["acquired"]+=bool(rows);y["complete"]+=not gaps and not rec.get("conflicts")
             y["runnerMissing"]+=gaps.get("runner",0);y["conflicts"]+=bool(rec.get("conflicts"))
+            if gaps:
+                pending+=1
+                due=retry_due(rec,retry_time)
+                if due<=retry_time:ready+=1
+                next_retry=due if next_retry is None else min(next_retry,due)
             all_missing.update(gaps);source_counts.update(urlparse(v).hostname or v for v in rec.get("sources",[]));conflicts+=bool(rec.get("conflicts"))
             digest.update(json.dumps([rid,rows,rec.get("conflicts",[])],ensure_ascii=False,sort_keys=True,separators=(",",":")).encode())
     result={"version":VERSION,"updatedAt":now(),"years":years,"missingFields":dict(all_missing),
-            "sources":dict(source_counts),"conflictingRaces":conflicts,"fingerprint":digest.hexdigest()}
+            "sources":dict(source_counts),"conflictingRaces":conflicts,"fingerprint":digest.hexdigest(),
+            "retry":{"pendingRaces":pending,"readyRaces":ready,"nextRetryAt":next_retry.isoformat() if next_retry else None}}
     write(STORE/"coverage.json",result);print("RAW COVERAGE",years,flush=True)
     return result
 

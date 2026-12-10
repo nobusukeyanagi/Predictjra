@@ -19,6 +19,9 @@ jobs:
   raw:
     runs-on: ubuntu-latest
     timeout-minutes: 65
+    outputs:
+      pending: ${{ steps.finish.outputs.pending }}
+      ready: ${{ steps.finish.outputs.ready }}
     env:
       OMP_NUM_THREADS: '2'
       OPENBLAS_NUM_THREADS: '2'
@@ -58,4 +61,45 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-        run: gh workflow run pages.yml --ref main
+        run: |
+          for n in 1 2 3; do
+            if gh workflow run pages.yml --ref main; then exit 0; fi
+            sleep $((n * 5))
+          done
+          echo "::warning::Coverage publication will retry on the next checkpoint"
+      - name: Determine whether another acquisition slice is needed
+        id: finish
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from pathlib import Path
+          data=json.loads(Path("data/history_cache/raw_racing/coverage.json").read_text())
+          retry=data["retry"]
+          print("pending="+str(retry["pendingRaces"]>0).lower())
+          print("ready="+str(retry["readyRaces"]>0).lower())
+          PY
+  continue:
+    needs: raw
+    if: always() && (needs.raw.result == 'failure' || needs.raw.outputs.pending == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Continue missing-data repair with bounded retry backoff
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [[ "${{ needs.raw.result }}" != success ]]; then
+            sleep 120
+          elif [[ "${{ needs.raw.outputs.ready }}" == true ]]; then
+            sleep 20
+          else
+            # All remaining races are cooling down. Avoid busy looping, but
+            # keep a self-dispatched heartbeat even if scheduled runs are late.
+            sleep 600
+          fi
+          for n in 1 2 3 4; do
+            if gh workflow run raw-racing.yml --ref main; then exit 0; fi
+            sleep $((n * 10))
+          done
+          exit 1

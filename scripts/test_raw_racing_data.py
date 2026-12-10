@@ -47,3 +47,12 @@ except AssertionError:pass
 else:raise AssertionError("same-day recalculated index leaked")
 assert len(ix.existing({"recent":["50/60/70"]}))==22
 print("PASS variable index formulas and past-only course references")
+
+# A backlog is eligible immediately unless that race was attempted in the last six hours.
+from datetime import datetime,timezone,timedelta
+at=datetime(2026,12,10,5,0,tzinfo=timezone.utc)
+assert raw.retry_due({},at)==at
+assert raw.retry_due({"lastAttempt":"invalid"},at)==at
+assert raw.retry_due({"lastAttempt":(at-timedelta(hours=6)).isoformat()},at)==at
+assert raw.retry_due({"lastAttempt":(at-timedelta(hours=1)).isoformat()},at)==at+timedelta(hours=5)
+print("PASS per-race retry cooldown")

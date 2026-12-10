@@ -21,7 +21,7 @@
 <section class="lab-panel"><div class="lab-panel-heading"><h2>研究進捗</h2><p id="lab-status" class="lab-status" role="status"></p></div><div id="lab-kpis" class="lab-kpis"></div><div class="lab-scroll"><table><thead><tr><th>当回ラウンド</th><th>研究理論数</th><th id="lab-progress-heading" colspan="7">進捗</th></tr></thead><tbody id="lab-rounds"></tbody></table></div></section>
 <section class="lab-panel"><h2 id="lab-comparison-label">年別回収率（集計待ち）</h2><div id="lab-champion" class="lab-champion"></div><div class="lab-scroll"><table class="lab-yearly-table"><colgroup><col span="10"></colgroup><thead><tr><th rowspan="2">年</th><th colspan="3" id="lab-previous-label">選出</th><th colspan="3" id="lab-research-highest-label">最高</th><th colspan="3" id="lab-best-label">採用</th></tr><tr><th>単勝</th><th>三連単</th><th>研究評価</th><th>単勝</th><th>三連単</th><th>研究評価</th><th>単勝</th><th>三連単</th><th>研究評価</th></tr></thead><tbody id="lab-yearly"></tbody></table></div><p class="lab-note" id="lab-comparison-periods"></p><div class="lab-progress-candidates"><h2>研究理論一覧</h2><div class="lab-scroll"><table><thead><tr><th>順位</th><th>理論番号</th><th>予想理論</th><th>単勝</th><th>三連単</th><th>研究評価</th></tr></thead><tbody id="lab-candidates"></tbody></table></div><button id="lab-more" type="button" hidden>すべて表示</button></div></section>
 <section class="lab-panel"><h2>採用判定</h2><div id="lab-adoption-status" class="lab-champion"></div><div class="lab-scroll"><table class="lab-yearly-table"><colgroup><col span="10"></colgroup><thead><tr><th rowspan="2">年</th><th colspan="3" id="lab-validation-best-label">選出</th><th colspan="3" id="lab-overall-best-label">最高</th><th colspan="3" id="lab-validation-adopted-label">採用</th></tr><tr><th>単勝</th><th>三連単</th><th>判定評価</th><th>単勝</th><th>三連単</th><th>判定評価</th><th>単勝</th><th>三連単</th><th>判定評価</th></tr></thead><tbody id="lab-validation-yearly"></tbody></table></div><p class="lab-note" id="lab-validation-period"></p><p class="lab-note" id="lab-overall-period"></p><div id="lab-adoption-historical" class="lab-adoption-part"></div><div id="lab-production-section" class="lab-adoption-part" hidden><h2>採用・復帰履歴</h2><div id="lab-production"></div><p class="lab-note">採用後は15開催日単位・500レース以上で監視し、単勝または三連単が5ポイント以上かつ統計的に有意に悪化した場合、旧理論へ戻します。</p></div></section>
-<section class="lab-panel"><h2>研究履歴</h2><div id="lab-chart" class="lab-chart"></div><div class="lab-scroll"><table class="lab-history-table"><colgroup><col span="9"></colgroup><thead><tr><th>ラウンド</th><th>研究理論数</th><th>選出理論</th><th>全年単勝</th><th>全年三連単</th><th>研究評価</th><th>判定評価</th><th>総合評価</th><th>採用判定</th></tr></thead><tbody id="lab-history"></tbody></table></div><button id="lab-history-more" type="button" hidden aria-expanded="false" aria-controls="lab-history">すべて表示</button></section>
+<section class="lab-panel"><h2>研究履歴</h2><div id="lab-chart" class="lab-chart"></div><div class="lab-scroll"><table class="lab-history-table"><colgroup><col span="9"></colgroup><thead><tr><th>ラウンド</th><th>研究理論数</th><th>選出理論</th><th>全期間単勝</th><th>全期間三連単</th><th>研究評価</th><th>判定評価</th><th>総合評価</th><th>採用判定</th></tr></thead><tbody id="lab-history"></tbody></table></div><button id="lab-history-more" type="button" hidden aria-expanded="false" aria-controls="lab-history">すべて表示</button></section>
 <section class="lab-panel"><div class="lab-panel-heading"><h2>生データ取得状況</h2><p id="lab-raw-status" class="lab-status" role="status"></p></div><div id="lab-raw-racing"></div></section>
 <section class="lab-panel"><h2>研究方針</h2>
 <ul class="lab-policy-list">
@@ -36,21 +36,21 @@
 <li>競走成績（5項目）：着順、走破タイム、着差、上がり3F、通過順位。</li>
 <li>市場情報（2項目）：人気、単勝オッズ。</li>
 </ul>
-全項目取得の判定は所定の必須項目の充足とデータの一致に基づく。欠損は継続的に補完し、予想時点で利用可能な情報のみを研究・予想に使用する。</li>
+全項目取得の判定は所定の必須項目の充足とデータの一致に基づく。欠損は未取得レース・欠損馬を優先し、取得処理完了後も未補完データが残っている限り自動継続する。同一レースへの外部再取得は6時間以上の間隔を設け、待機中は10分間隔で再開を確認する。予想時点で利用可能な情報のみを研究・予想に使用する。</li>
 <li>回収率：払戻総額÷購入総額×100。</li>
-<li>評価：単勝回収率と三連単回収率の算術平均。研究評価は研究期間、判定評価は判定期間、総合評価は全年を対象とし、年別評価は当該年のみを対象とする。</li>
+<li>評価：単勝回収率と三連単回収率の算術平均。研究評価は研究期間、判定評価は判定期間、総合評価は全期間を対象とし、年別評価は当該年のみを対象とする。</li>
 <li>選出理論：各ラウンドの研究評価1位の理論。採用理論の再評価は研究順位に含めない。</li>
 <li>最高理論：過去の全研究候補のうち、研究結果では研究評価、採用判定では判定評価が最高の理論。当時の集計期間による参考表示とする。</li>
 <li>採用条件：選出理論が以下の5条件をすべて満たし、本番適用可能であること。
 <ul>
 <li>判定評価が採用理論を上回る。</li>
 <li>研究評価が採用理論を上回る年が研究期間の過半数ある。</li>
-<li>総合評価が採用理論を上回る年が全年の過半数ある。</li>
+<li>総合評価が採用理論を上回る年が全期間に含まれる年の過半数ある。</li>
 <li>単勝回収率がすべての年で80%以上ある。</li>
 <li>三連単回収率がすべての年で80%以上ある。</li>
 </ul>
 採用判定は同じ対象期間で再評価した採用理論と比較する。</li>
-<li>本番反映：採用時は公開ページの全年・全予想対象レースを同一理論で再計算し、検証完了後に一括反映する。当時の公開予想と公式結果は元データに保持し、再計算成績と区別する。</li>
+<li>本番反映：採用時は公開ページの全期間・全予想対象レースを同一理論で再計算し、検証完了後に一括反映する。当時の公開予想と公式結果は元データに保持し、再計算成績と区別する。</li>
 <li>継続研究：GitHub Actionsでラウンド番号を通算し、新規データがなくても研究を継続する。新規結果は次ラウンドの判定期間に反映する。</li>
 <li>研究履歴：選出理論・採用判定は当時の記録を維持し、評価値は現行の算出方法で表示する。保存済みチェックポイントを公開する。</li>
 <li>検証上の留意点：判定期間のデータを繰り返し使用するため、独立した将来検証ではない。過去成績は将来の回収率を保証しない。</li>
