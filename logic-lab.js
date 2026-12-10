@@ -84,15 +84,17 @@ function renderAdoption(d){
  const active=events.filter(e=>e.effectiveDate<=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())).at(-1);
  const chosen=events.at(-1)||active;
  const productionText=chosen&&chosen.id!=='unified-d3-main-v1'?(chosen.theoryNumber||chosen.id):'R0';
- const productionScore=productionText==='R0'?periodScore(Object.keys(d.comparison?.baseline||{}),d.comparison?.baseline):s?.historical?.incumbentId===chosen?.id?s.historical.incumbentScore:chosen?.totalScore;
+ const validationYears=Object.keys(d.comparison?.baseline||{}).filter(y=>Number(y)>=2025);
+ const productionScore=periodScore(validationYears,d.comparison?.adopted?.yearly);
+ const selectedScore=periodScore(validationYears,d.comparison?.champion?.yearly);
  const status={promoted:'採用',adopted:'採用',not_qualified:'不採用',implementation_pending:'不採用（本番適用準備中）',pending:'判定保留',comparison_pending:'判定保留（採用理論の再評価待ち）',previously_adopted:'不採用（再採用対象外）'}[s?.status]||'判定待ち';
- summary.append(node('div','選出理論 '+(d.comparison?.champion?.theoryNumber||s?.theoryNumber||'―')+' ｜ 総合評価 '+scoreText(d.comparison?.champion?.totalScore)+' ｜ '+status,'lab-summary-title'),node('div','採用理論 '+productionText+' ｜ 総合評価 '+scoreText(productionScore)+(chosen&&chosen.eventId!==d.production?.replay?.eventId?' ｜ 本番反映準備中':'')));
+ summary.append(node('div','選出理論 '+(d.comparison?.champion?.theoryNumber||s?.theoryNumber||'―')+' ｜ 判定評価 '+scoreText(selectedScore)+' ｜ '+status,'lab-summary-title'),node('div','採用理論 '+productionText+' ｜ 判定評価 '+scoreText(productionScore)+(chosen&&chosen.eventId!==d.production?.replay?.eventId?' ｜ 本番反映準備中':'')));
  if(s?.id&&d.comparison?.champion?.id&&s.id!==d.comparison.champion.id)summary.append(node('div','判定対象は最新の選出理論とは異なります。','lab-note'));
  hist.append(node('h2','判定結果'));
  const h=s?.historical||{},c=h.checks||{};
  const count=v=>Number.isInteger(v)?v+'年':'―';
  adoptionTable(hist,['判定条件','基準','結果','判定'],[
- ['判定期間の総合評価が採用理論を上回る',scoreText(h.incumbentCheckScore),scoreText(h.checkScore),decision(c.checkImprovement)],
+ ['判定評価が採用理論を上回る',scoreText(h.incumbentCheckScore),scoreText(h.checkScore),decision(c.checkImprovement)],
  ['研究評価が採用理論を上回る年が過半数ある',count(h.researchMajority),count(h.researchWins),decision(c.researchMajority)],
  ['総合評価が採用理論を上回る年が過半数ある',count(h.overallMajority),count(h.overallWins),decision(c.overallMajority)],
  ['単勝が全ての年で80%以上ある','80.00%',pct(h.winMinimum),decision(c.winMinimum)],
@@ -127,7 +129,7 @@ function renderPeriods(d){
  row(body,['判定期間','2025年以降（随時追加）','本番採用判定'+(years.length?' ／ 集計対象 '+years.join('・')+'年':'')]);
 }
 function renderHistory(){
- const hb=$('lab-history');hb.replaceChildren();const hist=[...(data?.history||[])].sort((a,b)=>b.round-a.round),more=$('lab-history-more');if(!hist.length)empty(hb,8,'継続研究の集計待ち');else hist.slice(0,showAllHistory?hist.length:3).forEach(h=>row(hb,[h.round,fmt(h.candidateCount),h.champion?.theoryNumber||'―',pct(overallROI(Object.keys(h.champion?.yearly||{}),h.champion?.yearly,'win')),pct(overallROI(Object.keys(h.champion?.yearly||{}),h.champion?.yearly,'tri')),scoreText(h.champion?.score),scoreText(h.champion?.totalScore),['promoted','adopted'].includes(h.adoptionStatus)?'採用':['not_qualified','implementation_pending','previously_adopted'].includes(h.adoptionStatus)?'不採用':['pending','comparison_pending'].includes(h.adoptionStatus)?'保留':'未判定']));
+ const hb=$('lab-history');hb.replaceChildren();const hist=[...(data?.history||[])].sort((a,b)=>b.round-a.round),more=$('lab-history-more');if(!hist.length)empty(hb,9,'継続研究の集計待ち');else hist.slice(0,showAllHistory?hist.length:3).forEach(h=>row(hb,[h.round,fmt(h.candidateCount),h.champion?.theoryNumber||'―',pct(overallROI(Object.keys(h.champion?.yearly||{}),h.champion?.yearly,'win')),pct(overallROI(Object.keys(h.champion?.yearly||{}),h.champion?.yearly,'tri')),scoreText(h.champion?.score),scoreText(periodScore(Object.keys(h.champion?.yearly||{}).filter(y=>Number(y)>=2025),h.champion?.yearly)),scoreText(h.champion?.totalScore),['promoted','adopted'].includes(h.adoptionStatus)?'採用':['not_qualified','implementation_pending','previously_adopted'].includes(h.adoptionStatus)?'不採用':['pending','comparison_pending'].includes(h.adoptionStatus)?'保留':'未判定']));
  more.hidden=hist.length<=3;more.textContent=showAllHistory?'最新3件のみ表示':'すべて表示（'+hist.length+'件）';more.setAttribute('aria-expanded',String(showAllHistory&&hist.length>3));
 }
 // Public Actions status is independent of the last published research checkpoint.
@@ -213,7 +215,7 @@ function render(d){
   const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(a)-Number(b));
   const previous=c.champion,adopted=c.adopted,researchBest=c.researchBest?.champion,validationBest=c.validationBest?.champion;
   const research=ys.filter(y=>Number(y)>=2022&&Number(y)<=2024),validation=ys.filter(y=>Number(y)>=2025);
-  const periods=[...research.map(y=>[y,[y],false,b]),['研究期間',research,true,b],...validation.map(y=>[y,[y],false,v]),['判定期間',validation,false,v],['全年',ys,false,v]];
+  const periods=[...research.map(y=>[y,[y],false,b]),['研究期間',research,true,b],...validation.map(y=>[y,[y],false,v]),['判定期間',validation,false,v],['全年（総合評価）',ys,false,v]];
   for(const [label,subset,official,target] of periods){
    if(!subset.length)continue;
    const values=(theory,isAdopted=false)=>{
