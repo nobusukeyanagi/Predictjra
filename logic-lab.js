@@ -127,7 +127,6 @@ function renderRawRacing(d){
  const entries=Object.entries(coverage.years||{}).sort((a,b)=>Number(b[0])-Number(a[0]));
  $('lab-raw-status').textContent='最終取得 '+dt(coverage.updatedAt);
  adoptionTable(host,['年','対象レース','全項目取得','一部取得','未取得'],entries.map(([year,v])=>[year,fmt(v.expected),fmt(v.complete),fmt(v.acquired-v.complete),fmt(v.expected-v.acquired)]));
- host.append(node('p','取得元：'+Object.keys(coverage.sources||{}).join('・'),'lab-note'));
  if(d.round>=109)return;
  if(!report){host.append(node('p','生データモデルの検証結果は集計待ちです。','lab-note'));return;}
  const part=node('div',null,'lab-adoption-part');host.append(part);
