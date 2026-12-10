@@ -152,17 +152,18 @@ def plan(s):
     parents=[]
     for report_path in reversed(reports):
         prior=load(ROOT/report_path)
-        parents.extend(x["spec"] for x in prior.get("ranked",[])[:4])
+        parents.extend(x["spec"] for x in prior.get("ranked",[]) if x["spec"].get("family")!="expanded" and len(parents)<8)
         if len(parents)>=8:break
     # Preserve the best development-only theory as an evolutionary parent.
     if reports:
-        parents.insert(0,load(ROOT/reports[-1])["champion"]["spec"])
+        incumbent=load(ROOT/reports[-1])["champion"]["spec"]
+        if incumbent.get("family")!="expanded":parents.insert(0,incumbent)
     if reports:
         prior=load(ROOT/reports[-1])
         best=prior["champion"]["spec"]
         # Re-evaluate the incumbent on changed data before comparing scores.
-        if prior["sourceCommit"]!=s["sourceCommit"]:specs.append(best)
-        if s["round"]%GRID_COUNT==0:
+        if best.get("family")!="expanded" and prior["sourceCommit"]!=s["sourceCommit"]:specs.append(best)
+        if best.get("family")!="expanded" and s["round"]%GRID_COUNT==0:
             for b,c in product((-.10,.10),(-.10,.10)):
                 specs.append({**best,"second":round(best["second"]+b,2),"other":round(best["other"]+c,2)})
     seen=seen_specs(s)
@@ -183,6 +184,9 @@ def plan(s):
         raise RuntimeError("Unable to generate enough distinct research theories")
     result={"version":VERSION,"sourceCommit":s["sourceCommit"],
             "round":s["round"],"specs":unique}
+    if s["round"]>=109:
+        from integrated_research import add_candidates
+        add_candidates(result,s,head(),load)
     write(p,result)
     return result
 
@@ -296,7 +300,7 @@ def original_pool(r):
     return 2+len(base["opponents"]),set(danger)
 
 def evaluate(s,p,year):
-    specs=p["specs"];days=read_year(s["sourceCommit"],year)
+    specs={k:x for k,x in p["specs"].items() if x.get("family")!="expanded"};days=read_year(s["sourceCommit"],year)
     totals={k:old.bucket() for k in ("baseline",*specs)}
     monthly=defaultdict(lambda:{k:old.bucket() for k in totals})
     training=[];model=Model(x["family"] for x in specs.values());last_fit=-12;count=0
@@ -328,6 +332,9 @@ def evaluate(s,p,year):
 def summarize(s,p):
     reports={y:load(round_dir(s)/f"{y}.json") for y in s["years"]}
     for y,d in reports.items():assert d["version"]==VERSION and d["sourceCommit"]==s["sourceCommit"]
+    if any(x.get("family")=="expanded" for x in p["specs"].values()):
+        from integrated_research import merge_results
+        merge_results(s,p,reports,read_year,old,ROOT,round_dir(s))
     def agg(k,years):
         t=old.bucket()
         for y in years:
@@ -352,7 +359,7 @@ def summarize(s,p):
     if prior_reports(s):
         prior=load(ROOT/prior_reports(s)[-1])
         previous=prior["champion"]
-        if prior["sourceCommit"]==s["sourceCommit"] and previous["score"]>champion["score"]:champion=previous
+        if previous["spec"].get("family")!="expanded" and prior["sourceCommit"]==s["sourceCommit"] and previous["score"]>champion["score"]:champion=previous
     report={"version":VERSION,"sourceCommit":s["sourceCommit"],"round":s["round"],
             **({"legacyPath":s["legacyPath"]} if s.get("legacyPath") else {}),
             "candidateCount":len(records),"developmentYears":dev,"checkYears":check,

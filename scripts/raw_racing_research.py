@@ -93,11 +93,13 @@ def score(candidate,base,yearly):
     robust=[candidate[m]-base[m] for m in METRICS[2:]]
     worst=min(0.,*(v["candidate"][m]-v["baseline"][m] for y,v in yearly.items() if y in DEV for m in METRICS[:2]))
     return min(delta)+.15*min(robust)+.10*worst
-def evaluate_config(config,policies):
+def evaluate_config(config,policies,days=None,read_day=None):
+    days=raw.expected_days() if days is None else days
+    read_day=raw.read_day if read_day is None else read_day
     history=defaultdict(list);training=[];wins=[];places=[];last_fit=-100;model=None
     source=config.get("source","raw");context=ix.Context() if source in ("recalculated","hybrid","index-blend","full") else None
     totals={};counts=defaultdict(lambda:{"races":0,"rawHistoryRunners":0,"runners":0,"coldStartRaces":0})
-    for i,(day,races) in enumerate(raw.expected_days().items()):
+    for i,(day,races) in enumerate(days.items()):
         year=day[:4]
         if len(training)>=2500 and i-last_fit>=config["refit"]:
             x=np.asarray(training[-config["window"]:],dtype=float)
@@ -135,7 +137,7 @@ def evaluate_config(config,policies):
             pending.extend((x,int(h["no"]) in winning,int(h["no"]) in top) for x,h in zip(xx,hs) if int(h["no"]) not in non)
         for x,w,p in pending:training.append(x);wins.append(w);places.append(p)
         completed=[]
-        for rec in raw.read_day(day).values():
+        for rec in read_day(day).values():
             if rec.get("conflicts"):continue
             records=list(rec.get("rows",{}).values())
             if context:records=context.enrich(records,day);completed.extend(records)

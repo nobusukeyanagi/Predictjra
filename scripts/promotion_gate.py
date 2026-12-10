@@ -244,7 +244,14 @@ def tick(days):
     latest=load(STORE/"latest.json")
     pointer=load(GATE/"trial.json")
     if not latest:return
-    champion=latest["champion"];hist=historical_gate(champion,latest)
+    champion=latest["champion"]
+    # Research-only expanded models must not enter live inference until its
+    # exact pre-race feature and refit contract has been implemented.
+    if champion["spec"].get("family")=="expanded":
+        eligible=[x for x in latest.get("ranked",[]) if x["spec"].get("family")!="expanded"]
+        if not eligible:return
+        champion=eligible[0]
+    hist=historical_gate(champion,latest)
     # Never select a challenger using check-year rankings. Check only the frozen
     # development champion against the gate; no mining for passing check scores.
     if pointer:
