@@ -29,7 +29,7 @@ with TemporaryDirectory() as directory:
     root=Path(directory);store=root/"lab"
     old_state={"version":lab.VERSION,"epoch":3,"round":4,"sourceCommit":"frozen",
                "fingerprint":"unchanged","years":[2022,2023,2024,2025],"reports":[]}
-    with patch.object(lab,"ROOT",root),patch.object(lab,"STORE",store),patch.object(lab,"STATE",store/"state.json"),patch.object(lab,"fingerprint",return_value="unchanged"),patch.object(lab,"head",return_value="fresh"):
+    with patch("promotion_gate.config",return_value={"events":[]}),patch.object(lab,"ROOT",root),patch.object(lab,"STORE",store),patch.object(lab,"STATE",store/"state.json"),patch.object(lab,"fingerprint",return_value="unchanged"),patch.object(lab,"head",return_value="fresh"):
         lab.write(lab.STATE,old_state)
         legacy=store/"epochs"/"3"/"4"
         lab.write(legacy/"plan.json",{"sourceCommit":"frozen","specs":{}})

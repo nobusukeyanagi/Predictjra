@@ -194,7 +194,7 @@ def plan(s):
     controls={}
     for event in (active_for(today(),cfg),*(e for e in cfg["events"] if e["effectiveDate"]>today())):
         spec=event.get("spec")
-        if spec and event["id"] not in result["specs"]:
+        if spec:
             controls[event["id"]]=spec
     if controls:
         result["controls"]=list(controls)
@@ -307,7 +307,7 @@ def choose(scored,danger,n,spec):
 
 def original_pool(r):
     meta=r.get("modelMeta") or {}
-    base=(meta.get("unifiedMain") or {}).get("basePrediction") or r["prediction"]
+    base=(meta.get("unifiedMain") or {}).get("basePrediction") or (meta.get("labProduction") or {}).get("originalPrediction") or r["prediction"]
     danger=(meta.get("labProduction") or {}).get("originalDanger",r.get("danger") or [])
     return 2+len(base["opponents"]),set(danger)
 
