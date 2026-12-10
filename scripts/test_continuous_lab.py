@@ -80,3 +80,19 @@ with TemporaryDirectory() as directory:
         assert all(list(p["categories"].values()).count(k)==24 for k in lab.RESEARCH_CATEGORIES)
         assert p==lab.plan(s)
 print("PASS 96 distinct categorized research theories")
+
+# Each lineage has its own research-only elite archive, including weak lines.
+with TemporaryDirectory() as directory:
+    root=Path(directory);store=root/"lab"
+    with patch.object(lab,"ROOT",root),patch.object(lab,"STORE",store):
+        from raw_racing_research import configuration
+        def record(category,score,n):
+            spec={"family":"expanded","config":configuration(n),"policy":{"edge":0.,"place":0.,"delta":0}} if category.startswith("index") else {"family":"index","main":"prob","second":n,"other":0.,"delta":0,"danger":False}
+            return {"id":lab.spec_id(spec),"spec":spec,"category":category,"development":{"winStake":100,"triStake":100,"win":score,"tri":score}}
+        records=[record(k,100-i*10,i+1) for i,k in enumerate(lab.RESEARCH_CATEGORIES)]
+        lab.write(store/"rounds"/"124"/"report.json",{"ranked":records})
+        pools=lab.elite_pools({"reports":[]})
+        assert all(len(pools[k])==1 for k in lab.RESEARCH_CATEGORIES)
+        assert lab.load(store/"elite_pools.json")["version"]==2
+        assert lab.elite_pools({"reports":[]})==pools
+print("PASS isolated durable research lineages")

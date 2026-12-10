@@ -29,53 +29,89 @@ def evolve_config(parent,seed):
     return cfg
 
 def add_candidates(plan,state,commit,load,parents=None,seen=None):
+    import random
     import raw_racing_research as raw
     import continuous_lab as lab
     plan["rawCommit"]=commit
-    plan["researchMode"]="integrated-v2"
+    plan["researchMode"]="integrated-v3"
     categories=plan.setdefault("categories",{})
+    origins=plan.setdefault("origins",{})
     seen=set(seen or ())|set(plan["specs"])
-    parents=parents or []
+    parents=parents or {}
     n=state["round"]
-    # Use a rotating elite parent, favouring the best research performers.
-    # Bootstrap only if there are no completed expanded research results.
-    parent=parents[((n-109)//2)%min(4,len(parents))]["spec"]["config"] if parents else raw.configuration(n*6)
-    for category in ("index-evolve","index-explore"):
-        for attempt in range(128):
-            seed=n*1009+attempt*17
-            cfg=evolve_config(parent,seed) if category=="index-evolve" else raw.configuration(seed+1)
-            policies=[{**p,"minWinRatio":cfg["minWinRatio"]} for p in raw.policy_grid()]
-            specs=[{"family":"expanded","config":cfg,"policy":p} for p in policies]
-            candidates={lab.spec_id(spec):spec for spec in specs}
-            if len(candidates)!=24 or set(candidates)&seen:continue
-            plan["specs"].update(candidates)
-            categories.update({k:category for k in candidates})
-            seen.update(candidates)
-            break
-        else:raise RuntimeError("Unable to generate 24 distinct "+category+" theories")
+    # Three models x eight policies in each index lineage. Exploration
+    # alternates 1:2 and 2:1 inherited:fresh model slots (12/12 on average).
+    inherited_explore=1+n%2
+    model_keys=set()
+    for cat_no,category in enumerate(("index-evolve","index-explore")):
+        elites=parents.get(category,[])
+        for slot in range(3):
+            inherit=category=="index-evolve" or slot<inherited_explore
+            parent=elites[(n+slot)%len(elites)]["spec"] if inherit and elites else None
+            for attempt in range(128):
+                seed=n*1009+cat_no*100003+slot*10007+attempt*17
+                if inherit:
+                    cfg=evolve_config(parent["config"] if parent else raw.configuration(seed+3),seed)
+                else:cfg=raw.configuration(seed+1)
+                # Exclude duplicate *model* settings even if policies differ.
+                model_cfg={k:v for k,v in cfg.items() if k!="minWinRatio"}
+                if model_cfg.get("source","raw") in ("raw","existing"):model_cfg.pop("index",None)
+                if model_cfg.get("source") in ("existing","recalculated","index-blend"):model_cfg.pop("featureMode",None)
+                model_key=lab.sha(model_cfg)
+                if model_key in model_keys:continue
+                rng=random.Random(seed+771)
+                grid=raw.policy_grid()
+                # Cover all eight edge/place pairs; vary delta, and preserve
+                # the parent's policy pair and delta when possible.
+                pp=parent.get("policy",{}) if parent else {}
+                policies=[]
+                for edge in (0.,.2,.45,.7):
+                    for place in (0.,.35):
+                        choices=[p for p in grid if p["edge"]==edge and p["place"]==place]
+                        preferred=next((p for p in choices if p["edge"]==pp.get("edge") and p["place"]==pp.get("place") and p["delta"]==pp.get("delta")),None)
+                        policies.append({**(preferred or rng.choice(choices)),"minWinRatio":cfg["minWinRatio"]})
+                specs=[{"family":"expanded","config":cfg,"policy":p} for p in policies]
+                candidates={lab.spec_id(spec):spec for spec in specs}
+                if len(candidates)!=8 or set(candidates)&seen:continue
+                plan["specs"].update(candidates)
+                categories.update({k:category for k in candidates})
+                origins.update({k:("inherited" if parent else "bootstrap") if inherit else "fresh" for k in candidates})
+                seen.update(candidates);model_keys.add(model_key)
+                break
+            else:raise RuntimeError("Unable to generate distinct "+category+" model")
 
-def merge_results(state,plan,reports,read_year,old,root,directory):
+def advance_expanded(state,plan,read_year,root,directory,max_groups=None):
+    """Persist each completed model immediately; resume without repeating it."""
     import raw_racing_research as raw
     from continuous_lab import sha,load,write
     specs={k:v for k,v in plan["specs"].items() if v.get("family")=="expanded"}
     path=directory/"expanded.json"
-    saved=load(path,{})
     identity=sha([plan["sourceCommit"],plan["rawCommit"],specs])
-    if saved.get("identity")!=identity:
-        days={d["date"]:d["races"] for y in state["years"] for d in read_year(plan["sourceCommit"],y)}
-        def raw_day(day):
-            rel=f"data/history_cache/raw_racing/days/{day[:4]}/{day}.json.gz"
-            p=subprocess.run(["git","show",plan["rawCommit"]+":"+rel],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
-            return json.loads(gzip.decompress(p.stdout)) if p.returncode==0 else {}
-        groups=defaultdict(list)
-        for k,s in specs.items():
-            groups[json.dumps(s["config"],sort_keys=True)].append((k,s))
-        records={}
-        for config,items in groups.items():
-            result=raw.evaluate_config(json.loads(config),[s["policy"] for _,s in items],days=days,read_day=raw_day)
-            for (k,_),r in zip(items,result):records[k]=r["years"]
-        saved={"identity":identity,"records":records}
+    saved=load(path,{})
+    if saved.get("identity")!=identity:saved={"identity":identity,"records":{}}
+    records=saved["records"]
+    groups=defaultdict(list)
+    for k,s in specs.items():
+        groups[json.dumps(s["config"],sort_keys=True)].append((k,s))
+    pending=[(cfg,items) for cfg,items in groups.items() if not all(k in records for k,_ in items)]
+    if not pending:return True
+    days={d["date"]:d["races"] for y in state["years"] for d in read_year(plan["sourceCommit"],y)}
+    def raw_day(day):
+        rel=f"data/history_cache/raw_racing/days/{day[:4]}/{day}.json.gz"
+        p=subprocess.run(["git","show",plan["rawCommit"]+":"+rel],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+        return json.loads(gzip.decompress(p.stdout)) if p.returncode==0 else {}
+    for cfg,items in pending[:max_groups]:
+        result=raw.evaluate_config(json.loads(cfg),[s["policy"] for _,s in items],days=days,read_day=raw_day)
+        assert len(result)==len(items)
+        for (k,_),r in zip(items,result):records[k]=r["years"]
         write(path,saved)
+        print("INDEX CHECKPOINT",len(records),"/",len(specs),flush=True)
+    return set(records)==set(specs)
+
+def merge_results(state,plan,reports,read_year,old,root,directory):
+    from continuous_lab import load
+    assert advance_expanded(state,plan,read_year,root,directory)
+    saved=load(directory/"expanded.json",{})
     for k,years in saved["records"].items():
         for y in state["years"]:
             source=years[str(y)]

@@ -191,7 +191,7 @@ function render(d){
  const rbody=$('lab-rounds');rbody.replaceChildren();{
   const years=[...new Set((d.years?.length?d.years:[2022,2023,2024,2025,2026]).map(Number))].sort((a,b)=>a-b);
   const completed=new Set((r?.years||[]).map(y=>Number(y.year)));
-  const steps=[['理論生成',Boolean(r)],...years.map(y=>[String(y),completed.has(y)||Boolean(r?.complete)]),['採用判定',Boolean(r?.adoptionComplete)]];
+  const steps=[['理論生成',Boolean(r)],...years.map(y=>[String(y),completed.has(y)||Boolean(r?.complete)]),...(r?.expandedTotal?[['指数検証 '+r.expandedDone+'/'+r.expandedTotal,r.expandedDone===r.expandedTotal]]:[]),['採用判定',Boolean(r?.adoptionComplete)]];
   $('lab-progress-heading').colSpan=steps.length;
   row(rbody,['R'+d.round,fmt(r?.candidateCount),...steps.map(([label,done])=>({t:label,c:done?'lab-step-done':'lab-step-pending'}))]);
   steps.forEach(([label,done],i)=>{

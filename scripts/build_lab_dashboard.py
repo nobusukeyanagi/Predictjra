@@ -61,7 +61,7 @@ def best_for_research(report):
 
 def compact(c,number=None):
     if not c:return None
-    return {"id":c["id"],"theoryNumber":number,"spec":c.get("spec",{}),"category":c.get("category"),"score":research_score(c),
+    return {"id":c["id"],"theoryNumber":number,"spec":c.get("spec",{}),"category":c.get("category"),"origin":c.get("origin"),"score":research_score(c),
             "gate":c.get("gate"),"development":totals(c.get("development")),
             "check":totals(c.get("check")),
             "yearly":{str(y):totals(t) for y,t in c.get("yearly",{}).items()}}
@@ -133,7 +133,15 @@ def build():
             if data.get("sourceCommit")==plan.get("sourceCommit") and data.get("version")==plan.get("version"):
                 ys.append({"year":int(y.stem),"races":data.get("raceCount"),"predicted":data.get("totals",{}).get("baseline",{}).get("n")})
         count=len(plan.get("specs",{}))-len(plan.get("controls",[]))
-        year_checks+=len(ys)*count
+        expanded_total=0;expanded_done=0
+        if plan.get("researchMode")=="integrated-v3":
+            controls=set(plan.get("controls",[]))
+            expanded={k for k,v in plan["specs"].items() if v.get("family")=="expanded" and k not in controls}
+            expanded_total=len(expanded)
+            saved=load(rp/"expanded.json",{}) or {}
+            expanded_done=len(expanded & set(saved.get("records",{})))
+            year_checks+=len(ys)*(count-expanded_total)+len(years)*expanded_done
+        else:year_checks+=len(ys)*count
         if report:
             verified_candidates+=report.get("candidateCount",0)
             last_numbers.update(numbers)
@@ -171,7 +179,7 @@ def build():
             ranked=ranked_for_research(report or {})
             adoption_complete=bool(ranked and decision.get("id")==ranked[0]["id"] and decision.get("status") not in (None,"pending","comparison_pending"))
             rounds.append({"round":number,"candidateCount":count,"years":ys,"complete":bool(report),
-                           "adoptionComplete":adoption_complete,"sourceCommit":plan.get("sourceCommit")})
+                           "adoptionComplete":adoption_complete,"sourceCommit":plan.get("sourceCommit"),"expandedTotal":expanded_total,"expandedDone":expanded_done})
     completed=len(history)
     latest=load(STORE/"latest.json")
     rp=report_path(latest) if latest else None

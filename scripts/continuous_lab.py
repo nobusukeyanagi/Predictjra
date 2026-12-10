@@ -143,38 +143,37 @@ def seen_specs(s):
 
 RESEARCH_CATEGORIES=("selection-evolve","selection-explore","index-evolve","index-explore")
 def elite_pools(s):
-    """Keep separate research-only elites, even when another family wins the round."""
-    reports=prior_reports(s)
+    """Four independent lineages, ranked only by research-period performance."""
     saved=load(STORE/"elite_pools.json",{}) or {}
-    # Bootstrap from completed history once; subsequently merge durable elites
-    # and the most recent reports. No validation scores enter the archive.
-    paths=[ROOT/r for r in reports]
-    if not saved:
+    paths=[ROOT/r for r in prior_reports(s)]
+    if saved.get("version")!=2:
         paths+=list((STORE/"rounds").glob("*/report.json"))+list((STORE/"epochs").glob("*/*/report.json"))
-    pools={"selection":{},"index":{}}
-    def retain(spec,score):
-        if score is None or not math.isfinite(score):return
-        family="index" if spec.get("family")=="expanded" else "selection"
-        if not spec.get("family"):return
+    pools={k:{} for k in RESEARCH_CATEGORIES}
+    def retain(category,spec,score):
+        if score is None or not math.isfinite(score) or not spec.get("family"):return
+        expanded=spec.get("family")=="expanded"
+        # Untagged legacy records seed only the established evolutionary lines.
+        # Never relabel an unknown old candidate as independent exploration.
+        category=category or ("index-evolve" if expanded else "selection-evolve")
+        if category not in pools or category.startswith("index")!=expanded:return
         key=spec_id(spec)
-        old=pools[family].get(key)
-        if old is None or score>old["score"]:pools[family][key]={"spec":spec,"score":score}
-    for entries in saved.values():
-        for e in entries:retain(e["spec"],e["score"])
+        previous=pools[category].get(key)
+        if previous is None or score>previous["score"]:pools[category][key]={"spec":spec,"score":score}
+    if saved.get("version")==2:
+        for category,entries in saved.get("pools",{}).items():
+            for entry in entries:retain(category,entry["spec"],entry["score"])
     for path in set(paths):
         for record in ranked_for_research(load(path,{}) or {}):
-            retain(record["spec"],research_score(record))
+            retain(record.get("category"),record["spec"],research_score(record))
     result={}
-    for family,entries in pools.items():
+    for category,entries in pools.items():
         ranked=sorted(entries.values(),key=lambda e:(-e["score"],spec_id(e["spec"])))
-        # Retain several distinct expanded configurations, not 8 policies
-        # of the same trained model.
-        if family=="index":
+        if category.startswith("index"):
             distinct={}
             for e in ranked:distinct.setdefault(sha(e["spec"]["config"]),e)
             ranked=list(distinct.values())
-        result[family]=ranked[:8]
-    write(STORE/"elite_pools.json",result)
+        result[category]=ranked[:8]
+    write(STORE/"elite_pools.json",{"version":2,"pools":result})
     return result
 
 def plan(s):
@@ -190,24 +189,29 @@ def plan(s):
         spec=event.get("spec")
         if spec:controls[event["id"]]=spec
     pools=elite_pools(s)
-    parents=[e["spec"] for e in pools["selection"]]
     seen=seen_specs(s)|set(controls)
-    unique={};categories={}
-    for category,seeds in (("selection-evolve",parents),("selection-explore",[])):
+    unique={};categories={};origins={}
+    batches=[("selection-evolve","inherited",24,pools["selection-evolve"]),
+             ("selection-explore","inherited",12,pools["selection-explore"]),
+             ("selection-explore","fresh",12,[])]
+    for batch,(category,origin,target,parents) in enumerate(batches):
+        seeds=[e["spec"] for e in parents]
         count=0
         for attempt in range(64):
-            for spec in theory.evolve(s["round"],attempt*2+(category=="selection-explore"),seeds,24):
+            for spec in theory.evolve(s["round"],attempt*3+batch,seeds,24):
                 key=spec_id(spec)
                 if key in seen or key in unique:continue
-                unique[key]=spec;categories[key]=category;count+=1
-                if count==24:break
-            if count==24:break
-        if count!=24:raise RuntimeError("Unable to generate 24 distinct "+category+" theories")
+                unique[key]=spec;categories[key]=category
+                origins[key]=origin if seeds or origin=="fresh" else "bootstrap"
+                count+=1
+                if count==target:break
+            if count==target:break
+        if count!=target:raise RuntimeError("Unable to generate distinct "+category+" theories")
     result={"version":VERSION,"sourceCommit":s["sourceCommit"],
-            "round":s["round"],"specs":unique,"categories":categories}
+            "round":s["round"],"specs":unique,"categories":categories,"origins":origins}
     if s["round"]>=109:
         from integrated_research import add_candidates
-        add_candidates(result,s,head(),load,parents=pools["index"],seen=seen)
+        add_candidates(result,s,head(),load,parents=pools,seen=seen)
         assert len(result["specs"])==96
         assert all(list(categories.values()).count(k)==24 for k in RESEARCH_CATEGORIES)
     # The production comparator remains separate from the research count.
@@ -377,7 +381,7 @@ def summarize(s,p):
         yearly={str(y):{**reports[y]["totals"][k],**old.ratios(reports[y]["totals"][k])} for y in s["years"]}
         # Rank only on the arithmetic mean of the two research-period ROIs.
         score=mean_roi(a)
-        records.append({"id":k,"spec":spec,"category":p.get("categories",{}).get(k),"score":score,"development":a,"check":b,"yearly":yearly,
+        records.append({"id":k,"spec":spec,"category":p.get("categories",{}).get(k),"origin":p.get("origins",{}).get(k),"score":score,"development":a,"check":b,"yearly":yearly,
                         "gate":all(a[m]>=bd[m] and b[m]>=bc[m] for m in METRICS)})
     controls={r["id"]:r for r in records if r["id"] in p.get("controls",[])}
     records=[r for r in records if r["id"] not in controls]
@@ -409,6 +413,9 @@ def run():
     year=next((y for y in s["years"] if not (directory/f"{y}.json").exists()),None)
     if year is not None:evaluate(s,p,year)
     else:
+        if p.get("researchMode")=="integrated-v3":
+            from integrated_research import advance_expanded
+            if not advance_expanded(s,p,read_year,ROOT,directory,max_groups=1):return
         summarize(s,p)
         tick(days)
 
