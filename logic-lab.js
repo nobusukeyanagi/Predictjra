@@ -173,12 +173,9 @@ function renderAdoption(d){
  if(s?.id&&d.comparison?.champion?.id&&s.id!==d.comparison.champion.id)summary.append(node('div','判定対象は最新の選出理論とは異なります。','lab-note'));
  hist.append(node('h2','判定結果'));
  const h=s?.historical||{},c=h.checks||{};
- const count=v=>Number.isInteger(v)?v+'年':'―';
  adoptionTable(hist,['判定項目','基準','結果','判定'],[
  ['研究期間の研究評価が採用理論を上回る',scoreText(h.incumbentResearchScore),scoreText(h.researchScore),decision(c.researchImprovement)],
- ['研究評価が採用理論を上回る年が過半数ある',count(h.researchMajority),count(h.researchWins),decision(c.researchMajority)],
- ['判定期間の判定評価が採用理論を上回る',scoreText(h.incumbentCheckScore),scoreText(h.checkScore),decision(c.checkImprovement)],
- ['判定評価が採用理論を上回る年が過半数ある',count(h.checkMajority),count(h.checkWins),decision(c.checkMajority)]
+ ['判定期間の判定評価が採用理論を上回る',scoreText(h.incumbentCheckScore),scoreText(h.checkScore),decision(c.checkImprovement)]
  ],'lab-historical-table');
 }
 
