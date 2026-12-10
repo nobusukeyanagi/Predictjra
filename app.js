@@ -341,7 +341,7 @@ const INDEX_LOGIC_V3_HTML = `
   </section>
   <section class="index-logic-item">
     <h3>想人・予想選定</h3>
-    <p>想人は当日オッズ・当日実人気・馬体重/増減を使わず、過去人気・近走評価・騎手/調教師など事前情報から市場人気を推定します。想定1〜3番人気のうち総合指数が最も低い1頭を危険馬として除外し、残りから出走頭数の半数切り上げ・最大7頭を総合指数順に選定します。過去確定レースで学習したD3で単勝向きの馬を選定し、その馬を本命（単勝購入馬・三連単第1軸）に統一します。これは従来方式の説明です。Logic Labの昇格済み理論では危険馬・選定頭数・評価式が変わる場合があり、表示指数は参考値です。過去年の成績は新方針で再構築した検証値を含みます。単勝は見送りを設けず、全予想対象レースで100円購入します。</p>
+    <p>想人は当日オッズ・当日実人気・馬体重/増減を使わず、過去人気・近走評価・騎手/調教師など事前情報から市場人気を推定します。想定1〜3番人気のうち総合指数が最も低い1頭を危険馬として除外し、残りから出走頭数の半数切り上げ・最大7頭を総合指数順に選定します。過去確定レースで学習したD3で単勝向きの馬を選定し、その馬を本命（単勝購入馬・三連単第1軸）に統一します。これは従来方式の説明です。予想理論研究の昇格済み理論では危険馬・選定頭数・評価式が変わる場合があり、表示指数は参考値です。過去年の成績は新方針で再構築した検証値を含みます。単勝は見送りを設けず、全予想対象レースで100円購入します。</p>
   </section>`;
 
 function raceDetail(race) {
@@ -932,7 +932,7 @@ function renderIndexDetail(detail, raceId) {
           </div>
           <button class="index-modal-close" type="button" data-index-close="true" aria-label="指数表を閉じる">×</button>
         </div>
-        ${detail.promotedTheory ? `<p class="index-theory-note">Logic Lab 採用理論：${String(detail.promotedTheory).replace(/[^a-zA-Z0-9_-]/g, '')} ｜ 各指数は参考値</p>` : ''}
+        ${detail.promotedTheory ? `<p class="index-theory-note">予想理論研究 採用理論：${String(detail.promotedTheory).replace(/[^a-zA-Z0-9_-]/g, '')} ｜ 各指数は参考値</p>` : ''}
         <div class="index-table-scroll">
           <table class="index-table">
             <thead>
