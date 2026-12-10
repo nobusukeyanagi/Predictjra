@@ -61,7 +61,7 @@ def best_for_research(report):
 
 def compact(c,number=None):
     if not c:return None
-    return {"id":c["id"],"theoryNumber":number,"spec":c.get("spec",{}),"score":research_score(c),
+    return {"id":c["id"],"theoryNumber":number,"spec":c.get("spec",{}),"category":c.get("category"),"score":research_score(c),
             "gate":c.get("gate"),"development":totals(c.get("development")),
             "check":totals(c.get("check")),
             "yearly":{str(y):totals(t) for y,t in c.get("yearly",{}).items()}}

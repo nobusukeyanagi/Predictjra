@@ -141,62 +141,76 @@ def seen_specs(s):
             seen.update(p.get("specs",{}))
     return seen
 
+RESEARCH_CATEGORIES=("selection-evolve","selection-explore","index-evolve","index-explore")
+def elite_pools(s):
+    """Keep separate research-only elites, even when another family wins the round."""
+    reports=prior_reports(s)
+    saved=load(STORE/"elite_pools.json",{}) or {}
+    # Bootstrap from completed history once; subsequently merge durable elites
+    # and the most recent reports. No validation scores enter the archive.
+    paths=[ROOT/r for r in reports]
+    if not saved:
+        paths+=list((STORE/"rounds").glob("*/report.json"))+list((STORE/"epochs").glob("*/*/report.json"))
+    pools={"selection":{},"index":{}}
+    def retain(spec,score):
+        if score is None or not math.isfinite(score):return
+        family="index" if spec.get("family")=="expanded" else "selection"
+        if not spec.get("family"):return
+        key=spec_id(spec)
+        old=pools[family].get(key)
+        if old is None or score>old["score"]:pools[family][key]={"spec":spec,"score":score}
+    for entries in saved.values():
+        for e in entries:retain(e["spec"],e["score"])
+    for path in set(paths):
+        for record in ranked_for_research(load(path,{}) or {}):
+            retain(record["spec"],research_score(record))
+    result={}
+    for family,entries in pools.items():
+        ranked=sorted(entries.values(),key=lambda e:(-e["score"],spec_id(e["spec"])))
+        # Retain several distinct expanded configurations, not 8 policies
+        # of the same trained model.
+        if family=="index":
+            distinct={}
+            for e in ranked:distinct.setdefault(sha(e["spec"]["config"]),e)
+            ranked=list(distinct.values())
+        result[family]=ranked[:8]
+    write(STORE/"elite_pools.json",result)
+    return result
+
 def plan(s):
     directory=round_dir(s); p=directory/"plan.json"
     existing=load(p)
     if existing:
         assert existing["sourceCommit"]==s["sourceCommit"]
         return existing
-    # Seed grids are optional; the exploration itself has no round limit.
-    specs=fixed_grid((s["round"]-1)%GRID_COUNT) if not s.get("sameSnapshot") or s["round"]<=GRID_COUNT else []
-    reports=prior_reports(s)
-    parents=[]
-    for report_path in reversed(reports):
-        prior=load(ROOT/report_path)
-        parents.extend(x["spec"] for x in ranked_for_research(prior) if x["spec"].get("family")!="expanded" and len(parents)<8)
-        if len(parents)>=8:break
-    # Preserve the best development-only theory as an evolutionary parent.
-    if reports:
-        incumbent=best_for_research(load(ROOT/reports[-1]))["spec"]
-        if incumbent.get("family")!="expanded":parents.insert(0,incumbent)
-    if reports:
-        prior=load(ROOT/reports[-1])
-        best=best_for_research(prior)["spec"]
-        # Re-evaluate the incumbent on changed data before comparing scores.
-        if best.get("family")!="expanded" and prior["sourceCommit"]!=s["sourceCommit"]:specs.append(best)
-        if best.get("family")!="expanded" and s["round"]%GRID_COUNT==0:
-            for b,c in product((-.10,.10),(-.10,.10)):
-                specs.append({**best,"second":round(best["second"]+b,2),"other":round(best["other"]+c,2)})
-    seen=seen_specs(s)
-    unique={spec_id(x):x for x in specs if spec_id(x) not in seen}
-    # Each slice mixes exploitation with independent exploration. Never use
-    # check-year scores to choose parents, parameters or the search budget.
-    target=max(36,len(unique)+12)
-    for attempt in range(32):
-        seed_round=attempt*2
-        for batch in (theory.evolve(s["round"],seed_round,parents,24),
-                      theory.evolve(s["round"],seed_round+1,[],12)):
-            for x in batch:
-                k=spec_id(x)
-                if k not in seen and k not in unique and len(unique)<target:
-                    unique[k]=x
-        if len(unique)>=target:break
-    if len(unique)<target:
-        raise RuntimeError("Unable to generate enough distinct research theories")
-    result={"version":VERSION,"sourceCommit":s["sourceCommit"],
-            "round":s["round"],"specs":unique}
-    if s["round"]>=109:
-        from integrated_research import add_candidates
-        add_candidates(result,s,head(),load)
-    # Re-evaluate the production theory on the exact same frozen data.
-    # Reference-only entries must not influence research rankings or parents.
     from promotion_gate import config,active_for,today
     cfg=config()
     controls={}
     for event in (active_for(today(),cfg),*(e for e in cfg["events"] if e["effectiveDate"]>today())):
         spec=event.get("spec")
-        if spec:
-            controls[event["id"]]=spec
+        if spec:controls[event["id"]]=spec
+    pools=elite_pools(s)
+    parents=[e["spec"] for e in pools["selection"]]
+    seen=seen_specs(s)|set(controls)
+    unique={};categories={}
+    for category,seeds in (("selection-evolve",parents),("selection-explore",[])):
+        count=0
+        for attempt in range(64):
+            for spec in theory.evolve(s["round"],attempt*2+(category=="selection-explore"),seeds,24):
+                key=spec_id(spec)
+                if key in seen or key in unique:continue
+                unique[key]=spec;categories[key]=category;count+=1
+                if count==24:break
+            if count==24:break
+        if count!=24:raise RuntimeError("Unable to generate 24 distinct "+category+" theories")
+    result={"version":VERSION,"sourceCommit":s["sourceCommit"],
+            "round":s["round"],"specs":unique,"categories":categories}
+    if s["round"]>=109:
+        from integrated_research import add_candidates
+        add_candidates(result,s,head(),load,parents=pools["index"],seen=seen)
+        assert len(result["specs"])==96
+        assert all(list(categories.values()).count(k)==24 for k in RESEARCH_CATEGORIES)
+    # The production comparator remains separate from the research count.
     if controls:
         result["controls"]=list(controls)
         result["specs"].update(controls)
@@ -363,13 +377,13 @@ def summarize(s,p):
         yearly={str(y):{**reports[y]["totals"][k],**old.ratios(reports[y]["totals"][k])} for y in s["years"]}
         # Rank only on the arithmetic mean of the two research-period ROIs.
         score=mean_roi(a)
-        records.append({"id":k,"spec":spec,"score":score,"development":a,"check":b,"yearly":yearly,
+        records.append({"id":k,"spec":spec,"category":p.get("categories",{}).get(k),"score":score,"development":a,"check":b,"yearly":yearly,
                         "gate":all(a[m]>=bd[m] and b[m]>=bc[m] for m in METRICS)})
     controls={r["id"]:r for r in records if r["id"] in p.get("controls",[])}
     records=[r for r in records if r["id"] not in controls]
     records.sort(key=lambda x:(-x["score"],x["id"]))
     champion=records[0]
-    if prior_reports(s):
+    if not p.get("categories") and prior_reports(s):
         prior=load(ROOT/prior_reports(s)[-1])
         previous=best_for_research(prior)
         previous={**previous,"score":research_score(previous)}

@@ -3,30 +3,56 @@ from collections import defaultdict
 import gzip,json,subprocess
 from pathlib import Path
 
-def add_candidates(plan,state,commit,load):
+def evolve_config(parent,seed):
+    """Mutate a research-ranked model while retaining its useful settings."""
+    import copy,random
+    import raw_racing_research as raw
+    rng=random.Random(seed+49109)
+    donor=raw.configuration(seed)
+    cfg=copy.deepcopy(donor)
+    cfg.update(copy.deepcopy(parent))
+    cfg["index"]={**donor["index"],**copy.deepcopy(parent.get("index",{}))}
+    cfg.setdefault("source","raw")
+    # Ensure an actual learning parameter changes; an unused index parameter
+    # alone would be a nominally different but identical raw-only model.
+    keys=("window","refit","leaves","iterations","regularization")
+    choices={"window":(22000,40000,60000,90000),"refit":(8,12,16),
+             "leaves":(8,12,18,24),"iterations":(55,75,100),"regularization":(7,12,20)}
+    key=rng.choice(keys)
+    cfg[key]=rng.choice([v for v in choices[key] if v!=cfg[key]])
+    for key in ("featureMode","source","minWinRatio",*keys):
+        if rng.random()<.18:cfg[key]=donor[key]
+    for key in cfg["index"]:
+        if rng.random()<.25:cfg["index"][key]=donor["index"][key]
+    if all(cfg.get(k)==parent.get(k) for k in keys):
+        key=rng.choice(keys);cfg[key]=rng.choice([v for v in choices[key] if v!=cfg[key]])
+    return cfg
+
+def add_candidates(plan,state,commit,load,parents=None,seen=None):
     import raw_racing_research as raw
     import continuous_lab as lab
-    # Freeze raw facts independently of the historical prediction snapshot.
     plan["rawCommit"]=commit
-    plan["researchMode"]="integrated-v1"
-    configs=[]
+    plan["researchMode"]="integrated-v2"
+    categories=plan.setdefault("categories",{})
+    seen=set(seen or ())|set(plan["specs"])
+    parents=parents or []
     n=state["round"]
-    # First round deliberately includes recalculated and full fusion.
-    for offset in (0,1):
-        cfg=raw.configuration(n*6+offset+(n-109)%6)
-        configs.append((cfg,[{**p,"minWinRatio":cfg["minWinRatio"]} for p in raw.policy_grid()]))
-    prior=load(lab.ROOT/"data/history_cache/raw_racing/research.json",{}) or {}
-    best=prior.get("champion")
-    if best:configs.append((best["config"],[best["policy"]]))
-    reports=lab.prior_reports(state)
-    if reports:
-        previous=(lab.best_for_research(load(lab.ROOT/reports[-1],{}) or {}) or {}).get("spec",{})
-        if previous.get("family")=="expanded":
-            configs.append((previous["config"],[previous["policy"]]))
-    for cfg,policies in configs:
-        for policy in policies:
-            spec={"family":"expanded","config":cfg,"policy":policy}
-            plan["specs"][lab.spec_id(spec)]=spec
+    # Use a rotating elite parent, favouring the best research performers.
+    # Bootstrap only if there are no completed expanded research results.
+    parent=parents[((n-109)//2)%min(4,len(parents))]["spec"]["config"] if parents else raw.configuration(n*6)
+    for category in ("index-evolve","index-explore"):
+        for attempt in range(128):
+            seed=n*1009+attempt*17
+            cfg=evolve_config(parent,seed) if category=="index-evolve" else raw.configuration(seed+1)
+            policies=[{**p,"minWinRatio":cfg["minWinRatio"]} for p in raw.policy_grid()]
+            specs=[{"family":"expanded","config":cfg,"policy":p} for p in policies]
+            candidates={lab.spec_id(spec):spec for spec in specs}
+            if len(candidates)!=24 or set(candidates)&seen:continue
+            plan["specs"].update(candidates)
+            categories.update({k:category for k in candidates})
+            seen.update(candidates)
+            break
+        else:raise RuntimeError("Unable to generate 24 distinct "+category+" theories")
 
 def merge_results(state,plan,reports,read_year,old,root,directory):
     import raw_racing_research as raw

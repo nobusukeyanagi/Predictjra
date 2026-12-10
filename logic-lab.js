@@ -28,11 +28,11 @@ function periodScore(years,records){
 function gate(x){return x===true?'回収率条件合格':x===false?'回収率条件不合格':'未判定';}
 function describe(c){
  if(!c)return '未選定';
- const s=c.spec||{};
- if(s.family==="expanded"){const names={raw:"生データ",recalculated:"再算出指数",hybrid:"生データ＋再算出指数",existing:"既存指数","index-blend":"既存指数＋再算出指数",full:"全情報融合"};return (names[s.config?.source||"raw"]||"拡張モデル")+" / 本番適用準備中";}
+ const s=c.spec||{},category={"selection-evolve":"選馬理論進化","selection-explore":"選馬理論探索","index-evolve":"指数理論進化","index-explore":"指数理論探索"}[c.category],prefix=category?category+' / ':'';
+ if(s.family==="expanded"){const names={raw:"生データ",recalculated:"再算出指数",hybrid:"生データ＋再算出指数",existing:"既存指数","index-blend":"既存指数＋再算出指数",full:"全情報融合"};return prefix+(names[s.config?.source||"raw"]||"拡張モデル")+" / 本番適用準備中";}
  const fam={index:'指数モデル',components:'個別成分モデル',market:'市場情報モデル',ensemble:'複合モデル',independent:'独立モデル'}[s.family]||s.family||'モデル';
  const main={policy:'D3',prob:'勝率',win:'勝率',edge:'期待値',value:'期待値',balanced:'バランス',direct:'直接収益推定',formula:'進化式'}[s.main]||s.main||'―';
- return [fam,s.danger?'危険馬除外':'危険馬除外なし','本命 '+main,s.second!=null?'対抗 '+s.second:null,s.other!=null?'相手 '+s.other:null,s.tri!=null?'三連単 '+s.tri:null,s.delta!=null?'選定頭数 '+(s.delta>0?'+':'')+s.delta:null,s.grammar?'進化理論 '+(s.pairMode==='joint'?'組合せ評価':'独立評価'):null,s.pool||null].filter(Boolean).join(' / ');
+ return prefix+[fam,s.danger?'危険馬除外':'危険馬除外なし','本命 '+main,s.second!=null?'対抗 '+s.second:null,s.other!=null?'相手 '+s.other:null,s.tri!=null?'三連単 '+s.tri:null,s.delta!=null?'選定頭数 '+(s.delta>0?'+':'')+s.delta:null,s.grammar?'進化理論 '+(s.pairMode==='joint'?'組合せ評価':'独立評価'):null,s.pool||null].filter(Boolean).join(' / ');
 }
 let data=null,showAll=false,showAllHistory=false,busy=false;
 function kpi(label,value){const div=node('div',null,'lab-kpi');div.append(node('span',label),node('strong',value));return div;}

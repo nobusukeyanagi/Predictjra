@@ -40,7 +40,9 @@ with TemporaryDirectory() as directory:
         next_state=lab.prepare_round(next_state,[])
         assert next_state["sameSnapshot"] and next_state["sourceCommit"]=="frozen"
         first=lab.plan(next_state)
-        assert len(first["specs"])>=36 and lab.plan(next_state)==first
+        assert len(first["specs"])==48 and lab.plan(next_state)==first
+        assert list(first["categories"].values()).count("selection-evolve")==24
+        assert list(first["categories"].values()).count("selection-explore")==24
         next_state["round"]=23
         second=lab.plan(next_state)
         assert not set(first["specs"])&set(second["specs"])
@@ -68,3 +70,13 @@ with TemporaryDirectory() as directory:
         assert [y for y in next_state["years"] if y not in lab.DEV]==[2025,2026,2027]
         assert next_state["sourceCommit"]=="new"
 print("PASS fixed research years and expanding validation years at round boundary")
+
+with TemporaryDirectory() as directory:
+    root=Path(directory);store=root/"lab"
+    with patch("promotion_gate.config",return_value={"events":[]}),patch.object(lab,"ROOT",root),patch.object(lab,"STORE",store),patch.object(lab,"head",return_value="raw-frozen"):
+        s={"round":123,"sourceCommit":"frozen","reports":[]}
+        p=lab.plan(s)
+        assert len(p["specs"])==96
+        assert all(list(p["categories"].values()).count(k)==24 for k in lab.RESEARCH_CATEGORIES)
+        assert p==lab.plan(s)
+print("PASS 96 distinct categorized research theories")
