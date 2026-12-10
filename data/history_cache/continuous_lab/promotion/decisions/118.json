@@ -8,8 +8,8 @@
     "passed": false,
     "checks": {
       "checkImprovement": false,
-      "winMajority": false,
-      "triMajority": true,
+      "researchMajority": true,
+      "overallMajority": true,
       "winMinimum": false,
       "triMinimum": false
     },
@@ -19,13 +19,15 @@
     "checkScore": 58.94339037424627,
     "incumbentCheckScore": 69.2207052886546,
     "yearCount": 5,
-    "majority": 3,
-    "winYears": 2,
-    "triYears": 3,
+    "researchYearCount": 3,
+    "researchMajority": 2,
+    "overallMajority": 3,
+    "researchWins": 3,
+    "overallWins": 3,
     "winMinimum": 71.31136950904393,
     "triMinimum": 41.79866119832178,
     "minimumROI": 80,
-    "policy": "annual-majority-v2"
+    "policy": "score-majority-v3"
   },
   "effectiveDate": null,
   "historicalScore": 89.53176445718827,
