@@ -175,8 +175,28 @@ def build():
         shadow_public["theoryNumber"]=by_round.get(n,{}).get(gate["id"]) or first_numbers.get(gate["id"])
         shadow_public["historicalResults"]={p:{k:totals(t) for k,t in v.items()}
                                              for p,v in gate.get("historicalResults",{}).items()}
+    # Retain the score from the actual adoption report, even when a later
+    # research round does not include the currently active production theory.
+    adoption_scores={}
+    round_paths=dict(paths)
     for event in prod["events"]:
-        event["theoryNumber"]=first_numbers.get(event["id"])
+        key=event["id"]
+        if key=="unified-d3-main-v1":
+            event["theoryNumber"]="R0"
+            event["totalScore"]=0.0
+            continue
+        event["theoryNumber"]=first_numbers.get(key)
+        if event["event"]=="promote":
+            n=event.get("reason",{}).get("round")
+            rp=round_paths.get(n)
+            report=load(rp/"report.json",{}) if rp else {}
+            candidate=next((x for x in report.get("ranked",[]) if x["id"]==key),None)
+            if candidate is None and (report.get("champion") or {}).get("id")==key:
+                candidate=report["champion"]
+            if candidate and rp:
+                event["theoryNumber"]=by_round.get(n,{}).get(key) or event["theoryNumber"]
+                adoption_scores[key]=(event["theoryNumber"],total_score(compact(candidate),baselines(report,rp)))
+        event["theoryNumber"],event["totalScore"]=adoption_scores.get(key,(event["theoryNumber"],None))
     current_round=next((x for x in rounds if x["round"]==current),None)
     tasks=len(current_round["years"]) if current_round else 0
     return {"version":1,"publishedAt":datetime.now(timezone.utc).isoformat(),"checkpointAt":updated,
