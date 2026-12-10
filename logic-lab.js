@@ -109,7 +109,7 @@ function renderRawRacing(d){
  $('lab-raw-status').textContent='最終取得 '+dt(coverage.updatedAt);
  adoptionTable(host,['年','対象レース','取得済み','全項目取得','出走馬欠損','不一致レース'],entries.map(([year,v])=>[year,fmt(v.expected),fmt(v.acquired),fmt(v.complete),fmt(v.runnerMissing),fmt(v.conflicts)]));
  host.append(node('p','取得元：'+Object.keys(coverage.sources||{}).join('・'),'lab-note'));
- if(d.round>=109){host.append(node('p','指数算出・生データ・融合モデルの研究結果は上部のラウンド結果・研究履歴に統合しました。','lab-note'));return;}
+ if(d.round>=109)return;
  if(!report){host.append(node('p','生データモデルの検証結果は集計待ちです。','lab-note'));return;}
  const part=node('div',null,'lab-adoption-part');host.append(part);
  part.append(node('h2','指数算出・生データ・融合研究（試験研究）'));
