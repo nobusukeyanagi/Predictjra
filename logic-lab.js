@@ -174,17 +174,11 @@ function render(d){
   const r=d.rounds.find(x=>x.round===d.round);
   const years=[...new Set((d.years?.length?d.years:[2022,2023,2024,2025,2026]).map(Number))].sort((a,b)=>a-b);
   const completed=new Set((r?.years||[]).map(y=>Number(y.year)));
-  // Based on recent runtime: generation 1%, annual evaluations 50%,
-  // final integrated model evaluation, aggregation and adoption 49%.
-  const steps=[['理論生成',Boolean(r),1],...years.map(y=>[String(y),completed.has(y)||Boolean(r?.complete),50/years.length]),['採用判定',Boolean(r?.adoptionComplete),49]];
-  const progress=Math.min(100,Math.round(steps.reduce((sum,[label,done,weight])=>sum+(done?weight:0),0)));
-  row(rbody,['R'+d.round,fmt(r?.candidateCount),progress+'%','',r?.adoptionComplete?'完了':r?'検証中':'開始待ち']);
-  const cell=rbody.lastElementChild.children[3];
+  const steps=[['理論生成',Boolean(r)],...years.map(y=>[String(y),completed.has(y)||Boolean(r?.complete)]),['採用判定',Boolean(r?.adoptionComplete)]];
+  $('lab-progress-heading').colSpan=steps.length;
+  row(rbody,['R'+d.round,fmt(r?.candidateCount),...steps.map(([label,done])=>({t:label,c:done?'lab-step-done':'lab-step-pending'})),r?.adoptionComplete?'完了':r?'検証中':'開始待ち']);
   steps.forEach(([label,done],i)=>{
-   if(i)cell.append(node('span','・','lab-step-separator'));
-   const step=node('span',label,done?'lab-step-done':'lab-step-pending');
-   step.setAttribute('aria-label',label+(done?' 完了':' 未完了'));
-   cell.append(step);
+   rbody.lastElementChild.children[i+2].setAttribute('aria-label',label+(done?' 完了':' 未完了'));
   });
  }
  const c=d.comparison,b=$('lab-yearly'),v=$('lab-validation-yearly');b.replaceChildren();v.replaceChildren();
