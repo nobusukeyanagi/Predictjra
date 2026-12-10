@@ -65,29 +65,38 @@ def historical_gate(candidate,report,current):
         return total_score({"yearly":{y:rows.get(y) for y in check_years}})
     check_score=period(cand["yearly"])
     incumbent_check=period(reference)
-    majority=len(years)//2+1 if years else None
-    def annual(kind):
+    research_years=sorted(str(y) for y in report.get("developmentYears",[]))
+    research_majority=len(research_years)//2+1 if research_years else None
+    overall_majority=len(years)//2+1 if years else None
+    def better_years(period_years):
+        if not period_years or not set(period_years)<=set(cand["yearly"]) or not set(period_years)<=set(reference):return None
+        from build_lab_dashboard import mean_roi
+        values=[mean_roi(cand["yearly"].get(y)) for y in period_years]
+        refs=[mean_roi(reference.get(y)) for y in period_years]
+        if any(v is None for v in values+refs):return None
+        return sum(v>r for v,r in zip(values,refs))
+    research_wins=better_years(research_years)
+    overall_wins=better_years(years)
+    def annual_min(kind):
         metric=kind+"ROI"
-        if not years or set(cand["yearly"])!=set(years):return None,None
+        if not years or set(cand["yearly"])!=set(years):return None
         vals=[(cand["yearly"].get(y) or {}).get(metric) for y in years]
-        if not all(isinstance(v,(int,float)) and math.isfinite(v) for v in vals):return None,None
-        lowest=min(vals)
-        if set(reference)!=set(years):return None,lowest
-        refs=[(reference.get(y) or {}).get(metric) for y in years]
-        if not all(isinstance(v,(int,float)) and math.isfinite(v) for v in refs):return None,lowest
-        return sum(v>r for v,r in zip(vals,refs)),lowest
-    win_years,win_min=annual("win")
-    tri_years,tri_min=annual("tri")
+        if not all(isinstance(v,(int,float)) and math.isfinite(v) for v in vals):return None
+        return min(vals)
+    win_min=annual_min("win")
+    tri_min=annual_min("tri")
     checks={"checkImprovement":check_score>incumbent_check if check_score is not None and incumbent_check is not None else None,
-            "winMajority":win_years>=majority if win_years is not None and majority is not None else None,
-            "triMajority":tri_years>=majority if tri_years is not None and majority is not None else None,
+            "researchMajority":research_wins>=research_majority if research_wins is not None and research_majority is not None else None,
+            "overallMajority":overall_wins>=overall_majority if overall_wins is not None and overall_majority is not None else None,
             "winMinimum":win_min>=80 if win_min is not None else None,
             "triMinimum":tri_min>=80 if tri_min is not None else None}
     return {"passed":all(v is True for v in checks.values()),"checks":checks,
             "overallScore":overall,"incumbentScore":incumbent_score,"incumbentId":current["id"],
             "checkScore":check_score,"incumbentCheckScore":incumbent_check,
-            "yearCount":len(years),"majority":majority,"winYears":win_years,"triYears":tri_years,
-            "winMinimum":win_min,"triMinimum":tri_min,"minimumROI":80,"policy":"annual-majority-v2"}
+            "yearCount":len(years),"researchYearCount":len(research_years),
+            "researchMajority":research_majority,"overallMajority":overall_majority,
+            "researchWins":research_wins,"overallWins":overall_wins,
+            "winMinimum":win_min,"triMinimum":tri_min,"minimumROI":80,"policy":"score-majority-v3"}
 
 
 def paired(rows,seed=47,alpha=.01):

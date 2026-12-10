@@ -93,8 +93,8 @@ function renderAdoption(d){
  const count=v=>Number.isInteger(v)?v+'年':'―';
  adoptionTable(hist,['判定条件','基準','結果','判定'],[
  ['判定期間の総合評価が採用理論を上回る',scoreText(h.incumbentCheckScore),scoreText(h.checkScore),decision(c.checkImprovement)],
- ['単勝が採用理論を上回る年が過半数ある',count(h.majority),count(h.winYears),decision(c.winMajority)],
- ['三連単が採用理論を上回る年が過半数ある',count(h.majority),count(h.triYears),decision(c.triMajority)],
+ ['研究評価が採用理論を上回る年が過半数ある',count(h.researchMajority),count(h.researchWins),decision(c.researchMajority)],
+ ['総合評価が採用理論を上回る年が過半数ある',count(h.overallMajority),count(h.overallWins),decision(c.overallMajority)],
  ['単勝が全ての年で80%以上ある','80.00%',pct(h.winMinimum),decision(c.winMinimum)],
  ['三連単が全ての年で80%以上ある','80.00%',pct(h.triMinimum),decision(c.triMinimum)]
  ],'lab-historical-table');

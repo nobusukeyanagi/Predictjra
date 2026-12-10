@@ -36,7 +36,7 @@ assert adoption_status(candidate,{"passed":True},current,{"events":[{"event":"pr
 assert adoption_status(candidate,{"passed":True},current,{"events":[{"event":"promote","id":"new","effectiveDate":"2027-01-01"}]},"2026-12-10")=="pending"
 print("PASS historical-only promotion, implementation guard and rollback protection")
 
-# Check-period score, strict per-ticket majority, and independent 80% floors.
+# Check-period score, strict per-year mean-score majorities, and independent 80% floors.
 from promotion_gate import historical_gate
 from unittest.mock import patch
 from build_lab_dashboard import total_score,totals
@@ -54,12 +54,14 @@ report={"developmentYears":[2022,2023,2024],"checkYears":[2025,2026],"ranked":[c
 with patch("promotion_gate.lab",return_value=SimpleNamespace(round_dir=lambda report:None)),patch("build_lab_dashboard.baselines",return_value={y:totals(v) for y,v in base.items()}):
     def gate(c,who="old"):return historical_gate(c,report,{"id":who})
     result=gate(candidate)
-    assert result["passed"] and result["majority"]==3 and result["winYears"]==5 and result["triYears"]==5
+    assert result["passed"] and result["researchMajority"]==2 and result["overallMajority"]==3 and result["researchWins"]==3 and result["overallWins"]==5
     assert gate(theory("boundary",[80,90,90,85,85]))["passed"]
-    assert not gate(theory("two",[120,120,85,82,82]))["checks"]["winMajority"]
+    assert not gate(theory("two",[120,120,85,82,82]))["checks"]["overallMajority"]
+    assert not gate(theory("check-only",[85,85,85,100,100]))["checks"]["researchMajority"]
+    assert gate(theory("mixed",[(80,100),(100,80),85,90,90]))["checks"]["researchMajority"]
     assert not gate(theory("bad-win",[(79,120),90,90,90,90]))["checks"]["winMinimum"]
     assert not gate(theory("bad-tri",[(120,79),90,90,90,90]))["checks"]["triMinimum"]
-    assert not gate(theory("tri-majority",[(100,85),(100,85),(100,85),(100,100),(100,100)]))["checks"]["triMajority"]
+    assert gate(theory("mixed-tickets",[(100,85),(100,85),(100,85),(100,100),(100,100)]))["checks"]["overallMajority"]
     assert not gate(candidate,"missing")["passed"]
     assert gate(candidate,"unified-d3-main-v1")["incumbentScore"]==80
     assert not gate(incumbent)["checks"]["checkImprovement"]
