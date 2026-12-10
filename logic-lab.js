@@ -215,7 +215,7 @@ function render(d){
   const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(a)-Number(b));
   const previous=c.champion,adopted=c.adopted,researchBest=c.researchBest?.champion,validationBest=c.validationBest?.champion;
   const research=ys.filter(y=>Number(y)>=2022&&Number(y)<=2024),validation=ys.filter(y=>Number(y)>=2025);
-  const periods=[...research.map(y=>[y,[y],false,b]),['研究期間',research,true,b],...validation.map(y=>[y,[y],false,v]),['判定期間',validation,false,v],['全年（総合評価）',ys,false,v]];
+  const periods=[...research.map(y=>[y,[y],false,b]),['研究期間',research,true,b],...validation.map(y=>[y,[y],false,v]),['判定期間',validation,false,v],['全年',ys,false,v]];
   for(const [label,subset,official,target] of periods){
    if(!subset.length)continue;
    const values=(theory,isAdopted=false)=>{
