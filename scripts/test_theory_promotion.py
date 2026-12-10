@@ -54,14 +54,17 @@ report={"developmentYears":[2022,2023,2024],"checkYears":[2025,2026],"ranked":[c
 with patch("promotion_gate.lab",return_value=SimpleNamespace(round_dir=lambda report:None)),patch("build_lab_dashboard.baselines",return_value={y:totals(v) for y,v in base.items()}):
     def gate(c,who="old"):return historical_gate(c,report,{"id":who})
     result=gate(candidate)
-    assert result["passed"] and result["researchMajority"]==2 and result["overallMajority"]==3 and result["researchWins"]==3 and result["overallWins"]==5
+    assert result["passed"] and result["researchMajority"]==2 and result["checkMajority"]==2 and result["researchWins"]==3 and result["checkWins"]==2
     assert gate(theory("boundary",[80,90,90,85,85]))["passed"]
-    assert not gate(theory("two",[120,120,85,82,82]))["checks"]["overallMajority"]
+    assert not gate(theory("two",[120,120,85,82,82]))["checks"]["checkMajority"]
+    assert not gate(theory("one-check-year",[120,120,120,120,82]))["checks"]["checkMajority"]
+    assert gate(theory("one-check-year",[120,120,120,120,82]))["checks"]["checkImprovement"]
+    assert gate(theory("both-check-years",[80,80,80,90,90]))["checks"]["checkMajority"]
     assert not gate(theory("check-only",[85,85,85,100,100]))["checks"]["researchMajority"]
     assert gate(theory("mixed",[(80,100),(100,80),85,90,90]))["checks"]["researchMajority"]
     assert not gate(theory("bad-win",[(79,120),90,90,90,90]))["checks"]["winMinimum"]
     assert not gate(theory("bad-tri",[(120,79),90,90,90,90]))["checks"]["triMinimum"]
-    assert gate(theory("mixed-tickets",[(100,85),(100,85),(100,85),(100,100),(100,100)]))["checks"]["overallMajority"]
+    assert gate(theory("mixed-tickets",[(100,85),(100,85),(100,85),(100,100),(100,100)]))["checks"]["checkMajority"]
     assert not gate(candidate,"missing")["passed"]
     assert gate(candidate,"unified-d3-main-v1")["incumbentScore"]==80
     assert not gate(incumbent)["checks"]["checkImprovement"]
