@@ -35,7 +35,7 @@ jobs:
           python-version: '3.13'
       - name: Test strict selection and research contracts
         run: |
-          pip install -r requirements.txt
+          pip install -r requirements.txt pandas numpy
           python scripts/test_continuous_lab.py
           python scripts/test_integrated_research.py
           python scripts/test_settlement_rules.py

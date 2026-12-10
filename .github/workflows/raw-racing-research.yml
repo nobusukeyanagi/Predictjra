@@ -1,11 +1,6 @@
-name: Raw racing continuous theory research
+name: Legacy independent research (manual only)
 on:
-  push:
-    branches: [main]
-    paths: ['scripts/raw_racing_research.py','scripts/index_research.py','scripts/test_raw_racing_data.py','.github/workflows/raw-racing-research.yml']
   workflow_dispatch:
-  schedule:
-    - cron: '7,37 * * * *'
 permissions:
   contents: write
   actions: write
@@ -55,20 +50,3 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: gh workflow run pages.yml --ref main
-  continue:
-    needs: research
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - name: Continue research
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          if [[ "${{ needs.research.result }}" == success ]]; then sleep 20; else sleep 120; fi
-          for n in 1 2 3 4; do
-            if gh workflow run raw-racing-research.yml --ref main; then exit 0; fi
-            sleep $((n * 10))
-          done
-          exit 1

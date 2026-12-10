@@ -108,6 +108,7 @@ function renderRawRacing(d){
  host.append(node('p','最終取得 '+dt(coverage.updatedAt)));
  adoptionTable(host,['年度','対象レース','取得済み','全項目取得','出走馬欠損','不一致レース'],entries.map(([year,v])=>[year,fmt(v.expected),fmt(v.acquired),fmt(v.complete),fmt(v.runnerMissing),fmt(v.conflicts)]));
  host.append(node('p','取得元：'+Object.keys(coverage.sources||{}).join('・'),'lab-note'));
+ if(d.round>=109){host.append(node('p','指数算出・生データ・融合モデルの研究結果は上部のラウンド結果・研究履歴に統合しました。','lab-note'));return;}
  if(!report){host.append(node('p','生データモデルの検証結果は集計待ちです。','lab-note'));return;}
  const part=node('div',null,'lab-adoption-part');host.append(part);
  part.append(node('h2','指数算出・生データ・融合研究（試験研究）'));
@@ -152,7 +153,7 @@ function render(d){
  $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?c.label+' 結果':c.label):'年度別回収率（集計待ち）';
  const champion=$('lab-champion');champion.replaceChildren();
  if(c?.champion){
-  champion.append(node('div','最良理論 '+(c.champion.theoryNumber||'―')+' ｜ 評価値 '+scoreText(c.champion.score)+'（R0：0.00）'),node('div',describe(c.champion)+' ｜ '+gate(c.gate)+' ｜ '+((d.production?.events||[]).some(e=>e.event==='promote'&&e.id===c.champion.id)?'本番採用履歴あり':'本番未採用')));
+  champion.append(node('div','最良理論 '+(c.champion.theoryNumber||'―')+' ｜ 評価値 '+scoreText(c.champion.score)+'（R0：0.00）'),node('div',describe(c.champion)+' ｜ '+gate(c.gate)+' ｜ '+(c.champion.spec?.family==='expanded'?'本番適用準備中':((d.production?.events||[]).some(e=>e.event==='promote'&&e.id===c.champion.id)?'本番採用履歴あり':'本番未採用'))));
   champion.append(node('div','2022～2024年の評価値で選定。2025年以降の回収率が低下していても最良となる場合があります。本番採用は別途判定します。','lab-note'));
  }else champion.textContent='研究理論はまだ集計されていません。';
  if(c){const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(b)-Number(a));for(const y of ys){const base=c.baseline[y],cand=c.champion?.yearly?.[y];row(b,[y,pct(base?.winROI),compare(cand?.winROI,base?.winROI),pct(base?.triROI),compare(cand?.triROI,base?.triROI)]);}
