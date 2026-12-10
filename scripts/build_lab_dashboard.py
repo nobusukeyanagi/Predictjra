@@ -154,6 +154,11 @@ def build():
                 if candidate["totalScore"] is not None and (overall_best is None or candidate["totalScore"]>overall_best["champion"]["totalScore"]):
                     overall_best=entry
             decision=load(gate_root/"decisions"/f"{number}.json",{})
+            if number!=latest_number and decision.get("historical",{}).get("policy")=="mean-roi-v1":
+                selected=next((item for item in ranked if item["id"]==decision.get("id")),None)
+                if selected:
+                    first_compact=compact(selected,numbers.get(selected["id"]) or first_numbers.get(selected["id"]))
+                    first_compact["totalScore"]=total_score(first_compact,base)
             history.append({"round":number,"candidateCount":report.get("candidateCount"),
                             "champion":first_compact,"sourceCommit":report.get("sourceCommit"),
                             "adoptionStatus":decision.get("status") if first_compact and decision.get("id")==first_compact["id"] else None})
