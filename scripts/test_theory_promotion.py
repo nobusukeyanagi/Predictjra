@@ -71,8 +71,12 @@ with patch("promotion_gate.lab",return_value=SimpleNamespace(round_dir=lambda re
     assert not gate(theory("research-only",[120,120,120,80,80]))["checks"]["checkImprovement"]
     assert gate(theory("check-only",[80,80,80,85,85]))["checks"]["checkImprovement"]
     assert not gate(theory("incomplete",[90,90]))["passed"]
-    assert set(result["checks"])=={"checkImprovement","researchMajority","checkMajority"}
-print("PASS three adoption conditions, strict majority, check-period gate and missing comparator guards")
+    assert result["researchScore"]==90 and result["incumbentResearchScore"]==85
+    assert gate(theory("research-tie",[85,85,85,90,90]))["checks"]["researchImprovement"] is False
+    weak=gate(theory("research-majority-only",[86,86,60,90,90]))
+    assert weak["checks"]["researchMajority"] and not weak["checks"]["researchImprovement"] and not weak["passed"]
+    assert set(result["checks"])=={"researchImprovement","checkImprovement","researchMajority","checkMajority"}
+print("PASS four adoption conditions, strict majority, check-period gate and missing comparator guards")
 
 assert total_score({"yearly":{"2022":{"winStake":100,"triStake":200,"winROI":80,"triROI":120}}})==100
 assert total_score({"yearly":{"2022":{"winStake":100,"triStake":200,"winROI":80,"triROI":120},"2023":{"winStake":300,"triStake":200,"winROI":100,"triROI":80}}})==97.5

@@ -61,11 +61,13 @@ def historical_gate(candidate,report,current):
     check_years=[str(y) for y in report["checkYears"]]
     overall=total_score(cand,base) if set(base)==set(years) else None
     incumbent_score=total_score({"yearly":reference},base) if set(base)==set(years) else None
-    def period(rows):
-        return total_score({"yearly":{y:rows.get(y) for y in check_years}})
-    check_score=period(cand["yearly"])
-    incumbent_check=period(reference)
+    def period(rows,period_years):
+        return total_score({"yearly":{y:rows.get(y) for y in period_years}})
+    check_score=period(cand["yearly"],check_years)
+    incumbent_check=period(reference,check_years)
     research_years=sorted(str(y) for y in report.get("developmentYears",[]))
+    research_score=period(cand["yearly"],research_years)
+    incumbent_research=period(reference,research_years)
     research_majority=len(research_years)//2+1 if research_years else None
     check_majority=len(check_years)//2+1 if check_years else None
     def better_years(period_years):
@@ -77,16 +79,18 @@ def historical_gate(candidate,report,current):
         return sum(v>r for v,r in zip(values,refs))
     research_wins=better_years(research_years)
     check_wins=better_years(check_years)
-    checks={"checkImprovement":check_score>incumbent_check if check_score is not None and incumbent_check is not None else None,
+    checks={"researchImprovement":research_score>incumbent_research if research_score is not None and incumbent_research is not None else None,
+            "checkImprovement":check_score>incumbent_check if check_score is not None and incumbent_check is not None else None,
             "researchMajority":research_wins>=research_majority if research_wins is not None and research_majority is not None else None,
             "checkMajority":check_wins>=check_majority if check_wins is not None and check_majority is not None else None}
     return {"passed":all(v is True for v in checks.values()),"checks":checks,
             "overallScore":overall,"incumbentScore":incumbent_score,"incumbentId":current["id"],
+            "researchScore":research_score,"incumbentResearchScore":incumbent_research,
             "checkScore":check_score,"incumbentCheckScore":incumbent_check,
             "yearCount":len(years),"researchYearCount":len(research_years),
             "researchMajority":research_majority,"checkMajority":check_majority,
             "researchWins":research_wins,"checkWins":check_wins,
-            "policy":"score-majority-v5"}
+            "policy":"score-majority-v6"}
 
 
 def paired(rows,seed=47,alpha=.01):

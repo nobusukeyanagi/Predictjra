@@ -158,7 +158,7 @@ def build():
                 if candidate["totalScore"] is not None and (overall_best is None or candidate["totalScore"]>overall_best["champion"]["totalScore"]):
                     overall_best=entry
             decision=load(gate_root/"decisions"/f"{number}.json",{})
-            if number!=latest_number and decision.get("historical",{}).get("policy") in ("mean-roi-v1","annual-majority-v2","score-majority-v3","score-majority-v4","score-majority-v5"):
+            if number!=latest_number and decision.get("historical",{}).get("policy") in ("mean-roi-v1","annual-majority-v2","score-majority-v3","score-majority-v4","score-majority-v5","score-majority-v6"):
                 selected=next((item for item in ranked if item["id"]==decision.get("id")),None)
                 if selected:
                     first_compact=compact(selected,numbers.get(selected["id"]) or first_numbers.get(selected["id"]))
@@ -202,7 +202,7 @@ def build():
         shadow_public={k:gate.get(k) for k in ("id","status","historical","historicalScore","effectiveDate")}
         n=gate.get("round")
         shadow_public["theoryNumber"]=by_round.get(n,{}).get(gate["id"]) or first_numbers.get(gate["id"])
-        if gate.get("historical",{}).get("policy")!="score-majority-v5":shadow_public=None
+        if gate.get("historical",{}).get("policy")!="score-majority-v6":shadow_public=None
     if shadow_public is not None:
         shadow_public["historicalResults"]={p:{k:totals(t) for k,t in v.items()}
                                              for p,v in gate.get("historicalResults",{}).items()}
