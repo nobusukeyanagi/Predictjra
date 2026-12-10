@@ -89,6 +89,21 @@ jobs:
           # Expose only compact aggregate research data, not raw caches or future picks.
           python3 scripts/production_replay.py --publish _site
           python3 scripts/build_lab_dashboard.py --output _site/data/logic-lab.json
+          # Keep HTML and its exact JS/CSS versions in sync across deployments.
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, re
+          root = Path("_site")
+          page = root / "logic-lab.html"
+          html = page.read_text(encoding="utf-8")
+          for name in ("styles.css", "logic-lab.css", "logic-lab.js"):
+              digest = hashlib.sha256((root / name).read_bytes()).hexdigest()[:16]
+              pattern = r'(?<=\="./)' + re.escape(name) + r'(?:\?v=[^"]*)?(?=")'
+              html, count = re.subn(pattern, name + "?v=" + digest, html)
+              if count != 1:
+                  raise RuntimeError(f"Unexpected asset reference count: {name}: {count}")
+          page.write_text(html, encoding="utf-8")
+          PY
           touch _site/.nojekyll
 
       - name: Upload Pages artifact
