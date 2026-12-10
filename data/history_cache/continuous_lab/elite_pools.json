@@ -365,6 +365,49 @@
         "spec": {
           "family": "expanded",
           "config": {
+            "window": 40000,
+            "refit": 16,
+            "leaves": 24,
+            "iterations": 75,
+            "regularization": 7,
+            "featureMode": "form",
+            "source": "hybrid",
+            "index": {
+              "runs": 10,
+              "decay": 0.88,
+              "clock": "relative",
+              "scale": 15.0,
+              "cap": 2.0,
+              "section": 0.6,
+              "flow": 0.5,
+              "classMix": 0.3,
+              "weights": [
+                0.7,
+                0.35,
+                0.5
+              ],
+              "recent": 0.6,
+              "surface": 0.65,
+              "distance": 2400.0,
+              "ceiling": 0.2,
+              "course": 0.25,
+              "pace": 0.4
+            },
+            "minWinRatio": 0.3
+          },
+          "policy": {
+            "edge": 0.45,
+            "place": 0.0,
+            "delta": 0,
+            "minWinRatio": 0.3
+          }
+        },
+        "score": 75.77534555269403
+      },
+      {
+        "spec": {
+          "family": "expanded",
+          "config": {
             "window": 90000,
             "refit": 8,
             "leaves": 18,
@@ -618,49 +661,6 @@
           }
         },
         "score": 72.74338713784272
-      },
-      {
-        "spec": {
-          "family": "expanded",
-          "config": {
-            "window": 40000,
-            "refit": 8,
-            "leaves": 24,
-            "iterations": 75,
-            "regularization": 7,
-            "featureMode": "speed",
-            "source": "raw",
-            "index": {
-              "runs": 5,
-              "decay": 0.88,
-              "clock": "mixed",
-              "scale": 10.0,
-              "cap": 0.0,
-              "section": 0.0,
-              "flow": 0.8,
-              "classMix": 0.3,
-              "weights": [
-                0.2,
-                0.7,
-                0.35
-              ],
-              "recent": 0.4,
-              "surface": 0.2,
-              "distance": 1200.0,
-              "ceiling": 0.0,
-              "course": 0.0,
-              "pace": 0.4
-            },
-            "minWinRatio": 0.8
-          },
-          "policy": {
-            "edge": 0.0,
-            "place": 0.0,
-            "delta": 1,
-            "minWinRatio": 0.8
-          }
-        },
-        "score": 72.61011322461059
       }
     ],
     "index-explore": [
@@ -706,6 +706,49 @@
           }
         },
         "score": 74.35531216835523
+      },
+      {
+        "spec": {
+          "family": "expanded",
+          "config": {
+            "window": 90000,
+            "refit": 12,
+            "leaves": 18,
+            "iterations": 55,
+            "regularization": 7,
+            "featureMode": "form",
+            "source": "index-blend",
+            "index": {
+              "runs": 5,
+              "decay": 0.72,
+              "clock": "robust",
+              "scale": 10.0,
+              "cap": 2.0,
+              "section": 0.3,
+              "flow": 0.8,
+              "classMix": 0.3,
+              "weights": [
+                0.5,
+                0.2,
+                0.5
+              ],
+              "recent": 0.2,
+              "surface": 1.0,
+              "distance": 2400.0,
+              "ceiling": 0.0,
+              "course": 0.0,
+              "pace": 0.4
+            },
+            "minWinRatio": 0.45
+          },
+          "policy": {
+            "edge": 0.7,
+            "place": 0.0,
+            "delta": -1,
+            "minWinRatio": 0.45
+          }
+        },
+        "score": 72.48399843525247
       },
       {
         "spec": {
@@ -964,49 +1007,6 @@
           }
         },
         "score": 69.51974906591477
-      },
-      {
-        "spec": {
-          "family": "expanded",
-          "config": {
-            "window": 60000,
-            "refit": 16,
-            "leaves": 8,
-            "iterations": 75,
-            "regularization": 7,
-            "featureMode": "all",
-            "source": "raw",
-            "index": {
-              "runs": 7,
-              "decay": 0.55,
-              "clock": "relative",
-              "scale": 22.0,
-              "cap": 1.0,
-              "section": 0.3,
-              "flow": 0.2,
-              "classMix": 0.6,
-              "weights": [
-                0.5,
-                0.35,
-                0.2
-              ],
-              "recent": 0.6,
-              "surface": 0.35,
-              "distance": 600.0,
-              "ceiling": 0.4,
-              "course": 0.0,
-              "pace": 0.8
-            },
-            "minWinRatio": 0.45
-          },
-          "policy": {
-            "edge": 0.45,
-            "place": 0.35,
-            "delta": -1,
-            "minWinRatio": 0.45
-          }
-        },
-        "score": 68.81177561282618
       }
     ]
   }
