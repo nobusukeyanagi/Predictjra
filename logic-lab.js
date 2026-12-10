@@ -41,34 +41,30 @@ function chart(history){
  const host=$('lab-chart');host.replaceChildren();
  if(!history.length){host.append(node('p','継続研究のラウンド1集計後に表示します。','lab-note'));return;}
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
- const width=Math.max(280,Math.round(host.clientWidth||640)),left=42,right=width-42;
- svg.setAttribute('viewBox',`0 0 ${width} 210`);svg.setAttribute('role','img');svg.setAttribute('aria-label','判定期間の単勝・三連単回収率と研究評価・総合評価の推移');
+ const width=Math.max(280,Math.round(host.clientWidth||640)),left=42,right=width-22;
+ svg.setAttribute('viewBox',`0 0 ${width} 210`);svg.setAttribute('role','img');svg.setAttribute('aria-label','研究評価・総合評価の推移。星印は新理論採用決定。');
  const add=(tag,attrs,t)=>{let e=document.createElementNS(ns,tag);for(let [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(t!=null)e.textContent=t;svg.append(e);return e;};
- const values=history.flatMap(h=>[h.champion?.check?.winROI,h.champion?.check?.triROI]).filter(Number.isFinite);
- const min=40,max=120;
- const scoreMin=min,scoreMax=max;
- const sy=v=>175-(v-scoreMin)/(scoreMax-scoreMin)*145;
+ const values=history.flatMap(h=>[h.champion?.score,h.champion?.totalScore]).filter(Number.isFinite);
+ const min=Math.min(40,Math.floor(Math.min(40,...values)/20)*20),max=Math.max(120,Math.ceil(Math.max(120,...values)/20)*20);
  const x=i=>left+(history.length===1?(right-left)/2:i*(right-left)/(history.length-1)),y=v=>175-(v-min)/(max-min)*145;
- for(let i=0;i<=4;i++){const v=max-i*20;add('line',{x1:left,y1:y(v),x2:right,y2:y(v),stroke:'#dce3df'});add('text',{x:left-5,y:y(v)+4,'text-anchor':'end',fill:'#65716a','font-size':10},v.toFixed(0)+'%');}
- add('text',{x:left,y:15,fill:'#65716a','font-size':10},'回収率');
- add('text',{x:right,y:15,'text-anchor':'end',fill:'#315fba','font-size':10},'評価');
- for(let i=0;i<=4;i++){const v=scoreMax-i*(scoreMax-scoreMin)/4;add('text',{x:right+5,y:sy(v)+4,'text-anchor':'start',fill:'#315fba','font-size':10},Number(v.toFixed(2)).toString());}
- const defs=add('defs',{}),clip=document.createElementNS(ns,'clipPath'),rect=document.createElementNS(ns,'rect');
- clip.setAttribute('id','lab-roi-clip');rect.setAttribute('x',left-4);rect.setAttribute('y',30);rect.setAttribute('width',right-left+8);rect.setAttribute('height',145);clip.append(rect);defs.append(clip);
- const series=[['winROI','#174c35'],['triROI','#b3261e']];
- for(const [key,color] of series){const pts=history.map((h,i)=>[x(i),h.champion?.check?.[key]]).filter(p=>Number.isFinite(p[1]));if(pts.length>1)add('polyline',{points:pts.map(p=>p[0]+','+y(p[1])).join(' '),fill:'none',stroke:color,'stroke-width':2,'clip-path':'url(#lab-roi-clip)'});}
- const scoreColor='#315fba';
- const scorePoints=history.map((h,i)=>[x(i),h.champion?.score]).filter(p=>Number.isFinite(p[1]));
- if(scorePoints.length>1)add('polyline',{points:scorePoints.map(p=>p[0]+','+sy(p[1])).join(' '),fill:'none',stroke:scoreColor,'stroke-width':2,'clip-path':'url(#lab-roi-clip)'});
- 
- const totalColor='#9357a5';
- const totalPoints=history.map((h,i)=>[x(i),h.champion?.totalScore]).filter(p=>Number.isFinite(p[1]));
- if(totalPoints.length>1)add('polyline',{points:totalPoints.map(p=>p[0]+','+sy(p[1])).join(' '),fill:'none',stroke:totalColor,'stroke-width':2,'clip-path':'url(#lab-roi-clip)'});
- 
+ for(let i=0;i<=4;i++){const v=max-i*(max-min)/4;add('line',{x1:left,y1:y(v),x2:right,y2:y(v),stroke:'#dce3df'});add('text',{x:left-5,y:y(v)+4,'text-anchor':'end',fill:'#65716a','font-size':10},Number(v.toFixed(2)).toString());}
+ add('text',{x:left,y:15,fill:'#65716a','font-size':10},'評価');
+ const scoreColor='#315fba',totalColor='#9357a5';
+ for(const [key,color] of [['score',scoreColor],['totalScore',totalColor]]){
+  let points=[];
+  const flush=()=>{if(points.length>1)add('polyline',{points:points.join(' '),fill:'none',stroke:color,'stroke-width':2,'stroke-linejoin':'round'});points=[];};
+  history.forEach((h,i)=>{const v=h.champion?.[key];if(Number.isFinite(v))points.push(x(i)+','+y(v));else flush();});flush();
+ }
+ const events=data?.production?.events||[];
+ history.forEach((h,i)=>{
+  if(!Number.isFinite(h.champion?.totalScore))return;
+  if(!events.some(e=>e.event==='promote'&&Number(e.reason?.round)===Number(h.round)&&e.id===h.champion?.id))return;
+  const star=add('text',{x:x(i),y:y(h.champion.totalScore)+4,'text-anchor':'middle',fill:totalColor,stroke:'var(--bg, #fff)','stroke-width':2,'paint-order':'stroke','font-size':15},'★');
+  const title=document.createElementNS(ns,'title');title.textContent='R'+h.round+' 採用 '+scoreText(h.champion.totalScore);star.append(title);
+ });
  const stride=Math.max(1,Math.ceil(history.length/Math.max(4,Math.floor((right-left)/55))));
  history.forEach((h,i)=>{if(i%stride===0||i===history.length-1)add('text',{x:x(i),y:192,'text-anchor':'middle',fill:'#65716a','font-size':10},h.round);});
- host.append(svg);const legend=node('div',null,'lab-chart-legend');legend.append(node('span','━ 単勝'),node('span','━ 三連単'),node('span','━ 研究評価'),node('span','━ 総合評価'));legend.children[0].style.color='#174c35';legend.children[1].style.color='#b3261e';legend.children[2].style.color=scoreColor;legend.children[3].style.color=totalColor;host.append(legend);
- if(values.some(v=>v<min||v>max))host.append(node('p','40～120%の範囲外の値はグラフ表示範囲外です。実数値は履歴表で確認できます。','lab-note'));
+ host.append(svg);const legend=node('div',null,'lab-chart-legend');legend.append(node('span','━ 研究評価'),node('span','━ 総合評価'),node('span','★ 採用'));legend.children[0].style.color=scoreColor;legend.children[1].style.color=totalColor;legend.children[2].style.color=totalColor;host.append(legend);
 }
 function adoptionTable(host,headers,rows,tableClass){
  const wrap=node('div',null,'lab-scroll'),table=node('table'),head=node('thead'),tr=node('tr'),body=node('tbody');
@@ -92,10 +88,10 @@ function renderAdoption(d){
  hist.append(node('h2','判定結果'));
  const h=s?.historical||{},c=h.checks||{};
  const pt=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(2)+'pt':'―';
- adoptionTable(hist,['項目','条件','結果','判定'],[
- ['総合評価','採用理論を上回る（'+scoreText(h.incumbentScore)+'）',scoreText(h.overallScore),decision(c.overallImprovement)],
- ['判定期間の評価','R0以上（'+scoreText(h.checkBaselineScore)+'）',scoreText(h.checkScore),decision(c.checkScore)],
- ['年度別安定性','各年度の単勝・三連単のどちらもR0比の悪化10pt以内',pt(h.worstAnnualDelta),decision(c.annualStability)]
+ adoptionTable(hist,['項目','条件','結果','基準','判定'],[
+ ['総合評価','採用理論を上回る',scoreText(h.overallScore),scoreText(h.incumbentScore),decision(c.overallImprovement)],
+ ['判定期間の評価','R0以上',scoreText(h.checkScore),scoreText(h.checkBaselineScore),decision(c.checkScore)],
+ ['年度別安定性','各年度の単勝・三連単のどちらもR0比の悪化10pt以内',pt(h.worstAnnualDelta),'-10.00pt',decision(c.annualStability)]
  ],'lab-historical-table');
 }
 
