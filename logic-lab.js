@@ -95,16 +95,16 @@ function renderCategoryResults(d){
  const body=$('lab-category-results');body.replaceChildren();
  const candidates=d.comparison?.candidates||[];
  const categories=[['selection-evolve','選馬理論進化'],['selection-explore','選馬理論探索'],['index-evolve','指数理論進化'],['index-explore','指数理論探索']];
- const checkYears=Object.keys(d.comparison?.baseline||{}).filter(y=>Number(y)>=2025);
  const allYears=Object.keys(d.comparison?.baseline||{});
  for(const [key,label] of categories){
   const items=candidates.filter(c=>c.category===key);
-  const ranked=items.filter(c=>Number.isFinite(c.score)).sort((a,b)=>b.score-a.score||String(a.id).localeCompare(String(b.id)));
-  const best=ranked[0],avg=ranked.length?ranked.reduce((sum,c)=>sum+c.score,0)/ranked.length:null;
-  row(body,[label,fmt(items.length),best?.theoryNumber||'―',scoreText(best?.score),scoreText(avg),scoreText(best?periodScore(checkYears,best.yearly):null),scoreText(best?periodScore(allYears,best.yearly):null)]);
+  const scores=items.map(c=>periodScore(allYears,c.yearly)).filter(Number.isFinite).sort((a,b)=>a-b);
+  const len=scores.length,mid=Math.floor(len/2);
+  const median=len?(len%2?scores[mid]:(scores[mid-1]+scores[mid])/2):null;
+  row(body,[label,fmt(items.length),scoreText(len?scores[len-1]:null),scoreText(median),scoreText(len?scores[0]:null)]);
  }
  const unclassified=candidates.filter(c=>!categories.some(([key])=>key===c.category)).length;
- $('lab-category-note').textContent='最高・平均研究評価は各区分の当回全理論を集計。判定評価・総合評価は研究評価最高の理論の値。'+(unclassified?' 区分記録なし：'+fmt(unclassified)+'件（集計対象外）。':'');
+ $('lab-category-note').textContent='各区分の当回全理論の総合評価を集計。中央は中央値（偶数件の場合は中央2件の平均）。'+(unclassified?' 区分記録なし：'+fmt(unclassified)+'件（集計対象外）。':'');
 }
 function chart(history){
  const host=$('lab-chart');host.replaceChildren();
