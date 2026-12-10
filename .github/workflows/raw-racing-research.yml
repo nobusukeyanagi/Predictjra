@@ -2,7 +2,7 @@ name: Raw racing continuous theory research
 on:
   push:
     branches: [main]
-    paths: ['scripts/raw_racing_research.py','scripts/test_raw_racing_data.py','.github/workflows/raw-racing-research.yml']
+    paths: ['scripts/raw_racing_research.py','scripts/index_research.py','scripts/test_raw_racing_data.py','.github/workflows/raw-racing-research.yml']
   workflow_dispatch:
   schedule:
     - cron: '7,37 * * * *'

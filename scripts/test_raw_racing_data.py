@@ -31,3 +31,19 @@ for policy in policy_grid():
     p=select(hs,np.array([.3,.25,.2,.15,.07,.03]),np.array([.8,.7,.6,.5,.4,.3]),np.ones(6)/6,pred,policy)
     assert len(set(p["axes"]+p["opponents"]))==4+policy["delta"]
 print("PASS continuous raw candidate policies and feature sets")
+
+import index_research as ix
+from random import Random
+c=ix.settings(Random(8));ctx=ix.Context()
+valid=[dict(v,time="1:34.2",distance_m="1600",surface="芝",passing_order="3-2",last_3f="34.2") for v in rows.values()]
+enriched=ctx.enrich(valid,"2026-01-01")
+assert all(np.isnan(v["_ref"][0]) for v in enriched)
+for _ in range(5):ctx.update(enriched)
+assert np.isfinite(ctx.reference(valid[0])[0])
+hist={"馬A":[enriched[0]]}
+assert len(ix.recalculate("2026-01-02",race,[{"no":1,"name":"馬A"}],hist,c,raw.name)[0])==12
+try:ix.recalculate("2026-01-01",race,[{"no":1,"name":"馬A"}],hist,c,raw.name)
+except AssertionError:pass
+else:raise AssertionError("same-day recalculated index leaked")
+assert len(ix.existing({"recent":["50/60/70"]}))==22
+print("PASS variable index formulas and past-only course references")

@@ -10,6 +10,7 @@ import numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier
 import raw_racing_data as raw
 import logic_lab as old
+import index_research as ix
 
 def num(v):
     try:
@@ -54,7 +55,10 @@ def configuration(round_no):
             "leaves":rng.choice((8,12,18,24)),
             "iterations":rng.choice((55,75,100)),
             "regularization":rng.choice((7,12,20)),
-            "featureMode":rng.choice(("all","form","speed"))}
+            "featureMode":rng.choice(("all","form","speed")),
+            "source":rng.choice(("raw","recalculated","hybrid","existing","index-blend","full")),
+            "index":ix.settings(rng),
+            "minWinRatio":rng.choice((.3,.45,.6,.8))}
 def policy_grid():
     return [{"edge":e,"place":p,"delta":d} for e in (0.,.2,.45,.7)
             for p in (0.,.35) for d in (-1,0,1)]
@@ -72,7 +76,7 @@ def market_proxy(xx):
         values.append(max(.005,float(np.mean([1/o for o in odds])) if odds else .06))
     v=np.asarray(values);return v/v.sum()
 def select(hs,pw,pp,market,pred,policy):
-    best=max(pw);eligible=[i for i in range(len(hs)) if pw[i]>=best*.45]
+    best=max(pw);eligible=[i for i in range(len(hs)) if pw[i]>=best*policy.get("minWinRatio",.45)]
     main=max(eligible,key=lambda i:(pw[i]/max(.005,market[i])**policy["edge"],pw[i],-int(hs[i]["no"])))
     others=sorted((i for i in range(len(hs)) if i!=main),
                   key=lambda i:(-pp[i]/max(.005,market[i])**policy["place"],-pw[i],int(hs[i]["no"])))
@@ -91,6 +95,7 @@ def score(candidate,base,yearly):
     return min(delta)+.15*min(robust)+.10*worst
 def evaluate_config(config,policies):
     history=defaultdict(list);training=[];wins=[];places=[];last_fit=-100;model=None
+    source=config.get("source","raw");context=ix.Context() if source in ("recalculated","hybrid","index-blend","full") else None
     totals={};counts=defaultdict(lambda:{"races":0,"rawHistoryRunners":0,"runners":0,"coldStartRaces":0})
     for i,(day,races) in enumerate(raw.expected_days().items()):
         year=day[:4]
@@ -108,6 +113,14 @@ def evaluate_config(config,policies):
             if len(hs)<3:continue
             raw_x=[features(day,race,h,history) for h in hs]
             xx=[feature_subset(x,config["featureMode"]) for x in raw_x]
+            if source!="raw":
+                recalc=ix.recalculate(day,race,hs,history,config["index"],raw.name) if context else None
+                existing=[ix.existing(h) for h in hs]
+                if source=="existing":xx=[x[:7]+e for x,e in zip(raw_x,existing)]
+                elif source=="recalculated":xx=[x[:7]+z for x,z in zip(raw_x,recalc)]
+                elif source=="hybrid":xx=[x+z for x,z in zip(xx,recalc)]
+                elif source=="index-blend":xx=[x[:7]+e+z for x,e,z in zip(raw_x,existing,recalc)]
+                elif source=="full":xx=[x+e+z for x,e,z in zip(xx,existing,recalc)]
             result=race["result"]
             winning={int(n) for n in result["places"][0]};top={int(n) for g in result["places"][:3] for n in g}
             pred=race["prediction"];old.add(bucket["baseline"],pred,result)
@@ -121,11 +134,15 @@ def evaluate_config(config,policies):
             non={int(n) for n in (race.get("modelMeta") or {}).get("nonStarters",[])}
             pending.extend((x,int(h["no"]) in winning,int(h["no"]) in top) for x,h in zip(xx,hs) if int(h["no"]) not in non)
         for x,w,p in pending:training.append(x);wins.append(w);places.append(p)
+        completed=[]
         for rec in raw.read_day(day).values():
             if rec.get("conflicts"):continue
-            for r in rec.get("rows",{}).values():
+            records=list(rec.get("rows",{}).values())
+            if context:records=context.enrich(records,day);completed.extend(records)
+            for r in records:
                 if r.get("date")==day and r.get("horse_name") and r.get("horse_id") and raw.integer(r.get("finish_position")) is not None:
                     history[raw.name(r["horse_name"])].append(r)
+        if context:context.update(completed)
         if i%50==0:print("RAW RESEARCH",day,flush=True)
     dev=[y for y in totals if y in DEV];check=[y for y in totals if y not in DEV]
     base=aggregate(dev,totals,"baseline")
@@ -144,7 +161,7 @@ def evaluate():
     if not coverage:print("Raw data not collected yet");return
     prior=raw.load(raw.STORE/"research.json",{})
     round_no=int(prior.get("round",0))+1
-    new=configuration(round_no);policies=policy_grid()
+    new=configuration(round_no);policies=[{**p,"minWinRatio":new["minWinRatio"]} for p in policy_grid()]
     records=evaluate_config(new,policies)
     previous=prior.get("champion")
     if previous:
@@ -155,9 +172,9 @@ def evaluate():
         else:
             records+=evaluate_config(previous["config"],[previous["policy"]])
     champion=max(records,key=lambda r:r["score"])
-    result={"version":2,"round":round_no,"evaluatedThisRound":len(policies)+(1 if previous and prior.get("fingerprint")!=coverage["fingerprint"] and previous["config"]!=new else 0),
+    result={"version":3,"round":round_no,"evaluatedThisRound":len(policies)+(1 if previous and prior.get("fingerprint")!=coverage["fingerprint"] and previous["config"]!=new else 0),
             "fingerprint":coverage["fingerprint"],"updatedAt":raw.now(),"experimental":True,
-            "champion":champion,"years":champion["years"]}
+            "champion":champion,"years":champion["years"],"lastSource":new["source"]}
     result["evaluatedTotal"]=prior.get("evaluatedTotal",0)+result["evaluatedThisRound"]
     raw.write(raw.STORE/"research_rounds"/f"{round_no:06d}.json",
               {**{k:v for k,v in result.items() if k not in ("years","champion")},
