@@ -96,7 +96,14 @@ def build():
         n=round_number(latest)
         champion=compact(latest.get("champion"),champion_numbers.get(n));baseline=baselines(latest,rp)
         candidates=[compact(x,by_round.get(n,{}).get(x["id"])) for x in latest.get("ranked",[])]
-        comparison={"label":f"ラウンド{round_number(latest)}","champion":champion,
+        previous_entry=next((x for x in reversed(history) if x["round"]<n),None)
+        previous=None
+        if previous_entry:
+            pp=next((p for number,p in paths if number==previous_entry["round"]),None)
+            pr=load(pp/"report.json",{}) if pp else {}
+            previous={"round":previous_entry["round"],"champion":previous_entry["champion"],
+                      "baseline":baselines(pr,pp) if pp else {}}
+        comparison={"label":f"ラウンド{round_number(latest)}","champion":champion,"previous":previous,
                     "baseline":baseline,"candidates":candidates,"gate":champion.get("gate") if champion else None}
     elif initial:
         champion=compact(initial.get("finalist"))
