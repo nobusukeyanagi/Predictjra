@@ -50,23 +50,29 @@ def effective_date(days):
     last=max([today(),*[d["date"] for d in days if d.get("races")]])
     return (datetime.fromisoformat(last).date()+timedelta(days=1)).isoformat()
 
-def historical_gate(candidate,report):
-    b=report["baseline"]
-    checks={}
-    for period in ("development","check"):
-        a=candidate[period];base=b[period]
-        checks[period+"Both"]=all(a[m]>=base[m] for m in METRICS)
-        checks[period+"Gain"]=max(a[m]-base[m] for m in METRICS[:2])>=MIN_GAIN
+def historical_gate(candidate,report,current):
+    from build_lab_dashboard import compact,baselines,total_score
     rp=lab().round_dir(report)
-    annual=True;worst=0.
-    for y,v in candidate["yearly"].items():
-        d=load(rp/f"{y}.json",{})
-        t=d.get("totals",{}).get("baseline")
-        if not t:annual=False;continue
-        b0=lab().old.ratios(t)
-        worst=min(worst,*[v[m]-b0[m] for m in METRICS[:2]])
-    checks["annualStability"]=annual and worst>=-MAX_ANNUAL_DROP
-    return {"passed":all(checks.values()),"checks":checks,"worstAnnualDelta":worst}
+    base=baselines(report,rp)
+    cand=compact(candidate)
+    overall=total_score(cand,base)
+    years=[str(y) for y in report["checkYears"]]
+    check=total_score({"yearly":{y:cand["yearly"].get(y) for y in years}},
+                      {y:base.get(y) for y in years})
+    incumbent=next((r for r in report["ranked"] if r["id"]==current["id"]),None)
+    if incumbent is None:incumbent=report.get("controls",{}).get(current["id"])
+    incumbent_score=0.0 if current["id"]==LEGACY["id"] else (
+        total_score(compact(incumbent),base) if incumbent else None)
+    worst=None
+    if overall is not None:
+        worst=min(0.,*[cand["yearly"][y][m]-base[y][m] for y in base for m in METRICS[:2]])
+    checks={"overallImprovement":overall>incumbent_score if overall is not None and incumbent_score is not None else None,
+            "checkScore":check>=0 if check is not None else None,
+            "annualStability":worst>=-MAX_ANNUAL_DROP if worst is not None else None}
+    return {"passed":all(v is True for v in checks.values()),"checks":checks,
+            "overallScore":overall,"checkScore":check,"incumbentScore":incumbent_score,
+            "incumbentId":current["id"],"worstAnnualDelta":worst,
+            "policy":"overall-v1"}
 
 def paired(rows,seed=47,alpha=.01):
     """Cluster bootstrap on whole racing dates, accounting for unequal stakes."""
@@ -175,6 +181,7 @@ def monitor(cfg,days):
 def adoption_status(champion,hist,current,cfg,day):
     if champion["id"]==current["id"]:return "adopted"
     if any(e["effectiveDate"]>day for e in cfg["events"]):return "pending"
+    if hist.get("checks") and any(v is None for v in hist["checks"].values()):return "comparison_pending"
     if not hist["passed"]:return "not_qualified"
     if champion["spec"].get("family")=="expanded":return "implementation_pending"
     # A rolled-back or previously adopted theory is not automatically recycled.
@@ -187,7 +194,7 @@ def tick(days):
     current=active_for(today(),cfg)
     latest=load(STORE/"latest.json")
     if not latest:return
-    champion=(latest.get("ranked") or [latest["champion"]])[0];hist=historical_gate(champion,latest)
+    champion=(latest.get("ranked") or [latest["champion"]])[0];hist=historical_gate(champion,latest,current)
     # Preserve old trials and evidence as archives, but close the active pointer.
     pointer=load(GATE/"trial.json")
     if pointer:

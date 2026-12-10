@@ -187,6 +187,18 @@ def plan(s):
     if s["round"]>=109:
         from integrated_research import add_candidates
         add_candidates(result,s,head(),load)
+    # Re-evaluate the production theory on the exact same frozen data.
+    # Reference-only entries must not influence research rankings or parents.
+    from promotion_gate import config,active_for,today
+    cfg=config()
+    controls={}
+    for event in (active_for(today(),cfg),*(e for e in cfg["events"] if e["effectiveDate"]>today())):
+        spec=event.get("spec")
+        if spec and event["id"] not in result["specs"]:
+            controls[event["id"]]=spec
+    if controls:
+        result["controls"]=list(controls)
+        result["specs"].update(controls)
     write(p,result)
     return result
 
@@ -316,7 +328,7 @@ def evaluate(s,p,year):
             result=r["result"];legacy.validate_result_payload(result,r["raceId"])
             rows=features(day,r);scored=model.score(rows)
             n,danger=original_pool(r)
-            picks={"baseline":r["prediction"],**{k:choose(scored[x["family"]],danger,n,x) for k,x in specs.items()}}
+            picks={"baseline":(r.get("modelMeta") or {}).get("labProduction",{}).get("originalPrediction") or r["prediction"],**{k:choose(scored[x["family"]],danger,n,x) for k,x in specs.items()}}
             for k,pred in picks.items():
                 old.add(totals[k],pred,result);old.add(monthly[day[:7]][k],pred,result)
             pending.extend(features(day,r,True))
@@ -354,6 +366,8 @@ def summarize(s,p):
         score=min(delta)+.15*min(robust)+.10*min(0,worst)
         records.append({"id":k,"spec":spec,"score":score,"development":a,"check":b,"yearly":yearly,
                         "gate":all(a[m]>=bd[m] and b[m]>=bc[m] for m in METRICS)})
+    controls={r["id"]:r for r in records if r["id"] in p.get("controls",[])}
+    records=[r for r in records if r["id"] not in controls]
     records.sort(key=lambda x:(-x["score"],x["id"]))
     champion=records[0]
     if prior_reports(s):
@@ -364,7 +378,7 @@ def summarize(s,p):
             **({"legacyPath":s["legacyPath"]} if s.get("legacyPath") else {}),
             "candidateCount":len(records),"developmentYears":dev,"checkYears":check,
             "baseline":{"development":bd,"check":bc},"champion":champion,
-            "ranked":records,"notUnseenHoldout":True,"productionPromoted":False}
+            "ranked":records,"controls":controls,"notUnseenHoldout":True,"productionPromoted":False}
     path=round_dir(s)/"report.json";write(path,report)
     s["reports"]=(s.get("reports",[])+[str(path.relative_to(ROOT))])[-2:]
     finished=s["round"];s["round"]+=1;s.pop("legacyPath",None)

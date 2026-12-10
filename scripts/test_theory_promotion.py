@@ -35,3 +35,26 @@ assert adoption_status(candidate,{"passed":True},candidate,empty,"2026-12-10")==
 assert adoption_status(candidate,{"passed":True},current,{"events":[{"event":"promote","id":"new","effectiveDate":"2026-12-01"}]},"2026-12-10")=="previously_adopted"
 assert adoption_status(candidate,{"passed":True},current,{"events":[{"event":"promote","id":"new","effectiveDate":"2027-01-01"}]},"2026-12-10")=="pending"
 print("PASS historical-only promotion, implementation guard and rollback protection")
+
+# All-year scoring and the adoption gate use the same weighted score.
+from promotion_gate import historical_gate
+from unittest.mock import patch
+from build_lab_dashboard import total_score
+from types import SimpleNamespace
+def perf(roi):
+    return {"n":1,"win":roi*10,"tri":roi*10,"winStake":1000,"triStake":1000,
+            "winCapped":roi*10,"triCapped":roi*10}
+base={str(y):perf(80) for y in (2022,2023,2024,2025,2026)}
+def theory(key,values):
+    return {"id":key,"yearly":{y:perf(v) for y,v in zip(base,values)}}
+candidate=theory("new",[90,90,90,85,85])
+incumbent=theory("old",[85,85,85,82,82])
+report={"checkYears":[2025,2026],"ranked":[candidate],"controls":{"old":incumbent}}
+with patch("promotion_gate.lab",return_value=SimpleNamespace(round_dir=lambda report:None)),patch("build_lab_dashboard.baselines",return_value={y:__import__("build_lab_dashboard").totals(v) for y,v in base.items()}):
+    result=historical_gate(candidate,report,{"id":"old"})
+    assert result["passed"] and result["overallScore"]>result["incumbentScore"] and result["checkScore"]>=0
+    assert not historical_gate(theory("bad",[110,110,110,65,65]),report,{"id":"old"})["passed"]
+    assert not historical_gate(candidate,report,{"id":"missing"})["passed"]
+    assert historical_gate(candidate,report,{"id":"unified-d3-main-v1"})["incumbentScore"]==0
+    assert not historical_gate(incumbent,{"checkYears":[2025,2026],"ranked":[incumbent],"controls":{"old":incumbent}},{"id":"old"})["checks"]["overallImprovement"]
+print("PASS overall-score gate, same-round production comparison, validation and stability guards")

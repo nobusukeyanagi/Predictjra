@@ -125,7 +125,7 @@ def evaluate_config(config,policies,days=None,read_day=None):
                 elif source=="full":xx=[x+e+z for x,e,z in zip(xx,existing,recalc)]
             result=race["result"]
             winning={int(n) for n in result["places"][0]};top={int(n) for g in result["places"][:3] for n in g}
-            pred=race["prediction"];old.add(bucket["baseline"],pred,result)
+            pred=(race.get("modelMeta") or {}).get("labProduction",{}).get("originalPrediction") or race["prediction"];old.add(bucket["baseline"],pred,result)
             if model:
                 w,p=model;x=np.asarray(xx);pw=w.predict_proba(x)[:,1];pp=p.predict_proba(x)[:,1];market=market_proxy(raw_x)
                 for k,policy in enumerate(policies):old.add(bucket[str(k)],select(hs,pw,pp,market,pred,policy),result)

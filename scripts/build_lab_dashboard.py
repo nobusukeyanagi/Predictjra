@@ -113,7 +113,7 @@ def build():
             data=load(y,{})
             if data.get("sourceCommit")==plan.get("sourceCommit") and data.get("version")==plan.get("version"):
                 ys.append({"year":int(y.stem),"races":data.get("raceCount"),"predicted":data.get("totals",{}).get("baseline",{}).get("n")})
-        count=len(plan.get("specs",{}))
+        count=len(plan.get("specs",{}))-len(plan.get("controls",[]))
         year_checks+=len(ys)*count
         if report:
             verified_candidates+=report.get("candidateCount",0)
@@ -140,7 +140,7 @@ def build():
         if number==current:
             decision=load(gate_root/"decisions"/f"{number}.json",{})
             ranked=(report or {}).get("ranked") or []
-            adoption_complete=bool(ranked and decision.get("id")==ranked[0]["id"] and decision.get("status") not in (None,"pending"))
+            adoption_complete=bool(ranked and decision.get("id")==ranked[0]["id"] and decision.get("status") not in (None,"pending","comparison_pending"))
             rounds.append({"round":number,"candidateCount":count,"years":ys,"complete":bool(report),
                            "adoptionComplete":adoption_complete,"sourceCommit":plan.get("sourceCommit")})
     completed=len(history)
@@ -173,6 +173,8 @@ def build():
         shadow_public={k:gate.get(k) for k in ("id","status","historical","historicalScore","effectiveDate")}
         n=gate.get("round")
         shadow_public["theoryNumber"]=by_round.get(n,{}).get(gate["id"]) or first_numbers.get(gate["id"])
+        if gate.get("historical",{}).get("policy")!="overall-v1":shadow_public=None
+    if shadow_public is not None:
         shadow_public["historicalResults"]={p:{k:totals(t) for k,t in v.items()}
                                              for p,v in gate.get("historicalResults",{}).items()}
     # Retain the score from the actual adoption report, even when a later
