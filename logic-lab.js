@@ -84,21 +84,21 @@ function renderAdoption(d){
  const active=events.filter(e=>e.effectiveDate<=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())).at(-1);
  const chosen=events.at(-1)||active;
  const productionText=chosen&&chosen.id!=='unified-d3-main-v1'?(chosen.theoryNumber||chosen.id):'R0';
- const validationYears=Object.keys(d.comparison?.baseline||{}).filter(y=>Number(y)>=2025);
+ const allYears=Object.keys(d.comparison?.baseline||{}),validationYears=allYears.filter(y=>Number(y)>=2025);
  const productionScore=periodScore(validationYears,d.comparison?.adopted?.yearly);
  const selectedScore=periodScore(validationYears,d.comparison?.champion?.yearly);
  const status={promoted:'採用',adopted:'採用',not_qualified:'不採用',implementation_pending:'不採用（本番適用準備中）',pending:'判定保留',comparison_pending:'判定保留（採用理論の再評価待ち）',previously_adopted:'不採用（再採用対象外）'}[s?.status]||'判定待ち';
  const grid=node('div',null,'lab-adoption-summary-grid');
  const pending=chosen&&chosen.eventId!==d.production?.replay?.eventId;
- const appendSummary=(label,score,tail,bold=false)=>{
-  [label,'｜','判定評価 '+scoreText(score),tail?'｜':'',tail||''].forEach((value,i)=>{
+ const appendSummary=(label,score,total,tail,bold=false)=>{
+  [label,'｜','判定評価 '+scoreText(score),'｜','総合評価 '+scoreText(total),tail?'｜':'',tail||''].forEach((value,i)=>{
    const cell=node('span',value,bold?'lab-summary-title':null);
-   if(i===4)cell.classList.add('lab-adoption-summary-tail');
+   if(i===6)cell.classList.add('lab-adoption-summary-tail');
    grid.append(cell);
   });
  };
- appendSummary('選出理論 '+(d.comparison?.champion?.theoryNumber||s?.theoryNumber||'―'),selectedScore,status,true);
- appendSummary('採用理論 '+productionText,productionScore,pending?'本番反映準備中':'');
+ appendSummary('選出理論 '+(d.comparison?.champion?.theoryNumber||s?.theoryNumber||'―'),selectedScore,periodScore(allYears,d.comparison?.champion?.yearly),status,true);
+ appendSummary('採用理論 '+productionText,productionScore,periodScore(allYears,d.comparison?.adopted?.yearly),pending?'本番反映準備中':'');
  summary.append(grid);
  if(s?.id&&d.comparison?.champion?.id&&s.id!==d.comparison.champion.id)summary.append(node('div','判定対象は最新の選出理論とは異なります。','lab-note'));
  hist.append(node('h2','判定結果'));

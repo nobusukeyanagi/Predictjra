@@ -62,6 +62,8 @@
 .lab-history-table col{width:11.111111%}
 .lab-scroll .lab-history-table th,.lab-scroll .lab-history-table td{text-align:center;white-space:nowrap}
 
-.lab-adoption-summary-grid{display:grid;grid-template-columns:max-content max-content max-content max-content minmax(0,1fr);column-gap:4px;align-items:baseline}
+.lab-adoption-summary-grid{display:grid;grid-template-columns:repeat(6,max-content) minmax(0,1fr);column-gap:4px;align-items:baseline}
 .lab-adoption-summary-grid>span{white-space:nowrap;font-variant-numeric:tabular-nums}
 .lab-adoption-summary-grid>.lab-adoption-summary-tail{white-space:normal;min-width:0}
+
+@media(max-width:520px){.lab-adoption-summary-grid{grid-template-columns:repeat(6,max-content) minmax(max-content,1fr);overflow-x:auto}}
