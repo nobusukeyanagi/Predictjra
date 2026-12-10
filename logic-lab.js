@@ -165,11 +165,12 @@ function render(d){
  $('lab-load-status').hidden=true;
  $('lab-status').removeAttribute('title');
  $('lab-status').textContent='最終更新 '+dt(d.checkpointAt);
- replace('lab-kpis',kpi('ラウンド',fmt(d.round)),kpi('進捗',fmt(d.completedTasks)+' / '+fmt(d.totalTasks)),kpi('累計研究理論',fmt(d.candidateEvaluations)),kpi('累計検証年度',fmt(d.candidateYearEvaluations)));
+ replace('lab-kpis',kpi('累計ラウンド',fmt(d.completedRounds)),kpi('累計研究理論',fmt(d.candidateEvaluations)),kpi('累計検証年度',fmt(d.candidateYearEvaluations)));
  const rbody=$('lab-rounds');rbody.replaceChildren();{
   const r=d.rounds.find(x=>x.round===d.round);
-  row(rbody,[d.round,fmt(r?.candidateCount),'',r?.complete?'完了':r?'検証中':'開始待ち']);
-  const cell=rbody.lastElementChild.children[2];
+  const progress=r?.complete?100:d.totalTasks>0?Math.min(100,Math.max(0,Math.round(100*d.completedTasks/d.totalTasks))):0;
+  row(rbody,['R'+d.round,fmt(r?.candidateCount),progress+'%','',r?.complete?'完了':r?'検証中':'開始待ち']);
+  const cell=rbody.lastElementChild.children[3];
   const years=[...new Set((d.years?.length?d.years:[2022,2023,2024,2025,2026]).map(Number))].sort((a,b)=>a-b);
   const completed=new Set((r?.years||[]).map(y=>Number(y.year)));
   const steps=[...years.map(y=>[String(y),completed.has(y)||Boolean(r?.complete)]),['全年度',Boolean(r?.complete)]];
