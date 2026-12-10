@@ -23,9 +23,8 @@
 .lab-scroll th,.lab-scroll td{border:1px solid var(--line);padding:7px 8px;text-align:center}
 .lab-scroll th{background:var(--green);color:#fff;font-size:12px;font-weight:750}
 .lab-scroll td:first-child{font-weight:700}
-.lab-scroll td.lab-step-done{background:#e5f3e7;color:#000}
+.lab-scroll td.lab-step-done,.lab-scroll td.lab-step-active{background:#fff3cd;color:#000}
 .lab-scroll td.lab-step-pending{color:#999}
-.lab-scroll td.lab-step-active{background:#fff3cd;color:#000}
 .lab-scroll td.lab-left{text-align:left;white-space:normal;min-width:180px}
 .lab-up{color:#176d3c;font-weight:750}.lab-down{color:var(--hit);font-weight:750}
 .lab-champion{font-size:13px;padding:8px 10px;border-left:3px solid var(--green);background:#f4f6f5;margin:8px 0 12px;line-height:1.6;overflow-wrap:anywhere}
@@ -33,7 +32,7 @@
 .lab-chart-legend{display:flex;justify-content:center;gap:18px;font-size:12px;color:var(--muted);margin:4px 0 8px}
 .lab-progress-candidates{margin-top:24px}
 .lab-adoption-part{margin-top:24px}
-#lab-more,#lab-history-more{margin-top:10px}
+.lab-panel-heading #lab-more,.lab-panel-heading #lab-history-more{margin:0 0 0 auto}
 @media(max-width:600px){.lab-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.lab-kpi strong{font-size:20px}.lab-panel{padding:9px}.lab-scroll td,.lab-scroll th{padding:6px}.lab-header{padding:0 2px}}
 
 .lab-scroll .lab-historical-table th:nth-child(-n+2),.lab-scroll .lab-historical-table td:nth-child(-n+2){text-align:left;white-space:normal}
