@@ -191,7 +191,7 @@ function render(d){
   champion.append(node('div','最良理論 '+(c.champion.theoryNumber||'―')+' ｜ 評価値 '+scoreText(c.champion.score),'lab-summary-title'),node('div',describe(c.champion)+' ｜ '+gate(c.gate)+(c.champion.spec?.family==='expanded'?' ｜ 本番適用準備中':'')));
  }else champion.textContent='研究理論はまだ集計されていません。';
  if(c){
-  const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(b)-Number(a));
+  const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(a)-Number(b));
   const previous=c.previous?.champion,previousBase=c.previous?.baseline||{},best=c.champion;
   const periods=[...ys.map(y=>[y,[y],false]),['研究期間',ys.filter(y=>Number(y)>=2022&&Number(y)<=2024),true],['検証期間',ys.filter(y=>Number(y)>=2025),false],['全年度',ys,false]];
   for(const [label,subset,official] of periods){
