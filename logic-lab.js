@@ -165,13 +165,50 @@ function renderHistory(){
  const hb=$('lab-history');hb.replaceChildren();const hist=[...(data?.history||[])].sort((a,b)=>b.round-a.round),more=$('lab-history-more');if(!hist.length)empty(hb,8,'継続研究の集計待ち');else hist.slice(0,showAllHistory?hist.length:3).forEach(h=>row(hb,[h.round,fmt(h.candidateCount),h.champion?.theoryNumber||'―',scoreText(h.champion?.score),scoreText(h.champion?.totalScore),pct(h.champion?.check?.winROI),pct(h.champion?.check?.triROI),['promoted','adopted'].includes(h.adoptionStatus)?'採用':['not_qualified','implementation_pending','previously_adopted'].includes(h.adoptionStatus)?'不採用':h.adoptionStatus==='pending'?'保留':'未判定']));
  more.hidden=hist.length<=3;more.textContent=showAllHistory?'最新3件のみ表示':'すべて表示（'+hist.length+'件）';more.setAttribute('aria-expanded',String(showAllHistory&&hist.length>3));
 }
+// Public Actions status is independent of the last published research checkpoint.
+let actionsStatus=null,actionsCheckedAt=0,actionsCheckBusy=false;
+const actionsURL='https://api.github.com/repos/nobusukeyanagi/Predictjra/actions/workflows/logic-lab.yml';
+function researchAlive(d){
+ if(actionsStatus!==null)return actionsStatus;
+ const age=Date.now()-Date.parse(d?.checkpointAt||'');
+ return Number.isFinite(age)&&age<10*60000;
+}
+function paintResearchState(d){
+ const alive=researchAlive(d),tile=$('lab-kpis')?.firstElementChild;
+ if(tile){
+  tile.querySelector('strong').textContent=alive?'研究中':'停止中';
+  tile.title=actionsStatus===null?'Actionsの状態を直接取得できないため、直近の保存時刻から推定しています。':'GitHub Actionsの稼働状況に基づく表示です。';
+ }
+ const r=d.rounds.find(x=>x.round===d.round),cell=$('lab-rounds')?.firstElementChild?.children[2];
+ if(cell&&!r){
+  cell.className=alive?'lab-step-active':'lab-step-pending';
+  cell.setAttribute('aria-label','理論生成'+(alive?' 準備・実行中':' 未完了'));
+ }
+}
+async function refreshActionsState(){
+ if(actionsCheckBusy||Date.now()-actionsCheckedAt<180000)return;
+ actionsCheckBusy=true;actionsCheckedAt=Date.now();
+ try{
+  const opts={cache:'no-store',headers:{Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(8000)};
+  const [workflow,runs]=await Promise.all([fetch(actionsURL,opts),fetch(actionsURL+'/runs?per_page=5',opts)]);
+  if(!workflow.ok||!runs.ok)throw Error('Actions status unavailable');
+  const w=await workflow.json(),r=await runs.json(),list=r.workflow_runs||[];
+  const active=list.some(x=>['queued','in_progress','requested','waiting','pending'].includes(x.status));
+  const last=list[0],age=Date.now()-Date.parse(last?.updated_at||'');
+  // The continuation job deliberately waits 20 seconds (120 on retry);
+  // allow a five-minute hand-off window before declaring a stop.
+  actionsStatus=w.state==='active'&&(active||(last&&Number.isFinite(age)&&age<5*60000));
+  actionsStatus=Boolean(actionsStatus);
+ }catch(e){actionsStatus=null;}
+ finally{actionsCheckBusy=false;if(data)paintResearchState(data);}
+}
 function render(d){
  data=d;$('lab-content').hidden=false;
  $('lab-load-status').hidden=true;
  $('lab-status').removeAttribute('title');
  $('lab-status').textContent='最終更新 '+dt(d.checkpointAt);
  const r=d.rounds.find(x=>x.round===d.round);
- const progressStatus=r?.adoptionComplete?'完了':r?'検証中':'開始待ち';
+ const progressStatus=researchAlive(d)?'研究中':'停止中';
  replace('lab-kpis',kpi('状態',progressStatus),kpi('累計ラウンド',fmt(d.completedRounds)),kpi('累計研究理論数',fmt(d.candidateEvaluations)),kpi('累計検証年数',fmt(d.candidateYearEvaluations)));
  const rbody=$('lab-rounds');rbody.replaceChildren();{
   const years=[...new Set((d.years?.length?d.years:[2022,2023,2024,2025,2026]).map(Number))].sort((a,b)=>a-b);
@@ -183,6 +220,8 @@ function render(d){
    rbody.lastElementChild.children[i+2].setAttribute('aria-label',label+(done?' 完了':' 未完了'));
   });
  }
+ paintResearchState(d);
+ refreshActionsState();
  const c=d.comparison,b=$('lab-yearly'),v=$('lab-validation-yearly');b.replaceChildren();v.replaceChildren();
  const end=c?.validationEnd;
  $('lab-comparison-periods').textContent='研究期間：2022/01/01～2024/12/31';
