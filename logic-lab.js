@@ -69,7 +69,7 @@ function renderAdoption(d){
  const active=events.filter(e=>e.effectiveDate<=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())).at(-1);
  const productionText=active?(active.theoryNumber||active.id):'R0';
  const status={running:'検証中',promoted:'本番採用決定',not_qualified:'採用条件未達',superseded:'検証終了'}[s?.status]||'判定待ち';
- summary.append(node('div','検証対象理論 '+(s?.theoryNumber||s?.id||'―')+' ｜ 研究スコア '+scoreText(s?.historicalScore)+' ｜ '+status),node('div','過去検証 '+(historicalPassed?'通過':s?.historical?.passed===false?'未通過':'未判定')+(historicalPassed?' ｜ 事前検証審査 '+fmt(s?.looks??0)+' / 3 回':'')+' ｜ 本番理論 '+productionText+(events.length?'':'（新理論未採用）')));
+ summary.append(node('div','検証対象理論 '+(s?.theoryNumber||s?.id||'―')+' ｜ 評価値 '+scoreText(s?.historicalScore)+' ｜ '+status),node('div','過去検証 '+(historicalPassed?'通過':s?.historical?.passed===false?'未通過':'未判定')+(historicalPassed?' ｜ 事前検証審査 '+fmt(s?.looks??0)+' / 3 回':'')+' ｜ 本番理論 '+productionText+(events.length?'':'（新理論未採用）')));
  if(s?.id&&d.comparison?.champion?.id&&s.id!==d.comparison.champion.id)summary.append(node('div','検証対象理論は最新の最有力理論とは異なります。','lab-note'));
  hist.append(node('h2','過去データ検証'));
  const c=s?.historical?.checks||{},worst=s?.historical?.worstAnnualDelta;
@@ -112,7 +112,7 @@ function renderRawRacing(d){
  part.append(node('h2','指数算出・生データ・融合研究（試験研究）'));
  const sourceNames={raw:'生データ',recalculated:'再算出指数',hybrid:'生データ＋再算出指数',existing:'既存指数', 'index-blend':'既存指数＋再算出指数',full:'全情報融合'};
  if(report.champion?.config)part.append(node('p','最有力理論の情報源：'+(sourceNames[report.champion.config.source||'raw']||'―')+' ｜ 今回の探索：'+(sourceNames[report.lastSource]||'―')));
- if(report.round)part.append(node('p','ラウンド '+fmt(report.round)+' ｜ 検証済み理論数（累計） '+fmt(report.evaluatedTotal)+' ｜ 最有力理論の研究スコア '+scoreText(report.champion?.score)+'（R0：0.00）'));
+ if(report.round)part.append(node('p','ラウンド '+fmt(report.round)+' ｜ 検証済み理論数（累計） '+fmt(report.evaluatedTotal)+' ｜ 最有力理論の評価値 '+scoreText(report.champion?.score)+'（R0：0.00）'));
  adoptionTable(part,['年度','検証レース','過去走情報あり','単勝 R0','単勝 最有力','三連単 R0','三連単 最有力'],Object.entries(report.years||{}).sort((a,b)=>Number(b[0])-Number(a[0])).map(([year,v])=>[year,fmt(v.races),pct(v.runners?100*v.rawHistoryRunners/v.runners:null),pct(v.baseline?.winROI),pct(v.raw_probability?.winROI),pct(v.baseline?.triROI),pct(v.raw_probability?.triROI)]));
  part.append(node('p','生データ・既存指数・再算出指数を組み合わせ、指数算出式から選馬方法まで探索します。2022～2024年の成績で理論を選定し、2025年以降は検証専用です。未取得項目・初期学習期間を含み、現在の採用判定には使用しません。'+(coverage.fingerprint!==report.fingerprint?' 最新取得分の再検証待ち。':''),'lab-note'));
 }
@@ -151,8 +151,8 @@ function render(d){
  $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?c.label+' 結果':c.label):'年度別回収率（集計待ち）';
  const champion=$('lab-champion');champion.replaceChildren();
  if(c?.champion){
-  champion.append(node('div','最有力理論 '+(c.champion.theoryNumber||'―')+' ｜ 研究スコア '+scoreText(c.champion.score)+'（R0：0.00）'),node('div',describe(c.champion)+' ｜ '+gate(c.gate)+' ｜ '+((d.production?.events||[]).some(e=>e.event==='promote'&&e.id===c.champion.id)?'本番採用履歴あり':'本番未採用')));
-  champion.append(node('div','2022～2024年の研究スコアで選定。2025年以降の回収率が低下していても最有力となる場合があります。本番採用は別途判定します。','lab-note'));
+  champion.append(node('div','最有力理論 '+(c.champion.theoryNumber||'―')+' ｜ 評価値 '+scoreText(c.champion.score)+'（R0：0.00）'),node('div',describe(c.champion)+' ｜ '+gate(c.gate)+' ｜ '+((d.production?.events||[]).some(e=>e.event==='promote'&&e.id===c.champion.id)?'本番採用履歴あり':'本番未採用')));
+  champion.append(node('div','2022～2024年の評価値で選定。2025年以降の回収率が低下していても最有力となる場合があります。本番採用は別途判定します。','lab-note'));
  }else champion.textContent='研究理論はまだ集計されていません。';
  if(c){const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(b)-Number(a));for(const y of ys){const base=c.baseline[y],cand=c.champion?.yearly?.[y];row(b,[y,pct(base?.winROI),compare(cand?.winROI,base?.winROI),pct(base?.triROI),compare(cand?.triROI,base?.triROI)]);}
  if(ys.length){
