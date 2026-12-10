@@ -46,10 +46,12 @@
 .lab-scroll .lab-validation-table{table-layout:fixed;min-width:588px}
 .lab-validation-table col{width:14.285714%}
 
-/* Keep every progress-stage cell at the same width. */
-.lab-progress-table{min-width:690px}
-#lab-rounds td[data-phase="selection"],#lab-rounds td[data-phase="index"]{width:4.5%;min-width:32px;box-sizing:border-box;padding-left:4px;padding-right:4px}
-#lab-rounds td[data-phase="generation"],#lab-rounds td[data-phase="adoption"]{min-width:64px;box-sizing:border-box}
+/* Seven equal-width stages; each research stage contains three equal subcells. */
+.lab-scroll .lab-progress-table{table-layout:fixed;min-width:770px}
+.lab-progress-table col.lab-stage-wide{width:14.285714285714%}
+.lab-progress-table col.lab-stage-unit{width:4.761904761905%}
+#lab-rounds td[data-phase="selection"],#lab-rounds td[data-phase="index"]{box-sizing:border-box;padding-left:4px;padding-right:4px}
+#lab-rounds td[data-phase="production"]{font-weight:400}
 
 #lab-adoption-historical .lab-historical-table th{text-align:center}
 
