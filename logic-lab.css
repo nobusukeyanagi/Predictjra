@@ -47,7 +47,9 @@
 .lab-validation-table col{width:14.285714%}
 
 /* Keep every progress-stage cell at the same width. */
-#lab-rounds td.lab-step-done,#lab-rounds td.lab-step-pending,#lab-rounds td.lab-step-active{width:10%;min-width:68px;box-sizing:border-box}
+.lab-progress-table{min-width:690px}
+#lab-rounds td[data-phase="selection"],#lab-rounds td[data-phase="index"]{width:4.5%;min-width:32px;box-sizing:border-box;padding-left:4px;padding-right:4px}
+#lab-rounds td[data-phase="generation"],#lab-rounds td[data-phase="adoption"]{min-width:64px;box-sizing:border-box}
 
 #lab-adoption-historical .lab-historical-table th{text-align:center}
 

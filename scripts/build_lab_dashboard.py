@@ -107,6 +107,22 @@ def validation_end(report):
               ("hit","miss","result-only") for r in d["races"])]
     return max(["2025-12-31",*days])
 
+def group_progress(plan,year_totals,expanded_records,years,complete=False):
+    categories=("selection-evolve","selection-explore","index-evolve","index-explore")
+    groups={}
+    controls=set(plan.get("controls",[]))
+    for category in categories:
+        keys=[k for k in plan.get("specs",{}) if k not in controls and plan.get("categories",{}).get(k)==category]
+        entries=[]
+        for offset in range(0,len(keys),8):
+            chunk=keys[offset:offset+8]
+            checks=sum(1 for k in chunk for y in years if complete or
+                       (str(y) in expanded_records.get(k,{}) if category.startswith("index") else k in year_totals.get(y,{})))
+            total=len(chunk)*len(years)
+            entries.append({"done":checks,"total":total,"complete":bool(total and checks==total)})
+        groups[category]=entries
+    return groups
+
 def build():
     s=load(STORE/"state.json",{})
     initial=load(INITIAL,{})
@@ -178,7 +194,10 @@ def build():
             decision=load(gate_root/"decisions"/f"{number}.json",{})
             ranked=ranked_for_research(report or {})
             adoption_complete=bool(ranked and decision.get("id")==ranked[0]["id"] and decision.get("status") not in (None,"pending","comparison_pending"))
-            rounds.append({"round":number,"candidateCount":count,"years":ys,"complete":bool(report),
+            current_year_totals={y["year"]:load(rp/f'{y["year"]}.json',{}).get("totals",{}) for y in ys}
+            expanded_records=(load(rp/"expanded.json",{}) or {}).get("records",{})
+            progress=group_progress(plan,current_year_totals,expanded_records,years,bool(report))
+            rounds.append({"round":number,"candidateCount":count,"years":ys,"complete":bool(report),"groupProgress":progress,
                            "adoptionComplete":adoption_complete,"sourceCommit":plan.get("sourceCommit"),"expandedTotal":expanded_total,"expandedDone":expanded_done})
     completed=len(history)
     latest=load(STORE/"latest.json")

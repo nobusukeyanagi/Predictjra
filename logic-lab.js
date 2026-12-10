@@ -219,16 +219,16 @@ function paintResearchState(d){
   tile.querySelector('strong').textContent=alive?'研究中':'停止中';
   tile.title=actionsStatus===null?'Actionsの状態を直接取得できないため、直近の保存時刻から推定しています。':'GitHub Actionsの稼働状況に基づく表示です。';
  }
- // The first unfinished stage is the current stage while research is alive.
- // Saved checkpoints certify completion; stopped research has no active stage.
+ // Selection groups share one annual computation; mark them together.
+ // Index groups are processed one model at a time.
  const cells=Array.from($('lab-rounds')?.firstElementChild?.children||[]).slice(2);
- let marked=false;
+ const unfinished=cells.find(cell=>!cell.classList.contains('lab-step-done'));
+ const phase=unfinished?.dataset.phase;
  for(const cell of cells){
   const done=cell.classList.contains('lab-step-done');
-  const active=alive&&!done&&!marked;
-  if(active)marked=true;
+  const active=alive&&!done&&(phase==='selection'?cell.dataset.phase===phase:cell===unfinished);
   cell.className=done?'lab-step-done':active?'lab-step-active':'lab-step-pending';
-  cell.setAttribute('aria-label',cell.textContent+(done?' 完了':active?' 実施中':' 未完了'));
+  cell.setAttribute('aria-label',(cell.title||cell.textContent)+(done?' 完了':active?' 実施中':' 未完了'));
  }
 }
 async function refreshActionsState(){
@@ -257,13 +257,26 @@ function render(d){
  const progressStatus=researchAlive(d)?'研究中':'停止中';
  replace('lab-kpis',kpi('状態',progressStatus),kpi('累計ラウンド',fmt(d.completedRounds)),kpi('累計研究理論数',fmt(d.candidateEvaluations)),kpi('累計検証年数',fmt(d.candidateYearEvaluations)));
  const rbody=$('lab-rounds');rbody.replaceChildren();{
-  const years=[...new Set((d.years?.length?d.years:[2022,2023,2024,2025,2026]).map(Number))].sort((a,b)=>a-b);
-  const completed=new Set((r?.years||[]).map(y=>Number(y.year)));
-  const steps=[['理論生成',Boolean(r)],...years.map(y=>[String(y),completed.has(y)||Boolean(r?.complete)]),...(r?.expandedTotal?[['指数検証 '+r.expandedDone+'/'+r.expandedTotal,r.expandedDone===r.expandedTotal]]:[]),['採用判定',Boolean(r?.adoptionComplete)]];
-  $('lab-progress-heading').colSpan=steps.length;
-  row(rbody,['R'+d.round,fmt(r?.candidateCount),...steps.map(([label,done])=>({t:label,c:done?'lab-step-done':'lab-step-pending'}))]);
-  steps.forEach(([label,done],i)=>{
-   rbody.lastElementChild.children[i+2].setAttribute('aria-label',label+(done?' 完了':' 未完了'));
+  const years=[...new Set((d.years?.length?d.years:[2022,2023,2024,2025,2026]).map(Number))];
+  const finishedYears=new Set((r?.years||[]).map(y=>Number(y.year)));
+  const steps=[{label:r?'完了':'―',done:Boolean(r),phase:'generation',title:'理論生成'}];
+  const groups=[['selection-evolve','選馬進化','selection'],['selection-explore','選馬探索','selection'],['index-evolve','指数進化','index'],['index-explore','指数探索','index']];
+  groups.forEach(([key,name,phase],group)=>{
+   for(let slot=0;slot<3;slot++){
+    const number=(group%2)*3+slot+1;
+    const checkpoint=r?.groupProgress?.[key]?.[slot];
+    // Compatibility until the newly built dashboard supplies group checkpoints.
+    const fallback=phase==='selection'?finishedYears.size===years.length:(r?.expandedDone||0)>=(group%2*3+slot+1)*8;
+    const done=Boolean(r?.complete)||(checkpoint?checkpoint.complete:Boolean(r)&&!r.groupProgress&&fallback);
+    const info=checkpoint?('（'+checkpoint.done+'/'+checkpoint.total+' 理論年検証）'):'';
+    steps.push({label:String(number),done,phase,title:name+' '+number+info});
+   }
+  });
+  steps.push({label:r?.adoptionComplete?'完了':'―',done:Boolean(r?.adoptionComplete),phase:'adoption',title:'採用判定'});
+  row(rbody,['R'+d.round,fmt(r?.candidateCount),...steps.map(s=>({t:s.label,c:s.done?'lab-step-done':'lab-step-pending'}))]);
+  steps.forEach((s,i)=>{
+   const cell=rbody.lastElementChild.children[i+2];
+   cell.dataset.phase=s.phase;cell.title=s.title;
   });
  }
  paintResearchState(d);
