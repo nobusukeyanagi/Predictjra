@@ -239,7 +239,9 @@ function render(d){
     const records=theory?.yearly,base=adopted?.yearly;
     const w=overallROI(subset,records,'win'),t=overallROI(subset,records,'tri');
     const sc=periodScore(subset,records);
-    return [isAdopted?pct(w):compare(w,overallROI(subset,base,'win')),isAdopted?pct(t):compare(t,overallROI(subset,base,'tri')),scoreText(sc)];
+    const baseScore=periodScore(subset,base);
+    const scoreCell=!isAdopted&&subset.length>1?{...compare(sc,baseScore),t:scoreText(sc)}:scoreText(sc);
+    return [isAdopted?pct(w):compare(w,overallROI(subset,base,'win')),isAdopted?pct(t):compare(t,overallROI(subset,base,'tri')),scoreCell];
    };
    row(target,[label,...values(previous),...values(target===b?researchBest:validationBest),...values(adopted,true)]);
    if(subset.length>1)target.lastElementChild.style.fontWeight='700';
