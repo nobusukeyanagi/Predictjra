@@ -180,12 +180,14 @@ function render(d){
    cell.append(step);
   });
  }
- const c=d.comparison,b=$('lab-yearly');b.replaceChildren();
+ const c=d.comparison,b=$('lab-yearly'),v=$('lab-validation-yearly');b.replaceChildren();v.replaceChildren();
  const end=c?.validationEnd;
- $('lab-comparison-periods').textContent='研究期間：2022/01/01～2024/12/31 ｜ 検証期間：2025/01/01～'+(end?end.replaceAll('-','/'):'集計対象末日未確認');
+ $('lab-comparison-periods').textContent='研究期間：2022/01/01～2024/12/31';
+ $('lab-validation-period').textContent='検証期間：2025/01/01～'+(end?end.replaceAll('-','/'):'集計対象末日未確認');
+ $('lab-validation-best-label').textContent='最良'+(c?.champion?.theoryNumber?'（'+c.champion.theoryNumber+'）':'');
  $('lab-previous-label').textContent="前回"+(c?.previous?.champion?.theoryNumber?"（"+c.previous.champion.theoryNumber+"）":"");
  $('lab-best-label').textContent="最良"+(c?.champion?.theoryNumber?"（"+c.champion.theoryNumber+"）":"");
- $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?c.label+' 結果':c.label):'年度別回収率（集計待ち）';
+ $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?c.label+' 研究結果':c.label):'年度別回収率（集計待ち）';
  const champion=$('lab-champion');champion.replaceChildren();
  if(c?.champion){
   champion.append(node('div','最良理論 '+(c.champion.theoryNumber||'―')+' ｜ 評価値 '+scoreText(c.champion.score),'lab-summary-title'),node('div',describe(c.champion)+' ｜ '+gate(c.gate)+(c.champion.spec?.family==='expanded'?' ｜ 本番適用準備中':'')));
@@ -193,8 +195,9 @@ function render(d){
  if(c){
   const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(a)-Number(b));
   const previous=c.previous?.champion,previousBase=c.previous?.baseline||{},best=c.champion;
-  const periods=[...ys.map(y=>[y,[y],false]),['研究期間',ys.filter(y=>Number(y)>=2022&&Number(y)<=2024),true],['検証期間',ys.filter(y=>Number(y)>=2025),false],['全年度',ys,false]];
-  for(const [label,subset,official] of periods){
+  const research=ys.filter(y=>Number(y)>=2022&&Number(y)<=2024),validation=ys.filter(y=>Number(y)>=2025);
+  const periods=[...research.map(y=>[y,[y],false,b]),['研究期間',research,true,b],...validation.map(y=>[y,[y],false,v]),['検証期間',validation,false,v],['全年度',ys,false,v]];
+  for(const [label,subset,official,target] of periods){
    if(!subset.length)continue;
    const bw=overallROI(subset,c.baseline,'win'),bt=overallROI(subset,c.baseline,'tri');
    const values=(theory,base)=>{
@@ -203,11 +206,12 @@ function render(d){
     const sc=official&&Number.isFinite(theory?.score)?theory.score:periodScore(subset,records,base);
     return [compare(w,overallROI(subset,base,'win')),compare(t,overallROI(subset,base,'tri')),scoreText(sc)];
    };
-   row(b,[label,pct(bw),pct(bt),Number.isFinite(bw)&&Number.isFinite(bt)?'0.00':'―',...values(previous,previousBase),...values(best,c.baseline)]);
-   if(subset.length>1)b.lastElementChild.style.fontWeight='700';
+   row(target,[label,pct(bw),pct(bt),Number.isFinite(bw)&&Number.isFinite(bt)?'0.00':'―',...(target===b?values(previous,previousBase):[]),...values(best,c.baseline)]);
+   if(subset.length>1)target.lastElementChild.style.fontWeight='700';
   }
-  if(!ys.length)empty(b,10,'集計待ち');
- }else empty(b,10,'集計待ち');
+  if(!b.children.length)empty(b,10,'集計待ち');
+  if(!v.children.length)empty(v,7,'集計待ち');
+ }else{empty(b,10,'集計待ち');empty(v,7,'集計待ち');}
  renderCandidates();
  renderHistory();chart([...(d.history||[])].sort((a,b)=>a.round-b.round));
  renderAdoption(d);
