@@ -42,7 +42,11 @@ class Context:
         ts=[seconds(r.get("time")) for r in rows if math.isfinite(seconds(r.get("time")))]
         ss=[num(r.get("last_3f")) for r in rows if math.isfinite(num(r.get("last_3f")))]
         third=min((seconds(r.get("time")) for r in rows if num(r.get("finish_position"))==3 and math.isfinite(seconds(r.get("time")))),default=math.nan)
-        return [{**r,"_field":len(rows),"_ref":self.reference(r),"_median":float(np.median(ts)) if ts else math.nan,
+        refs={}
+        for r in rows:
+            key=tuple(self.keys(r))
+            if key not in refs:refs[key]=self.reference(r)
+        return [{**r,"_field":len(rows),"_ref":refs[tuple(self.keys(r))],"_median":float(np.median(ts)) if ts else math.nan,
                  "_section":float(np.median(ss)) if ss else math.nan,"_third":third} for r in rows]
     def update(self,rows):
         for r in rows:

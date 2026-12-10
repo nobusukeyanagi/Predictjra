@@ -56,7 +56,7 @@ def configuration(round_no):
             "iterations":rng.choice((55,75,100)),
             "regularization":rng.choice((7,12,20)),
             "featureMode":rng.choice(("all","form","speed")),
-            "source":rng.choice(("raw","recalculated","hybrid","existing","index-blend","full")),
+            "source":("recalculated","full","raw","hybrid","existing","index-blend")[round_no%6],
             "index":ix.settings(rng),
             "minWinRatio":rng.choice((.3,.45,.6,.8))}
 def policy_grid():

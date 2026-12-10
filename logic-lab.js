@@ -109,10 +109,12 @@ function renderRawRacing(d){
  host.append(node('p','取得元：'+Object.keys(coverage.sources||{}).join('・'),'lab-note'));
  if(!report){host.append(node('p','生データモデルの検証結果は集計待ちです。','lab-note'));return;}
  const part=node('div',null,'lab-adoption-part');host.append(part);
- part.append(node('h2','生データモデル（試験研究）'));
+ part.append(node('h2','指数算出・生データ・融合研究（試験研究）'));
+ const sourceNames={raw:'生データ',recalculated:'再算出指数',hybrid:'生データ＋再算出指数',existing:'既存指数', 'index-blend':'既存指数＋再算出指数',full:'全情報融合'};
+ if(report.champion?.config)part.append(node('p','最有力理論の情報源：'+(sourceNames[report.champion.config.source||'raw']||'―')+' ｜ 今回の探索：'+(sourceNames[report.lastSource]||'―')));
  if(report.round)part.append(node('p','ラウンド '+fmt(report.round)+' ｜ 検証済み理論数（累計） '+fmt(report.evaluatedTotal)+' ｜ 最有力理論の研究スコア '+scoreText(report.champion?.score)+'（R0：0.00）'));
- adoptionTable(part,['年度','検証レース','過去走情報あり','単勝 R0','単勝 生データ','三連単 R0','三連単 生データ'],Object.entries(report.years||{}).sort((a,b)=>Number(b[0])-Number(a[0])).map(([year,v])=>[year,fmt(v.races),pct(v.runners?100*v.rawHistoryRunners/v.runners:null),pct(v.baseline?.winROI),pct(v.raw_probability?.winROI),pct(v.baseline?.triROI),pct(v.raw_probability?.triROI)]));
- part.append(node('p','過去の競走結果のみから学習する独立検証です。2022～2024年の成績で理論を選定し、2025年以降は検証専用です。未取得項目・初期学習期間を含み、現在の採用判定には使用しません。'+(coverage.fingerprint!==report.fingerprint?' 最新取得分の再検証待ち。':''),'lab-note'));
+ adoptionTable(part,['年度','検証レース','過去走情報あり','単勝 R0','単勝 最有力','三連単 R0','三連単 最有力'],Object.entries(report.years||{}).sort((a,b)=>Number(b[0])-Number(a[0])).map(([year,v])=>[year,fmt(v.races),pct(v.runners?100*v.rawHistoryRunners/v.runners:null),pct(v.baseline?.winROI),pct(v.raw_probability?.winROI),pct(v.baseline?.triROI),pct(v.raw_probability?.triROI)]));
+ part.append(node('p','生データ・既存指数・再算出指数を組み合わせ、指数算出式から選馬方法まで探索します。2022～2024年の成績で理論を選定し、2025年以降は検証専用です。未取得項目・初期学習期間を含み、現在の採用判定には使用しません。'+(coverage.fingerprint!==report.fingerprint?' 最新取得分の再検証待ち。':''),'lab-note'));
 }
 function renderPeriods(d){
  const body=$('lab-periods');body.replaceChildren();
