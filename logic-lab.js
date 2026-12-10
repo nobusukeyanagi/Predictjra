@@ -181,6 +181,8 @@ function render(d){
   });
  }
  const c=d.comparison,b=$('lab-yearly');b.replaceChildren();
+ const end=c?.validationEnd;
+ $('lab-comparison-periods').textContent='研究期間：2022/01/01～2024/12/31 ｜ 検証期間：2025/01/01～'+(end?end.replaceAll('-','/'):'集計対象末日未確認');
  $('lab-previous-label').textContent="前回"+(c?.previous?.champion?.theoryNumber?"（"+c.previous.champion.theoryNumber+"）":"");
  $('lab-best-label').textContent="最良"+(c?.champion?.theoryNumber?"（"+c.champion.theoryNumber+"）":"");
  $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?c.label+' 結果':c.label):'年度別回収率（集計待ち）';

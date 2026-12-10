@@ -49,6 +49,14 @@ jobs:
         with:
           ref: main
 
+      - name: Fetch evaluated race snapshot
+        shell: bash
+        run: |
+          SNAPSHOT=$(python3 -c 'import json,pathlib; p=pathlib.Path("data/history_cache/continuous_lab/latest.json"); print(json.loads(p.read_text()).get("sourceCommit","") if p.exists() else "")')
+          if [[ "$SNAPSHOT" =~ ^[0-9a-f]{40}$ ]] && ! git cat-file -e "$SNAPSHOT:data/races.json" 2>/dev/null; then
+            git fetch --depth=1 origin "$SNAPSHOT" || echo "::warning::Evaluated snapshot unavailable; validation end date will be omitted"
+          fi
+
       - name: Configure Pages
         uses: actions/configure-pages@v6
 

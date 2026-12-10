@@ -54,6 +54,25 @@ def theory_numbers(number,plan):
     # Rank order must never be used to assign a number.
     return {key:f"R{number}-{i:02d}" for i,key in enumerate(plan.get("specs",{}),1)}
 
+def validation_end(report):
+    """Use the evaluated snapshot, not newer or unpublished race data."""
+    if not report:return None
+    years=report.get("checkYears",[])
+    if not years:return None
+    if max(years)==2025:return "2025-12-31"
+    commit=report.get("sourceCommit")
+    if not commit:return None
+    try:
+        race_data=json.loads(subprocess.check_output(
+            ["git","show",commit+":data/races.json"],cwd=ROOT))
+    except (subprocess.SubprocessError,ValueError):
+        return None
+    days=[d["date"] for d in race_data.get("days",[])
+          if d.get("date","")[:4].isdigit() and int(d["date"][:4]) in years
+          and d.get("races") and all(r.get("result") and r.get("status") in
+              ("hit","miss","result-only") for r in d["races"])]
+    return max(["2025-12-31",*days])
+
 def build():
     s=load(STORE/"state.json",{})
     initial=load(INITIAL,{})
@@ -113,6 +132,7 @@ def build():
         comparison={"label":"初回72候補比較（継続研究前）","champion":champion,"baseline":baselines(initial),
                     "candidates":[compact(c) for c in initial.get("ranked",[])],"gate":initial.get("retrospectiveGatePassed")}
     else:comparison=None
+    if comparison:comparison["validationEnd"]=validation_end(report)
     try:
         updated=subprocess.check_output(["git","log","-1","--format=%cI","--","data/history_cache/continuous_lab","data/history_cache/logic_lab"],cwd=ROOT,text=True).strip() or None
     except subprocess.SubprocessError:updated=None
