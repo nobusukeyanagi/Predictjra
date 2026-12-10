@@ -46,7 +46,7 @@ function periodScore(years,records,baseline){
  }
  return Math.min(...diffs.slice(0,2))+.15*Math.min(...diffs.slice(2))+.10*worst;
 }
-function gate(x){return x===true?'回収率条件通過':x===false?'回収率条件未通過':'未判定';}
+function gate(x){return x===true?'回収率条件合格':x===false?'回収率条件不合格':'未判定';}
 function describe(c){
  if(!c)return '未選定';
  const s=c.spec||{};
@@ -101,7 +101,7 @@ function adoptionTable(host,headers,rows,tableClass){
  headers.forEach(label=>tr.append(node('th',label)));head.append(tr);table.append(head,body);
  rows.forEach(cells=>row(body,cells));wrap.append(table);host.append(wrap);
 }
-function decision(v){return {t:v===true?'通過':v===false?'未通過':'未判定',c:v===true?'lab-up':v===false?'lab-down':''};}
+function decision(v){return {t:v===true?'合格':v===false?'不合格':'未判定',c:v===true?'lab-up':v===false?'lab-down':''};}
 function renderAdoption(d){
  const s=d.shadow,summary=$('lab-adoption-status'),hist=$('lab-adoption-historical');
  summary.replaceChildren();hist.replaceChildren();
