@@ -117,20 +117,27 @@ function renderAdoption(d){
  const c=s?.historical?.checks||{},worst=s?.historical?.worstAnnualDelta;
  const results=s?.historicalResults||{};
  const pt=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(2)+'pt':'―';
- const roiText=period=>{
-  const a=results[period]?.candidate;
+ const roiKeys=capped=>capped?['winCappedROI','triCappedROI']:['winROI','triROI'];
+ const roiText=(period,capped=false)=>{
+  const a=results[period]?.candidate,[win,tri]=roiKeys(capped);
   if(!a)return '―';
-  return '単勝 '+pct(a.winROI)+' ／ 三連単 '+pct(a.triROI)+'\n制限後 '+pct(a.winCappedROI)+' ／ '+pct(a.triCappedROI);
+  return '単勝 '+pct(a[win])+' ／ 三連単 '+pct(a[tri]);
+ };
+ const roiDecision=(period,capped=false)=>{
+  const a=results[period]?.candidate,b=results[period]?.baseline,keys=roiKeys(capped);
+  return decision(keys.every(k=>Number.isFinite(a?.[k])&&Number.isFinite(b?.[k]))?keys.every(k=>a[k]>=b[k]):undefined);
  };
  const gainText=period=>{
   const a=results[period]?.candidate,b=results[period]?.baseline;
   if(!a||!b)return '―';
   return '単勝 '+pt(a.winROI-b.winROI)+' ／ 三連単 '+pt(a.triROI-b.triROI);
  };
- adoptionTable(hist,['評価項目','採用条件','結果','判定'],[
- ['研究期間の回収率','通常・高額配当制限とも単勝・三連単がR0以上',roiText('development'),decision(c.developmentBoth)],
+ adoptionTable(hist,['項目','条件','結果','判定'],[
+ ['研究期間の回収率（通常）','単勝・三連単がR0以上',roiText('development'),roiDecision('development')],
+ ['研究期間の回収率（高額配当制限）','単勝・三連単がR0以上',roiText('development',true),roiDecision('development',true)],
  ['研究期間の改善幅','単勝・三連単のいずれかが5pt以上改善',gainText('development'),decision(c.developmentGain)],
- ['判定期間の回収率','通常・高額配当制限とも単勝・三連単がR0以上',roiText('check'),decision(c.checkBoth)],
+ ['判定期間の回収率（通常）','単勝・三連単がR0以上',roiText('check'),roiDecision('check')],
+ ['判定期間の回収率（高額配当制限）','単勝・三連単がR0以上',roiText('check',true),roiDecision('check',true)],
  ['判定期間の改善幅','単勝・三連単のいずれかが5pt以上改善',gainText('check'),decision(c.checkGain)],
  ['年度別安定性','最大悪化10pt以内',pt(worst),decision(c.annualStability)]
  ],'lab-historical-table');
