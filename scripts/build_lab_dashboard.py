@@ -138,8 +138,11 @@ def build():
                             "champion":first_compact,"sourceCommit":report.get("sourceCommit"),
                             "adoptionStatus":decision.get("status") if first_compact and decision.get("id")==first_compact["id"] else None})
         if number==current:
+            decision=load(gate_root/"decisions"/f"{number}.json",{})
+            ranked=(report or {}).get("ranked") or []
+            adoption_complete=bool(ranked and decision.get("id")==ranked[0]["id"] and decision.get("status") not in (None,"pending"))
             rounds.append({"round":number,"candidateCount":count,"years":ys,"complete":bool(report),
-                           "sourceCommit":plan.get("sourceCommit")})
+                           "adoptionComplete":adoption_complete,"sourceCommit":plan.get("sourceCommit")})
     completed=len(history)
     latest=load(STORE/"latest.json")
     rp=report_path(latest) if latest else None
