@@ -1,0 +1,93 @@
+{
+  "mode": "historical-only",
+  "id": "1513cd11e20c0d28",
+  "round": 147,
+  "sourceCommit": "3a4a67785371b31259b633fb911b533ce482d063",
+  "status": "not_qualified",
+  "historical": {
+    "passed": false,
+    "checks": {
+      "researchImprovement": true,
+      "checkImprovement": false
+    },
+    "overallScore": 81.36262591775397,
+    "incumbentScore": 65.91229219102702,
+    "incumbentId": "unified-d3-main-v1",
+    "researchScore": 92.69405451200501,
+    "incumbentResearchScore": 63.72668412527871,
+    "checkScore": 64.25780994766794,
+    "incumbentCheckScore": 69.2207052886546,
+    "yearCount": 5,
+    "researchYearCount": 3,
+    "policy": "period-score-v7"
+  },
+  "effectiveDate": null,
+  "historicalScore": 92.69405451200501,
+  "historicalResults": {
+    "development": {
+      "candidate": {
+        "n": 9461,
+        "win": 770520,
+        "tri": 26351660,
+        "winStake": 946100,
+        "triStake": 25351200,
+        "winHits": 1663,
+        "triHits": 179,
+        "winCapped": 620140,
+        "triCapped": 6141760,
+        "winROI": 81.44170806468661,
+        "triROI": 103.94640095932343,
+        "winCappedROI": 65.54698234858894,
+        "triCappedROI": 24.226703272428917
+      },
+      "baseline": {
+        "n": 9461,
+        "win": 698900,
+        "tri": 13583600,
+        "winStake": 946100,
+        "triStake": 25351200,
+        "winHits": 1839,
+        "triHits": 219,
+        "winCapped": 635040,
+        "triCapped": 6529440,
+        "winROI": 73.87168375436,
+        "triROI": 53.58168449619742,
+        "winCappedROI": 67.12186872423634,
+        "triCappedROI": 25.75594054719303
+      }
+    },
+    "check": {
+      "candidate": {
+        "n": 6247,
+        "win": 461050,
+        "tri": 9193290,
+        "winStake": 624700,
+        "triStake": 16803000,
+        "winHits": 1016,
+        "triHits": 109,
+        "winCapped": 384600,
+        "triCapped": 3623800,
+        "winROI": 73.80342564430927,
+        "triROI": 54.7121942510266,
+        "winCappedROI": 61.565551464703056,
+        "triCappedROI": 21.566386954710467
+      },
+      "baseline": {
+        "n": 6247,
+        "win": 521070,
+        "tri": 9246720,
+        "winStake": 624700,
+        "triStake": 16803000,
+        "winHits": 1215,
+        "triHits": 135,
+        "winCapped": 438360,
+        "triCapped": 4798810,
+        "winROI": 83.4112373939491,
+        "triROI": 55.03017318336011,
+        "winCappedROI": 70.17128221546342,
+        "triCappedROI": 28.559245372850086
+      }
+    }
+  },
+  "productionPromoted": false
+}
