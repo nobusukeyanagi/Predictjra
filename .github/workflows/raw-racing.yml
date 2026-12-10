@@ -1,4 +1,4 @@
-name: Raw racing data and independent research
+name: 02 生データ取得
 on:
   push:
     branches: [main]
@@ -7,7 +7,7 @@ on:
   schedule:
     - cron: '17,47 * * * *'
   workflow_run:
-    workflows: ['Update race data']
+    workflows: ['01 レースデータ更新']
     types: [completed]
 permissions:
   contents: write

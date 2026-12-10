@@ -1,4 +1,4 @@
-name: Logic Lab - continuous strategy research
+name: 03 継続研究
 on:
   push:
     branches: [main]
@@ -7,7 +7,7 @@ on:
   schedule:
     - cron: '23,53 * * * *'
   workflow_run:
-    workflows: ['Update race data']
+    workflows: ['01 レースデータ更新']
     types: [completed]
 permissions:
   contents: write

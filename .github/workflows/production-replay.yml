@@ -1,8 +1,8 @@
-name: Reconstruct adopted theory for public history
+name: 04 本番反映
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ['Update race data']
+    workflows: ['01 レースデータ更新']
     types: [completed]
 permissions:
   contents: write
