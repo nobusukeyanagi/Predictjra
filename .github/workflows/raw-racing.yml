@@ -2,7 +2,7 @@ name: 02 生データ取得
 on:
   push:
     branches: [main]
-    paths: ['scripts/raw_racing_data.py','.github/workflows/raw-racing.yml']
+    paths: ['scripts/raw_racing_data.py','.github/workflows/raw-racing.yml', 'scripts/workflow_publication.py', 'scripts/test_workflow_efficiency.py', 'requirements.txt']
   workflow_dispatch:
     inputs:
       failure_streak:
@@ -91,7 +91,10 @@ jobs:
       - name: Check whether public dashboard changed
         if: success()
         id: publish
-        run: echo "needed=$(python scripts/workflow_publication.py)" >> "$GITHUB_OUTPUT"
+        run: |
+          if ! needed=$(python scripts/workflow_publication.py); then needed=true; fi
+          if [[ "$needed" != false ]]; then needed=true; fi
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
       - name: Publish acquisition coverage before model evaluation
         if: success() && steps.publish.outputs.needed == 'true'
         env:
