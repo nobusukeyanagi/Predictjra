@@ -138,13 +138,7 @@ function renderRawRacing(d){
  adoptionTable(part,['年','検証レース','過去走情報あり','単勝 R0','単勝 最良','三連単 R0','三連単 最良'],Object.entries(report.years||{}).sort((a,b)=>Number(b[0])-Number(a[0])).map(([year,v])=>[year,fmt(v.races),pct(v.runners?100*v.rawHistoryRunners/v.runners:null),pct(v.baseline?.winROI),pct(v.raw_probability?.winROI),pct(v.baseline?.triROI),pct(v.raw_probability?.triROI)]));
  part.append(node('p','生データ・既存指数・再算出指数を組み合わせ、指数算出式から選馬方法まで探索します。2022～2024年の成績で理論を選定し、2025年以降は検証専用です。未取得項目・初期学習期間を含み、現在の採用判定には使用しません。'+(coverage.fingerprint!==report.fingerprint?' 最新取得分の再検証待ち。':''),'lab-note'));
 }
-function renderPeriods(d){
- const body=$('lab-periods');body.replaceChildren();
- const p=d.periods||{};
- const years=p.validationYears||[];
- row(body,['研究期間','2022～2024年（固定）','理論生成・進化・順位付け']);
- row(body,['判定期間','2025年以降（随時追加）','本番採用判定'+(years.length?' ／ 集計対象 '+years.join('・')+'年':'')]);
-}
+
 function renderHistory(){
  const hb=$('lab-history');hb.replaceChildren();const hist=[...(data?.history||[])].sort((a,b)=>b.round-a.round),more=$('lab-history-more');if(!hist.length)empty(hb,9,'継続研究の集計待ち');else hist.slice(0,showAllHistory?hist.length:3).forEach(h=>row(hb,[h.round,fmt(h.candidateCount),h.champion?.theoryNumber||'―',pct(overallROI(Object.keys(h.champion?.yearly||{}),h.champion?.yearly,'win')),pct(overallROI(Object.keys(h.champion?.yearly||{}),h.champion?.yearly,'tri')),scoreText(h.champion?.score),scoreText(periodScore(Object.keys(h.champion?.yearly||{}).filter(y=>Number(y)>=2025),h.champion?.yearly)),scoreText(h.champion?.totalScore),['promoted','adopted'].includes(h.adoptionStatus)?'採用':['not_qualified','implementation_pending','previously_adopted'].includes(h.adoptionStatus)?'不採用':['pending','comparison_pending'].includes(h.adoptionStatus)?'保留':'未判定']));
  more.hidden=hist.length<=3;more.textContent=showAllHistory?'最新3件のみ表示':'すべて表示（'+hist.length+'件）';more.setAttribute('aria-expanded',String(showAllHistory&&hist.length>3));
@@ -252,7 +246,6 @@ function render(d){
  renderCandidates();
  renderHistory();chart([...(d.history||[])].sort((a,b)=>a.round-b.round));
  renderAdoption(d);
- renderPeriods(d);
  renderRawRacing(d);
  const prod=$('lab-production');prod.replaceChildren();const events=d.production?.events||[];prod.append(node('p',events.length?'直近の変更：'+(events.at(-1).event==='promote'?'本番採用':'旧理論へ復帰')+' / '+(events.at(-1).theoryNumber||events.at(-1).id)+' / 適用開始 '+events.at(-1).effectiveDate:'現行：unified-d3-main-v1（新理論採用待ち）'));if(events.length)for(const e of [...events].reverse())prod.append(node('p',e.effectiveDate+' ｜ '+(e.event==='promote'?'本番採用':'旧理論へ復帰')+' ｜ '+(e.theoryNumber||e.id),'lab-note'));
 }

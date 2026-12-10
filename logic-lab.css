@@ -67,3 +67,7 @@
 .lab-adoption-summary-grid>.lab-adoption-summary-tail{white-space:normal;min-width:0}
 
 @media(max-width:520px){.lab-adoption-summary-grid{grid-template-columns:repeat(6,max-content) minmax(max-content,1fr);overflow-x:auto}}
+
+.lab-policy-list{margin:0;padding-left:1.5em;font-size:13px;line-height:1.65}
+.lab-policy-list li+li{margin-top:4px}
+.lab-policy-list ul{margin:4px 0;padding-left:1.5em}
