@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """Regression contract for Actions that write Predictjra main.
 
-Rebuild historical predictions can run for a long time. It must not race the scheduled
-Update race data workflow for main, and both writers must safely retry non-conflicting
-manual pushes without ever force-pushing.
+Live updates and manual historical validation share one workflow-level
+concurrency group. Both jobs must safely retry non-conflicting pushes without
+force-pushing; historical validation cannot promote legacy prediction code.
 """
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 UPDATE = ROOT / ".github" / "workflows" / "update-races.yml"
-REBUILD = ROOT / ".github" / "workflows" / "rebuild-history.yml"
 GROUP = "group: predictjra-data-writer"
 
 
@@ -28,8 +27,16 @@ def check(path: Path) -> None:
 
 def main() -> int:
     check(UPDATE)
-    check(REBUILD)
-    print("OK: Actions main-writer serialization and safe push retry contract passed")
+    text = UPDATE.read_text(encoding="utf-8")
+    assert "inputs.mode != 'rebuild'" in text
+    assert "inputs.mode == 'rebuild'" in text
+    assert text.count("git push origin HEAD:main") == 2
+    assert text.count("git rebase origin/main") == 2
+    assert "cp scripts/prediction_logic_candidate.py scripts/prediction_logic_production.py" not in text
+    assert "git add -A -- data/history_cache/manifest.json" in text
+    assert not (UPDATE.parent / "rebuild-history.yml").exists()
+    assert not (UPDATE.parent / "raw-racing-research.yml").exists()
+    print("OK: unified race-data writer, isolated rebuild validation and safe push contract passed")
     return 0
 
 

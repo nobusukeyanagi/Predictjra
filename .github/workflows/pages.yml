@@ -21,7 +21,7 @@ on:
       - 'favicon.svg'
       - 'CNAME'
 
-  # 手動再公開、およびRebuildのapply後の再公開
+  # 手動再公開、および採用理論の反映後の再公開
   workflow_dispatch:
 
   # 通常の自動レース更新完了後に再公開
@@ -124,7 +124,7 @@ jobs:
 
   notify-discord:
     # Discord通知は通常のレースデータ更新を受けた公開時だけ。
-    # デザイン変更・手動公開・過去レースRebuildでは送信しない。
+    # デザイン変更・手動公開・過去データ再構築では通知しない（01がsend=falseを出力）。
     if: >-
       github.event_name == 'workflow_run' &&
       github.event.workflow_run.name == '01 レースデータ更新' &&
