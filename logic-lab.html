@@ -23,38 +23,62 @@
 <section class="lab-panel"><h2>採用判定</h2><div id="lab-adoption-status" class="lab-champion"></div><div class="lab-scroll"><table class="lab-yearly-table"><colgroup><col span="10"></colgroup><thead><tr><th rowspan="2">年</th><th colspan="3" id="lab-validation-best-label">選出</th><th colspan="3" id="lab-validation-adopted-label">採用</th><th colspan="3" id="lab-overall-best-label">最高</th></tr><tr><th>単勝</th><th>三連単</th><th>判定評価</th><th>単勝</th><th>三連単</th><th>判定評価</th><th>単勝</th><th>三連単</th><th>判定評価</th></tr></thead><tbody id="lab-validation-yearly"></tbody></table></div><p class="lab-note" id="lab-validation-period"></p><p class="lab-note" id="lab-overall-period"></p><div id="lab-adoption-historical" class="lab-adoption-part"></div><div id="lab-production-section" class="lab-adoption-part" hidden><h2>採用・復帰履歴</h2><div id="lab-production"></div><p class="lab-note">採用後は15開催日単位・500レース以上で監視し、単勝または三連単が5ポイント以上かつ統計的に有意に悪化した場合、旧理論へ戻します。</p></div></section>
 <section class="lab-panel"><div class="lab-panel-heading"><h2>研究履歴</h2><button id="lab-history-more" type="button" hidden aria-expanded="false" aria-controls="lab-history">すべて表示</button></div><div id="lab-chart" class="lab-chart"></div><div class="lab-scroll"><table class="lab-history-table"><colgroup><col span="9"></colgroup><thead><tr><th>ラウンド</th><th>研究理論数</th><th>選出理論</th><th>全期間単勝</th><th>全期間三連単</th><th>研究評価</th><th>判定評価</th><th>総合評価</th><th>採用判定</th></tr></thead><tbody id="lab-history"></tbody></table></div></section>
 <section class="lab-panel"><div class="lab-panel-heading"><h2>生データ取得状況</h2><p id="lab-raw-status" class="lab-status" role="status"></p></div><div id="lab-raw-racing"></div></section>
-<section class="lab-panel"><h2>研究方針</h2>
-<ul class="lab-policy-list">
-<li>研究期間：2022～2024年（固定）。理論生成・進化・順位付けに使用する。</li>
-<li>判定期間：2025年以降。確定済みレースを随時追加し、本番採用判定に使用する。判定期間の成績を理論の順位付けや改良に使用しない。</li>
-<li>研究対象：指数算出方法、走破タイム補正、展開・能力評価、近走の加重配分、コース適性、情報源の融合、危険馬・本命・対抗・相手・購入点数の選定方法。ラウンド109から指数算出・生データ研究を統合している。</li>
-<li>研究理論の生成：選馬理論進化・選馬理論探索・指数理論進化・指数理論探索を各24件、計96件とする。4区分それぞれの優秀理論を独立して最大8件保存し、研究評価のみで親を選定する。選馬理論進化は24件を改良、選馬理論探索は探索系統の改良12件・完全新規12件とする。指数理論は各3モデル×8種類の選馬方式とし、指数理論進化は3モデルを改良、指数理論探索は探索系統の改良と完全新規を1対2・2対1で交互に配分する（2ラウンド平均で各12件）。未育成の系統は独立した初期理論から開始する。指数検証はモデル単位で途中保存し、次回の処理に引き継ぐ。採用理論の比較用再評価は研究理論数に含めない。生成済みのラウンドは従来の計画で完了する。</li>
-<li>生データの取得対象（全26項目）：
-<ul>
-<li>レース情報（8項目）：レースID、開催日、レース名、コース種別（芝・ダート等）、距離、回り方向、天候、馬場状態。</li>
-<li>出走馬情報（7項目）：枠番、馬番、馬名、馬ID、性齢、斤量、馬体重。</li>
-<li>関係者情報（4項目）：騎手名、騎手ID、調教師名、調教師ID。</li>
-<li>競走成績（5項目）：着順、走破タイム、着差、上がり3F、通過順位。</li>
-<li>市場情報（2項目）：人気、単勝オッズ。</li>
-</ul>
-全項目取得の判定は所定の必須項目の充足とデータの一致に基づく。欠損は未取得レース・欠損馬を優先し、取得処理完了後も未補完データが残っている限り自動継続する。同一レースへの外部再取得は6時間以上の間隔を設け、待機中は10分間隔で再開を確認する。予想時点で利用可能な情報のみを研究・予想に使用する。</li>
-<li>回収率：払戻総額÷購入総額×100。</li>
-<li>評価：単勝回収率と三連単回収率の算術平均。研究評価は研究期間、判定評価は判定期間、総合評価は全期間を対象とし、年別評価は当該年のみを対象とする。</li>
-<li>選出理論：各ラウンドの研究評価1位の理論。採用理論の再評価は研究順位に含めない。</li>
-<li>最高理論：過去の全研究候補のうち、研究結果では研究評価、採用判定では判定評価が最高の理論。当時の集計期間による参考表示とする。</li>
-<li>採用条件：選出理論が以下の4条件をすべて満たし、本番適用可能であること。
-<ul>
-<li>研究期間の研究評価が採用理論を上回る。</li>
-<li>研究評価が採用理論を上回る年が研究期間の過半数ある。</li>
-<li>判定期間の判定評価が採用理論を上回る。</li>
-<li>判定評価が採用理論を上回る年が判定期間の過半数ある。</li>
-</ul>
-採用判定は同じ対象期間で再評価した採用理論と比較する。</li>
-<li>本番反映：採用時は公開ページの全期間・全予想対象レースを同一理論で再計算し、検証完了後に一括反映する。当時の公開予想と公式結果は元データに保持し、再計算成績と区別する。</li>
-<li>継続研究：GitHub Actionsでラウンド番号を通算し、新規データがなくても研究を継続する。新規結果は次ラウンドの判定期間に反映する。</li>
-<li>研究履歴：選出理論・採用判定は当時の記録を維持し、評価値は現行の算出方法で表示する。保存済みチェックポイントを公開する。</li>
-<li>検証上の留意点：判定期間のデータを繰り返し使用するため、独立した将来検証ではない。過去成績は将来の回収率を保証しない。</li>
-</ul></section>
+<section class="lab-panel lab-policy"><h2>研究方針</h2>
+<p>過去のレースで予想理論を繰り返し改良し、別の期間でも現行の採用理論を上回ることを確認できた場合に、本番の予想理論を更新する。</p>
+<h3>1. 研究期間と判定期間を分離する</h3>
+<div class="lab-policy-periods">
+ <div class="lab-policy-block lab-policy-research"><strong>研究期間｜2022～2024年</strong><span>固定期間で理論を検証・順位付けし、優秀理論を次の研究へ継承する。</span></div>
+ <div class="lab-policy-block"><strong>判定期間｜2025年以降</strong><span>確定済みレースを随時追加し、選出理論の採用可否を確認する。</span></div>
+</div>
+<p>判定期間の成績は理論生成・順位付け・親理論の選定に使用しない。予想には、そのレースの予想時点で利用できる情報のみを使用する。</p>
+<h3>2. 4つの研究区分で独立して理論を育てる</h3>
+<p>選馬理論は既存の指数を用いた馬の選定方法を研究し、指数理論は指数の算出方法と選馬方法の組合せを研究する。進化では過去の優秀理論を改良し、探索では改良と完全新規の理論を組み合わせる。</p>
+<div class="lab-scroll"><table class="lab-policy-theories"><thead><tr><th>研究区分</th><th>毎ラウンドの生成方法</th><th>理論数</th></tr></thead><tbody>
+<tr><td>選馬理論進化</td><td>優秀な選馬理論を改良</td><td>24</td></tr>
+<tr><td>選馬理論探索</td><td>改良12件＋完全新規12件</td><td>24</td></tr>
+<tr><td>指数理論進化</td><td>改良3モデル × 選馬方式8種</td><td>24</td></tr>
+<tr><td>指数理論探索</td><td>改良・新規の計3モデル × 選馬方式8種</td><td>24</td></tr>
+<tr class="lab-policy-total"><td colspan="2">合計</td><td>96</td></tr>
+</tbody></table></div>
+<p>各区分の過去の優秀理論を研究評価順に最大8件ずつ保存し、同じ区分の改良に使用する。指数系は異なるモデルを最大8件保存する。指数理論探索の改良・新規モデル数は1対2と2対1を交互に配分する（2ラウンド平均で各12理論）。未育成の系統は独立した初期理論から開始する。</p>
+<div class="lab-policy-flow" role="group" aria-label="研究と採用の流れ">
+ <div class="lab-policy-block lab-policy-flow-start"><strong>96理論を生成・検証</strong><span>研究期間の評価で順位付け</span></div>
+ <div class="lab-policy-branches">
+  <div class="lab-policy-branch"><div class="lab-policy-arrow" aria-hidden="true">↓</div><div class="lab-policy-block lab-policy-research"><strong>区分別の優秀理論を保存</strong><span>4区分それぞれ最大8件</span></div><div class="lab-policy-arrow" aria-hidden="true">↓</div><div class="lab-policy-block lab-policy-research"><strong>次ラウンドの研究へ</strong><span>採用の有無にかかわらず継承</span></div></div>
+  <div class="lab-policy-branch"><div class="lab-policy-arrow" aria-hidden="true">↓</div><div class="lab-policy-block"><strong>研究評価1位を選出</strong><span>同じ期間の採用理論と比較</span></div><div class="lab-policy-arrow" aria-hidden="true">↓</div><div class="lab-policy-block lab-policy-promotion"><strong>採用判定・本番反映</strong><span>4条件合格＋本番適用可能</span></div></div>
+ </div>
+</div>
+<p>研究対象は指数算出方法、走破タイム補正、展開・能力評価、近走の加重配分、コース適性、情報源の融合、危険馬・本命・対抗・相手・購入点数の選定方法。ラウンド109から指数算出・生データ研究を統合している。生成済みのラウンドは従来の計画で完了する。</p>
+<h3>3. 評価方法と比較する理論</h3>
+<div class="lab-policy-formula"><strong>回収率</strong> ＝ 払戻総額 ÷ 購入総額 × 100<br><strong>評価</strong> ＝（単勝回収率 ＋ 三連単回収率）÷ 2</div>
+<p>研究評価は研究期間、判定評価は判定期間、総合評価は全期間の回収率を用いる。年別評価は当該年のみを対象とする。期間の回収率は期間全体の払戻・購入総額から算出する。</p>
+<div class="lab-scroll"><table class="lab-policy-definitions"><tbody>
+<tr><th>選出理論</th><td>当回の研究評価1位。採用理論の比較用再評価は研究順位・研究理論数に含めない。</td></tr>
+<tr><th>採用理論</th><td>本番採用された理論。採用判定では選出理論と同じ対象期間で再評価して比較する。</td></tr>
+<tr><th>最高理論</th><td>過去の全研究候補の最高評価。研究結果では研究評価、採用判定では判定評価の最高記録を当時の集計期間で参考表示する。</td></tr>
+</tbody></table></div>
+<h3>4. 採用判定と本番反映</h3>
+<p>選出理論が採用理論に対して次の4項目をすべて上回る条件を満たした場合に、採用候補とする。</p>
+<div class="lab-scroll"><table class="lab-policy-gate"><thead><tr><th>期間</th><th>評価値</th><th>年別成績</th></tr></thead><tbody>
+<tr><th>研究期間</th><td>研究評価が上回る</td><td>上回る年が過半数</td></tr>
+<tr><th>判定期間</th><td>判定評価が上回る</td><td>上回る年が過半数</td></tr>
+</tbody></table></div>
+<p>4項目を満たし、かつ本番適用可能な理論を採用する。現時点では指数系理論の本番適用は準備段階であり、合格しても自動採用しない。過去に採用した理論も自動再採用の対象外とする。</p>
+<p>採用後は公開ページの全期間・全予想対象レースを同一理論で再計算し、検証完了後に一括反映する。当時の公開予想と公式結果は元データに保持し、再計算成績と区別する。本番反映と次ラウンドの研究は独立して進行する。</p>
+<p>採用後は15開催日単位・500レース以上で監視し、単勝または三連単が5ポイント以上かつ統計的に有意に悪化した場合は旧理論に戻す。</p>
+<h3>5. 生データの取得・補完</h3>
+<div class="lab-scroll"><table class="lab-policy-definitions"><tbody>
+<tr><th>レース情報（8）</th><td>レースID、開催日、レース名、コース種別（芝・ダート等）、距離、回り方向、天候、馬場状態</td></tr>
+<tr><th>出走馬情報（7）</th><td>枠番、馬番、馬名、馬ID、性齢、斤量、馬体重</td></tr>
+<tr><th>関係者情報（4）</th><td>騎手名、騎手ID、調教師名、調教師ID</td></tr>
+<tr><th>競走成績（5）</th><td>着順、走破タイム、着差、上がり3F、通過順位</td></tr>
+<tr><th>市場情報（2）</th><td>人気、単勝オッズ</td></tr>
+</tbody></table></div>
+<p>全26項目を取得対象とし、所定の必須項目の充足とデータの一致により全項目取得を判定する。未取得レース・欠損馬を優先して補完し、未補完データが残る限り自動継続する。同一レースの外部再取得は6時間以上の間隔を設け、待機中は10分間隔で再開を確認する。</p>
+<h3>6. 継続研究と検証上の留意点</h3>
+<p>GitHub Actionsでラウンド番号を通算し、新規データがなくても研究を継続する。新規結果は次ラウンドの判定期間に反映する。指数検証はモデル単位で途中保存し、次回の処理に引き継ぐ。研究履歴は当時の選出理論・採用判定を維持し、評価値は現行の算出方法で表示する。保存済みチェックポイントを公開する。</p>
+<p class="lab-note">判定期間のデータは繰り返し使用するため、完全に独立した将来検証ではない。過去の回収率は将来の回収率を保証しない。</p>
+</section>
 </div>
 </main>
 </body>
