@@ -91,10 +91,10 @@ function renderAdoption(d){
  hist.append(node('h2','判定結果'));
  const h=s?.historical||{},c=h.checks||{};
  const pt=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(2)+'pt':'―';
- adoptionTable(hist,['項目','条件','結果','基準','判定'],[
- ['総合評価','採用理論を上回る',scoreText(h.overallScore),scoreText(h.incumbentScore),decision(c.overallImprovement)],
- ['判定期間の評価','R0以上',scoreText(h.checkScore),scoreText(h.checkBaselineScore),decision(c.checkScore)],
- ['年度別安定性','各年度の単勝・三連単のどちらもR0比の悪化10pt以内',pt(h.worstAnnualDelta),'-10.00pt',decision(c.annualStability)]
+ adoptionTable(hist,['項目','条件','基準','結果','判定'],[
+ ['総合評価','採用理論を上回る',scoreText(h.incumbentScore),scoreText(h.overallScore),decision(c.overallImprovement)],
+ ['判定期間の評価','R0以上',scoreText(h.checkBaselineScore),scoreText(h.checkScore),decision(c.checkScore)],
+ ['年度別安定性','各年度の単勝・三連単のどちらもR0比の悪化10pt以内','-10.00pt',pt(h.worstAnnualDelta),decision(c.annualStability)]
  ],'lab-historical-table');
 }
 
