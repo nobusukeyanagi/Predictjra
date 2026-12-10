@@ -169,7 +169,7 @@ function render(d){
  $('lab-load-status').hidden=true;
  $('lab-status').removeAttribute('title');
  $('lab-status').textContent='最終更新 '+dt(d.checkpointAt);
- replace('lab-kpis',kpi('累計ラウンド',fmt(d.completedRounds)),kpi('累計研究理論',fmt(d.candidateEvaluations)),kpi('累計検証年度',fmt(d.candidateYearEvaluations)));
+ replace('lab-kpis',kpi('累計ラウンド',fmt(d.completedRounds)),kpi('累計研究理論数',fmt(d.candidateEvaluations)),kpi('累計検証年数',fmt(d.candidateYearEvaluations)));
  const rbody=$('lab-rounds');rbody.replaceChildren();{
   const r=d.rounds.find(x=>x.round===d.round);
   const progress=r?.complete?100:d.totalTasks>0?Math.min(100,Math.max(0,Math.round(100*d.completedTasks/d.totalTasks))):0;
