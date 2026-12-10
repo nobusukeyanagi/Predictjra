@@ -103,7 +103,7 @@ function renderCategoryResults(d){
   row(body,[label,fmt(items.length),scoreText(len?scores[len-1]:null),scoreText(median),scoreText(len?scores[0]:null)]);
  }
  const unclassified=candidates.filter(c=>!categories.some(([key])=>key===c.category)).length;
- $('lab-category-note').textContent='各区分の当回全理論の研究評価を集計。中央は中央値（偶数件の場合は中央2件の平均）。'+(unclassified?' 区分記録なし：'+fmt(unclassified)+'件（集計対象外）。':'');
+ const note=$('lab-category-note');note.hidden=!unclassified;note.textContent=unclassified?'区分記録なし：'+fmt(unclassified)+'件（集計対象外）。':'';
 }
 function chart(history){
  const host=$('lab-chart');host.replaceChildren();
