@@ -81,18 +81,18 @@ function chart(history){
  const defs=add('defs',{}),clip=document.createElementNS(ns,'clipPath'),rect=document.createElementNS(ns,'rect');
  clip.setAttribute('id','lab-roi-clip');rect.setAttribute('x',left-4);rect.setAttribute('y',30);rect.setAttribute('width',right-left+8);rect.setAttribute('height',145);clip.append(rect);defs.append(clip);
  const series=[['winROI','#174c35'],['triROI','#b3261e']];
- for(const [key,color] of series){const pts=history.map((h,i)=>[x(i),h.champion?.check?.[key]]).filter(p=>Number.isFinite(p[1]));if(pts.length>1)add('polyline',{points:pts.map(p=>p[0]+','+y(p[1])).join(' '),fill:'none',stroke:color,'stroke-width':2,'clip-path':'url(#lab-roi-clip)'});for(const p of pts)add('circle',{cx:p[0],cy:y(p[1]),r:3,fill:color,'clip-path':'url(#lab-roi-clip)'});}
+ for(const [key,color] of series){const pts=history.map((h,i)=>[x(i),h.champion?.check?.[key]]).filter(p=>Number.isFinite(p[1]));if(pts.length>1)add('polyline',{points:pts.map(p=>p[0]+','+y(p[1])).join(' '),fill:'none',stroke:color,'stroke-width':2,'clip-path':'url(#lab-roi-clip)'});}
  const scoreColor='#315fba';
  const scorePoints=history.map((h,i)=>[x(i),h.champion?.score]).filter(p=>Number.isFinite(p[1]));
  if(scorePoints.length>1)add('polyline',{points:scorePoints.map(p=>p[0]+','+sy(p[1])).join(' '),fill:'none',stroke:scoreColor,'stroke-width':2,'clip-path':'url(#lab-roi-clip)'});
- for(const p of scorePoints)add('circle',{cx:p[0],cy:sy(p[1]),r:3,fill:scoreColor,'clip-path':'url(#lab-roi-clip)'});
+ 
  const totalColor='#9357a5';
  const totalPoints=history.map((h,i)=>[x(i),h.champion?.totalScore]).filter(p=>Number.isFinite(p[1]));
  if(totalPoints.length>1)add('polyline',{points:totalPoints.map(p=>p[0]+','+sy(p[1])).join(' '),fill:'none',stroke:totalColor,'stroke-width':2,'clip-path':'url(#lab-roi-clip)'});
- for(const p of totalPoints)add('circle',{cx:p[0],cy:sy(p[1]),r:3,fill:totalColor,'clip-path':'url(#lab-roi-clip)'});
+ 
  const stride=Math.max(1,Math.ceil(history.length/Math.max(4,Math.floor((right-left)/55))));
  history.forEach((h,i)=>{if(i%stride===0||i===history.length-1)add('text',{x:x(i),y:192,'text-anchor':'middle',fill:'#65716a','font-size':10},h.round);});
- host.append(svg);const legend=node('div',null,'lab-chart-legend');legend.append(node('span','● 単勝'),node('span','● 三連単'),node('span','● 研究評価'),node('span','● 総合評価'));legend.children[0].style.color='#174c35';legend.children[1].style.color='#b3261e';legend.children[2].style.color=scoreColor;legend.children[3].style.color=totalColor;host.append(legend);
+ host.append(svg);const legend=node('div',null,'lab-chart-legend');legend.append(node('span','━ 単勝'),node('span','━ 三連単'),node('span','━ 研究評価'),node('span','━ 総合評価'));legend.children[0].style.color='#174c35';legend.children[1].style.color='#b3261e';legend.children[2].style.color=scoreColor;legend.children[3].style.color=totalColor;host.append(legend);
  if(values.some(v=>v<min||v>max))host.append(node('p','40～120%の範囲外の値はグラフ表示範囲外です。実数値は履歴表で確認できます。','lab-note'));
 }
 function adoptionTable(host,headers,rows,tableClass){
@@ -128,9 +128,9 @@ function renderAdoption(d){
   return '単勝 '+pt(a.winROI-b.winROI)+' ／ 三連単 '+pt(a.triROI-b.triROI);
  };
  adoptionTable(hist,['評価項目','採用条件','結果','判定'],[
- ['研究期間（2022～2024年）の回収率','通常・高額配当制限とも単勝・三連単がR0以上',roiText('development'),decision(c.developmentBoth)],
+ ['研究期間の回収率','通常・高額配当制限とも単勝・三連単がR0以上',roiText('development'),decision(c.developmentBoth)],
  ['研究期間の改善幅','単勝・三連単のいずれかが5pt以上改善',gainText('development'),decision(c.developmentGain)],
- ['判定期間（2025年以降）の回収率','通常・高額配当制限とも単勝・三連単がR0以上',roiText('check'),decision(c.checkBoth)],
+ ['判定期間の回収率','通常・高額配当制限とも単勝・三連単がR0以上',roiText('check'),decision(c.checkBoth)],
  ['判定期間の改善幅','単勝・三連単のいずれかが5pt以上改善',gainText('check'),decision(c.checkGain)],
  ['年度別安定性','最大悪化10pt以内',pt(worst),decision(c.annualStability)]
  ],'lab-historical-table');
