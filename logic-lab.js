@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const fmt=n=>n==null||!Number.isFinite(Number(n))?'―':Number(n).toLocaleString('ja-JP');
 const pct=n=>n==null||!Number.isFinite(Number(n))?'―':Number(n).toFixed(2)+'%';
-const scoreText=n=>Number.isFinite(n)?n.toFixed(2)+'%':'―';
+const scoreText=n=>Number.isFinite(n)?n.toFixed(2):'―';
 const dt=x=>x?new Date(x).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',hour12:false}):'―';
 const node=(tag,t,cls)=>{const e=document.createElement(tag);if(t!=null)e.textContent=t;if(cls)e.className=cls;if(cls==='lab-summary-title')e.style.fontWeight='700';return e;};
 const replace=(id,...items)=>$(id).replaceChildren(...items);
@@ -52,7 +52,7 @@ function chart(history){
  for(let i=0;i<=4;i++){const v=max-i*20;add('line',{x1:left,y1:y(v),x2:right,y2:y(v),stroke:'#dce3df'});add('text',{x:left-5,y:y(v)+4,'text-anchor':'end',fill:'#65716a','font-size':10},v.toFixed(0)+'%');}
  add('text',{x:left,y:15,fill:'#65716a','font-size':10},'回収率');
  add('text',{x:right,y:15,'text-anchor':'end',fill:'#315fba','font-size':10},'評価');
- for(let i=0;i<=4;i++){const v=scoreMax-i*(scoreMax-scoreMin)/4;add('text',{x:right+5,y:sy(v)+4,'text-anchor':'start',fill:'#315fba','font-size':10},Number(v.toFixed(2)).toString()+'%');}
+ for(let i=0;i<=4;i++){const v=scoreMax-i*(scoreMax-scoreMin)/4;add('text',{x:right+5,y:sy(v)+4,'text-anchor':'start',fill:'#315fba','font-size':10},Number(v.toFixed(2)).toString());}
  const defs=add('defs',{}),clip=document.createElementNS(ns,'clipPath'),rect=document.createElementNS(ns,'rect');
  clip.setAttribute('id','lab-roi-clip');rect.setAttribute('x',left-4);rect.setAttribute('y',30);rect.setAttribute('width',right-left+8);rect.setAttribute('height',145);clip.append(rect);defs.append(clip);
  const series=[['winROI','#174c35'],['triROI','#b3261e']];
