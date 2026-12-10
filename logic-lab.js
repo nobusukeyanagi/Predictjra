@@ -88,7 +88,18 @@ function renderAdoption(d){
  const productionScore=periodScore(validationYears,d.comparison?.adopted?.yearly);
  const selectedScore=periodScore(validationYears,d.comparison?.champion?.yearly);
  const status={promoted:'採用',adopted:'採用',not_qualified:'不採用',implementation_pending:'不採用（本番適用準備中）',pending:'判定保留',comparison_pending:'判定保留（採用理論の再評価待ち）',previously_adopted:'不採用（再採用対象外）'}[s?.status]||'判定待ち';
- summary.append(node('div','選出理論 '+(d.comparison?.champion?.theoryNumber||s?.theoryNumber||'―')+' ｜ 判定評価 '+scoreText(selectedScore)+' ｜ '+status,'lab-summary-title'),node('div','採用理論 '+productionText+' ｜ 判定評価 '+scoreText(productionScore)+(chosen&&chosen.eventId!==d.production?.replay?.eventId?' ｜ 本番反映準備中':'')));
+ const grid=node('div',null,'lab-adoption-summary-grid');
+ const pending=chosen&&chosen.eventId!==d.production?.replay?.eventId;
+ const appendSummary=(label,score,tail,bold=false)=>{
+  [label,'｜','判定評価 '+scoreText(score),tail?'｜':'',tail||''].forEach((value,i)=>{
+   const cell=node('span',value,bold?'lab-summary-title':null);
+   if(i===4)cell.classList.add('lab-adoption-summary-tail');
+   grid.append(cell);
+  });
+ };
+ appendSummary('選出理論 '+(d.comparison?.champion?.theoryNumber||s?.theoryNumber||'―'),selectedScore,status,true);
+ appendSummary('採用理論 '+productionText,productionScore,pending?'本番反映準備中':'');
+ summary.append(grid);
  if(s?.id&&d.comparison?.champion?.id&&s.id!==d.comparison.champion.id)summary.append(node('div','判定対象は最新の選出理論とは異なります。','lab-note'));
  hist.append(node('h2','判定結果'));
  const h=s?.historical||{},c=h.checks||{};
