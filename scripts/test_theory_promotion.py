@@ -36,28 +36,37 @@ assert adoption_status(candidate,{"passed":True},current,{"events":[{"event":"pr
 assert adoption_status(candidate,{"passed":True},current,{"events":[{"event":"promote","id":"new","effectiveDate":"2027-01-01"}]},"2026-12-10")=="pending"
 print("PASS historical-only promotion, implementation guard and rollback protection")
 
-# All-year scoring and the adoption gate use the same weighted score.
+# Check-period score, strict per-ticket majority, and independent 80% floors.
 from promotion_gate import historical_gate
 from unittest.mock import patch
-from build_lab_dashboard import total_score
+from build_lab_dashboard import total_score,totals
 from types import SimpleNamespace
-def perf(roi):
-    return {"n":1,"win":roi*10,"tri":roi*10,"winStake":1000,"triStake":1000,
-            "winCapped":roi*10,"triCapped":roi*10}
+def perf(win,tri=None):
+    tri=win if tri is None else tri
+    return {"n":1,"win":win*10,"tri":tri*10,"winStake":1000,"triStake":1000,
+            "winCapped":win*10,"triCapped":tri*10}
 base={str(y):perf(80) for y in (2022,2023,2024,2025,2026)}
 def theory(key,values):
-    return {"id":key,"yearly":{y:perf(v) for y,v in zip(base,values)}}
+    return {"id":key,"yearly":{y:perf(*v) if isinstance(v,tuple) else perf(v) for y,v in zip(base,values)}}
 candidate=theory("new",[90,90,90,85,85])
 incumbent=theory("old",[85,85,85,82,82])
-report={"checkYears":[2025,2026],"ranked":[candidate],"controls":{"old":incumbent}}
-with patch("promotion_gate.lab",return_value=SimpleNamespace(round_dir=lambda report:None)),patch("build_lab_dashboard.baselines",return_value={y:__import__("build_lab_dashboard").totals(v) for y,v in base.items()}):
-    result=historical_gate(candidate,report,{"id":"old"})
-    assert result["passed"] and result["overallScore"]>result["incumbentScore"] and result["checkScore"]>=result["checkBaselineScore"]
-    assert not historical_gate(theory("bad",[110,110,110,65,65]),report,{"id":"old"})["passed"]
-    assert not historical_gate(candidate,report,{"id":"missing"})["passed"]
-    assert historical_gate(candidate,report,{"id":"unified-d3-main-v1"})["incumbentScore"]==80
-    assert not historical_gate(incumbent,{"checkYears":[2025,2026],"ranked":[incumbent],"controls":{"old":incumbent}},{"id":"old"})["checks"]["overallImprovement"]
-print("PASS overall-score gate, same-round production comparison, validation and stability guards")
+report={"developmentYears":[2022,2023,2024],"checkYears":[2025,2026],"ranked":[candidate],"controls":{"old":incumbent}}
+with patch("promotion_gate.lab",return_value=SimpleNamespace(round_dir=lambda report:None)),patch("build_lab_dashboard.baselines",return_value={y:totals(v) for y,v in base.items()}):
+    def gate(c,who="old"):return historical_gate(c,report,{"id":who})
+    result=gate(candidate)
+    assert result["passed"] and result["majority"]==3 and result["winYears"]==5 and result["triYears"]==5
+    assert gate(theory("boundary",[80,90,90,85,85]))["passed"]
+    assert not gate(theory("two",[120,120,85,82,82]))["checks"]["winMajority"]
+    assert not gate(theory("bad-win",[(79,120),90,90,90,90]))["checks"]["winMinimum"]
+    assert not gate(theory("bad-tri",[(120,79),90,90,90,90]))["checks"]["triMinimum"]
+    assert not gate(theory("tri-majority",[(100,85),(100,85),(100,85),(100,100),(100,100)]))["checks"]["triMajority"]
+    assert not gate(candidate,"missing")["passed"]
+    assert gate(candidate,"unified-d3-main-v1")["incumbentScore"]==80
+    assert not gate(incumbent)["checks"]["checkImprovement"]
+    assert not gate(theory("research-only",[120,120,120,80,80]))["checks"]["checkImprovement"]
+    assert gate(theory("check-only",[80,80,80,85,85]))["checks"]["checkImprovement"]
+    assert gate(theory("incomplete",[90,90]))["checks"]["winMinimum"] is None
+print("PASS five adoption conditions, strict majority, check-period gate and missing comparator guards")
 
 assert total_score({"yearly":{"2022":{"winStake":100,"triStake":200,"winROI":80,"triROI":120}}})==100
 assert total_score({"yearly":{"2022":{"winStake":100,"triStake":200,"winROI":80,"triROI":120},"2023":{"winStake":300,"triStake":200,"winROI":100,"triROI":80}}})==97.5

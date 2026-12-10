@@ -52,29 +52,43 @@ def effective_date(days):
 
 def historical_gate(candidate,report,current):
     from build_lab_dashboard import compact,baselines,total_score
-    rp=lab().round_dir(report)
-    base=baselines(report,rp)
+    base=baselines(report,lab().round_dir(report))
     cand=compact(candidate)
-    overall=total_score(cand,base)
-    years=[str(y) for y in report["checkYears"]]
-    check=total_score({"yearly":{y:cand["yearly"].get(y) for y in years}},
-                      {y:base.get(y) for y in years})
     incumbent=next((r for r in report["ranked"] if r["id"]==current["id"]),None)
     if incumbent is None:incumbent=report.get("controls",{}).get(current["id"])
-    baseline_score=total_score({"yearly":base},base)
-    check_baseline=total_score({"yearly":{y:base.get(y) for y in years}})
-    incumbent_score=baseline_score if current["id"]==LEGACY["id"] else (
-        total_score(compact(incumbent),base) if incumbent else None)
-    worst=None
-    if overall is not None:
-        worst=min(0.,*[cand["yearly"][y][m]-base[y][m] for y in base for m in METRICS[:2]])
-    checks={"overallImprovement":overall>incumbent_score if overall is not None and incumbent_score is not None else None,
-            "checkScore":check>=check_baseline if check is not None and check_baseline is not None else None,
-            "annualStability":worst>=-MAX_ANNUAL_DROP if worst is not None else None}
+    reference=base if current["id"]==LEGACY["id"] else (compact(incumbent)["yearly"] if incumbent else {})
+    years=sorted({str(y) for y in report.get("developmentYears",[])+report.get("checkYears",[])} or set(base))
+    check_years=[str(y) for y in report["checkYears"]]
+    overall=total_score(cand,base) if set(base)==set(years) else None
+    incumbent_score=total_score({"yearly":reference},base) if set(base)==set(years) else None
+    def period(rows):
+        return total_score({"yearly":{y:rows.get(y) for y in check_years}})
+    check_score=period(cand["yearly"])
+    incumbent_check=period(reference)
+    majority=len(years)//2+1 if years else None
+    def annual(kind):
+        metric=kind+"ROI"
+        if not years or set(cand["yearly"])!=set(years):return None,None
+        vals=[(cand["yearly"].get(y) or {}).get(metric) for y in years]
+        if not all(isinstance(v,(int,float)) and math.isfinite(v) for v in vals):return None,None
+        lowest=min(vals)
+        if set(reference)!=set(years):return None,lowest
+        refs=[(reference.get(y) or {}).get(metric) for y in years]
+        if not all(isinstance(v,(int,float)) and math.isfinite(v) for v in refs):return None,lowest
+        return sum(v>r for v,r in zip(vals,refs)),lowest
+    win_years,win_min=annual("win")
+    tri_years,tri_min=annual("tri")
+    checks={"checkImprovement":check_score>incumbent_check if check_score is not None and incumbent_check is not None else None,
+            "winMajority":win_years>=majority if win_years is not None and majority is not None else None,
+            "triMajority":tri_years>=majority if tri_years is not None and majority is not None else None,
+            "winMinimum":win_min>=80 if win_min is not None else None,
+            "triMinimum":tri_min>=80 if tri_min is not None else None}
     return {"passed":all(v is True for v in checks.values()),"checks":checks,
-            "overallScore":overall,"checkScore":check,"checkBaselineScore":check_baseline,"incumbentScore":incumbent_score,
-            "incumbentId":current["id"],"worstAnnualDelta":worst,
-            "policy":"mean-roi-v1"}
+            "overallScore":overall,"incumbentScore":incumbent_score,"incumbentId":current["id"],
+            "checkScore":check_score,"incumbentCheckScore":incumbent_check,
+            "yearCount":len(years),"majority":majority,"winYears":win_years,"triYears":tri_years,
+            "winMinimum":win_min,"triMinimum":tri_min,"minimumROI":80,"policy":"annual-majority-v2"}
+
 
 def paired(rows,seed=47,alpha=.01):
     """Cluster bootstrap on whole racing dates, accounting for unequal stakes."""

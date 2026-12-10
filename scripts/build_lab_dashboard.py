@@ -154,7 +154,7 @@ def build():
                 if candidate["totalScore"] is not None and (overall_best is None or candidate["totalScore"]>overall_best["champion"]["totalScore"]):
                     overall_best=entry
             decision=load(gate_root/"decisions"/f"{number}.json",{})
-            if number!=latest_number and decision.get("historical",{}).get("policy")=="mean-roi-v1":
+            if number!=latest_number and decision.get("historical",{}).get("policy") in ("mean-roi-v1","annual-majority-v2"):
                 selected=next((item for item in ranked if item["id"]==decision.get("id")),None)
                 if selected:
                     first_compact=compact(selected,numbers.get(selected["id"]) or first_numbers.get(selected["id"]))
@@ -198,7 +198,7 @@ def build():
         shadow_public={k:gate.get(k) for k in ("id","status","historical","historicalScore","effectiveDate")}
         n=gate.get("round")
         shadow_public["theoryNumber"]=by_round.get(n,{}).get(gate["id"]) or first_numbers.get(gate["id"])
-        if gate.get("historical",{}).get("policy")!="mean-roi-v1":shadow_public=None
+        if gate.get("historical",{}).get("policy")!="annual-majority-v2":shadow_public=None
     if shadow_public is not None:
         shadow_public["historicalResults"]={p:{k:totals(t) for k,t in v.items()}
                                              for p,v in gate.get("historicalResults",{}).items()}
@@ -224,6 +224,30 @@ def build():
                 event["theoryNumber"]=by_round.get(n,{}).get(key) or event["theoryNumber"]
                 adoption_scores[key]=(event["theoryNumber"],total_score(compact(candidate),baselines(report,rp)))
         event["theoryNumber"],event["totalScore"]=adoption_scores.get(key,(event["theoryNumber"],None))
+    if comparison:
+        event=prod["events"][-1] if prod["events"] else {"id":"unified-d3-main-v1","theoryNumber":"R0"}
+        key=event["id"]
+        number=event.get("theoryNumber") or key
+        adopted={"id":key,"theoryNumber":number,"yearly":{}}
+        same_snapshot=False
+        if key=="unified-d3-main-v1":
+            adopted["yearly"]=comparison.get("baseline",{})
+            same_snapshot=True
+        elif latest:
+            item=next((x for x in latest.get("ranked",[]) if x["id"]==key),None)
+            if item is None:item=latest.get("controls",{}).get(key)
+            if item:
+                adopted=compact(item,number)
+                same_snapshot=True
+            else:
+                original=next((e for e in reversed(prod["events"]) if e["id"]==key and e["event"]=="promote"),None)
+                n=(original or {}).get("reason",{}).get("round")
+                path=round_paths.get(n)
+                old=load(path/"report.json",{}) if path else {}
+                item=next((x for x in old.get("ranked",[]) if x["id"]==key),None)
+                if item:adopted=compact(item,number)
+        adopted["sameSnapshot"]=same_snapshot
+        comparison["adopted"]=adopted
     current_round=next((x for x in rounds if x["round"]==current),None)
     tasks=len(current_round["years"]) if current_round else 0
     return {"version":1,"publishedAt":datetime.now(timezone.utc).isoformat(),"checkpointAt":updated,

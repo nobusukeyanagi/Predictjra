@@ -90,11 +90,13 @@ function renderAdoption(d){
  if(s?.id&&d.comparison?.champion?.id&&s.id!==d.comparison.champion.id)summary.append(node('div','判定対象は最新の選出理論とは異なります。','lab-note'));
  hist.append(node('h2','判定結果'));
  const h=s?.historical||{},c=h.checks||{};
- const pt=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(2)+'pt':'―';
- adoptionTable(hist,['項目','条件','基準','結果','判定'],[
- ['総合評価','採用理論を上回る',scoreText(h.incumbentScore),scoreText(h.overallScore),decision(c.overallImprovement)],
- ['判定期間の評価','R0以上',scoreText(h.checkBaselineScore),scoreText(h.checkScore),decision(c.checkScore)],
- ['年度別安定性','各年度の単勝・三連単のどちらもR0比の悪化10pt以内','-10.00pt',pt(h.worstAnnualDelta),decision(c.annualStability)]
+ const count=v=>Number.isInteger(v)?v+'年度':'―';
+ adoptionTable(hist,['判定条件','基準','結果','判定'],[
+ ['判定期間の総合評価が採用理論を上回る',scoreText(h.incumbentCheckScore),scoreText(h.checkScore),decision(c.checkImprovement)],
+ ['単勝が採用理論を上回る年度が過半数ある',count(h.majority),count(h.winYears),decision(c.winMajority)],
+ ['三連単が採用理論を上回る年度が過半数ある',count(h.majority),count(h.triYears),decision(c.triMajority)],
+ ['単勝が全ての年度で80%以上ある','80.00%',pct(h.winMinimum),decision(c.winMinimum)],
+ ['三連単が全ての年度で80%以上ある','80.00%',pct(h.triMinimum),decision(c.triMinimum)]
  ],'lab-historical-table');
 }
 
@@ -192,13 +194,13 @@ function render(d){
  refreshActionsState();
  const c=d.comparison,b=$('lab-yearly'),v=$('lab-validation-yearly');b.replaceChildren();v.replaceChildren();
  const end=c?.validationEnd;
- $('lab-comparison-periods').textContent='研究期間：2022/01/01～2024/12/31';
+ $('lab-comparison-periods').textContent='研究期間：2022/01/01～2024/12/31'+(c?.adopted&&!c.adopted.sameSnapshot?' ｜ 採用理論は採用時の集計結果（再評価待ち）':'');
  $('lab-validation-period').textContent='判定期間：2025/01/01～'+(end?end.replaceAll('-','/'):'集計対象末日未確認');
  $('lab-validation-best-label').textContent='前回選出'+(c?.champion?.theoryNumber?'（'+c.champion.theoryNumber+'）':'');
  $('lab-overall-best-label').textContent='総合歴代'+(c?.overallBest?.champion?.theoryNumber?'（'+c.overallBest.champion.theoryNumber+'）':'');
  $('lab-overall-period').textContent=c?.overallBest&&c.overallBest.sourceCommit!==c?.sourceCommit?'総合歴代は選定時点の集計結果を表示。':'';
- $('lab-previous-label').textContent="前回"+(c?.champion?.theoryNumber?"（"+c.champion.theoryNumber+"）":"");
- $('lab-best-label').textContent="歴代"+(c?.researchBest?.champion?.theoryNumber?"（"+c.researchBest.champion.theoryNumber+"）":"");
+ $('lab-previous-label').textContent="選出"+(c?.champion?.theoryNumber?"（"+c.champion.theoryNumber+"）":"");
+ $('lab-best-label').textContent="採用"+(c?.adopted?.theoryNumber?"（"+c.adopted.theoryNumber+"）":"");
  $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?c.label+' 研究結果':c.label):'年度別回収率（集計待ち）';
  const champion=$('lab-champion');champion.replaceChildren();
  if(c?.champion){
@@ -206,7 +208,7 @@ function render(d){
  }else champion.textContent='研究理論はまだ集計されていません。';
  if(c){
   const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(a)-Number(b));
-  const previous=c.champion,previousBase=c.baseline||{},best=c.researchBest?.champion||c.champion, bestBase=c.researchBest?.baseline||c.baseline, overall=c.overallBest?.champion,overallBase=c.overallBest?.baseline||{};
+  const previous=c.champion,previousBase=c.baseline||{},best=c.adopted, bestBase=c.baseline, overall=c.overallBest?.champion,overallBase=c.overallBest?.baseline||{};
   const research=ys.filter(y=>Number(y)>=2022&&Number(y)<=2024),validation=ys.filter(y=>Number(y)>=2025);
   const periods=[...research.map(y=>[y,[y],false,b]),['研究期間',research,true,b],...validation.map(y=>[y,[y],false,v]),['判定期間',validation,false,v],['全年度',ys,false,v]];
   for(const [label,subset,official,target] of periods){
