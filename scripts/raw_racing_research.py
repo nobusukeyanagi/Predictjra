@@ -89,10 +89,7 @@ def aggregate(years,records,key):
         for k,v in records[year][key].items():t[k]+=v
     return {**t,**old.ratios(t)}
 def score(candidate,base,yearly):
-    delta=[candidate[m]-base[m] for m in METRICS[:2]]
-    robust=[candidate[m]-base[m] for m in METRICS[2:]]
-    worst=min(0.,*(v["candidate"][m]-v["baseline"][m] for y,v in yearly.items() if y in DEV for m in METRICS[:2]))
-    return min(delta)+.15*min(robust)+.10*worst
+    return (candidate["winROI"]+candidate["triROI"])/2
 def evaluate_config(config,policies,days=None,read_day=None):
     days=raw.expected_days() if days is None else days
     read_day=raw.read_day if read_day is None else read_day
@@ -168,7 +165,7 @@ def evaluate():
     previous=prior.get("champion")
     if previous:
         if prior.get("fingerprint")==coverage["fingerprint"]:
-            records.append(previous)
+            records.append({**previous,"score":score(previous["development"],None,None)})
         elif previous["config"]==new:
             pass # grid includes every previous policy
         else:

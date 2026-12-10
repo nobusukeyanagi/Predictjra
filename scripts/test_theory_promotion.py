@@ -52,9 +52,13 @@ incumbent=theory("old",[85,85,85,82,82])
 report={"checkYears":[2025,2026],"ranked":[candidate],"controls":{"old":incumbent}}
 with patch("promotion_gate.lab",return_value=SimpleNamespace(round_dir=lambda report:None)),patch("build_lab_dashboard.baselines",return_value={y:__import__("build_lab_dashboard").totals(v) for y,v in base.items()}):
     result=historical_gate(candidate,report,{"id":"old"})
-    assert result["passed"] and result["overallScore"]>result["incumbentScore"] and result["checkScore"]>=0
+    assert result["passed"] and result["overallScore"]>result["incumbentScore"] and result["checkScore"]>=result["checkBaselineScore"]
     assert not historical_gate(theory("bad",[110,110,110,65,65]),report,{"id":"old"})["passed"]
     assert not historical_gate(candidate,report,{"id":"missing"})["passed"]
-    assert historical_gate(candidate,report,{"id":"unified-d3-main-v1"})["incumbentScore"]==0
+    assert historical_gate(candidate,report,{"id":"unified-d3-main-v1"})["incumbentScore"]==80
     assert not historical_gate(incumbent,{"checkYears":[2025,2026],"ranked":[incumbent],"controls":{"old":incumbent}},{"id":"old"})["checks"]["overallImprovement"]
 print("PASS overall-score gate, same-round production comparison, validation and stability guards")
+
+assert total_score({"yearly":{"2022":{"winStake":100,"triStake":200,"winROI":80,"triROI":120}}})==100
+assert total_score({"yearly":{"2022":{"winStake":100,"triStake":200,"winROI":80,"triROI":120},"2023":{"winStake":300,"triStake":200,"winROI":100,"triROI":80}}})==97.5
+print("PASS absolute arithmetic mean and stake-weighted period totals")

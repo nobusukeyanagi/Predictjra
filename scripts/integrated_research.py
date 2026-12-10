@@ -20,7 +20,7 @@ def add_candidates(plan,state,commit,load):
     if best:configs.append((best["config"],[best["policy"]]))
     reports=lab.prior_reports(state)
     if reports:
-        previous=(load(lab.ROOT/reports[-1],{}) or {}).get("champion",{}).get("spec",{})
+        previous=(lab.best_for_research(load(lab.ROOT/reports[-1],{}) or {}) or {}).get("spec",{})
         if previous.get("family")=="expanded":
             configs.append((previous["config"],[previous["policy"]]))
     for cfg,policies in configs:

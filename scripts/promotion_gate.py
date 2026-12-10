@@ -61,18 +61,20 @@ def historical_gate(candidate,report,current):
                       {y:base.get(y) for y in years})
     incumbent=next((r for r in report["ranked"] if r["id"]==current["id"]),None)
     if incumbent is None:incumbent=report.get("controls",{}).get(current["id"])
-    incumbent_score=0.0 if current["id"]==LEGACY["id"] else (
+    baseline_score=total_score({"yearly":base},base)
+    check_baseline=total_score({"yearly":{y:base.get(y) for y in years}})
+    incumbent_score=baseline_score if current["id"]==LEGACY["id"] else (
         total_score(compact(incumbent),base) if incumbent else None)
     worst=None
     if overall is not None:
         worst=min(0.,*[cand["yearly"][y][m]-base[y][m] for y in base for m in METRICS[:2]])
     checks={"overallImprovement":overall>incumbent_score if overall is not None and incumbent_score is not None else None,
-            "checkScore":check>=0 if check is not None else None,
+            "checkScore":check>=check_baseline if check is not None and check_baseline is not None else None,
             "annualStability":worst>=-MAX_ANNUAL_DROP if worst is not None else None}
     return {"passed":all(v is True for v in checks.values()),"checks":checks,
-            "overallScore":overall,"checkScore":check,"incumbentScore":incumbent_score,
+            "overallScore":overall,"checkScore":check,"checkBaselineScore":check_baseline,"incumbentScore":incumbent_score,
             "incumbentId":current["id"],"worstAnnualDelta":worst,
-            "policy":"overall-v1"}
+            "policy":"mean-roi-v1"}
 
 def paired(rows,seed=47,alpha=.01):
     """Cluster bootstrap on whole racing dates, accounting for unequal stakes."""
@@ -194,7 +196,10 @@ def tick(days):
     current=active_for(today(),cfg)
     latest=load(STORE/"latest.json")
     if not latest:return
-    champion=(latest.get("ranked") or [latest["champion"]])[0];hist=historical_gate(champion,latest,current)
+    from build_lab_dashboard import ranked_for_research,research_score
+    champion=(ranked_for_research(latest) or [latest["champion"]])[0]
+    champion={**champion,"score":research_score(champion)}
+    hist=historical_gate(champion,latest,current)
     # Preserve old trials and evidence as archives, but close the active pointer.
     pointer=load(GATE/"trial.json")
     if pointer:

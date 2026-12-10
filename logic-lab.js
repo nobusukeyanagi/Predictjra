@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const fmt=n=>n==null||!Number.isFinite(Number(n))?'―':Number(n).toLocaleString('ja-JP');
 const pct=n=>n==null||!Number.isFinite(Number(n))?'―':Number(n).toFixed(2)+'%';
-const scoreText=n=>Number.isFinite(n)?n.toFixed(2):'―';
+const scoreText=n=>Number.isFinite(n)?n.toFixed(2)+'%':'―';
 const dt=x=>x?new Date(x).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',hour12:false}):'―';
 const node=(tag,t,cls)=>{const e=document.createElement(tag);if(t!=null)e.textContent=t;if(cls)e.className=cls;if(cls==='lab-summary-title')e.style.fontWeight='700';return e;};
 const replace=(id,...items)=>$(id).replaceChildren(...items);
@@ -21,30 +21,9 @@ function overallROI(years, records, type){
  }
  return stake>0?100*payout/stake:null;
 }
-function periodScore(years,records,baseline){
- const weighted=(rs,type,capped)=>{
-  let stake=0,payout=0;
-  for(const y of years){
-   const r=rs?.[y],w=r?.[type+'Stake'],roi=r?.[type+(capped?'CappedROI':'ROI')];
-   if(!Number.isFinite(w)||w<0||!Number.isFinite(roi))return null;
-   stake+=w;payout+=w*roi/100;
-  }
-  return stake>0?100*payout/stake:null;
- };
- if(!years.length)return null;
- const diffs=[];
- for(const cap of [false,true])for(const type of ['win','tri']){
-  const x=weighted(records,type,cap),z=weighted(baseline,type,cap);
-  if(x==null||z==null)return null;
-  diffs.push(x-z);
- }
- let worst=0;
- for(const y of years)for(const type of ['win','tri']){
-  const x=records?.[y]?.[type+'ROI'],z=baseline?.[y]?.[type+'ROI'];
-  if(!Number.isFinite(x)||!Number.isFinite(z))return null;
-  worst=Math.min(worst,x-z);
- }
- return Math.min(...diffs.slice(0,2))+.15*Math.min(...diffs.slice(2))+.10*worst;
+function periodScore(years,records){
+ const win=overallROI(years,records,'win'),tri=overallROI(years,records,'tri');
+ return Number.isFinite(win)&&Number.isFinite(tri)?(win+tri)/2:null;
 }
 function gate(x){return x===true?'回収率条件合格':x===false?'回収率条件不合格':'未判定';}
 function describe(c){
@@ -67,17 +46,13 @@ function chart(history){
  const add=(tag,attrs,t)=>{let e=document.createElementNS(ns,tag);for(let [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(t!=null)e.textContent=t;svg.append(e);return e;};
  const values=history.flatMap(h=>[h.champion?.check?.winROI,h.champion?.check?.triROI]).filter(Number.isFinite);
  const min=40,max=120;
- const scores=history.flatMap(h=>[h.champion?.score,h.champion?.totalScore]).filter(Number.isFinite);
- const scoreLow=Math.min(0,...scores),scoreHigh=Math.max(0,...scores);
- const scoreStep=Math.max(1,Math.ceil((scoreHigh-scoreLow)/4));
- let scoreMin=Math.floor(scoreLow/scoreStep)*scoreStep,scoreMax=scoreMin+4*scoreStep;
- if(scoreMax<scoreHigh)scoreMax+=scoreStep;
+ const scoreMin=min,scoreMax=max;
  const sy=v=>175-(v-scoreMin)/(scoreMax-scoreMin)*145;
  const x=i=>left+(history.length===1?(right-left)/2:i*(right-left)/(history.length-1)),y=v=>175-(v-min)/(max-min)*145;
  for(let i=0;i<=4;i++){const v=max-i*20;add('line',{x1:left,y1:y(v),x2:right,y2:y(v),stroke:'#dce3df'});add('text',{x:left-5,y:y(v)+4,'text-anchor':'end',fill:'#65716a','font-size':10},v.toFixed(0)+'%');}
  add('text',{x:left,y:15,fill:'#65716a','font-size':10},'回収率');
  add('text',{x:right,y:15,'text-anchor':'end',fill:'#315fba','font-size':10},'評価');
- for(let i=0;i<=4;i++){const v=scoreMax-i*(scoreMax-scoreMin)/4;add('text',{x:right+5,y:sy(v)+4,'text-anchor':'start',fill:'#315fba','font-size':10},Number(v.toFixed(2)).toString());}
+ for(let i=0;i<=4;i++){const v=scoreMax-i*(scoreMax-scoreMin)/4;add('text',{x:right+5,y:sy(v)+4,'text-anchor':'start',fill:'#315fba','font-size':10},Number(v.toFixed(2)).toString()+'%');}
  const defs=add('defs',{}),clip=document.createElementNS(ns,'clipPath'),rect=document.createElementNS(ns,'rect');
  clip.setAttribute('id','lab-roi-clip');rect.setAttribute('x',left-4);rect.setAttribute('y',30);rect.setAttribute('width',right-left+8);rect.setAttribute('height',145);clip.append(rect);defs.append(clip);
  const series=[['winROI','#174c35'],['triROI','#b3261e']];
@@ -109,7 +84,7 @@ function renderAdoption(d){
  $('lab-production-section').hidden=!events.length;
  const active=events.filter(e=>e.effectiveDate<=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())).at(-1);
  const productionText=active&&active.id!=='unified-d3-main-v1'?(active.theoryNumber||active.id):'R0';
- const productionScore=productionText==='R0'?0:active?.totalScore;
+ const productionScore=productionText==='R0'?periodScore(Object.keys(d.comparison?.baseline||{}),d.comparison?.baseline):s?.historical?.incumbentId===active?.id?s.historical.incumbentScore:active?.totalScore;
  const status={promoted:'採用',adopted:'採用',not_qualified:'不採用',implementation_pending:'不採用（本番適用準備中）',pending:'判定保留',comparison_pending:'判定保留（採用理論の再評価待ち）',previously_adopted:'不採用（再採用対象外）'}[s?.status]||'判定待ち';
  summary.append(node('div','判定対象 '+(d.comparison?.champion?.theoryNumber||s?.theoryNumber||'―')+' ｜ 総合評価 '+scoreText(d.comparison?.champion?.totalScore)+' ｜ '+status,'lab-summary-title'),node('div','採用理論 '+productionText+' ｜ 総合評価 '+scoreText(productionScore)));
  if(s?.id&&d.comparison?.champion?.id&&s.id!==d.comparison.champion.id)summary.append(node('div','判定対象は最新の選出理論とは異なります。','lab-note'));
@@ -118,7 +93,7 @@ function renderAdoption(d){
  const pt=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(2)+'pt':'―';
  adoptionTable(hist,['項目','条件','結果','判定'],[
  ['総合評価','採用理論を上回る（'+scoreText(h.incumbentScore)+'）',scoreText(h.overallScore),decision(c.overallImprovement)],
- ['判定期間の評価','0.00以上',scoreText(h.checkScore),decision(c.checkScore)],
+ ['判定期間の評価','R0以上（'+scoreText(h.checkBaselineScore)+'）',scoreText(h.checkScore),decision(c.checkScore)],
  ['年度別安定性','各年度の単勝・三連単のどちらもR0比の悪化10pt以内',pt(h.worstAnnualDelta),decision(c.annualStability)]
  ],'lab-historical-table');
 }
@@ -137,7 +112,7 @@ function renderRawRacing(d){
  part.append(node('h2','指数算出・生データ・融合研究（試験研究）'));
  const sourceNames={raw:'生データ',recalculated:'再算出指数',hybrid:'生データ＋再算出指数',existing:'既存指数', 'index-blend':'既存指数＋再算出指数',full:'全情報融合'};
  if(report.champion?.config)part.append(node('p','最良理論の情報源：'+(sourceNames[report.champion.config.source||'raw']||'―')+' ｜ 今回の探索：'+(sourceNames[report.lastSource]||'―')));
- if(report.round)part.append(node('p','ラウンド '+fmt(report.round)+' ｜ 検証済み理論数（累計） '+fmt(report.evaluatedTotal)+' ｜ 最良理論の評価値 '+scoreText(report.champion?.score)+'（R0：0.00）'));
+ if(report.round)part.append(node('p','ラウンド '+fmt(report.round)+' ｜ 検証済み理論数（累計） '+fmt(report.evaluatedTotal)+' ｜ 最良理論の評価値 '+scoreText(report.champion?.development?(report.champion.development.winROI+report.champion.development.triROI)/2:null)));
  adoptionTable(part,['年度','検証レース','過去走情報あり','単勝 R0','単勝 最良','三連単 R0','三連単 最良'],Object.entries(report.years||{}).sort((a,b)=>Number(b[0])-Number(a[0])).map(([year,v])=>[year,fmt(v.races),pct(v.runners?100*v.rawHistoryRunners/v.runners:null),pct(v.baseline?.winROI),pct(v.raw_probability?.winROI),pct(v.baseline?.triROI),pct(v.raw_probability?.triROI)]));
  part.append(node('p','生データ・既存指数・再算出指数を組み合わせ、指数算出式から選馬方法まで探索します。2022～2024年の成績で理論を選定し、2025年以降は検証専用です。未取得項目・初期学習期間を含み、現在の採用判定には使用しません。'+(coverage.fingerprint!==report.fingerprint?' 最新取得分の再検証待ち。':''),'lab-note'));
 }
@@ -221,7 +196,7 @@ function render(d){
  $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?c.label+' 研究結果':c.label):'年度別回収率（集計待ち）';
  const champion=$('lab-champion');champion.replaceChildren();
  if(c?.champion){
-  champion.append(node('div','選出理論 '+(c.champion.theoryNumber||'―')+' ｜ 研究評価 '+scoreText(c.champion.score),'lab-summary-title'),node('div',describe(c.champion)+' ｜ '+gate(c.gate)+(c.champion.spec?.family==='expanded'?' ｜ 本番適用準備中':'')));
+  champion.append(node('div','選出理論 '+(c.champion.theoryNumber||'―')+' ｜ 研究評価 '+scoreText(c.champion.score),'lab-summary-title'),node('div',describe(c.champion)+(c.champion.spec?.family==='expanded'?' ｜ 本番適用準備中':'')));
  }else champion.textContent='研究理論はまだ集計されていません。';
  if(c){
   const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(a)-Number(b));
@@ -237,7 +212,7 @@ function render(d){
     const sc=official&&Number.isFinite(theory?.score)?theory.score:periodScore(subset,records,base);
     return [compare(w,overallROI(subset,base,'win')),compare(t,overallROI(subset,base,'tri')),scoreText(sc)];
    };
-   row(target,[label,pct(bw),pct(bt),Number.isFinite(bw)&&Number.isFinite(bt)?'0.00':'―',...values(previous,previousBase),...(target===b?values(best,bestBase):values(overall,overallBase))]);
+   row(target,[label,pct(bw),pct(bt),scoreText(periodScore(subset,c.baseline)),...values(previous,previousBase),...(target===b?values(best,bestBase):values(overall,overallBase))]);
    if(subset.length>1)target.lastElementChild.style.fontWeight='700';
   }
   if(!b.children.length)empty(b,10,'集計待ち');

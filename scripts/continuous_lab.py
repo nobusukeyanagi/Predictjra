@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 import logic_lab as old
+from build_lab_dashboard import mean_roi, research_score, ranked_for_research, best_for_research
 import theory_lab as theory
 import unified_main as unified
 import settlement_rules as settlement
@@ -152,15 +153,15 @@ def plan(s):
     parents=[]
     for report_path in reversed(reports):
         prior=load(ROOT/report_path)
-        parents.extend(x["spec"] for x in prior.get("ranked",[]) if x["spec"].get("family")!="expanded" and len(parents)<8)
+        parents.extend(x["spec"] for x in ranked_for_research(prior) if x["spec"].get("family")!="expanded" and len(parents)<8)
         if len(parents)>=8:break
     # Preserve the best development-only theory as an evolutionary parent.
     if reports:
-        incumbent=load(ROOT/reports[-1])["champion"]["spec"]
+        incumbent=best_for_research(load(ROOT/reports[-1]))["spec"]
         if incumbent.get("family")!="expanded":parents.insert(0,incumbent)
     if reports:
         prior=load(ROOT/reports[-1])
-        best=prior["champion"]["spec"]
+        best=best_for_research(prior)["spec"]
         # Re-evaluate the incumbent on changed data before comparing scores.
         if best.get("family")!="expanded" and prior["sourceCommit"]!=s["sourceCommit"]:specs.append(best)
         if best.get("family")!="expanded" and s["round"]%GRID_COUNT==0:
@@ -358,12 +359,8 @@ def summarize(s,p):
     for k,spec in p["specs"].items():
         a=agg(k,dev);b=agg(k,check)
         yearly={str(y):{**reports[y]["totals"][k],**old.ratios(reports[y]["totals"][k])} for y in s["years"]}
-        # Maximize both actual ROIs while penalizing year instability and jackpot
-        # dependence. Check years are displayed, never used in ranking.
-        delta=[a[m]-bd[m] for m in ("winROI","triROI")]
-        robust=[a[m]-bd[m] for m in ("winCappedROI","triCappedROI")]
-        worst=min(yearly[str(y)][m]-old.ratios(reports[y]["totals"]["baseline"])[m] for y in dev for m in ("winROI","triROI"))
-        score=min(delta)+.15*min(robust)+.10*min(0,worst)
+        # Rank only on the arithmetic mean of the two research-period ROIs.
+        score=mean_roi(a)
         records.append({"id":k,"spec":spec,"score":score,"development":a,"check":b,"yearly":yearly,
                         "gate":all(a[m]>=bd[m] and b[m]>=bc[m] for m in METRICS)})
     controls={r["id"]:r for r in records if r["id"] in p.get("controls",[])}
@@ -372,13 +369,14 @@ def summarize(s,p):
     champion=records[0]
     if prior_reports(s):
         prior=load(ROOT/prior_reports(s)[-1])
-        previous=prior["champion"]
+        previous=best_for_research(prior)
+        previous={**previous,"score":research_score(previous)}
         if previous["spec"].get("family")!="expanded" and prior["sourceCommit"]==s["sourceCommit"] and previous["score"]>champion["score"]:champion=previous
     report={"version":VERSION,"sourceCommit":s["sourceCommit"],"round":s["round"],
             **({"legacyPath":s["legacyPath"]} if s.get("legacyPath") else {}),
             "candidateCount":len(records),"developmentYears":dev,"checkYears":check,
             "baseline":{"development":bd,"check":bc},"champion":champion,
-            "ranked":records,"controls":controls,"notUnseenHoldout":True,"productionPromoted":False}
+            "ranked":records,"controls":controls,"scorePolicy":"mean-roi-v1","notUnseenHoldout":True,"productionPromoted":False}
     path=round_dir(s)/"report.json";write(path,report)
     s["reports"]=(s.get("reports",[])+[str(path.relative_to(ROOT))])[-2:]
     finished=s["round"];s["round"]+=1;s.pop("legacyPath",None)

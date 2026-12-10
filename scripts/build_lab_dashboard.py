@@ -6,7 +6,7 @@ The dashboard never edits the research or production data.
 """
 from pathlib import Path
 from datetime import datetime, timezone
-import argparse, json, subprocess
+import argparse, json, subprocess, math
 
 ROOT=Path(__file__).resolve().parents[1]
 STORE=ROOT/"data/history_cache/continuous_lab"
@@ -35,9 +35,33 @@ def totals(t):
             "winStake":t.get("winStake",0),"triStake":t.get("triStake",0),
             "winHits":t.get("winHits",0),"triHits":t.get("triHits",0)}
 
+# The score is an absolute percentage, not a difference from R0.
+def mean_roi(row):
+    if not row:return None
+    win,tri=row.get("winROI"),row.get("triROI")
+    if not all(isinstance(v,(int,float)) and math.isfinite(v) for v in (win,tri)):return None
+    return (win+tri)/2
+
+def research_score(candidate):
+    return mean_roi(totals(candidate.get("development")))
+
+def ranked_for_research(report):
+    def key(c):
+        value=research_score(c)
+        return (-value if value is not None else math.inf,c["id"])
+    return sorted(report.get("ranked") or [],key=key)
+
+def best_for_research(report):
+    records=ranked_for_research(report)
+    previous=report.get("champion")
+    if previous and research_score(previous) is not None:
+        if not records or research_score(records[0]) is None or research_score(previous)>research_score(records[0]):
+            return previous
+    return records[0] if records else previous
+
 def compact(c,number=None):
     if not c:return None
-    return {"id":c["id"],"theoryNumber":number,"spec":c.get("spec",{}),"score":c.get("score"),
+    return {"id":c["id"],"theoryNumber":number,"spec":c.get("spec",{}),"score":research_score(c),
             "gate":c.get("gate"),"development":totals(c.get("development")),
             "check":totals(c.get("check")),
             "yearly":{str(y):totals(t) for y,t in c.get("yearly",{}).items()}}
@@ -49,22 +73,15 @@ def baselines(report,round_path=None):
                 for y in report.get("developmentYears",[])+report.get("checkYears",[])}
     return {str(y):totals(t) for y,t in report.get("baseline",{}).get("yearly",{}).items()}
 
-def total_score(candidate,base):
+def total_score(candidate,base=None):
     years=candidate.get("yearly",{})
-    if not years or set(years)!=set(base) or any(not years[y] or not base[y] for y in years):return None
-    def weighted(rows,kind,cap):
-        stake=sum(rows[y][kind+"Stake"] for y in years)
-        field=kind+("CappedROI" if cap else "ROI")
-        if not stake or any(rows[y].get(field) is None for y in years):return None
-        return sum(rows[y][kind+"Stake"]*rows[y][field] for y in years)/stake
-    delta=[]
-    for cap in (False,True):
-        for kind in ("win","tri"):
-            a,b=weighted(years,kind,cap),weighted(base,kind,cap)
-            if a is None or b is None:return None
-            delta.append(a-b)
-    worst=min(0,*[years[y][k]-base[y][k] for y in years for k in ("winROI","triROI")])
-    return min(delta[:2])+.15*min(delta[2:])+.10*worst
+    if not years or (base is not None and set(years)!=set(base)) or any(not v for v in years.values()):return None
+    values=[]
+    for kind in ("win","tri"):
+        stake=sum(v[kind+"Stake"] for v in years.values())
+        if not stake or any(v.get(kind+"ROI") is None for v in years.values()):return None
+        values.append(sum(v[kind+"Stake"]*v[kind+"ROI"] for v in years.values())/stake)
+    return sum(values)/2
 
 def theory_numbers(number,plan):
     # JSON preserves the immutable plan's insertion order (generation order).
@@ -101,6 +118,8 @@ def build():
     by_round={};first_numbers={};last_numbers={};champion_numbers={}
     research_best=None;overall_best=None
     gate_root=STORE/"promotion"
+    latest=load(STORE/"latest.json")
+    latest_number=round_number(latest) if latest else None
     for number,rp in sorted(paths):
         plan=load(rp/"plan.json",{})
         if not plan:continue
@@ -122,7 +141,8 @@ def build():
             label=last_numbers.get(c["id"]) if c else None
             champion_numbers[number]=label
             base=baselines(report,rp)
-            ranked=report.get("ranked") or []
+            ranked=ranked_for_research(report) if number==latest_number else (report.get("ranked") or [])
+            # Historical selections and actual decisions remain as recorded; all scores use the new formula.
             first_compact=None
             for idx,item in enumerate(ranked):
                 candidate=compact(item,numbers.get(item["id"]) or first_numbers.get(item["id"]))
@@ -139,7 +159,7 @@ def build():
                             "adoptionStatus":decision.get("status") if first_compact and decision.get("id")==first_compact["id"] else None})
         if number==current:
             decision=load(gate_root/"decisions"/f"{number}.json",{})
-            ranked=(report or {}).get("ranked") or []
+            ranked=ranked_for_research(report or {})
             adoption_complete=bool(ranked and decision.get("id")==ranked[0]["id"] and decision.get("status") not in (None,"pending","comparison_pending"))
             rounds.append({"round":number,"candidateCount":count,"years":ys,"complete":bool(report),
                            "adoptionComplete":adoption_complete,"sourceCommit":plan.get("sourceCommit")})
@@ -150,7 +170,7 @@ def build():
     if latest:
         n=round_number(latest)
         baseline=baselines(latest,rp)
-        candidates=[compact(x,by_round.get(n,{}).get(x["id"]) or first_numbers.get(x["id"])) for x in latest.get("ranked",[])]
+        candidates=[compact(x,by_round.get(n,{}).get(x["id"]) or first_numbers.get(x["id"])) for x in ranked_for_research(latest)]
         for x in candidates:x["totalScore"]=total_score(x,baseline)
         champion=candidates[0] if candidates else None
         comparison={"label":f"ラウンド{n}","champion":champion,"researchBest":research_best,
@@ -173,7 +193,7 @@ def build():
         shadow_public={k:gate.get(k) for k in ("id","status","historical","historicalScore","effectiveDate")}
         n=gate.get("round")
         shadow_public["theoryNumber"]=by_round.get(n,{}).get(gate["id"]) or first_numbers.get(gate["id"])
-        if gate.get("historical",{}).get("policy")!="overall-v1":shadow_public=None
+        if gate.get("historical",{}).get("policy")!="mean-roi-v1":shadow_public=None
     if shadow_public is not None:
         shadow_public["historicalResults"]={p:{k:totals(t) for k,t in v.items()}
                                              for p,v in gate.get("historicalResults",{}).items()}
@@ -185,7 +205,7 @@ def build():
         key=event["id"]
         if key=="unified-d3-main-v1":
             event["theoryNumber"]="R0"
-            event["totalScore"]=0.0
+            event["totalScore"]=total_score({"yearly":comparison.get("baseline",{})}) if comparison else None
             continue
         event["theoryNumber"]=first_numbers.get(key)
         if event["event"]=="promote":
