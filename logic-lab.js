@@ -63,7 +63,7 @@ function chart(history){
  if(!history.length){host.append(node('p','継続研究のラウンド1集計後に表示します。','lab-note'));return;}
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  const width=Math.max(280,Math.round(host.clientWidth||640)),left=42,right=width-42;
- svg.setAttribute('viewBox',`0 0 ${width} 210`);svg.setAttribute('role','img');svg.setAttribute('aria-label','検証期間の単勝・三連単回収率と研究評価・総合評価の推移');
+ svg.setAttribute('viewBox',`0 0 ${width} 210`);svg.setAttribute('role','img');svg.setAttribute('aria-label','判定期間の単勝・三連単回収率と研究評価・総合評価の推移');
  const add=(tag,attrs,t)=>{let e=document.createElementNS(ns,tag);for(let [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(t!=null)e.textContent=t;svg.append(e);return e;};
  const values=history.flatMap(h=>[h.champion?.check?.winROI,h.champion?.check?.triROI]).filter(Number.isFinite);
  const min=40,max=120;
@@ -130,8 +130,8 @@ function renderAdoption(d){
  adoptionTable(hist,['評価項目','採用条件','結果','判定'],[
  ['研究期間（2022～2024年）の回収率','通常・高額配当制限とも単勝・三連単がR0以上',roiText('development'),decision(c.developmentBoth)],
  ['研究期間の改善幅','単勝・三連単のいずれかが5pt以上改善',gainText('development'),decision(c.developmentGain)],
- ['検証期間（2025年以降）の回収率','通常・高額配当制限とも単勝・三連単がR0以上',roiText('check'),decision(c.checkBoth)],
- ['検証期間の改善幅','単勝・三連単のいずれかが5pt以上改善',gainText('check'),decision(c.checkGain)],
+ ['判定期間（2025年以降）の回収率','通常・高額配当制限とも単勝・三連単がR0以上',roiText('check'),decision(c.checkBoth)],
+ ['判定期間の改善幅','単勝・三連単のいずれかが5pt以上改善',gainText('check'),decision(c.checkGain)],
  ['年度別安定性','最大悪化10pt以内',pt(worst),decision(c.annualStability)]
  ],'lab-historical-table');
 }
@@ -159,7 +159,7 @@ function renderPeriods(d){
  const p=d.periods||{};
  const years=p.validationYears||[];
  row(body,['研究期間','2022～2024年（固定）','理論生成・進化・順位付け']);
- row(body,['検証期間','2025年以降（随時追加）','本番採用判定'+(years.length?' ／ 集計対象 '+years.join('・')+'年':'')]);
+ row(body,['判定期間','2025年以降（随時追加）','本番採用判定'+(years.length?' ／ 集計対象 '+years.join('・')+'年':'')]);
 }
 function renderHistory(){
  const hb=$('lab-history');hb.replaceChildren();const hist=[...(data?.history||[])].sort((a,b)=>b.round-a.round),more=$('lab-history-more');if(!hist.length)empty(hb,8,'継続研究の集計待ち');else hist.slice(0,showAllHistory?hist.length:3).forEach(h=>row(hb,[h.round,fmt(h.candidateCount),h.champion?.theoryNumber||'―',scoreText(h.champion?.score),scoreText(h.champion?.totalScore),pct(h.champion?.check?.winROI),pct(h.champion?.check?.triROI),['promoted','adopted'].includes(h.adoptionStatus)?'採用':['not_qualified','implementation_pending','previously_adopted'].includes(h.adoptionStatus)?'不採用':h.adoptionStatus==='pending'?'保留':'未判定']));
@@ -225,7 +225,7 @@ function render(d){
  const c=d.comparison,b=$('lab-yearly'),v=$('lab-validation-yearly');b.replaceChildren();v.replaceChildren();
  const end=c?.validationEnd;
  $('lab-comparison-periods').textContent='研究期間：2022/01/01～2024/12/31';
- $('lab-validation-period').textContent='検証期間：2025/01/01～'+(end?end.replaceAll('-','/'):'集計対象末日未確認');
+ $('lab-validation-period').textContent='判定期間：2025/01/01～'+(end?end.replaceAll('-','/'):'集計対象末日未確認');
  $('lab-validation-best-label').textContent='前回最良'+(c?.champion?.theoryNumber?'（'+c.champion.theoryNumber+'）':'');
  $('lab-overall-best-label').textContent='総合歴代'+(c?.overallBest?.champion?.theoryNumber?'（'+c.overallBest.champion.theoryNumber+'）':'');
  $('lab-overall-period').textContent=c?.overallBest&&c.overallBest.sourceCommit!==c?.sourceCommit?'総合歴代は選定時点の集計結果を表示。':'';
@@ -240,7 +240,7 @@ function render(d){
   const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(a)-Number(b));
   const previous=c.champion,previousBase=c.baseline||{},best=c.researchBest?.champion||c.champion, bestBase=c.researchBest?.baseline||c.baseline, overall=c.overallBest?.champion,overallBase=c.overallBest?.baseline||{};
   const research=ys.filter(y=>Number(y)>=2022&&Number(y)<=2024),validation=ys.filter(y=>Number(y)>=2025);
-  const periods=[...research.map(y=>[y,[y],false,b]),['研究期間',research,true,b],...validation.map(y=>[y,[y],false,v]),['検証期間',validation,false,v],['全年度',ys,false,v]];
+  const periods=[...research.map(y=>[y,[y],false,b]),['研究期間',research,true,b],...validation.map(y=>[y,[y],false,v]),['判定期間',validation,false,v],['全年度',ys,false,v]];
   for(const [label,subset,official,target] of periods){
    if(!subset.length)continue;
    const bw=overallROI(subset,c.baseline,'win'),bt=overallROI(subset,c.baseline,'tri');
