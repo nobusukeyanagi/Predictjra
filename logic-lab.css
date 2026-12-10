@@ -71,3 +71,11 @@
 .lab-policy-list{margin:0;padding-left:1.5em;font-size:13px;line-height:1.65}
 .lab-policy-list li+li{margin-top:4px}
 .lab-policy-list ul{margin:4px 0;padding-left:1.5em}
+
+.lab-theory-details{display:inline;}
+.lab-theory-details>summary{display:inline;cursor:pointer;color:var(--green);font-size:12px;white-space:nowrap;list-style:none;text-decoration:underline;text-underline-offset:2px}
+.lab-theory-details>summary::-webkit-details-marker{display:none}
+.lab-theory-details>summary::before{content:"▸ ";display:inline}
+.lab-theory-details[open]>summary::before{content:"▾ "}
+.lab-theory-details>div{font-size:12px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+.lab-category-table td:nth-child(4){font-weight:700}

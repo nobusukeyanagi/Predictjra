@@ -85,12 +85,27 @@ function theoryCell(c){
   }
  }
  addEntries(s);
- const host=node('div');host.append(div,details);return host;
+ const host=node('div');host.append(div,document.createTextNode(' '),details);return host;
 }
 
 let data=null,showAll=false,showAllHistory=false,busy=false;
 function kpi(label,value){const div=node('div',null,'lab-kpi');div.append(node('span',label),node('strong',value));return div;}
 function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[],years=Object.keys(data?.comparison?.baseline||{}).filter(y=>Number(y)<=2024);if(!list.length)empty(b,6,'理論の全期間検証を待っています');else list.slice(0,showAll?list.length:3).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',{content:theoryCell(c),c:'lab-left'},pct(overallROI(years,c.yearly,'win')),pct(overallROI(years,c.yearly,'tri')),scoreText(c.score)]));$('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'上位3件のみ表示':'すべて表示（'+list.length+'件）';}
+function renderCategoryResults(d){
+ const body=$('lab-category-results');body.replaceChildren();
+ const candidates=d.comparison?.candidates||[];
+ const categories=[['selection-evolve','選馬理論進化'],['selection-explore','選馬理論探索'],['index-evolve','指数理論進化'],['index-explore','指数理論探索']];
+ const checkYears=Object.keys(d.comparison?.baseline||{}).filter(y=>Number(y)>=2025);
+ const allYears=Object.keys(d.comparison?.baseline||{});
+ for(const [key,label] of categories){
+  const items=candidates.filter(c=>c.category===key);
+  const ranked=items.filter(c=>Number.isFinite(c.score)).sort((a,b)=>b.score-a.score||String(a.id).localeCompare(String(b.id)));
+  const best=ranked[0],avg=ranked.length?ranked.reduce((sum,c)=>sum+c.score,0)/ranked.length:null;
+  row(body,[label,fmt(items.length),best?.theoryNumber||'―',scoreText(best?.score),scoreText(avg),scoreText(best?periodScore(checkYears,best.yearly):null),scoreText(best?periodScore(allYears,best.yearly):null)]);
+ }
+ const unclassified=candidates.filter(c=>!categories.some(([key])=>key===c.category)).length;
+ $('lab-category-note').textContent='最高・平均研究評価は各区分の当回全理論を集計。判定評価・総合評価は研究評価最高の理論の値。'+(unclassified?' 区分記録なし：'+fmt(unclassified)+'件（集計対象外）。':'');
+}
 function chart(history){
  const host=$('lab-chart');host.replaceChildren();
  if(!history.length){host.append(node('p','継続研究のラウンド1集計後に表示します。','lab-note'));return;}
@@ -291,7 +306,7 @@ function render(d){
   if(!b.children.length)empty(b,10,'集計待ち');
   if(!v.children.length)empty(v,10,'集計待ち');
  }else{empty(b,10,'集計待ち');empty(v,10,'集計待ち');}
- renderCandidates();
+ renderCandidates();renderCategoryResults(d);
  renderHistory();chart([...(d.history||[])].sort((a,b)=>a.round-b.round));
  renderAdoption(d);
  renderRawRacing(d);
