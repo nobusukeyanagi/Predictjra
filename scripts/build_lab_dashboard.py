@@ -116,7 +116,7 @@ def build():
            for p in (STORE/"epochs").glob("*/*") if p.is_dir() and p.name.isdigit() and p.parent.name.isdigit()]
     paths.extend((int(p.name),p) for p in (STORE/"rounds").glob("*") if p.is_dir() and p.name.isdigit())
     by_round={};first_numbers={};last_numbers={};champion_numbers={}
-    research_best=None;overall_best=None
+    research_best=None;overall_best=None;validation_best=None
     gate_root=STORE/"promotion"
     latest=load(STORE/"latest.json")
     latest_number=round_number(latest) if latest else None
@@ -148,6 +148,10 @@ def build():
                 candidate=compact(item,numbers.get(item["id"]) or first_numbers.get(item["id"]))
                 candidate["totalScore"]=total_score(candidate,base)
                 entry={"round":number,"champion":candidate,"baseline":base,"sourceCommit":report.get("sourceCommit")}
+                check_years=[str(y) for y in report.get("checkYears",[])]
+                candidate["checkScore"]=total_score({"yearly":{y:candidate["yearly"].get(y) for y in check_years}})
+                if candidate["checkScore"] is not None and (validation_best is None or candidate["checkScore"]>validation_best["champion"]["checkScore"]):
+                    validation_best=entry
                 if idx==0:first_compact=candidate
                 if candidate["score"] is not None and (research_best is None or candidate["score"]>research_best["champion"]["score"]):
                     research_best=entry
@@ -179,7 +183,7 @@ def build():
         for x in candidates:x["totalScore"]=total_score(x,baseline)
         champion=candidates[0] if candidates else None
         comparison={"label":f"ラウンド{n}","champion":champion,"researchBest":research_best,
-                    "overallBest":overall_best,"baseline":baseline,"candidates":candidates,
+                    "overallBest":overall_best,"validationBest":validation_best,"baseline":baseline,"candidates":candidates,
                     "sourceCommit":latest.get("sourceCommit"),"gate":champion.get("gate") if champion else None}
     elif initial:
         champion=compact(initial.get("finalist"))
