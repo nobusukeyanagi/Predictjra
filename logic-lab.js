@@ -108,8 +108,8 @@ function renderAdoption(d){
  const count=v=>Number.isInteger(v)?v+'年':'―';
  adoptionTable(hist,['判定条件','基準','結果','判定'],[
  ['研究期間の研究評価が採用理論を上回る',scoreText(h.incumbentResearchScore),scoreText(h.researchScore),decision(c.researchImprovement)],
- ['判定期間の判定評価が採用理論を上回る',scoreText(h.incumbentCheckScore),scoreText(h.checkScore),decision(c.checkImprovement)],
  ['研究評価が採用理論を上回る年が過半数ある',count(h.researchMajority),count(h.researchWins),decision(c.researchMajority)],
+ ['判定期間の判定評価が採用理論を上回る',scoreText(h.incumbentCheckScore),scoreText(h.checkScore),decision(c.checkImprovement)],
  ['判定評価が採用理論を上回る年が過半数ある',count(h.checkMajority),count(h.checkWins),decision(c.checkMajority)]
  ],'lab-historical-table');
 }
