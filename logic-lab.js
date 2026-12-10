@@ -213,6 +213,17 @@ function researchAlive(d){
  const age=Date.now()-Date.parse(d?.checkpointAt||'');
  return Number.isFinite(age)&&age<10*60000;
 }
+// Production replay is independent of the current research round.
+function productionProgress(d){
+ const latest=(d.production?.events||[]).at(-1);
+ if(latest?.event!=='promote')return {label:'―',state:'pending',title:'本番反映'};
+ const same=latest.eventId===d.production?.replay?.eventId;
+ const round=Number(latest.reason?.round);
+ const title='本番反映'+(Number.isFinite(round)?'（ラウンド '+round+'）':'');
+ if(!same)return {label:'反映中',state:'active',title};
+ if(round===Number(d.round))return {label:'完了',state:'done',title};
+ return {label:'―',state:'pending',title:'本番反映'};
+}
 function paintResearchState(d){
  const alive=researchAlive(d),tile=$('lab-kpis')?.firstElementChild;
  if(tile){
@@ -222,9 +233,15 @@ function paintResearchState(d){
  // Selection groups share one annual computation; mark them together.
  // Index groups are processed one model at a time.
  const cells=Array.from($('lab-rounds')?.firstElementChild?.children||[]);
- const unfinished=cells.find(cell=>!cell.classList.contains('lab-step-done'));
+ const unfinished=cells.find(cell=>cell.dataset.phase!=='production'&&!cell.classList.contains('lab-step-done'));
  const phase=unfinished?.dataset.phase;
  for(const cell of cells){
+  if(cell.dataset.phase==='production'){
+   const p=productionProgress(d);
+   cell.textContent=p.label;cell.title=p.title;cell.className='lab-step-'+p.state;
+   cell.setAttribute('aria-label',p.title+' '+(p.state==='pending'?'対象なし':p.label));
+   continue;
+  }
   const done=cell.classList.contains('lab-step-done');
   const active=alive&&!done&&(phase==='selection'?cell.dataset.phase===phase:cell===unfinished);
   cell.className=done?'lab-step-done':active?'lab-step-active':'lab-step-pending';
@@ -273,6 +290,8 @@ function render(d){
    }
   });
   steps.push({label:r?.adoptionComplete?'完了':'―',done:Boolean(r?.adoptionComplete),phase:'adoption',title:'採用判定'});
+  const p=productionProgress(d);
+  steps.push({label:p.label,done:p.state==='done',phase:'production',title:p.title});
   row(rbody,steps.map(s=>({t:s.label,c:s.done?'lab-step-done':'lab-step-pending'})));
   steps.forEach((s,i)=>{
    const cell=rbody.lastElementChild.children[i];
