@@ -397,7 +397,7 @@ function syncRaceDetailFromData(race, dayDate) {
   detail.title = detail.title || `${race.venue}${race.raceNo}R`;
   detail.date = dayDate || detail.date || '';
   detail.logicVersion = race?.modelMeta?.version || detail.logicVersion || '';
-  detail.promotedTheory = race?.modelMeta?.labProduction?.id || null;
+  detail.promotedTheory = race?.modelMeta?.labReplay?.theoryNumber || race?.modelMeta?.labProduction?.id || null;
 
   detail.horses.forEach(horse => {
     const rank = Number(popularity[String(horse.no)] ?? popularity[horse.no] ?? horse.expectedPopularity);
@@ -1261,6 +1261,12 @@ async function boot() {
       const entry = YEAR_GROUPS.get(year);
       return renderYearGroup(year, entry.summary, i === 0 && Boolean(entry.days), entry.days || null);
     }).join('') : '<div class="empty">表示できるレースがまだありません。</div>';
+    if(data.productionReplay){
+      const note=document.createElement('p');
+      note.className='index-theory-note';
+      note.textContent='表示理論 '+data.productionReplay.theoryNumber+' ｜ 過去成績は現行理論による再計算値（当時の公開予想とは異なります）'+(data.productionReplay.pending?' ｜ 新理論反映準備中':'');
+      app.prepend(note);
+    }
     requestAnimationFrame(syncDesktopRaceCardWidths);
   } catch (e) {
     console.error(e);
