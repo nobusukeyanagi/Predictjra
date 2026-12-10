@@ -112,7 +112,7 @@ function renderAdoption(d){
  const productionScore=productionText==='R0'?0:active?.totalScore;
  const status={promoted:'採用',adopted:'採用',not_qualified:'不採用',implementation_pending:'不採用（本番適用準備中）',pending:'判定保留',comparison_pending:'判定保留（採用理論の再評価待ち）',previously_adopted:'不採用（再採用対象外）'}[s?.status]||'判定待ち';
  summary.append(node('div','判定対象 '+(d.comparison?.champion?.theoryNumber||s?.theoryNumber||'―')+' ｜ 総合評価 '+scoreText(d.comparison?.champion?.totalScore)+' ｜ '+status,'lab-summary-title'),node('div','採用理論 '+productionText+' ｜ 総合評価 '+scoreText(productionScore)));
- if(s?.id&&d.comparison?.champion?.id&&s.id!==d.comparison.champion.id)summary.append(node('div','検証対象理論は最新の最良理論とは異なります。','lab-note'));
+ if(s?.id&&d.comparison?.champion?.id&&s.id!==d.comparison.champion.id)summary.append(node('div','判定対象は最新の選出理論とは異なります。','lab-note'));
  hist.append(node('h2','判定結果'));
  const h=s?.historical||{},c=h.checks||{};
  const pt=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(2)+'pt':'―';
@@ -213,7 +213,7 @@ function render(d){
  const end=c?.validationEnd;
  $('lab-comparison-periods').textContent='研究期間：2022/01/01～2024/12/31';
  $('lab-validation-period').textContent='判定期間：2025/01/01～'+(end?end.replaceAll('-','/'):'集計対象末日未確認');
- $('lab-validation-best-label').textContent='前回最良'+(c?.champion?.theoryNumber?'（'+c.champion.theoryNumber+'）':'');
+ $('lab-validation-best-label').textContent='前回選出'+(c?.champion?.theoryNumber?'（'+c.champion.theoryNumber+'）':'');
  $('lab-overall-best-label').textContent='総合歴代'+(c?.overallBest?.champion?.theoryNumber?'（'+c.overallBest.champion.theoryNumber+'）':'');
  $('lab-overall-period').textContent=c?.overallBest&&c.overallBest.sourceCommit!==c?.sourceCommit?'総合歴代は選定時点の集計結果を表示。':'';
  $('lab-previous-label').textContent="前回"+(c?.champion?.theoryNumber?"（"+c.champion.theoryNumber+"）":"");
@@ -221,7 +221,7 @@ function render(d){
  $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?c.label+' 研究結果':c.label):'年度別回収率（集計待ち）';
  const champion=$('lab-champion');champion.replaceChildren();
  if(c?.champion){
-  champion.append(node('div','最良理論 '+(c.champion.theoryNumber||'―')+' ｜ 研究評価 '+scoreText(c.champion.score),'lab-summary-title'),node('div',describe(c.champion)+' ｜ '+gate(c.gate)+(c.champion.spec?.family==='expanded'?' ｜ 本番適用準備中':'')));
+  champion.append(node('div','選出理論 '+(c.champion.theoryNumber||'―')+' ｜ 研究評価 '+scoreText(c.champion.score),'lab-summary-title'),node('div',describe(c.champion)+' ｜ '+gate(c.gate)+(c.champion.spec?.family==='expanded'?' ｜ 本番適用準備中':'')));
  }else champion.textContent='研究理論はまだ集計されていません。';
  if(c){
   const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(a)-Number(b));
