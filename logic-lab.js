@@ -106,18 +106,10 @@ function renderAdoption(d){
  hist.append(node('h2','判定結果'));
  const h=s?.historical||{},c=h.checks||{};
  const count=v=>Number.isInteger(v)?v+'年':'―';
- const years=Object.keys(d.comparison?.baseline||{}),records=d.comparison?.champion?.yearly||{};
- const meets80=kind=>{
-  if(!years.length||!s||s.id!==d.comparison?.champion?.id||h.yearCount!==years.length)return null;
-  const values=years.map(y=>records[y]?.[kind+'ROI']);
-  return values.every(Number.isFinite)?values.filter(v=>v>=80).length:null;
- };
  adoptionTable(hist,['判定条件','基準','結果','判定'],[
  ['判定評価が採用理論を上回る',scoreText(h.incumbentCheckScore),scoreText(h.checkScore),decision(c.checkImprovement)],
  ['研究評価が採用理論を上回る年が過半数ある',count(h.researchMajority),count(h.researchWins),decision(c.researchMajority)],
- ['判定評価が採用理論を上回る年が過半数ある',count(h.checkMajority),count(h.checkWins),decision(c.checkMajority)],
- ['単勝が全ての年で80%以上ある',count(years.length||null),count(meets80('win')),decision(c.winMinimum)],
- ['三連単が全ての年で80%以上ある',count(years.length||null),count(meets80('tri')),decision(c.triMinimum)]
+ ['判定評価が採用理論を上回る年が過半数ある',count(h.checkMajority),count(h.checkWins),decision(c.checkMajority)]
  ],'lab-historical-table');
 }
 

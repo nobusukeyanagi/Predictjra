@@ -36,7 +36,7 @@ assert adoption_status(candidate,{"passed":True},current,{"events":[{"event":"pr
 assert adoption_status(candidate,{"passed":True},current,{"events":[{"event":"promote","id":"new","effectiveDate":"2027-01-01"}]},"2026-12-10")=="pending"
 print("PASS historical-only promotion, implementation guard and rollback protection")
 
-# Check-period score, strict per-year mean-score majorities, and independent 80% floors.
+# Check-period score and strict per-year mean-score majorities; no ROI floor.
 from promotion_gate import historical_gate
 from unittest.mock import patch
 from build_lab_dashboard import total_score,totals
@@ -62,16 +62,17 @@ with patch("promotion_gate.lab",return_value=SimpleNamespace(round_dir=lambda re
     assert gate(theory("both-check-years",[80,80,80,90,90]))["checks"]["checkMajority"]
     assert not gate(theory("check-only",[85,85,85,100,100]))["checks"]["researchMajority"]
     assert gate(theory("mixed",[(80,100),(100,80),85,90,90]))["checks"]["researchMajority"]
-    assert not gate(theory("bad-win",[(79,120),90,90,90,90]))["checks"]["winMinimum"]
-    assert not gate(theory("bad-tri",[(120,79),90,90,90,90]))["checks"]["triMinimum"]
+    assert gate(theory("low-win",[(79,120),90,90,90,90]))["passed"]
+    assert gate(theory("low-tri",[(120,79),90,90,90,90]))["passed"]
     assert gate(theory("mixed-tickets",[(100,85),(100,85),(100,85),(100,100),(100,100)]))["checks"]["checkMajority"]
     assert not gate(candidate,"missing")["passed"]
     assert gate(candidate,"unified-d3-main-v1")["incumbentScore"]==80
     assert not gate(incumbent)["checks"]["checkImprovement"]
     assert not gate(theory("research-only",[120,120,120,80,80]))["checks"]["checkImprovement"]
     assert gate(theory("check-only",[80,80,80,85,85]))["checks"]["checkImprovement"]
-    assert gate(theory("incomplete",[90,90]))["checks"]["winMinimum"] is None
-print("PASS five adoption conditions, strict majority, check-period gate and missing comparator guards")
+    assert not gate(theory("incomplete",[90,90]))["passed"]
+    assert set(result["checks"])=={"checkImprovement","researchMajority","checkMajority"}
+print("PASS three adoption conditions, strict majority, check-period gate and missing comparator guards")
 
 assert total_score({"yearly":{"2022":{"winStake":100,"triStake":200,"winROI":80,"triROI":120}}})==100
 assert total_score({"yearly":{"2022":{"winStake":100,"triStake":200,"winROI":80,"triROI":120},"2023":{"winStake":300,"triStake":200,"winROI":100,"triROI":80}}})==97.5

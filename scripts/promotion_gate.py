@@ -77,26 +77,16 @@ def historical_gate(candidate,report,current):
         return sum(v>r for v,r in zip(values,refs))
     research_wins=better_years(research_years)
     check_wins=better_years(check_years)
-    def annual_min(kind):
-        metric=kind+"ROI"
-        if not years or set(cand["yearly"])!=set(years):return None
-        vals=[(cand["yearly"].get(y) or {}).get(metric) for y in years]
-        if not all(isinstance(v,(int,float)) and math.isfinite(v) for v in vals):return None
-        return min(vals)
-    win_min=annual_min("win")
-    tri_min=annual_min("tri")
     checks={"checkImprovement":check_score>incumbent_check if check_score is not None and incumbent_check is not None else None,
             "researchMajority":research_wins>=research_majority if research_wins is not None and research_majority is not None else None,
-            "checkMajority":check_wins>=check_majority if check_wins is not None and check_majority is not None else None,
-            "winMinimum":win_min>=80 if win_min is not None else None,
-            "triMinimum":tri_min>=80 if tri_min is not None else None}
+            "checkMajority":check_wins>=check_majority if check_wins is not None and check_majority is not None else None}
     return {"passed":all(v is True for v in checks.values()),"checks":checks,
             "overallScore":overall,"incumbentScore":incumbent_score,"incumbentId":current["id"],
             "checkScore":check_score,"incumbentCheckScore":incumbent_check,
             "yearCount":len(years),"researchYearCount":len(research_years),
             "researchMajority":research_majority,"checkMajority":check_majority,
             "researchWins":research_wins,"checkWins":check_wins,
-            "winMinimum":win_min,"triMinimum":tri_min,"minimumROI":80,"policy":"score-majority-v4"}
+            "policy":"score-majority-v5"}
 
 
 def paired(rows,seed=47,alpha=.01):
