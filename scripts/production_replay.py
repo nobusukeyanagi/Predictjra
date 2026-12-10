@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""Replay the adopted theory for public display; canonical predictions are immutable."""
+from __future__ import annotations
+import argparse, hashlib, json, re
+from copy import deepcopy
+from pathlib import Path
+import settlement_rules as settlement
+
+ROOT=Path(__file__).resolve().parents[1]
+CACHE=ROOT/"data/history_cache/production_replay"
+CONFIG=ROOT/"data/history_cache/continuous_lab/promotion/production.json"
+MANIFEST=CACHE/"manifest.json"
+R0="unified-d3-main-v1"
+VERSION="public-replay-v1"
+
+def load(p,default=None):
+    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else default
+
+def write(p,data):
+    p.parent.mkdir(parents=True,exist_ok=True)
+    raw=(json.dumps(data,ensure_ascii=False,separators=(",",":"),allow_nan=False)+"\n").encode()
+    if len(raw)>=90*1024*1024:raise ValueError(f"File too large: {p}")
+    temp=p.with_suffix(".tmp");temp.write_bytes(raw);temp.replace(p)
+
+def groups():
+    index=load(ROOT/"data/history_years/index.json",{"years":[]})
+    out={}
+    for e in index["years"]:
+        y=str(e["year"]);names=e["files"]
+        if y in out or not re.fullmatch(r"\d{4}",y) or not names or len(set(names))!=len(names) or any(not re.fullmatch(y+r"-\d{2}\.json",n) for n in names):
+            raise ValueError("Invalid archive group")
+        out[y]=[ROOT/"data/history_years"/n for n in names]
+    out["live"]=[ROOT/"data/races.json"]
+    return out
+
+def signatures(source):
+    out={}
+    for key,paths in source.items():
+        h=hashlib.sha256()
+        for p in paths:
+            h.update(str(p.relative_to(ROOT)).encode())
+            with p.open("rb") as f:
+                while chunk:=f.read(1024*1024):h.update(chunk)
+        out[key]=h.hexdigest()
+    return out
+
+def events():
+    return load(CONFIG,{"events":[]})["events"]
+
+def needed():
+    es=events()
+    if not es:return False
+    m=load(MANIFEST,{})
+    return m.get("version")!=VERSION or m.get("eventId")!=es[-1]["eventId"] or m.get("signatures")!=signatures(groups())
+
+def excluded(r):
+    return r.get("predictionDisabled") is True or "新馬" in str(r.get("raceName","")) or r.get("predictionDisabledReason")=="新馬戦"
+
+def baseline(r):
+    return (r.get("modelMeta") or {}).get("labProduction",{}).get("originalPrediction") or r["prediction"]
+
+def replay(days,event):
+    import continuous_lab as lab
+    from promotion_gate import predict
+    out={};year=None;spec=event.get("spec")
+    for d in sorted(days,key=lambda d:d["date"]):
+        day=d["date"]
+        if day[:4]!=year:
+            year=day[:4];training=[];count=0;last_fit=-12;complete_days=0
+            model=lab.Model([spec["family"]]) if spec else None
+        complete=lab.complete_day(d)
+        if spec and count>=lab.MIN_TRAIN and complete_days-last_fit>=12:
+            assert all(row["date"]<day for row in training)
+            model=lab.Model([spec["family"]]).fit(training);last_fit=complete_days
+        pending=[]
+        for r in d["races"]:
+            if excluded(r):continue
+            rid=r["raceId"]
+            if rid in out:raise ValueError(f"Duplicate race {rid}")
+            p=predict(model,day,r,spec) if spec else deepcopy(baseline(r))
+            settlement.main_horse(p);out[rid]=p
+            if spec and complete:pending.extend(lab.features(day,r,True))
+        if complete:
+            training.extend(pending);count+=len({row["race_id"] for row in pending});complete_days+=1
+    return out
+
+def label(event,es):
+    if event["id"]==R0:return "R0"
+    previous=next((x for x in reversed(es) if x["id"]==event["id"] and x["event"]=="promote"),event)
+    n=previous.get("reason",{}).get("round")
+    if isinstance(n,int):
+        plan=load(ROOT/"data/history_cache/continuous_lab/rounds"/str(n)/"plan.json",{})
+        for i,k in enumerate(plan.get("specs",{}),1):
+            if k==event["id"]:return f"R{n}-{i:02d}"
+    return event["id"]
+
+def prepare():
+    es=events()
+    if not es:return
+    event=es[-1];eid=event["eventId"]
+    if not re.fullmatch(r"[a-f0-9]{16}",eid):raise ValueError("Invalid event ID")
+    if event.get("spec"):
+        from promotion_gate import digest
+        if event["spec"].get("family")=="expanded" or event.get("codeDigest")!=digest():
+            raise ValueError("No validated production inference for event")
+    source=groups();sigs=signatures(source);seen=set()
+    for key,paths in source.items():
+        p=CACHE/eid/(key+".json");saved=load(p,{})
+        if saved.get("version")==VERSION and saved.get("signature")==sigs[key]:
+            picks=saved["predictions"]
+        else:
+            days=[d for path in paths for d in load(path)["days"]]
+            picks=replay(days,event)
+            expected={r["raceId"] for d in days for r in d["races"] if not excluded(r)}
+            if set(picks)!=expected:raise ValueError("Incomplete replay")
+            write(p,{"version":VERSION,"signature":sigs[key],"predictions":picks})
+        if seen.intersection(picks):raise ValueError("Duplicate race across groups")
+        seen.update(picks);print("REPLAY READY",key,len(picks),flush=True)
+    write(MANIFEST,{"version":VERSION,"eventId":eid,"id":event["id"],"theoryNumber":label(event,es),"signatures":sigs})
+
+def apply_prediction(r,p,m):
+    settlement.main_horse(p)
+    meta=r.setdefault("modelMeta",{});detail=meta.get("indexDetail")
+    if detail and detail.get("horses"):
+        allowed={int(h["no"]) for h in detail["horses"]}
+        if not set(map(int,p["axes"]+p["opponents"]))<=allowed:raise ValueError("Invalid replay horse")
+    r["prediction"]=deepcopy(p);r["danger"]=list(p.get("excluded") or [])
+    if detail:detail["prediction"]=deepcopy(p)
+    meta["labReplay"]={k:m[k] for k in ("id","eventId","theoryNumber")}
+    meta["labReplay"]["reconstructed"]=bool(r.get("result"))
+    meta["singleWin"]=settlement.single_metadata(p)
+    meta["singleWin"]["modelMode"]="reconstructed-theory"
+    settlement.normalize(r)
+    if r.get("result"):r["historicalReconstruction"]=True
+
+def aggregate(days):
+    hits=n=finished=win=tri=ws=ts=0
+    for d in days:
+        for r in d["races"]:
+            if excluded(r):continue
+            n+=1
+            if not r.get("result"):continue
+            finished+=1;win+=r["winReturn"];tri+=r["payout"];ws+=r["winStake"];ts+=r["stake"]
+            hits+=int(r["winReturn"]>0 or r["payout"]>0)
+    return ({"hits":hits,"predictedCount":n,"finishedCount":finished,
+             "winRecovery":100*win/ws if ws else 0,"triRecovery":100*tri/ts if ts else 0},
+            {"winStake":ws,"winReturn":win,"triStake":ts,"triReturn":tri})
+
+def publish(output):
+    es=events()
+    if not es:return
+    source=groups();m=load(MANIFEST)
+    if m:
+        if m.get("version")!=VERSION or m["eventId"] not in {e["eventId"] for e in es}:raise ValueError("Invalid replay manifest")
+        if m["signatures"]!=signatures(source):raise RuntimeError("Stale replay; retain previous complete deployment")
+    else:
+        m={"id":R0,"eventId":"initial","theoryNumber":"R0"}
+    index=load(output/"data/history_years/index.json",{"years":[]})
+    entries={str(e["year"]):e for e in index["years"]}
+    for key,paths in source.items():
+        picks=None
+        if m["eventId"]!="initial":
+            saved=load(CACHE/m["eventId"]/(key+".json"),{})
+            if saved.get("signature")!=m["signatures"][key]:raise ValueError("Replay group mismatch")
+            picks=saved["predictions"]
+        seen=set();days=[]
+        for path in paths:
+            dest=output/path.relative_to(ROOT);data=load(dest)
+            for day in data["days"]:
+                for r in day["races"]:
+                    if excluded(r):continue
+                    rid=r["raceId"]
+                    if rid in seen:raise ValueError("Duplicate public race")
+                    seen.add(rid)
+                    apply_prediction(r,picks[rid] if picks is not None else baseline(r),m)
+            days.extend(data["days"])
+            data["productionReplay"]={k:m[k] for k in ("id","eventId","theoryNumber")}
+            data["productionReplay"]["pending"]=m["eventId"]!=es[-1]["eventId"]
+            write(dest,data)
+        if picks is not None and set(picks)!=seen:raise ValueError("Public coverage mismatch")
+        if key!="live":
+            e=entries[key];e["summary"],e["totals"]=aggregate(days)
+            if len(days)!=e["dateCount"] or sum(len(d["races"]) for d in days)!=e["raceCount"]:raise ValueError("Archive coverage changed")
+            e["version"]=str(e["version"])+"-"+m["eventId"];e["mainSelection"]=m["id"];e["reconstructed"]=True
+    write(output/"data/history_years/index.json",index)
+    print("PUBLIC REPLAY",m["theoryNumber"],flush=True)
+
+def main():
+    p=argparse.ArgumentParser();g=p.add_mutually_exclusive_group(required=True)
+    g.add_argument("--needed",action="store_true");g.add_argument("--prepare",action="store_true");g.add_argument("--publish",type=Path)
+    a=p.parse_args()
+    if a.needed:print("true" if needed() else "false")
+    elif a.prepare:prepare()
+    else:publish(a.publish)
+
+if __name__=="__main__":main()
