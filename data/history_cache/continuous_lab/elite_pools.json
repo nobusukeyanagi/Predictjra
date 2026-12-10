@@ -112,6 +112,27 @@
           "grammar": "theory-grammar-v1",
           "family": "index",
           "main": "formula",
+          "winPower": 0.42,
+          "placePower": 0.0,
+          "edgePower": 0.4,
+          "directPower": 0.04,
+          "minWinRatio": 0.84,
+          "jointPower": 0.0,
+          "marketPower": 0.29,
+          "second": 0.68,
+          "other": 0.16,
+          "delta": 0,
+          "danger": true,
+          "context": "surface",
+          "pairMode": "joint"
+        },
+        "score": 94.16935308805576
+      },
+      {
+        "spec": {
+          "grammar": "theory-grammar-v1",
+          "family": "index",
+          "main": "formula",
           "winPower": 0.4,
           "placePower": 0.06,
           "edgePower": 0.46,
@@ -148,30 +169,30 @@
           "pairMode": "joint"
         },
         "score": 93.86541943209976
-      },
+      }
+    ],
+    "selection-explore": [
       {
         "spec": {
           "grammar": "theory-grammar-v1",
           "family": "index",
           "main": "formula",
-          "winPower": 0.32,
+          "winPower": 0.68,
           "placePower": 0.0,
-          "edgePower": -0.07,
-          "directPower": 0.46,
-          "minWinRatio": 0.84,
-          "jointPower": 0.53,
-          "marketPower": 0.48,
-          "second": 0.58,
-          "other": -0.25,
+          "edgePower": 1.16,
+          "directPower": 0.2,
+          "minWinRatio": 0.85,
+          "jointPower": 0.57,
+          "marketPower": 0.42,
+          "second": 0.17,
+          "other": -0.08,
           "delta": -1,
           "danger": false,
           "context": "none",
           "pairMode": "joint"
         },
-        "score": 93.84311703084062
-      }
-    ],
-    "selection-explore": [
+        "score": 92.79701697640391
+      },
       {
         "spec": {
           "grammar": "theory-grammar-v1",
@@ -303,42 +324,21 @@
           "grammar": "theory-grammar-v1",
           "family": "index",
           "main": "formula",
-          "winPower": 0.96,
-          "placePower": 0.34,
-          "edgePower": 0.98,
-          "directPower": 0.07,
-          "minWinRatio": 0.6,
-          "jointPower": 0.48,
-          "marketPower": 0.35,
-          "second": 0.21,
-          "other": 0.06,
-          "delta": -1,
+          "winPower": 0.55,
+          "placePower": 0.19,
+          "edgePower": 1.0,
+          "directPower": 0.22,
+          "minWinRatio": 0.78,
+          "jointPower": 0.86,
+          "marketPower": 0.3,
+          "second": -0.08,
+          "other": -0.04,
+          "delta": 0,
           "danger": false,
           "context": "distance",
           "pairMode": "joint"
         },
-        "score": 84.77902976682736
-      },
-      {
-        "spec": {
-          "grammar": "theory-grammar-v1",
-          "family": "index",
-          "main": "formula",
-          "winPower": 0.57,
-          "placePower": 0.0,
-          "edgePower": 1.2,
-          "directPower": 0.0,
-          "minWinRatio": 0.6,
-          "jointPower": 0.7,
-          "marketPower": 0.38,
-          "second": 0.0,
-          "other": 0.0,
-          "delta": 0,
-          "danger": false,
-          "context": "surface",
-          "pairMode": "joint"
-        },
-        "score": 84.69984018800477
+        "score": 84.87176125895877
       }
     ],
     "index-evolve": [
@@ -969,31 +969,31 @@
         "spec": {
           "family": "expanded",
           "config": {
-            "window": 90000,
-            "refit": 16,
-            "leaves": 18,
+            "window": 22000,
+            "refit": 8,
+            "leaves": 8,
             "iterations": 100,
             "regularization": 20,
             "featureMode": "speed",
-            "source": "recalculated",
+            "source": "full",
             "index": {
               "runs": 5,
-              "decay": 0.72,
-              "clock": "mixed",
-              "scale": 10.0,
-              "cap": 2.0,
+              "decay": 0.88,
+              "clock": "relative",
+              "scale": 15.0,
+              "cap": 1.0,
               "section": 0.0,
-              "flow": 0.5,
+              "flow": 0.8,
               "classMix": 0.0,
               "weights": [
                 0.2,
-                0.5,
-                0.7
+                0.35,
+                0.35
               ],
-              "recent": 0.2,
-              "surface": 1.0,
-              "distance": 1200.0,
-              "ceiling": 0.4,
+              "recent": 0.8,
+              "surface": 0.2,
+              "distance": 600.0,
+              "ceiling": 0.0,
               "course": 0.5,
               "pace": 0.0
             },
@@ -1002,11 +1002,11 @@
           "policy": {
             "edge": 0.0,
             "place": 0.35,
-            "delta": 1,
+            "delta": 0,
             "minWinRatio": 0.3
           }
         },
-        "score": 70.48693857943505
+        "score": 70.74491751480737
       }
     ]
   }
