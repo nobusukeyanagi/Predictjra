@@ -380,7 +380,9 @@ def run():
     p=plan(s);directory=round_dir(s)
     year=next((y for y in s["years"] if not (directory/f"{y}.json").exists()),None)
     if year is not None:evaluate(s,p,year)
-    else:summarize(s,p)
+    else:
+        summarize(s,p)
+        tick(days)
 
 def active():
     # A completed round always has a successor, even on weekdays.

@@ -49,6 +49,23 @@ def baselines(report,round_path=None):
                 for y in report.get("developmentYears",[])+report.get("checkYears",[])}
     return {str(y):totals(t) for y,t in report.get("baseline",{}).get("yearly",{}).items()}
 
+def total_score(candidate,base):
+    years=candidate.get("yearly",{})
+    if not years or set(years)!=set(base) or any(not years[y] or not base[y] for y in years):return None
+    def weighted(rows,kind,cap):
+        stake=sum(rows[y][kind+"Stake"] for y in years)
+        field=kind+("CappedROI" if cap else "ROI")
+        if not stake or any(rows[y].get(field) is None for y in years):return None
+        return sum(rows[y][kind+"Stake"]*rows[y][field] for y in years)/stake
+    delta=[]
+    for cap in (False,True):
+        for kind in ("win","tri"):
+            a,b=weighted(years,kind,cap),weighted(base,kind,cap)
+            if a is None or b is None:return None
+            delta.append(a-b)
+    worst=min(0,*[years[y][k]-base[y][k] for y in years for k in ("winROI","triROI")])
+    return min(delta[:2])+.15*min(delta[2:])+.10*worst
+
 def theory_numbers(number,plan):
     # JSON preserves the immutable plan's insertion order (generation order).
     # Rank order must never be used to assign a number.
@@ -82,6 +99,8 @@ def build():
            for p in (STORE/"epochs").glob("*/*") if p.is_dir() and p.name.isdigit() and p.parent.name.isdigit()]
     paths.extend((int(p.name),p) for p in (STORE/"rounds").glob("*") if p.is_dir() and p.name.isdigit())
     by_round={};first_numbers={};last_numbers={};champion_numbers={}
+    research_best=None;overall_best=None
+    gate_root=STORE/"promotion"
     for number,rp in sorted(paths):
         plan=load(rp/"plan.json",{})
         if not plan:continue
@@ -102,8 +121,22 @@ def build():
             c=report.get("champion")
             label=last_numbers.get(c["id"]) if c else None
             champion_numbers[number]=label
+            base=baselines(report,rp)
+            ranked=report.get("ranked") or []
+            first_compact=None
+            for idx,item in enumerate(ranked):
+                candidate=compact(item,numbers.get(item["id"]) or first_numbers.get(item["id"]))
+                candidate["totalScore"]=total_score(candidate,base)
+                entry={"round":number,"champion":candidate,"baseline":base,"sourceCommit":report.get("sourceCommit")}
+                if idx==0:first_compact=candidate
+                if candidate["score"] is not None and (research_best is None or candidate["score"]>research_best["champion"]["score"]):
+                    research_best=entry
+                if candidate["totalScore"] is not None and (overall_best is None or candidate["totalScore"]>overall_best["champion"]["totalScore"]):
+                    overall_best=entry
+            decision=load(gate_root/"decisions"/f"{number}.json",{})
             history.append({"round":number,"candidateCount":report.get("candidateCount"),
-                            "champion":compact(c,label),"sourceCommit":report.get("sourceCommit")})
+                            "champion":first_compact,"sourceCommit":report.get("sourceCommit"),
+                            "adoptionStatus":decision.get("status") if first_compact and decision.get("id")==first_compact["id"] else None})
         if number==current:
             rounds.append({"round":number,"candidateCount":count,"years":ys,"complete":bool(report),
                            "sourceCommit":plan.get("sourceCommit")})
@@ -113,20 +146,13 @@ def build():
     report=latest or initial
     if latest:
         n=round_number(latest)
-        champion=compact(latest.get("champion"),champion_numbers.get(n));baseline=baselines(latest,rp)
-        candidates=[compact(x,by_round.get(n,{}).get(x["id"])) for x in latest.get("ranked",[])]
-        previous_entry=next((x for x in reversed(history) if x["round"]<n),None)
-        previous=None
-        if previous_entry:
-            pp=next((p for number,p in paths if number==previous_entry["round"]),None)
-            pr=load(pp/"report.json",{}) if pp else {}
-            ranked=pr.get("ranked") or []
-            first=ranked[0] if ranked else None
-            pn=previous_entry["round"]
-            previous={"round":pn,"champion":compact(first,by_round.get(pn,{}).get(first["id"]) or first_numbers.get(first["id"])) if first else None,
-                      "baseline":baselines(pr,pp) if pp else {}}
-        comparison={"label":f"ラウンド{round_number(latest)}","champion":champion,"previous":previous,
-                    "baseline":baseline,"candidates":candidates,"gate":champion.get("gate") if champion else None}
+        baseline=baselines(latest,rp)
+        candidates=[compact(x,by_round.get(n,{}).get(x["id"]) or first_numbers.get(x["id"])) for x in latest.get("ranked",[])]
+        for x in candidates:x["totalScore"]=total_score(x,baseline)
+        champion=candidates[0] if candidates else None
+        comparison={"label":f"ラウンド{n}","champion":champion,"researchBest":research_best,
+                    "overallBest":overall_best,"baseline":baseline,"candidates":candidates,
+                    "sourceCommit":latest.get("sourceCommit"),"gate":champion.get("gate") if champion else None}
     elif initial:
         champion=compact(initial.get("finalist"))
         comparison={"label":"初回72候補比較（継続研究前）","champion":champion,"baseline":baselines(initial),
@@ -140,7 +166,7 @@ def build():
     gate=load(gate_root/"summary.json",{})
     prod=load(gate_root/"production.json",{"events":[]})
     shadow_public=None
-    if gate.get("mode")=="historical-only":
+    if gate.get("mode")=="historical-only" and comparison and comparison.get("champion") and gate.get("id")==comparison["champion"]["id"] and latest and gate.get("round")==round_number(latest):
         shadow_public={k:gate.get(k) for k in ("id","status","historical","historicalScore","effectiveDate")}
         n=gate.get("round")
         shadow_public["theoryNumber"]=by_round.get(n,{}).get(gate["id"]) or first_numbers.get(gate["id"])

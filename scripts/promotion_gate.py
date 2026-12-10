@@ -187,7 +187,7 @@ def tick(days):
     current=active_for(today(),cfg)
     latest=load(STORE/"latest.json")
     if not latest:return
-    champion=latest["champion"];hist=historical_gate(champion,latest)
+    champion=(latest.get("ranked") or [latest["champion"]])[0];hist=historical_gate(champion,latest)
     # Preserve old trials and evidence as archives, but close the active pointer.
     pointer=load(GATE/"trial.json")
     if pointer:
@@ -208,10 +208,12 @@ def tick(days):
         event=next(e for e in reversed(cfg["events"]) if e["effectiveDate"]>today())
         if event["event"]=="promote" and event["id"]==champion["id"]:
             effective=event["effectiveDate"];status="promoted"
-    write(GATE/"summary.json",{"mode":"historical-only","id":champion["id"],
+    summary={"mode":"historical-only","id":champion["id"],
           "round":lab().report_number(latest),"sourceCommit":latest["sourceCommit"],
           "status":status,"historical":hist,"effectiveDate":effective,
           "historicalScore":champion.get("score"),
           "historicalResults":{period:{"candidate":champion[period],"baseline":latest["baseline"][period]}
                                for period in ("development","check")},
-          "productionPromoted":status in ("promoted","adopted")})
+          "productionPromoted":status in ("promoted","adopted")}
+    write(GATE/"summary.json",summary)
+    write(GATE/"decisions"/f"{lab().report_number(latest)}.json",summary)

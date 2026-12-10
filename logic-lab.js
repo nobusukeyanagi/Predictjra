@@ -57,17 +57,17 @@ function describe(c){
 }
 let data=null,showAll=false,showAllHistory=false,busy=false;
 function kpi(label,value){const div=node('div',null,'lab-kpi');div.append(node('span',label),node('strong',value));return div;}
-function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[],years=Object.keys(data?.comparison?.baseline||{});if(!list.length)empty(b,6,'理論の全年度検証を待っています');else list.slice(0,showAll?list.length:3).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',{t:describe(c),c:'lab-left'},pct(overallROI(years,c.yearly,'win')),pct(overallROI(years,c.yearly,'tri')),scoreText(c.score)]));$('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'上位3件のみ表示':'すべて表示（'+list.length+'件）';}
+function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[],years=Object.keys(data?.comparison?.baseline||{}).filter(y=>Number(y)<=2024);if(!list.length)empty(b,6,'理論の全年度検証を待っています');else list.slice(0,showAll?list.length:3).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',{t:describe(c),c:'lab-left'},pct(overallROI(years,c.yearly,'win')),pct(overallROI(years,c.yearly,'tri')),scoreText(c.score)]));$('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'上位3件のみ表示':'すべて表示（'+list.length+'件）';}
 function chart(history){
  const host=$('lab-chart');host.replaceChildren();
  if(!history.length){host.append(node('p','継続研究のラウンド1集計後に表示します。','lab-note'));return;}
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  const width=Math.max(280,Math.round(host.clientWidth||640)),left=42,right=width-42;
- svg.setAttribute('viewBox',`0 0 ${width} 210`);svg.setAttribute('role','img');svg.setAttribute('aria-label','検証期間の単勝・三連単回収率と研究期間の評価値の推移');
+ svg.setAttribute('viewBox',`0 0 ${width} 210`);svg.setAttribute('role','img');svg.setAttribute('aria-label','検証期間の単勝・三連単回収率と研究評価・総合評価の推移');
  const add=(tag,attrs,t)=>{let e=document.createElementNS(ns,tag);for(let [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(t!=null)e.textContent=t;svg.append(e);return e;};
  const values=history.flatMap(h=>[h.champion?.check?.winROI,h.champion?.check?.triROI]).filter(Number.isFinite);
  const min=40,max=120;
- const scores=history.map(h=>h.champion?.score).filter(Number.isFinite);
+ const scores=history.flatMap(h=>[h.champion?.score,h.champion?.totalScore]).filter(Number.isFinite);
  const scoreLow=Math.min(0,...scores),scoreHigh=Math.max(0,...scores);
  const scoreStep=Math.max(1,Math.ceil((scoreHigh-scoreLow)/4));
  let scoreMin=Math.floor(scoreLow/scoreStep)*scoreStep,scoreMax=scoreMin+4*scoreStep;
@@ -76,7 +76,7 @@ function chart(history){
  const x=i=>left+(history.length===1?(right-left)/2:i*(right-left)/(history.length-1)),y=v=>175-(v-min)/(max-min)*145;
  for(let i=0;i<=4;i++){const v=max-i*20;add('line',{x1:left,y1:y(v),x2:right,y2:y(v),stroke:'#dce3df'});add('text',{x:left-5,y:y(v)+4,'text-anchor':'end',fill:'#65716a','font-size':10},v.toFixed(0)+'%');}
  add('text',{x:left,y:15,fill:'#65716a','font-size':10},'回収率');
- add('text',{x:right,y:15,'text-anchor':'end',fill:'#315fba','font-size':10},'評価値');
+ add('text',{x:right,y:15,'text-anchor':'end',fill:'#315fba','font-size':10},'評価');
  for(let i=0;i<=4;i++){const v=scoreMax-i*(scoreMax-scoreMin)/4;add('text',{x:right+5,y:sy(v)+4,'text-anchor':'start',fill:'#315fba','font-size':10},Number(v.toFixed(2)).toString());}
  const defs=add('defs',{}),clip=document.createElementNS(ns,'clipPath'),rect=document.createElementNS(ns,'rect');
  clip.setAttribute('id','lab-roi-clip');rect.setAttribute('x',left-4);rect.setAttribute('y',30);rect.setAttribute('width',right-left+8);rect.setAttribute('height',145);clip.append(rect);defs.append(clip);
@@ -86,9 +86,13 @@ function chart(history){
  const scorePoints=history.map((h,i)=>[x(i),h.champion?.score]).filter(p=>Number.isFinite(p[1]));
  if(scorePoints.length>1)add('polyline',{points:scorePoints.map(p=>p[0]+','+sy(p[1])).join(' '),fill:'none',stroke:scoreColor,'stroke-width':2,'clip-path':'url(#lab-roi-clip)'});
  for(const p of scorePoints)add('circle',{cx:p[0],cy:sy(p[1]),r:3,fill:scoreColor,'clip-path':'url(#lab-roi-clip)'});
+ const totalColor='#9357a5';
+ const totalPoints=history.map((h,i)=>[x(i),h.champion?.totalScore]).filter(p=>Number.isFinite(p[1]));
+ if(totalPoints.length>1)add('polyline',{points:totalPoints.map(p=>p[0]+','+sy(p[1])).join(' '),fill:'none',stroke:totalColor,'stroke-width':2,'clip-path':'url(#lab-roi-clip)'});
+ for(const p of totalPoints)add('circle',{cx:p[0],cy:sy(p[1]),r:3,fill:totalColor,'clip-path':'url(#lab-roi-clip)'});
  const stride=Math.max(1,Math.ceil(history.length/Math.max(4,Math.floor((right-left)/55))));
  history.forEach((h,i)=>{if(i%stride===0||i===history.length-1)add('text',{x:x(i),y:192,'text-anchor':'middle',fill:'#65716a','font-size':10},h.round);});
- host.append(svg);const legend=node('div',null,'lab-chart-legend');legend.append(node('span','● 単勝'),node('span','● 三連単'),node('span','● 評価値'));legend.children[0].style.color='#174c35';legend.children[1].style.color='#b3261e';legend.children[2].style.color=scoreColor;host.append(legend);
+ host.append(svg);const legend=node('div',null,'lab-chart-legend');legend.append(node('span','● 単勝'),node('span','● 三連単'),node('span','● 研究評価'),node('span','● 総合評価'));legend.children[0].style.color='#174c35';legend.children[1].style.color='#b3261e';legend.children[2].style.color=scoreColor;legend.children[3].style.color=totalColor;host.append(legend);
  if(values.some(v=>v<min||v>max))host.append(node('p','40～120%の範囲外の値はグラフ表示範囲外です。実数値は履歴表で確認できます。','lab-note'));
 }
 function adoptionTable(host,headers,rows,tableClass){
@@ -105,8 +109,8 @@ function renderAdoption(d){
  $('lab-production-section').hidden=!events.length;
  const active=events.filter(e=>e.effectiveDate<=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())).at(-1);
  const productionText=active?(active.theoryNumber||active.id):'R0';
- const status={promoted:'本番採用決定',adopted:'本番採用済み',not_qualified:'採用条件未達',implementation_pending:'本番適用準備中',pending:'本番切替待ち',previously_adopted:'再採用対象外'}[s?.status]||'判定待ち';
- summary.append(node('div','検証対象理論 '+(s?.theoryNumber||s?.id||'―')+' ｜ 評価値 '+scoreText(s?.historicalScore)+' ｜ '+status,'lab-summary-title'),node('div','本番理論 '+productionText+(s?.effectiveDate?' ｜ 適用開始 '+s.effectiveDate:'')));
+ const status={promoted:'採用',adopted:'採用',not_qualified:'不採用',implementation_pending:'不採用（本番適用準備中）',pending:'判定保留',previously_adopted:'不採用（再採用対象外）'}[s?.status]||'判定待ち';
+ summary.append(node('div','検証対象理論 '+(d.comparison?.champion?.theoryNumber||s?.theoryNumber||'―')+' ｜ 総合評価 '+scoreText(d.comparison?.champion?.totalScore)+' ｜ '+status,'lab-summary-title'),node('div','本番理論 '+productionText+(s?.effectiveDate?' ｜ 適用開始 '+s.effectiveDate:'')));
  if(s?.id&&d.comparison?.champion?.id&&s.id!==d.comparison.champion.id)summary.append(node('div','検証対象理論は最新の最良理論とは異なります。','lab-note'));
  hist.append(node('h2','判定結果'));
  const c=s?.historical?.checks||{},worst=s?.historical?.worstAnnualDelta;
@@ -157,7 +161,7 @@ function renderPeriods(d){
  row(body,['検証期間','2025年以降（随時追加）','本番採用判定'+(years.length?' ／ 集計対象 '+years.join('・')+'年':'')]);
 }
 function renderHistory(){
- const hb=$('lab-history');hb.replaceChildren();const hist=[...(data?.history||[])].sort((a,b)=>b.round-a.round),more=$('lab-history-more');if(!hist.length)empty(hb,7,'継続研究の集計待ち');else hist.slice(0,showAllHistory?hist.length:3).forEach(h=>row(hb,[h.round,fmt(h.candidateCount),h.champion?.theoryNumber||'―',scoreText(h.champion?.score),pct(h.champion?.check?.winROI),pct(h.champion?.check?.triROI),h.champion?((data?.production?.events||[]).some(e=>e.event==='promote'&&e.id===h.champion.id)?'採用':'不採用'):'未判定']));
+ const hb=$('lab-history');hb.replaceChildren();const hist=[...(data?.history||[])].sort((a,b)=>b.round-a.round),more=$('lab-history-more');if(!hist.length)empty(hb,8,'継続研究の集計待ち');else hist.slice(0,showAllHistory?hist.length:3).forEach(h=>row(hb,[h.round,fmt(h.candidateCount),h.champion?.theoryNumber||'―',scoreText(h.champion?.score),scoreText(h.champion?.totalScore),pct(h.champion?.check?.winROI),pct(h.champion?.check?.triROI),['promoted','adopted'].includes(h.adoptionStatus)?'採用':['not_qualified','implementation_pending','previously_adopted'].includes(h.adoptionStatus)?'不採用':h.adoptionStatus==='pending'?'保留':'未判定']));
  more.hidden=hist.length<=3;more.textContent=showAllHistory?'最新3件のみ表示':'すべて表示（'+hist.length+'件）';more.setAttribute('aria-expanded',String(showAllHistory&&hist.length>3));
 }
 function render(d){
@@ -185,17 +189,19 @@ function render(d){
  const end=c?.validationEnd;
  $('lab-comparison-periods').textContent='研究期間：2022/01/01～2024/12/31';
  $('lab-validation-period').textContent='検証期間：2025/01/01～'+(end?end.replaceAll('-','/'):'集計対象末日未確認');
- $('lab-validation-best-label').textContent='最良'+(c?.champion?.theoryNumber?'（'+c.champion.theoryNumber+'）':'');
- $('lab-previous-label').textContent="前回"+(c?.previous?.champion?.theoryNumber?"（"+c.previous.champion.theoryNumber+"）":"");
- $('lab-best-label').textContent="最良"+(c?.champion?.theoryNumber?"（"+c.champion.theoryNumber+"）":"");
+ $('lab-validation-best-label').textContent='前回最良'+(c?.champion?.theoryNumber?'（'+c.champion.theoryNumber+'）':'');
+ $('lab-overall-best-label').textContent='総合歴代'+(c?.overallBest?.champion?.theoryNumber?'（'+c.overallBest.champion.theoryNumber+'）':'');
+ $('lab-overall-period').textContent=c?.overallBest&&c.overallBest.sourceCommit!==c?.sourceCommit?'総合歴代は選定時点の集計結果を表示。':'';
+ $('lab-previous-label').textContent="前回"+(c?.champion?.theoryNumber?"（"+c.champion.theoryNumber+"）":"");
+ $('lab-best-label').textContent="歴代"+(c?.researchBest?.champion?.theoryNumber?"（"+c.researchBest.champion.theoryNumber+"）":"");
  $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?c.label+' 研究結果':c.label):'年度別回収率（集計待ち）';
  const champion=$('lab-champion');champion.replaceChildren();
  if(c?.champion){
-  champion.append(node('div','最良理論 '+(c.champion.theoryNumber||'―')+' ｜ 評価値 '+scoreText(c.champion.score),'lab-summary-title'),node('div',describe(c.champion)+' ｜ '+gate(c.gate)+(c.champion.spec?.family==='expanded'?' ｜ 本番適用準備中':'')));
+  champion.append(node('div','最良理論 '+(c.champion.theoryNumber||'―')+' ｜ 研究評価 '+scoreText(c.champion.score),'lab-summary-title'),node('div',describe(c.champion)+' ｜ '+gate(c.gate)+(c.champion.spec?.family==='expanded'?' ｜ 本番適用準備中':'')));
  }else champion.textContent='研究理論はまだ集計されていません。';
  if(c){
   const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(a)-Number(b));
-  const previous=c.previous?.champion,previousBase=c.previous?.baseline||{},best=c.champion;
+  const previous=c.champion,previousBase=c.baseline||{},best=c.researchBest?.champion||c.champion, bestBase=c.researchBest?.baseline||c.baseline, overall=c.overallBest?.champion,overallBase=c.overallBest?.baseline||{};
   const research=ys.filter(y=>Number(y)>=2022&&Number(y)<=2024),validation=ys.filter(y=>Number(y)>=2025);
   const periods=[...research.map(y=>[y,[y],false,b]),['研究期間',research,true,b],...validation.map(y=>[y,[y],false,v]),['検証期間',validation,false,v],['全年度',ys,false,v]];
   for(const [label,subset,official,target] of periods){
@@ -207,12 +213,12 @@ function render(d){
     const sc=official&&Number.isFinite(theory?.score)?theory.score:periodScore(subset,records,base);
     return [compare(w,overallROI(subset,base,'win')),compare(t,overallROI(subset,base,'tri')),scoreText(sc)];
    };
-   row(target,[label,pct(bw),pct(bt),Number.isFinite(bw)&&Number.isFinite(bt)?'0.00':'―',...(target===b?values(previous,previousBase):[]),...values(best,c.baseline)]);
+   row(target,[label,pct(bw),pct(bt),Number.isFinite(bw)&&Number.isFinite(bt)?'0.00':'―',...values(previous,previousBase),...(target===b?values(best,bestBase):values(overall,overallBase))]);
    if(subset.length>1)target.lastElementChild.style.fontWeight='700';
   }
   if(!b.children.length)empty(b,10,'集計待ち');
-  if(!v.children.length)empty(v,7,'集計待ち');
- }else{empty(b,10,'集計待ち');empty(v,7,'集計待ち');}
+  if(!v.children.length)empty(v,10,'集計待ち');
+ }else{empty(b,10,'集計待ち');empty(v,10,'集計待ち');}
  renderCandidates();
  renderHistory();chart([...(d.history||[])].sort((a,b)=>a.round-b.round));
  renderAdoption(d);
