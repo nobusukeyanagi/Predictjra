@@ -7,17 +7,25 @@
   "historical": {
     "passed": false,
     "checks": {
-      "overallImprovement": true,
-      "checkScore": false,
-      "annualStability": false
+      "checkImprovement": false,
+      "winMajority": false,
+      "triMajority": true,
+      "winMinimum": false,
+      "triMinimum": false
     },
     "overallScore": 77.98678863389264,
-    "checkScore": 58.826964578116105,
-    "checkBaselineScore": 69.2207052886546,
     "incumbentScore": 65.91229219102702,
     "incumbentId": "unified-d3-main-v1",
-    "worstAnnualDelta": -20.51330647135086,
-    "policy": "mean-roi-v1"
+    "checkScore": 58.826964578116105,
+    "incumbentCheckScore": 69.2207052886546,
+    "yearCount": 5,
+    "majority": 3,
+    "winYears": 2,
+    "triYears": 3,
+    "winMinimum": 71.4498730964467,
+    "triMinimum": 41.97292786946041,
+    "minimumROI": 80,
+    "policy": "annual-majority-v2"
   },
   "effectiveDate": null,
   "historicalScore": 90.69630499056665,
