@@ -1,7 +1,7 @@
 """Conservative automatic promotion and rollback of fixed, tested theories.
 
-No retrospective rewrite. Prospective snapshots are immutable, date-strict
-and paired against the actually published picks. No AI API or arbitrary code.
+No retrospective rewrite. Adoption uses completed research and validation
+periods only. Post-adoption paired monitoring and rollback are retained.
 """
 from __future__ import annotations
 import hashlib,json,math
@@ -18,7 +18,6 @@ CONFIG=GATE/"production.json"
 VERSION="promotion-v1"
 JST=timezone(timedelta(hours=9))
 LEGACY={"id":"unified-d3-main-v1","spec":None}
-MILESTONES=((30,1000),(60,2000),(90,3000))
 METRICS=("winROI","triROI","winCappedROI","triCappedROI")
 MAX_ANNUAL_DROP=10.
 MIN_GAIN=5.
@@ -85,14 +84,6 @@ def paired(rows,seed=47,alpha=.01):
         intervals[m]={"delta":bv[m]-av[m],"lower":float(np.quantile(diff[:,i],alpha/2)),"upper":float(np.quantile(diff[:,i],1-alpha/2))}
     return {"dates":len(rows),"races":a["n"],"baseline":av,"candidate":bv,"intervals":intervals,"alpha":alpha}
 
-def prospective_gate(summary):
-    if not summary.get("baseline"):return False
-    a,b=summary["candidate"],summary["baseline"];i=summary["intervals"]
-    return (summary["dates"]>=30 and summary["races"]>=1000
-            and all(a[m]>=b[m] for m in METRICS)
-            and max(a[m]-b[m] for m in METRICS[:2])>=MIN_GAIN
-            and all(i[m]["lower"]>=0 for m in METRICS[:2]))
-
 def fitted_model(days,day,families):
     """Match annual 12-date refit schedule used by historical research."""
     mod=lab().Model(families);training=[];count=0;last=-12;fit_rows=None
@@ -146,46 +137,6 @@ def apply_live(r,day,context):
     settlement.normalize(r)
     assert r["winMain"]==p["axes"][0]
 
-def settle_trial(path,trial,days):
-    lookup={d["date"]:d for d in days}
-    rows=[]
-    for file in sorted((path/"days").glob("*.json")):
-        snap=load(file)
-        if snap["trialId"]!=trial["trialId"]:raise ValueError("Trial ID mismatch")
-        if not snap.get("settled"):
-            d=lookup.get(snap["date"])
-            if not d or not lab().complete_day(d):continue
-            by={r["raceId"]:r for r in d["races"]}
-            a=lab().old.bucket();b=lab().old.bucket();missing=[]
-            for rid,item in snap["picks"].items():
-                if rid not in by:
-                    missing.append(rid);continue
-                r=by[rid]
-                lab().legacy.validate_result_payload(r["result"],rid)
-                # Do not silently compare against a changed production prediction.
-                if r["prediction"]!=item["baseline"]:
-                    snap["invalidReason"]="Published baseline changed";break
-                lab().old.add(a,item["baseline"],r["result"]);lab().old.add(b,item["candidate"],r["result"])
-            if snap.get("invalidReason"):write(file,snap);continue
-            if missing:
-                # Cancellation must not make an incomplete day count as evidence.
-                snap["invalidReason"]="Canceled or missing race IDs";snap["missing"]=missing;write(file,snap);continue
-            snap.update(settled=True,baseline=a,candidate=b,settledAt=now());write(file,snap)
-        if snap.get("settled") and snap["baseline"]["n"]:rows.append(snap)
-    return rows
-
-def freeze_trial(path,trial,days):
-    day_now=today()
-    for d in days:
-        day=d["date"];file=path/"days"/(day+".json")
-        if day<=day_now or file.exists() or not d.get("races") or any(r.get("result") for r in d["races"]):continue
-        if active_for(day)["id"]!=trial["baselineId"]:continue
-        model=fitted_model(days,day,[trial["spec"]["family"]]);picks={}
-        for r in d["races"]:
-            if lab().excluded(r):continue
-            picks[r["raceId"]]={"baseline":deepcopy(r["prediction"]),"candidate":predict(model,day,r,trial["spec"])}
-        if picks:write(file,{"version":VERSION,"trialId":trial["trialId"],"date":day,"recordedAt":now(),"picks":picks,"settled":False})
-
 def new_event(cfg,chosen,previous,days,event,reason):
     e={"id":chosen["id"],"spec":chosen.get("spec"),"codeDigest":chosen.get("codeDigest"),
        "eventId":lab().sha([event,chosen["id"],now()])[:16],
@@ -221,87 +172,46 @@ def monitor(cfg,days):
             summary["rolledBack"]=True
     write(GATE/"monitor.json",summary);return summary
 
-def trial_started(path,trial):
-    # A frozen prediction is evidence exposure even before results settle.
-    return bool(trial.get("looks")) or any((path/"days").glob("*.json"))
-
-def replacement_reason(trial,champion,hist,started):
-    if trial["id"]==champion["id"]:
-        # Refresh historical eligibility only before evidence has been frozen.
-        if not started and not trial["historical"]["passed"] and hist["passed"]:
-            return "historical_qualified_before_start"
-        return None
-    if not trial["historical"]["passed"] and hist["passed"]:
-        return "qualified_challenger"
-    if not started and (not trial["historical"]["passed"] or hist["passed"]):
-        return "latest_before_start"
-    return None
+def adoption_status(champion,hist,current,cfg,day):
+    if champion["id"]==current["id"]:return "adopted"
+    if any(e["effectiveDate"]>day for e in cfg["events"]):return "pending"
+    if not hist["passed"]:return "not_qualified"
+    if champion["spec"].get("family")=="expanded":return "implementation_pending"
+    # A rolled-back or previously adopted theory is not automatically recycled.
+    if any(e["event"]=="promote" and e["id"]==champion["id"] for e in cfg["events"]):
+        return "previously_adopted"
+    return "qualified"
 
 def tick(days):
-    cfg=config();mon=monitor(cfg,days);cfg=config()
+    cfg=config();monitor(cfg,days);cfg=config()
     current=active_for(today(),cfg)
-    pending=any(e["effectiveDate"]>today() for e in cfg["events"])
     latest=load(STORE/"latest.json")
-    pointer=load(GATE/"trial.json")
     if not latest:return
-    champion=latest["champion"]
-    # Research-only expanded models must not enter live inference until its
-    # exact pre-race feature and refit contract has been implemented.
-    if champion["spec"].get("family")=="expanded":
-        eligible=[x for x in latest.get("ranked",[]) if x["spec"].get("family")!="expanded"]
-        if not eligible:return
-        champion=eligible[0]
-    hist=historical_gate(champion,latest)
-    # Never select a challenger using check-year rankings. Check only the frozen
-    # development champion against the gate; no mining for passing check scores.
+    champion=latest["champion"];hist=historical_gate(champion,latest)
+    # Preserve old trials and evidence as archives, but close the active pointer.
+    pointer=load(GATE/"trial.json")
     if pointer:
-        path=GATE/"trials"/pointer["trialId"];trial=load(path/"trial.json")
-        if not trial:raise ValueError("Missing durable trial")
-        rows=settle_trial(path,trial,days)
-        if trial.get("status")=="running" and (trial["codeDigest"]!=digest() or trial["baselineId"]!=current["id"]):
-            trial["status"]="superseded"
-        if trial.get("status")=="running":
-            reason=replacement_reason(trial,champion,hist,trial_started(path,trial))
-            if reason and not pending:
-                trial["status"]="superseded"
-                trial["supersededReason"]=reason
-            elif not pending:
-                freeze_trial(path,trial,days)
-                looks=trial.setdefault("looks",[])
-                for j,(n,r) in enumerate(MILESTONES):
-                    if j<len(looks):continue
-                    if len(rows)<n or sum(x["baseline"]["n"] for x in rows)<r:break
-                    # First prefix satisfying both conditions; no post-hoc choice.
-                    k=next(i for i in range(n,len(rows)+1) if sum(x["baseline"]["n"] for x in rows[:i])>=r)
-                    # Alpha spending over trial sequence and three predeclared looks.
-                    evidence_number=trial.get("evidenceNumber",trial["number"])
-                    alpha=.05/(max(1,evidence_number)*(evidence_number+1)*len(MILESTONES)*2)
-                    evidence=paired(rows[:k],seed=trial["number"]*97+j,alpha=alpha)
-                    looks.append(evidence)
-                    if trial["historical"]["passed"] and prospective_gate(evidence):
-                        chosen={**trial,"codeDigest":trial["codeDigest"]}
-                        new_event(cfg,chosen,current,days,"promote",{"trialId":trial["trialId"],"evidence":evidence})
-                        trial["status"]="promoted";pending=True;break
-                    if j==len(MILESTONES)-1:trial["status"]="not_qualified"
-        write(path/"trial.json",trial)
-        summary=paired(rows) if rows else {"dates":0,"races":0,"baseline":None,"candidate":None,"intervals":{}}
-        summary.update(trialId=trial["trialId"],id=trial["id"],status=trial["status"],historical=trial["historical"],
-                       looks=len(trial.get("looks",[])),productionPromoted=trial["status"]=="promoted")
-        write(GATE/"summary.json",summary)
-        if trial["status"]=="running" or pending:return
-    if pending or champion["id"]==current["id"]:return
-    # Avoid retrying the same hypothesis forever on the same production baseline.
-    previous=[(p.parent,load(p)) for p in (GATE/"trials").glob("*/trial.json")]
-    exposed=[t for path,t in previous if t and trial_started(path,t)]
-    if any(t["id"]==champion["id"] and t["baselineId"]==current["id"] and t["codeDigest"]==digest() and (t["historical"]["passed"] or not hist["passed"]) for t in exposed):return
-    number=len(previous)+1;trial_id=lab().sha([champion["id"],current["id"],digest(),number])[:20]
-    # Empty rotations never consume an inferential trial's alpha allocation.
-    evidence_number=max((t.get("evidenceNumber",t["number"]) for t in exposed),default=0)+1
-    trial={"version":VERSION,"id":champion["id"],"trialId":trial_id,"number":number,"evidenceNumber":evidence_number,"spec":champion["spec"],
-           "historical":hist,"sourceCommit":latest["sourceCommit"],"round":lab().report_number(latest),
-           "baselineId":current["id"],"codeDigest":digest(),"startedAt":now(),"status":"running","looks":[]}
-    path=GATE/"trials"/trial_id
-    write(path/"trial.json",trial);write(GATE/"trial.json",{"trialId":trial_id})
-    freeze_trial(path,trial,days)
-    write(GATE/"summary.json",{"trialId":trial_id,"id":trial["id"],"status":"running","historical":hist,
-                              "dates":0,"races":0,"looks":0,"baseline":None,"candidate":None,"intervals":{},"productionPromoted":False})
+        path=GATE/"trials"/pointer["trialId"]/"trial.json"
+        trial=load(path)
+        if trial and trial.get("status")=="running":
+            trial.update(status="superseded",supersededReason="prospective_validation_retired")
+            write(path,trial)
+        (GATE/"trial.json").unlink(missing_ok=True)
+    status=adoption_status(champion,hist,current,cfg,today())
+    effective=None
+    if status=="qualified":
+        event=new_event(cfg,{**champion,"codeDigest":digest()},current,days,"promote",
+                        {"mode":"historical-only","round":lab().report_number(latest),
+                         "sourceCommit":latest["sourceCommit"],"historical":hist})
+        effective=event["effectiveDate"];status="promoted"
+    elif status=="pending":
+        event=next(e for e in reversed(cfg["events"]) if e["effectiveDate"]>today())
+        if event["event"]=="promote" and event["id"]==champion["id"]:
+            effective=event["effectiveDate"];status="promoted"
+    write(GATE/"summary.json",{"mode":"historical-only","id":champion["id"],
+          "round":lab().report_number(latest),"sourceCommit":latest["sourceCommit"],
+          "status":status,"historical":hist,"effectiveDate":effective,
+          "historicalScore":champion.get("score"),
+          "historicalResults":{period:{"candidate":champion[period],"baseline":latest["baseline"][period]}
+                               for period in ("development","check")},
+          "productionPromoted":status in ("promoted","adopted")})

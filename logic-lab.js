@@ -61,18 +61,16 @@ function adoptionTable(host,headers,rows,tableClass){
 }
 function decision(v){return {t:v===true?'通過':v===false?'未通過':'未判定',c:v===true?'lab-up':v===false?'lab-down':''};}
 function renderAdoption(d){
- const s=d.shadow,summary=$('lab-adoption-status'),hist=$('lab-adoption-historical'),shadow=$('lab-shadow');
- summary.replaceChildren();hist.replaceChildren();shadow.replaceChildren();
- const historicalPassed=s?.historical?.passed===true;
- $('lab-prospective-section').hidden=!historicalPassed;
+ const s=d.shadow,summary=$('lab-adoption-status'),hist=$('lab-adoption-historical');
+ summary.replaceChildren();hist.replaceChildren();
  const events=d.production?.events||[];
  $('lab-production-section').hidden=!events.length;
  const active=events.filter(e=>e.effectiveDate<=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())).at(-1);
  const productionText=active?(active.theoryNumber||active.id):'R0';
- const status={running:'検証中',promoted:'本番採用決定',not_qualified:'採用条件未達',superseded:'検証終了'}[s?.status]||'判定待ち';
- summary.append(node('div','検証対象理論 '+(s?.theoryNumber||s?.id||'―')+' ｜ 評価値 '+scoreText(s?.historicalScore)+' ｜ '+status,'lab-summary-title'),node('div','過去検証 '+(historicalPassed?'通過':s?.historical?.passed===false?'未通過':'未判定')+(historicalPassed?' ｜ 事前検証審査 '+fmt(s?.looks??0)+' / 3 回':'')+' ｜ 本番理論 '+productionText+(events.length?'':'（新理論未採用）')));
+ const status={promoted:'本番採用決定',adopted:'本番採用済み',not_qualified:'採用条件未達',implementation_pending:'本番適用準備中',pending:'本番切替待ち',previously_adopted:'再採用対象外'}[s?.status]||'判定待ち';
+ summary.append(node('div','検証対象理論 '+(s?.theoryNumber||s?.id||'―')+' ｜ 評価値 '+scoreText(s?.historicalScore)+' ｜ '+status,'lab-summary-title'),node('div','本番理論 '+productionText+(s?.effectiveDate?' ｜ 適用開始 '+s.effectiveDate:'')));
  if(s?.id&&d.comparison?.champion?.id&&s.id!==d.comparison.champion.id)summary.append(node('div','検証対象理論は最新の最良理論とは異なります。','lab-note'));
- hist.append(node('h2','過去データ検証'));
+ hist.append(node('h2','研究・検証結果'));
  const c=s?.historical?.checks||{},worst=s?.historical?.worstAnnualDelta;
  const results=s?.historicalResults||{};
  const pt=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(2)+'pt':'―';
@@ -93,13 +91,8 @@ function renderAdoption(d){
  ['検証期間の改善幅','単勝・三連単のいずれかが5pt以上改善',gainText('check'),decision(c.checkGain)],
  ['年度別安定性','最大悪化10pt以内',pt(worst),decision(c.annualStability)]
  ],'lab-historical-table');
- if(!historicalPassed)return;
- shadow.append(node('p',fmt(s?.dates??0)+'開催日・'+fmt(s?.races??0)+'レース ｜ 審査 '+fmt(s?.looks??0)+' / 3 回'));
- adoptionTable(shadow,['審査','開催日数','レース数','状態'],[[30,1000],[60,2000],[90,3000]].map(([days,races],i)=>[i+1,fmt(days),fmt(races),(s?.looks||0)>i?'審査済み':(s?.status==='promoted'||s?.status==='not_qualified'||s?.status==='superseded')?'終了':(s?.dates||0)>=days&&(s?.races||0)>=races?'審査待ち':'未到達']));
- const metrics=[['単勝','winROI'],['三連単','triROI'],['単勝（高額配当制限）','winCappedROI'],['三連単（高額配当制限）','triCappedROI']];
- const roi=node('div',null,'lab-adoption-part');shadow.append(roi);
- adoptionTable(roi,['回収率','本番理論','検証対象理論'],metrics.map(([label,key])=>[label,pct(s?.baseline?.[key]),compare(s?.candidate?.[key],s?.baseline?.[key])]));
 }
+
 function renderRawRacing(d){
  const host=$('lab-raw-racing');host.replaceChildren();
  const coverage=d.rawRacing?.coverage,report=d.rawRacing?.research;
@@ -124,7 +117,6 @@ function renderPeriods(d){
  const years=p.validationYears||[];
  row(body,['研究期間','2022～2024年（固定）','理論生成・進化・順位付け']);
  row(body,['検証期間','2025年以降（随時追加）','本番採用判定'+(years.length?' ／ 集計対象 '+years.join('・')+'年':'')]);
- row(body,['事前予想検証','選定後の未開催レース','将来の成績による採用判定']);
 }
 function renderHistory(){
  const hb=$('lab-history');hb.replaceChildren();const hist=[...(data?.history||[])].sort((a,b)=>b.round-a.round),more=$('lab-history-more');if(!hist.length)empty(hb,7,'継続研究の集計待ち');else hist.slice(0,showAllHistory?hist.length:3).forEach(h=>row(hb,[h.round,fmt(h.candidateCount),h.champion?.theoryNumber||'―',scoreText(h.champion?.score),pct(h.champion?.check?.winROI),pct(h.champion?.check?.triROI),h.champion?((data?.production?.events||[]).some(e=>e.event==='promote'&&e.id===h.champion.id)?'採用':'不採用'):'未判定']));

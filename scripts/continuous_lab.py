@@ -371,74 +371,10 @@ def summarize(s,p):
     write(STORE/"latest.json",report);write(STATE,s)
     print("ROUND DONE",finished,"champion",champion["id"],"gate",champion["gate"],flush=True)
 
-def shadow():
-    """Freeze one finalist, then record genuinely future-day picks before results.
-    No automatic promotion from retrospective data; one fixed trial at a time.
-    """
-    latest=load(STORE/"latest.json")
-    if not latest:return
-    path=STORE/"shadow"/"trial.json";trial=load(path)
-    if not trial:
-        champion=latest["champion"]
-        # A shadow experiment is allowed even if the retrospective gate failed,
-        # but never represents production adoption.
-        trial={"version":VERSION,"id":champion["id"],"spec":champion["spec"],
-               "startedAt":datetime.now(timezone.utc).isoformat(),"productionPromoted":False}
-        write(path,trial)
-    days=live_data();today=datetime.now(JST).date().isoformat()
-    directory=STORE/"shadow"/"days"
-    directory.mkdir(parents=True,exist_ok=True)
-    by_date={d["date"]:d for d in days}
-    # Settle immutable snapshots against official later results.
-    for file in sorted(directory.glob("*.json")):
-        snap=load(file)
-        if snap.get("settled"):continue
-        d=by_date.get(snap["date"])
-        if not d or not complete_day(d):continue
-        lookup={r["raceId"]:r for r in d["races"]}
-        if not set(snap["picks"])<=set(lookup):
-            print("SHADOW unresolved canceled/missing race",snap["date"],flush=True);continue
-        a=old.bucket();b=old.bucket()
-        for rid,item in snap["picks"].items():
-            r=lookup[rid];legacy.validate_result_payload(r["result"],rid)
-            old.add(a,item["baseline"],r["result"]);old.add(b,item["candidate"],r["result"])
-        snap.update(settled=True,baseline=a,candidate=b,settledAt=datetime.now(timezone.utc).isoformat())
-        write(file,snap)
-    # Only dates strictly after JST today, not today's partially-run card.
-    for d in days:
-        day=d["date"];file=directory/(day+".json")
-        if day<=today or file.exists() or not d.get("races") or any(r.get("result") for r in d["races"]):continue
-        train=[]
-        for prior in live_complete(days):
-            if prior["date"]>=day or prior["date"]>=today or prior["date"][:4]!=day[:4]:continue
-            for r in prior["races"]:
-                if not excluded(r):train.extend(features(prior["date"],r,True))
-        model=Model([trial["spec"]["family"]])
-        if len({r["race_id"] for r in train})>=MIN_TRAIN:model.fit(train)
-        picks={}
-        for r in d["races"]:
-            if excluded(r):continue
-            rows=features(day,r);p=r["prediction"];n=2+len(p["opponents"])
-            cand=choose(model.score(rows)[trial["spec"]["family"]],set(r.get("danger") or []),n,trial["spec"])
-            picks[r["raceId"]]={"baseline":p,"candidate":cand}
-        if picks:
-            write(file,{"version":VERSION,"trialId":trial["id"],"date":day,"recordedAt":datetime.now(timezone.utc).isoformat(),
-                        "picks":picks,"settled":False})
-            print("SHADOW FROZEN",day,len(picks),flush=True)
-    a=old.bucket();b=old.bucket();n=0
-    for file in sorted(directory.glob("*.json")):
-        snap=load(file)
-        if snap.get("settled"):
-            n+=1
-            for k in a:a[k]+=snap["baseline"][k];b[k]+=snap["candidate"][k]
-    write(STORE/"shadow"/"summary.json",{"trialId":trial["id"],"dates":n,"races":a["n"],
-          "baseline":{**a,**old.ratios(a)},"candidate":{**b,**old.ratios(b)},
-          "enoughForReview":n>=30 and a["n"]>=1000,"productionPromoted":False})
-
 def run():
     s=state();days=live_data()
     s=prepare_round(s,days);write(STATE,s)
-    # Prospective trials remain independent of continuous historical search.
+    # Adoption uses completed historical research and validation only.
     from promotion_gate import tick
     tick(days)
     p=plan(s);directory=round_dir(s)
@@ -451,10 +387,10 @@ def active():
     return True
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--active",action="store_true");p.add_argument("--shadow-only",action="store_true")
+    p=argparse.ArgumentParser();p.add_argument("--active",action="store_true");p.add_argument("--adoption-only","--shadow-only",dest="adoption_only",action="store_true")
     a=p.parse_args()
     if a.active:print("true" if active() else "false")
-    elif a.shadow_only:
+    elif a.adoption_only:
         from promotion_gate import tick
         tick(live_data())
     else:run()

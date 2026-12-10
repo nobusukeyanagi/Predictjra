@@ -106,43 +106,16 @@ def build():
     try:
         updated=subprocess.check_output(["git","log","-1","--format=%cI","--","data/history_cache/continuous_lab","data/history_cache/logic_lab"],cwd=ROOT,text=True).strip() or None
     except subprocess.SubprocessError:updated=None
-    shadow=load(STORE/"shadow"/"summary.json")
-    trial=load(STORE/"shadow"/"trial.json")
-    shadow_public=None
-    if trial:
-        shadow_public={"id":trial["id"],"startedAt":trial.get("startedAt"),"dates":(shadow or {}).get("dates",0),
-                       "races":(shadow or {}).get("races",0),"baseline":totals((shadow or {}).get("baseline")),
-                       "candidate":totals((shadow or {}).get("candidate")),
-                       "enoughForReview":(shadow or {}).get("enoughForReview",False)}
     gate_root=STORE/"promotion"
-    gate=load(gate_root/"summary.json")
+    gate=load(gate_root/"summary.json",{})
     prod=load(gate_root/"production.json",{"events":[]})
-    if gate:
-        shadow_public={"id":gate["id"],"dates":gate["dates"],"races":gate["races"],
-                       "baseline":totals(gate.get("baseline")),"candidate":totals(gate.get("candidate")),
-                       "enoughForReview":gate["dates"]>=30 and gate["races"]>=1000,
-                       "status":gate["status"],"historical":gate["historical"],"looks":gate["looks"],
-                       "intervals":gate.get("intervals",{})}
-    if shadow_public:
-        trial_id=(gate or {}).get("trialId")
-        frozen=load(gate_root/"trials"/trial_id/"trial.json",{}) if trial_id else {}
-        n=round_number(frozen) if frozen.get("round") is not None else None
-        shadow_public["theoryNumber"]=by_round.get(n,{}).get(shadow_public["id"]) or first_numbers.get(shadow_public["id"])
-        # Use the immutable report from which this trial was selected, never
-        # the latest champion or a later evaluation of the same theory.
-        frozen_path=next((p for number,p in paths if number==n),None)
-        frozen_report=load(frozen_path/"report.json",{}) if frozen_path else {}
-        candidate=frozen_report.get("champion") or {}
-        if candidate.get("id")!=shadow_public["id"]:
-            candidate=next((c for c in frozen_report.get("ranked",[]) if c.get("id")==shadow_public["id"]),{})
-        if (candidate.get("id")==shadow_public["id"] and
-                frozen_report.get("sourceCommit")==frozen.get("sourceCommit")):
-            shadow_public["historicalScore"]=candidate.get("score")
-            shadow_public["historicalResults"]={
-                period:{"candidate":totals(candidate.get(period)),
-                        "baseline":totals(frozen_report.get("baseline",{}).get(period))}
-                for period in ("development","check")
-            }
+    shadow_public=None
+    if gate.get("mode")=="historical-only":
+        shadow_public={k:gate.get(k) for k in ("id","status","historical","historicalScore","effectiveDate")}
+        n=gate.get("round")
+        shadow_public["theoryNumber"]=by_round.get(n,{}).get(gate["id"]) or first_numbers.get(gate["id"])
+        shadow_public["historicalResults"]={p:{k:totals(t) for k,t in v.items()}
+                                             for p,v in gate.get("historicalResults",{}).items()}
     for event in prod["events"]:
         event["theoryNumber"]=first_numbers.get(event["id"])
     current_round=next((x for x in rounds if x["round"]==current),None)
