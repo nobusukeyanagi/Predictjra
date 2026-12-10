@@ -221,7 +221,7 @@ function paintResearchState(d){
  }
  // Selection groups share one annual computation; mark them together.
  // Index groups are processed one model at a time.
- const cells=Array.from($('lab-rounds')?.firstElementChild?.children||[]).slice(2);
+ const cells=Array.from($('lab-rounds')?.firstElementChild?.children||[]);
  const unfinished=cells.find(cell=>!cell.classList.contains('lab-step-done'));
  const phase=unfinished?.dataset.phase;
  for(const cell of cells){
@@ -255,7 +255,7 @@ function render(d){
  $('lab-status').textContent='最終更新 '+dt(d.checkpointAt);
  const r=d.rounds.find(x=>x.round===d.round);
  const progressStatus=researchAlive(d)?'研究中':'停止中';
- replace('lab-kpis',kpi('状態',progressStatus),kpi('累計ラウンド',fmt(d.completedRounds)),kpi('累計研究理論数',fmt(d.candidateEvaluations)),kpi('累計検証年数',fmt(d.candidateYearEvaluations)));
+ replace('lab-kpis',kpi('状態',progressStatus),kpi('当回ラウンド',fmt(d.round)),kpi('累計研究理論数',fmt(d.candidateEvaluations)),kpi('累計検証年数',fmt(d.candidateYearEvaluations)));
  const rbody=$('lab-rounds');rbody.replaceChildren();{
   const years=[...new Set((d.years?.length?d.years:[2022,2023,2024,2025,2026]).map(Number))];
   const finishedYears=new Set((r?.years||[]).map(y=>Number(y.year)));
@@ -273,9 +273,9 @@ function render(d){
    }
   });
   steps.push({label:r?.adoptionComplete?'完了':'―',done:Boolean(r?.adoptionComplete),phase:'adoption',title:'採用判定'});
-  row(rbody,['R'+d.round,fmt(r?.candidateCount),...steps.map(s=>({t:s.label,c:s.done?'lab-step-done':'lab-step-pending'}))]);
+  row(rbody,steps.map(s=>({t:s.label,c:s.done?'lab-step-done':'lab-step-pending'})));
   steps.forEach((s,i)=>{
-   const cell=rbody.lastElementChild.children[i+2];
+   const cell=rbody.lastElementChild.children[i];
    cell.dataset.phase=s.phase;cell.title=s.title;
   });
  }
