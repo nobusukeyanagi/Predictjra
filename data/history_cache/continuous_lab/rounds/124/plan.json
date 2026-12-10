@@ -1,0 +1,2891 @@
+{
+  "version": "continuous-v1",
+  "sourceCommit": "3a4a67785371b31259b633fb911b533ce482d063",
+  "round": 124,
+  "specs": {
+    "ea78c93d610fdbe3": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.44,
+      "placePower": 0.0,
+      "edgePower": 1.0,
+      "directPower": 0.65,
+      "minWinRatio": 0.95,
+      "jointPower": 0.06,
+      "marketPower": 0.59,
+      "second": 0.8,
+      "other": -0.25,
+      "delta": 0,
+      "danger": false,
+      "context": "none",
+      "pairMode": "joint"
+    },
+    "948380c113ec75dd": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.2,
+      "placePower": 0.0,
+      "edgePower": 0.68,
+      "directPower": 0.52,
+      "minWinRatio": 0.69,
+      "jointPower": 0.72,
+      "marketPower": 0.59,
+      "second": 0.8,
+      "other": 0.51,
+      "delta": 0,
+      "danger": true,
+      "context": "field",
+      "pairMode": "joint"
+    },
+    "ab6c40496e53efac": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.49,
+      "placePower": 0.0,
+      "edgePower": 0.56,
+      "directPower": 0.38,
+      "minWinRatio": 0.6,
+      "jointPower": 0.29,
+      "marketPower": 0.73,
+      "second": 0.36,
+      "other": -0.25,
+      "delta": 0,
+      "danger": false,
+      "context": "none",
+      "pairMode": "independent"
+    },
+    "08f6588291ce9198": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.79,
+      "placePower": 0.0,
+      "edgePower": 0.46,
+      "directPower": 0.0,
+      "minWinRatio": 0.78,
+      "jointPower": 0.48,
+      "marketPower": 0.69,
+      "second": 0.76,
+      "other": 0.16,
+      "delta": 1,
+      "danger": false,
+      "context": "field",
+      "pairMode": "joint"
+    },
+    "8ae200dd56b031d0": {
+      "grammar": "theory-grammar-v1",
+      "family": "ensemble",
+      "main": "formula",
+      "winPower": 0.21,
+      "placePower": 0.0,
+      "edgePower": 0.61,
+      "directPower": 0.0,
+      "minWinRatio": 0.84,
+      "jointPower": 0.41,
+      "marketPower": 0.44,
+      "second": 0.8,
+      "other": -0.22,
+      "delta": 0,
+      "danger": false,
+      "context": "surface",
+      "pairMode": "independent"
+    },
+    "c6641ceee0a42d28": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.44,
+      "placePower": 0.0,
+      "edgePower": 0.84,
+      "directPower": 0.0,
+      "minWinRatio": 0.82,
+      "jointPower": 0.26,
+      "marketPower": 0.59,
+      "second": 0.8,
+      "other": -0.25,
+      "delta": -1,
+      "danger": false,
+      "context": "distance",
+      "pairMode": "joint"
+    },
+    "7cb9d3d44760db39": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.47,
+      "placePower": 0.24,
+      "edgePower": 0.83,
+      "directPower": 0.83,
+      "minWinRatio": 0.93,
+      "jointPower": 0.45,
+      "marketPower": 0.82,
+      "second": 0.65,
+      "other": 0.48,
+      "delta": -1,
+      "danger": false,
+      "context": "surface",
+      "pairMode": "joint"
+    },
+    "76acb4112cc68160": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.32,
+      "placePower": 0.0,
+      "edgePower": 0.21,
+      "directPower": 0.0,
+      "minWinRatio": 0.84,
+      "jointPower": 0.53,
+      "marketPower": 0.48,
+      "second": 0.59,
+      "other": -0.19,
+      "delta": 0,
+      "danger": false,
+      "context": "field",
+      "pairMode": "independent"
+    },
+    "17be848ff7dbb78d": {
+      "grammar": "theory-grammar-v1",
+      "family": "ensemble",
+      "main": "formula",
+      "winPower": 0.21,
+      "placePower": 0.0,
+      "edgePower": 0.82,
+      "directPower": 0.83,
+      "minWinRatio": 0.84,
+      "jointPower": 0.76,
+      "marketPower": 0.4,
+      "second": 0.68,
+      "other": 0.71,
+      "delta": 1,
+      "danger": true,
+      "context": "surface",
+      "pairMode": "independent"
+    },
+    "d40f1852f2089918": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.56,
+      "placePower": 0.16,
+      "edgePower": 0.62,
+      "directPower": 0.0,
+      "minWinRatio": 0.84,
+      "jointPower": 0.93,
+      "marketPower": 0.44,
+      "second": 0.78,
+      "other": 0.53,
+      "delta": 0,
+      "danger": false,
+      "context": "distance",
+      "pairMode": "joint"
+    },
+    "aefdda1dff0eb8bb": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.71,
+      "placePower": 0.0,
+      "edgePower": 0.56,
+      "directPower": 0.22,
+      "minWinRatio": 0.95,
+      "jointPower": 0.15,
+      "marketPower": 0.54,
+      "second": 0.8,
+      "other": -0.04,
+      "delta": -1,
+      "danger": false,
+      "context": "none",
+      "pairMode": "independent"
+    },
+    "b637c6690c92c968": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.42,
+      "placePower": 0.0,
+      "edgePower": 0.64,
+      "directPower": 0.0,
+      "minWinRatio": 0.71,
+      "jointPower": 0.51,
+      "marketPower": 0.63,
+      "second": 0.8,
+      "other": 0.02,
+      "delta": 1,
+      "danger": true,
+      "context": "none",
+      "pairMode": "independent"
+    },
+    "6e98ad2bc2ea9260": {
+      "grammar": "theory-grammar-v1",
+      "family": "ensemble",
+      "main": "formula",
+      "winPower": 0.2,
+      "placePower": 0.07,
+      "edgePower": 0.67,
+      "directPower": 0.86,
+      "minWinRatio": 0.84,
+      "jointPower": 0.73,
+      "marketPower": 0.48,
+      "second": 0.68,
+      "other": -0.25,
+      "delta": 0,
+      "danger": true,
+      "context": "surface",
+      "pairMode": "joint"
+    },
+    "43acdd2aba5b2311": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.2,
+      "placePower": 0.0,
+      "edgePower": 0.36,
+      "directPower": 0.46,
+      "minWinRatio": 0.84,
+      "jointPower": 0.53,
+      "marketPower": 0.48,
+      "second": 0.8,
+      "other": 0.04,
+      "delta": 1,
+      "danger": false,
+      "context": "distance",
+      "pairMode": "joint"
+    },
+    "7d6912087a8c8d90": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 1.01,
+      "placePower": 0.06,
+      "edgePower": 0.6,
+      "directPower": 0.5,
+      "minWinRatio": 0.84,
+      "jointPower": 0.45,
+      "marketPower": 0.6,
+      "second": 0.74,
+      "other": -0.04,
+      "delta": 1,
+      "danger": false,
+      "context": "distance",
+      "pairMode": "joint"
+    },
+    "49c585bf5ecd7c09": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.64,
+      "placePower": 0.0,
+      "edgePower": 0.46,
+      "directPower": 0.75,
+      "minWinRatio": 0.84,
+      "jointPower": 0.76,
+      "marketPower": 0.4,
+      "second": 0.77,
+      "other": 0.16,
+      "delta": 0,
+      "danger": false,
+      "context": "none",
+      "pairMode": "joint"
+    },
+    "8ec65f7b0e1ebe51": {
+      "grammar": "theory-grammar-v1",
+      "family": "market",
+      "main": "formula",
+      "winPower": 0.44,
+      "placePower": 0.0,
+      "edgePower": 0.61,
+      "directPower": 0.41,
+      "minWinRatio": 0.84,
+      "jointPower": 0.61,
+      "marketPower": 0.54,
+      "second": 0.8,
+      "other": -0.25,
+      "delta": 0,
+      "danger": false,
+      "context": "field",
+      "pairMode": "joint"
+    },
+    "d253ec7555466ed5": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.2,
+      "placePower": 0.0,
+      "edgePower": 0.13,
+      "directPower": 0.42,
+      "minWinRatio": 0.88,
+      "jointPower": 0.2,
+      "marketPower": 0.58,
+      "second": 0.72,
+      "other": 0.16,
+      "delta": 0,
+      "danger": true,
+      "context": "none",
+      "pairMode": "independent"
+    },
+    "66893e60ab7f01e9": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.27,
+      "placePower": 0.0,
+      "edgePower": 0.83,
+      "directPower": 0.88,
+      "minWinRatio": 0.77,
+      "jointPower": 0.24,
+      "marketPower": 0.48,
+      "second": 0.68,
+      "other": -0.25,
+      "delta": 1,
+      "danger": false,
+      "context": "distance",
+      "pairMode": "joint"
+    },
+    "242ab7152a82043b": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.42,
+      "placePower": 0.12,
+      "edgePower": 0.64,
+      "directPower": 0.0,
+      "minWinRatio": 0.95,
+      "jointPower": 0.52,
+      "marketPower": 0.55,
+      "second": 0.8,
+      "other": 0.38,
+      "delta": -1,
+      "danger": false,
+      "context": "field",
+      "pairMode": "independent"
+    },
+    "8de9d70b3726cf2a": {
+      "grammar": "theory-grammar-v1",
+      "family": "components",
+      "main": "formula",
+      "winPower": 0.2,
+      "placePower": 0.1,
+      "edgePower": 0.68,
+      "directPower": 1.04,
+      "minWinRatio": 0.84,
+      "jointPower": 0.76,
+      "marketPower": 0.63,
+      "second": 0.78,
+      "other": -0.25,
+      "delta": -1,
+      "danger": true,
+      "context": "none",
+      "pairMode": "joint"
+    },
+    "13000dd557853c57": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.56,
+      "placePower": 0.0,
+      "edgePower": 0.56,
+      "directPower": 0.83,
+      "minWinRatio": 0.76,
+      "jointPower": 0.76,
+      "marketPower": 0.48,
+      "second": 0.78,
+      "other": 0.53,
+      "delta": -1,
+      "danger": false,
+      "context": "distance",
+      "pairMode": "independent"
+    },
+    "23b0b1f31580eb35": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.79,
+      "placePower": 0.0,
+      "edgePower": 0.56,
+      "directPower": 1.0,
+      "minWinRatio": 0.84,
+      "jointPower": 0.76,
+      "marketPower": 0.64,
+      "second": 0.36,
+      "other": 0.63,
+      "delta": 1,
+      "danger": true,
+      "context": "surface",
+      "pairMode": "independent"
+    },
+    "e5f2861344f6a390": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.21,
+      "placePower": 0.0,
+      "edgePower": 0.17,
+      "directPower": 0.42,
+      "minWinRatio": 0.95,
+      "jointPower": 0.34,
+      "marketPower": 0.63,
+      "second": 0.76,
+      "other": 0.11,
+      "delta": 0,
+      "danger": false,
+      "context": "none",
+      "pairMode": "joint"
+    },
+    "9a7409797fd3099c": {
+      "grammar": "theory-grammar-v1",
+      "family": "components",
+      "main": "formula",
+      "winPower": 0.48,
+      "placePower": 0.25,
+      "edgePower": 1.19,
+      "directPower": 0.0,
+      "minWinRatio": 0.48,
+      "jointPower": 0.7,
+      "marketPower": 0.35,
+      "second": 0.0,
+      "other": 0.0,
+      "delta": 0,
+      "danger": false,
+      "context": "none",
+      "pairMode": "independent"
+    },
+    "1d3205a86a7046d6": {
+      "grammar": "theory-grammar-v1",
+      "family": "market",
+      "main": "formula",
+      "winPower": 0.45,
+      "placePower": 0.25,
+      "edgePower": 1.25,
+      "directPower": 0.0,
+      "minWinRatio": 0.38,
+      "jointPower": 0.7,
+      "marketPower": 0.38,
+      "second": 0.0,
+      "other": 0.0,
+      "delta": 0,
+      "danger": false,
+      "context": "surface",
+      "pairMode": "independent"
+    },
+    "032e292c12847643": {
+      "grammar": "theory-grammar-v1",
+      "family": "components",
+      "main": "formula",
+      "winPower": 0.45,
+      "placePower": 0.07,
+      "edgePower": 1.14,
+      "directPower": 0.1,
+      "minWinRatio": 0.6,
+      "jointPower": 0.82,
+      "marketPower": 0.35,
+      "second": -0.03,
+      "other": -0.04,
+      "delta": 1,
+      "danger": false,
+      "context": "field",
+      "pairMode": "joint"
+    },
+    "92770b4757a2f15f": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.32,
+      "placePower": 0.49,
+      "edgePower": 1.0,
+      "directPower": 0.0,
+      "minWinRatio": 0.6,
+      "jointPower": 0.67,
+      "marketPower": 0.14,
+      "second": 0.0,
+      "other": -0.05,
+      "delta": 0,
+      "danger": false,
+      "context": "surface",
+      "pairMode": "joint"
+    },
+    "10562610ef79e8b1": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.52,
+      "placePower": 0.25,
+      "edgePower": 1.03,
+      "directPower": 0.09,
+      "minWinRatio": 0.6,
+      "jointPower": 0.7,
+      "marketPower": 0.35,
+      "second": 0.0,
+      "other": 0.0,
+      "delta": -1,
+      "danger": false,
+      "context": "distance",
+      "pairMode": "joint"
+    },
+    "cce868848845978e": {
+      "grammar": "theory-grammar-v1",
+      "family": "components",
+      "main": "formula",
+      "winPower": 0.45,
+      "placePower": 0.4,
+      "edgePower": 1.03,
+      "directPower": 0.0,
+      "minWinRatio": 0.6,
+      "jointPower": 0.57,
+      "marketPower": 0.35,
+      "second": -0.18,
+      "other": -0.04,
+      "delta": 0,
+      "danger": false,
+      "context": "field",
+      "pairMode": "joint"
+    },
+    "41ec4d1bb930ce3d": {
+      "grammar": "theory-grammar-v1",
+      "family": "market",
+      "main": "formula",
+      "winPower": 0.37,
+      "placePower": 0.25,
+      "edgePower": 0.87,
+      "directPower": 0.0,
+      "minWinRatio": 0.48,
+      "jointPower": 0.7,
+      "marketPower": 0.32,
+      "second": -0.2,
+      "other": 0.04,
+      "delta": -1,
+      "danger": false,
+      "context": "distance",
+      "pairMode": "joint"
+    },
+    "e27dec3c9b6e20bb": {
+      "grammar": "theory-grammar-v1",
+      "family": "components",
+      "main": "formula",
+      "winPower": 0.4,
+      "placePower": 0.25,
+      "edgePower": 1.0,
+      "directPower": 0.0,
+      "minWinRatio": 0.7,
+      "jointPower": 0.7,
+      "marketPower": 0.3,
+      "second": -0.16,
+      "other": -0.23,
+      "delta": 1,
+      "danger": false,
+      "context": "distance",
+      "pairMode": "joint"
+    },
+    "62e6cb8b0a6c3f44": {
+      "grammar": "theory-grammar-v1",
+      "family": "ensemble",
+      "main": "formula",
+      "winPower": 0.45,
+      "placePower": 0.25,
+      "edgePower": 1.0,
+      "directPower": 0.0,
+      "minWinRatio": 0.6,
+      "jointPower": 0.65,
+      "marketPower": 0.35,
+      "second": 0.0,
+      "other": 0.02,
+      "delta": 1,
+      "danger": true,
+      "context": "none",
+      "pairMode": "joint"
+    },
+    "853875b27c205d2a": {
+      "grammar": "theory-grammar-v1",
+      "family": "ensemble",
+      "main": "formula",
+      "winPower": 0.45,
+      "placePower": 0.25,
+      "edgePower": 0.78,
+      "directPower": 0.0,
+      "minWinRatio": 0.6,
+      "jointPower": 0.81,
+      "marketPower": 0.45,
+      "second": 0.0,
+      "other": 0.0,
+      "delta": 0,
+      "danger": true,
+      "context": "distance",
+      "pairMode": "joint"
+    },
+    "82094f75e73905af": {
+      "grammar": "theory-grammar-v1",
+      "family": "components",
+      "main": "formula",
+      "winPower": 0.45,
+      "placePower": 0.12,
+      "edgePower": 1.0,
+      "directPower": 0.0,
+      "minWinRatio": 0.69,
+      "jointPower": 0.7,
+      "marketPower": 0.51,
+      "second": 0.18,
+      "other": 0.0,
+      "delta": 0,
+      "danger": false,
+      "context": "field",
+      "pairMode": "joint"
+    },
+    "aab20e50adad3de8": {
+      "grammar": "theory-grammar-v1",
+      "family": "ensemble",
+      "main": "formula",
+      "winPower": 0.62,
+      "placePower": 0.48,
+      "edgePower": 0.76,
+      "directPower": 0.0,
+      "minWinRatio": 0.6,
+      "jointPower": 0.7,
+      "marketPower": 0.35,
+      "second": 0.0,
+      "other": -0.22,
+      "delta": -1,
+      "danger": true,
+      "context": "field",
+      "pairMode": "joint"
+    },
+    "f60b184f5ba9282e": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.68,
+      "placePower": 0.25,
+      "edgePower": 0.92,
+      "directPower": 0.0,
+      "minWinRatio": 0.61,
+      "jointPower": 0.8,
+      "marketPower": 0.35,
+      "second": 0.0,
+      "other": 0.15,
+      "delta": 1,
+      "danger": false,
+      "context": "surface",
+      "pairMode": "joint"
+    },
+    "b0a85ce21d6df29a": {
+      "grammar": "theory-grammar-v1",
+      "family": "market",
+      "main": "formula",
+      "winPower": 0.42,
+      "placePower": 0.46,
+      "edgePower": 1.0,
+      "directPower": 0.13,
+      "minWinRatio": 0.59,
+      "jointPower": 0.77,
+      "marketPower": 0.57,
+      "second": -0.0,
+      "other": 0.1,
+      "delta": 0,
+      "danger": true,
+      "context": "field",
+      "pairMode": "joint"
+    },
+    "3514bcb7ad01b0e3": {
+      "grammar": "theory-grammar-v1",
+      "family": "market",
+      "main": "formula",
+      "winPower": 0.7,
+      "placePower": 0.35,
+      "edgePower": 1.24,
+      "directPower": 0.0,
+      "minWinRatio": 0.6,
+      "jointPower": 0.82,
+      "marketPower": 0.35,
+      "second": 0.18,
+      "other": 0.0,
+      "delta": 0,
+      "danger": false,
+      "context": "field",
+      "pairMode": "joint"
+    },
+    "e099310e76bed49a": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.49,
+      "placePower": 0.1,
+      "edgePower": 0.85,
+      "directPower": 0.0,
+      "minWinRatio": 0.38,
+      "jointPower": 0.83,
+      "marketPower": 0.22,
+      "second": -0.08,
+      "other": 0.0,
+      "delta": 0,
+      "danger": false,
+      "context": "none",
+      "pairMode": "independent"
+    },
+    "8c65a77529b5772c": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.67,
+      "placePower": 0.22,
+      "edgePower": 1.0,
+      "directPower": 0.0,
+      "minWinRatio": 0.6,
+      "jointPower": 0.7,
+      "marketPower": 0.43,
+      "second": -0.07,
+      "other": -0.02,
+      "delta": 0,
+      "danger": true,
+      "context": "none",
+      "pairMode": "joint"
+    },
+    "66ff0ec51db18541": {
+      "grammar": "theory-grammar-v1",
+      "family": "ensemble",
+      "main": "formula",
+      "winPower": 0.45,
+      "placePower": 0.27,
+      "edgePower": 1.0,
+      "directPower": 0.13,
+      "minWinRatio": 0.44,
+      "jointPower": 0.77,
+      "marketPower": 0.23,
+      "second": 0.07,
+      "other": -0.08,
+      "delta": -1,
+      "danger": true,
+      "context": "field",
+      "pairMode": "joint"
+    },
+    "38c68ba6b5f14deb": {
+      "grammar": "theory-grammar-v1",
+      "family": "market",
+      "main": "formula",
+      "winPower": 0.42,
+      "placePower": 0.25,
+      "edgePower": 0.9,
+      "directPower": 0.0,
+      "minWinRatio": 0.6,
+      "jointPower": 0.64,
+      "marketPower": 0.35,
+      "second": -0.03,
+      "other": 0.19,
+      "delta": -1,
+      "danger": false,
+      "context": "surface",
+      "pairMode": "independent"
+    },
+    "ffc508f102f9b176": {
+      "grammar": "theory-grammar-v1",
+      "family": "components",
+      "main": "formula",
+      "winPower": 0.61,
+      "placePower": 0.25,
+      "edgePower": 1.0,
+      "directPower": 0.0,
+      "minWinRatio": 0.6,
+      "jointPower": 0.7,
+      "marketPower": 0.36,
+      "second": 0.16,
+      "other": 0.0,
+      "delta": 0,
+      "danger": false,
+      "context": "none",
+      "pairMode": "joint"
+    },
+    "f8ae084f29eb7025": {
+      "grammar": "theory-grammar-v1",
+      "family": "ensemble",
+      "main": "formula",
+      "winPower": 0.43,
+      "placePower": 0.25,
+      "edgePower": 0.83,
+      "directPower": 0.24,
+      "minWinRatio": 0.67,
+      "jointPower": 0.46,
+      "marketPower": 0.35,
+      "second": 0.0,
+      "other": 0.0,
+      "delta": -1,
+      "danger": false,
+      "context": "surface",
+      "pairMode": "independent"
+    },
+    "0430e123e9a19282": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.36,
+      "placePower": 0.25,
+      "edgePower": 1.0,
+      "directPower": 0.21,
+      "minWinRatio": 0.44,
+      "jointPower": 0.68,
+      "marketPower": 0.35,
+      "second": 0.22,
+      "other": 0.0,
+      "delta": 1,
+      "danger": false,
+      "context": "surface",
+      "pairMode": "independent"
+    },
+    "4ead0e816dc4063b": {
+      "grammar": "theory-grammar-v1",
+      "family": "components",
+      "main": "formula",
+      "winPower": 0.28,
+      "placePower": 0.07,
+      "edgePower": 1.22,
+      "directPower": 0.0,
+      "minWinRatio": 0.6,
+      "jointPower": 0.7,
+      "marketPower": 0.55,
+      "second": -0.18,
+      "other": 0.0,
+      "delta": -1,
+      "danger": false,
+      "context": "field",
+      "pairMode": "independent"
+    },
+    "0e394a212cfc3f53": {
+      "grammar": "theory-grammar-v1",
+      "family": "index",
+      "main": "formula",
+      "winPower": 0.5,
+      "placePower": 0.25,
+      "edgePower": 1.0,
+      "directPower": 0.0,
+      "minWinRatio": 0.7,
+      "jointPower": 0.7,
+      "marketPower": 0.51,
+      "second": 0.0,
+      "other": -0.03,
+      "delta": 0,
+      "danger": true,
+      "context": "none",
+      "pairMode": "joint"
+    },
+    "513dc0ce4788808f": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.0,
+        "place": 0.0,
+        "delta": -1,
+        "minWinRatio": 0.45
+      }
+    },
+    "40258003a580274e": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.0,
+        "place": 0.0,
+        "delta": 0,
+        "minWinRatio": 0.45
+      }
+    },
+    "a8c8d7bf8e27bc8d": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.0,
+        "place": 0.0,
+        "delta": 1,
+        "minWinRatio": 0.45
+      }
+    },
+    "a0bf4241aa06deb6": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.0,
+        "place": 0.35,
+        "delta": -1,
+        "minWinRatio": 0.45
+      }
+    },
+    "e1a49a2c4499a218": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.0,
+        "place": 0.35,
+        "delta": 0,
+        "minWinRatio": 0.45
+      }
+    },
+    "f7b04216846b056c": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.0,
+        "place": 0.35,
+        "delta": 1,
+        "minWinRatio": 0.45
+      }
+    },
+    "1a03f9607ed7d15e": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.2,
+        "place": 0.0,
+        "delta": -1,
+        "minWinRatio": 0.45
+      }
+    },
+    "f6295ee41d1d7975": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.2,
+        "place": 0.0,
+        "delta": 0,
+        "minWinRatio": 0.45
+      }
+    },
+    "fc38159204839fd1": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.2,
+        "place": 0.0,
+        "delta": 1,
+        "minWinRatio": 0.45
+      }
+    },
+    "82c6353feb8a3b14": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.2,
+        "place": 0.35,
+        "delta": -1,
+        "minWinRatio": 0.45
+      }
+    },
+    "0e03e25eca515d41": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.2,
+        "place": 0.35,
+        "delta": 0,
+        "minWinRatio": 0.45
+      }
+    },
+    "ba43f0c091de6093": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.2,
+        "place": 0.35,
+        "delta": 1,
+        "minWinRatio": 0.45
+      }
+    },
+    "229163b110d42b36": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.45,
+        "place": 0.0,
+        "delta": -1,
+        "minWinRatio": 0.45
+      }
+    },
+    "01bfb9683fce1605": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.45,
+        "place": 0.0,
+        "delta": 0,
+        "minWinRatio": 0.45
+      }
+    },
+    "a45ca0e377f49702": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.45,
+        "place": 0.0,
+        "delta": 1,
+        "minWinRatio": 0.45
+      }
+    },
+    "4def433055cece30": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.45,
+        "place": 0.35,
+        "delta": -1,
+        "minWinRatio": 0.45
+      }
+    },
+    "0fec2721346b722e": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.45,
+        "place": 0.35,
+        "delta": 0,
+        "minWinRatio": 0.45
+      }
+    },
+    "1474319ffbc421a2": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.45,
+        "place": 0.35,
+        "delta": 1,
+        "minWinRatio": 0.45
+      }
+    },
+    "7c644f60f322cc89": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.7,
+        "place": 0.0,
+        "delta": -1,
+        "minWinRatio": 0.45
+      }
+    },
+    "f373dbe5037255bb": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.7,
+        "place": 0.0,
+        "delta": 0,
+        "minWinRatio": 0.45
+      }
+    },
+    "8d56a4d669247d26": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.7,
+        "place": 0.0,
+        "delta": 1,
+        "minWinRatio": 0.45
+      }
+    },
+    "367e61df7f4e5534": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.7,
+        "place": 0.35,
+        "delta": -1,
+        "minWinRatio": 0.45
+      }
+    },
+    "8f5e8b07bcef819f": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.7,
+        "place": 0.35,
+        "delta": 0,
+        "minWinRatio": 0.45
+      }
+    },
+    "7f109bcf957d56da": {
+      "family": "expanded",
+      "config": {
+        "window": 40000,
+        "refit": 16,
+        "leaves": 18,
+        "iterations": 55,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "existing",
+        "index": {
+          "runs": 10,
+          "decay": 0.88,
+          "clock": "relative",
+          "scale": 15.0,
+          "cap": 0.0,
+          "section": 0.3,
+          "flow": 0.5,
+          "classMix": 0.0,
+          "weights": [
+            0.7,
+            0.35,
+            0.5
+          ],
+          "recent": 0.4,
+          "surface": 0.65,
+          "distance": 2400.0,
+          "ceiling": 0.2,
+          "course": 0.25,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.45
+      },
+      "policy": {
+        "edge": 0.7,
+        "place": 0.35,
+        "delta": 1,
+        "minWinRatio": 0.45
+      }
+    },
+    "3867a74b78b75c81": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.0,
+        "place": 0.0,
+        "delta": -1,
+        "minWinRatio": 0.3
+      }
+    },
+    "c6c6579320123606": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.0,
+        "place": 0.0,
+        "delta": 0,
+        "minWinRatio": 0.3
+      }
+    },
+    "1cf54e45085853b9": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.0,
+        "place": 0.0,
+        "delta": 1,
+        "minWinRatio": 0.3
+      }
+    },
+    "20ded53a23f4adde": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.0,
+        "place": 0.35,
+        "delta": -1,
+        "minWinRatio": 0.3
+      }
+    },
+    "8d7767221be378b9": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.0,
+        "place": 0.35,
+        "delta": 0,
+        "minWinRatio": 0.3
+      }
+    },
+    "3b56005a844aca38": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.0,
+        "place": 0.35,
+        "delta": 1,
+        "minWinRatio": 0.3
+      }
+    },
+    "378065c538ffd465": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.2,
+        "place": 0.0,
+        "delta": -1,
+        "minWinRatio": 0.3
+      }
+    },
+    "9718f00c7a1c1082": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.2,
+        "place": 0.0,
+        "delta": 0,
+        "minWinRatio": 0.3
+      }
+    },
+    "5db77f98d2aa18ae": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.2,
+        "place": 0.0,
+        "delta": 1,
+        "minWinRatio": 0.3
+      }
+    },
+    "fe8c2e49003525d5": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.2,
+        "place": 0.35,
+        "delta": -1,
+        "minWinRatio": 0.3
+      }
+    },
+    "0e65626ad9bd4735": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.2,
+        "place": 0.35,
+        "delta": 0,
+        "minWinRatio": 0.3
+      }
+    },
+    "9869ec674c77bd88": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.2,
+        "place": 0.35,
+        "delta": 1,
+        "minWinRatio": 0.3
+      }
+    },
+    "8cceb234a45c01dd": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.45,
+        "place": 0.0,
+        "delta": -1,
+        "minWinRatio": 0.3
+      }
+    },
+    "98c0c89afb03224d": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.45,
+        "place": 0.0,
+        "delta": 0,
+        "minWinRatio": 0.3
+      }
+    },
+    "36082b467e296fce": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.45,
+        "place": 0.0,
+        "delta": 1,
+        "minWinRatio": 0.3
+      }
+    },
+    "db1d0fb9e70331f3": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.45,
+        "place": 0.35,
+        "delta": -1,
+        "minWinRatio": 0.3
+      }
+    },
+    "6504e37484d81e2c": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.45,
+        "place": 0.35,
+        "delta": 0,
+        "minWinRatio": 0.3
+      }
+    },
+    "a252104144fd5a5b": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.45,
+        "place": 0.35,
+        "delta": 1,
+        "minWinRatio": 0.3
+      }
+    },
+    "87bf48d302583b56": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.7,
+        "place": 0.0,
+        "delta": -1,
+        "minWinRatio": 0.3
+      }
+    },
+    "6d559ffb2e0d0b14": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.7,
+        "place": 0.0,
+        "delta": 0,
+        "minWinRatio": 0.3
+      }
+    },
+    "621d9659a6b8c201": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.7,
+        "place": 0.0,
+        "delta": 1,
+        "minWinRatio": 0.3
+      }
+    },
+    "2795390affb42f99": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.7,
+        "place": 0.35,
+        "delta": -1,
+        "minWinRatio": 0.3
+      }
+    },
+    "88e2888e2e3ee540": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.7,
+        "place": 0.35,
+        "delta": 0,
+        "minWinRatio": 0.3
+      }
+    },
+    "971831ce65c62e70": {
+      "family": "expanded",
+      "config": {
+        "window": 60000,
+        "refit": 16,
+        "leaves": 8,
+        "iterations": 100,
+        "regularization": 20,
+        "featureMode": "form",
+        "source": "index-blend",
+        "index": {
+          "runs": 5,
+          "decay": 0.88,
+          "clock": "robust",
+          "scale": 10.0,
+          "cap": 8.0,
+          "section": 0.3,
+          "flow": 0.8,
+          "classMix": 0.3,
+          "weights": [
+            0.35,
+            0.35,
+            0.2
+          ],
+          "recent": 0.2,
+          "surface": 1.0,
+          "distance": 600.0,
+          "ceiling": 0.2,
+          "course": 0.5,
+          "pace": 0.0
+        },
+        "minWinRatio": 0.3
+      },
+      "policy": {
+        "edge": 0.7,
+        "place": 0.35,
+        "delta": 1,
+        "minWinRatio": 0.3
+      }
+    }
+  },
+  "categories": {
+    "ea78c93d610fdbe3": "selection-evolve",
+    "948380c113ec75dd": "selection-evolve",
+    "ab6c40496e53efac": "selection-evolve",
+    "08f6588291ce9198": "selection-evolve",
+    "8ae200dd56b031d0": "selection-evolve",
+    "c6641ceee0a42d28": "selection-evolve",
+    "7cb9d3d44760db39": "selection-evolve",
+    "76acb4112cc68160": "selection-evolve",
+    "17be848ff7dbb78d": "selection-evolve",
+    "d40f1852f2089918": "selection-evolve",
+    "aefdda1dff0eb8bb": "selection-evolve",
+    "b637c6690c92c968": "selection-evolve",
+    "6e98ad2bc2ea9260": "selection-evolve",
+    "43acdd2aba5b2311": "selection-evolve",
+    "7d6912087a8c8d90": "selection-evolve",
+    "49c585bf5ecd7c09": "selection-evolve",
+    "8ec65f7b0e1ebe51": "selection-evolve",
+    "d253ec7555466ed5": "selection-evolve",
+    "66893e60ab7f01e9": "selection-evolve",
+    "242ab7152a82043b": "selection-evolve",
+    "8de9d70b3726cf2a": "selection-evolve",
+    "13000dd557853c57": "selection-evolve",
+    "23b0b1f31580eb35": "selection-evolve",
+    "e5f2861344f6a390": "selection-evolve",
+    "9a7409797fd3099c": "selection-explore",
+    "1d3205a86a7046d6": "selection-explore",
+    "032e292c12847643": "selection-explore",
+    "92770b4757a2f15f": "selection-explore",
+    "10562610ef79e8b1": "selection-explore",
+    "cce868848845978e": "selection-explore",
+    "41ec4d1bb930ce3d": "selection-explore",
+    "e27dec3c9b6e20bb": "selection-explore",
+    "62e6cb8b0a6c3f44": "selection-explore",
+    "853875b27c205d2a": "selection-explore",
+    "82094f75e73905af": "selection-explore",
+    "aab20e50adad3de8": "selection-explore",
+    "f60b184f5ba9282e": "selection-explore",
+    "b0a85ce21d6df29a": "selection-explore",
+    "3514bcb7ad01b0e3": "selection-explore",
+    "e099310e76bed49a": "selection-explore",
+    "8c65a77529b5772c": "selection-explore",
+    "66ff0ec51db18541": "selection-explore",
+    "38c68ba6b5f14deb": "selection-explore",
+    "ffc508f102f9b176": "selection-explore",
+    "f8ae084f29eb7025": "selection-explore",
+    "0430e123e9a19282": "selection-explore",
+    "4ead0e816dc4063b": "selection-explore",
+    "0e394a212cfc3f53": "selection-explore",
+    "513dc0ce4788808f": "index-evolve",
+    "40258003a580274e": "index-evolve",
+    "a8c8d7bf8e27bc8d": "index-evolve",
+    "a0bf4241aa06deb6": "index-evolve",
+    "e1a49a2c4499a218": "index-evolve",
+    "f7b04216846b056c": "index-evolve",
+    "1a03f9607ed7d15e": "index-evolve",
+    "f6295ee41d1d7975": "index-evolve",
+    "fc38159204839fd1": "index-evolve",
+    "82c6353feb8a3b14": "index-evolve",
+    "0e03e25eca515d41": "index-evolve",
+    "ba43f0c091de6093": "index-evolve",
+    "229163b110d42b36": "index-evolve",
+    "01bfb9683fce1605": "index-evolve",
+    "a45ca0e377f49702": "index-evolve",
+    "4def433055cece30": "index-evolve",
+    "0fec2721346b722e": "index-evolve",
+    "1474319ffbc421a2": "index-evolve",
+    "7c644f60f322cc89": "index-evolve",
+    "f373dbe5037255bb": "index-evolve",
+    "8d56a4d669247d26": "index-evolve",
+    "367e61df7f4e5534": "index-evolve",
+    "8f5e8b07bcef819f": "index-evolve",
+    "7f109bcf957d56da": "index-evolve",
+    "3867a74b78b75c81": "index-explore",
+    "c6c6579320123606": "index-explore",
+    "1cf54e45085853b9": "index-explore",
+    "20ded53a23f4adde": "index-explore",
+    "8d7767221be378b9": "index-explore",
+    "3b56005a844aca38": "index-explore",
+    "378065c538ffd465": "index-explore",
+    "9718f00c7a1c1082": "index-explore",
+    "5db77f98d2aa18ae": "index-explore",
+    "fe8c2e49003525d5": "index-explore",
+    "0e65626ad9bd4735": "index-explore",
+    "9869ec674c77bd88": "index-explore",
+    "8cceb234a45c01dd": "index-explore",
+    "98c0c89afb03224d": "index-explore",
+    "36082b467e296fce": "index-explore",
+    "db1d0fb9e70331f3": "index-explore",
+    "6504e37484d81e2c": "index-explore",
+    "a252104144fd5a5b": "index-explore",
+    "87bf48d302583b56": "index-explore",
+    "6d559ffb2e0d0b14": "index-explore",
+    "621d9659a6b8c201": "index-explore",
+    "2795390affb42f99": "index-explore",
+    "88e2888e2e3ee540": "index-explore",
+    "971831ce65c62e70": "index-explore"
+  },
+  "rawCommit": "1e3f24a342077f5a8aa38ddf60d7a26abaefbe34",
+  "researchMode": "integrated-v2"
+}
