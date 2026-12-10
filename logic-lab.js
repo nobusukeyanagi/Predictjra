@@ -164,7 +164,7 @@ function render(d){
  data=d;$('lab-content').hidden=false;
  $('lab-load-status').hidden=true;
  $('lab-status').removeAttribute('title');
- $('lab-status').textContent='最終保存 '+dt(d.checkpointAt)+' ｜ 公開 '+dt(d.publishedAt);
+ $('lab-status').textContent='最終更新 '+dt(d.checkpointAt);
  replace('lab-kpis',kpi('ラウンド',fmt(d.round)),kpi('進捗',fmt(d.completedTasks)+' / '+fmt(d.totalTasks)),kpi('検証済み理論数（累計）',fmt(d.candidateEvaluations)),kpi('年度別検証数（累計）',fmt(d.candidateYearEvaluations)));
  const rbody=$('lab-rounds');rbody.replaceChildren();{
   const r=d.rounds.find(x=>x.round===d.round);
