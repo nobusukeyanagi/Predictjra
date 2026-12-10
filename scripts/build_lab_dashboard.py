@@ -101,7 +101,10 @@ def build():
         if previous_entry:
             pp=next((p for number,p in paths if number==previous_entry["round"]),None)
             pr=load(pp/"report.json",{}) if pp else {}
-            previous={"round":previous_entry["round"],"champion":previous_entry["champion"],
+            ranked=pr.get("ranked") or []
+            first=ranked[0] if ranked else None
+            pn=previous_entry["round"]
+            previous={"round":pn,"champion":compact(first,by_round.get(pn,{}).get(first["id"]) or first_numbers.get(first["id"])) if first else None,
                       "baseline":baselines(pr,pp) if pp else {}}
         comparison={"label":f"ラウンド{round_number(latest)}","champion":champion,"previous":previous,
                     "baseline":baseline,"candidates":candidates,"gate":champion.get("gate") if champion else None}

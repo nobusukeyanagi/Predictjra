@@ -186,12 +186,12 @@ function render(d){
  $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?c.label+' 結果':c.label):'年度別回収率（集計待ち）';
  const champion=$('lab-champion');champion.replaceChildren();
  if(c?.champion){
-  champion.append(node('div','最良理論 '+(c.champion.theoryNumber||'―')+' ｜ 評価値 '+scoreText(c.champion.score)+'（R0：0.00）','lab-summary-title'),node('div',describe(c.champion)+' ｜ '+gate(c.gate)+(c.champion.spec?.family==='expanded'?' ｜ 本番適用準備中':'')));
+  champion.append(node('div','最良理論 '+(c.champion.theoryNumber||'―')+' ｜ 評価値 '+scoreText(c.champion.score),'lab-summary-title'),node('div',describe(c.champion)+' ｜ '+gate(c.gate)+(c.champion.spec?.family==='expanded'?' ｜ 本番適用準備中':'')));
  }else champion.textContent='研究理論はまだ集計されていません。';
  if(c){
   const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(b)-Number(a));
   const previous=c.previous?.champion,previousBase=c.previous?.baseline||{},best=c.champion;
-  const periods=[...ys.map(y=>[y,[y],false]),['研究期間（2022～2024年）',ys.filter(y=>Number(y)>=2022&&Number(y)<=2024),true],['検証期間（2025年以降）',ys.filter(y=>Number(y)>=2025),false],['全年度',ys,false]];
+  const periods=[...ys.map(y=>[y,[y],false]),['研究期間',ys.filter(y=>Number(y)>=2022&&Number(y)<=2024),true],['検証期間',ys.filter(y=>Number(y)>=2025),false],['全年度',ys,false]];
   for(const [label,subset,official] of periods){
    if(!subset.length)continue;
    const bw=overallROI(subset,c.baseline,'win'),bt=overallROI(subset,c.baseline,'tri');
