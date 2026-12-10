@@ -10,6 +10,27 @@
           "winPower": 0.44,
           "placePower": 0.0,
           "edgePower": 0.84,
+          "directPower": 0.39,
+          "minWinRatio": 0.76,
+          "jointPower": 0.02,
+          "marketPower": 0.59,
+          "second": 0.79,
+          "other": -0.25,
+          "delta": 0,
+          "danger": true,
+          "context": "surface",
+          "pairMode": "joint"
+        },
+        "score": 98.4029658158511
+      },
+      {
+        "spec": {
+          "grammar": "theory-grammar-v1",
+          "family": "index",
+          "main": "formula",
+          "winPower": 0.44,
+          "placePower": 0.0,
+          "edgePower": 0.84,
           "directPower": 0.58,
           "minWinRatio": 0.84,
           "jointPower": 0.02,
@@ -91,6 +112,27 @@
           "grammar": "theory-grammar-v1",
           "family": "index",
           "main": "formula",
+          "winPower": 0.59,
+          "placePower": 0.06,
+          "edgePower": 0.05,
+          "directPower": 0.45,
+          "minWinRatio": 0.83,
+          "jointPower": 0.0,
+          "marketPower": 0.76,
+          "second": 0.8,
+          "other": -0.25,
+          "delta": 0,
+          "danger": false,
+          "context": "field",
+          "pairMode": "joint"
+        },
+        "score": 97.04091539534909
+      },
+      {
+        "spec": {
+          "grammar": "theory-grammar-v1",
+          "family": "index",
+          "main": "formula",
           "winPower": 0.23,
           "placePower": 0.0,
           "edgePower": 0.63,
@@ -127,48 +169,6 @@
           "pairMode": "joint"
         },
         "score": 96.51726108307633
-      },
-      {
-        "spec": {
-          "grammar": "theory-grammar-v1",
-          "family": "index",
-          "main": "formula",
-          "winPower": 0.23,
-          "placePower": 0.17,
-          "edgePower": 0.27,
-          "directPower": 0.58,
-          "minWinRatio": 0.84,
-          "jointPower": 0.02,
-          "marketPower": 0.76,
-          "second": 0.6,
-          "other": -0.25,
-          "delta": 0,
-          "danger": false,
-          "context": "distance",
-          "pairMode": "joint"
-        },
-        "score": 96.32413091208622
-      },
-      {
-        "spec": {
-          "grammar": "theory-grammar-v1",
-          "family": "index",
-          "main": "formula",
-          "winPower": 0.44,
-          "placePower": 0.0,
-          "edgePower": 0.4,
-          "directPower": 0.47,
-          "minWinRatio": 0.84,
-          "jointPower": 0.0,
-          "marketPower": 0.82,
-          "second": 0.65,
-          "other": -0.25,
-          "delta": 0,
-          "danger": true,
-          "context": "surface",
-          "pairMode": "joint"
-        },
-        "score": 96.10055067227344
       }
     ],
     "selection-explore": [
@@ -192,6 +192,48 @@
           "pairMode": "joint"
         },
         "score": 92.79701697640391
+      },
+      {
+        "spec": {
+          "grammar": "theory-grammar-v1",
+          "family": "index",
+          "main": "formula",
+          "winPower": 1.03,
+          "placePower": 0.0,
+          "edgePower": 0.75,
+          "directPower": 0.2,
+          "minWinRatio": 0.85,
+          "jointPower": 0.58,
+          "marketPower": 0.52,
+          "second": 0.6,
+          "other": -0.08,
+          "delta": 0,
+          "danger": false,
+          "context": "surface",
+          "pairMode": "joint"
+        },
+        "score": 91.67850002993066
+      },
+      {
+        "spec": {
+          "grammar": "theory-grammar-v1",
+          "family": "index",
+          "main": "formula",
+          "winPower": 0.55,
+          "placePower": 0.34,
+          "edgePower": 1.08,
+          "directPower": 0.42,
+          "minWinRatio": 0.85,
+          "jointPower": 0.53,
+          "marketPower": 0.35,
+          "second": 0.19,
+          "other": -0.09,
+          "delta": -1,
+          "danger": false,
+          "context": "distance",
+          "pairMode": "joint"
+        },
+        "score": 91.59781083363946
       },
       {
         "spec": {
@@ -297,48 +339,6 @@
           "pairMode": "joint"
         },
         "score": 90.65770955961949
-      },
-      {
-        "spec": {
-          "grammar": "theory-grammar-v1",
-          "family": "index",
-          "main": "formula",
-          "winPower": 0.64,
-          "placePower": 0.25,
-          "edgePower": 1.0,
-          "directPower": 0.21,
-          "minWinRatio": 0.81,
-          "jointPower": 0.74,
-          "marketPower": 0.51,
-          "second": 0.0,
-          "other": 0.0,
-          "delta": -1,
-          "danger": false,
-          "context": "surface",
-          "pairMode": "joint"
-        },
-        "score": 90.5444401096116
-      },
-      {
-        "spec": {
-          "grammar": "theory-grammar-v1",
-          "family": "index",
-          "main": "formula",
-          "winPower": 0.41,
-          "placePower": 0.21,
-          "edgePower": 0.95,
-          "directPower": 0.02,
-          "minWinRatio": 0.84,
-          "jointPower": 0.95,
-          "marketPower": 0.45,
-          "second": -0.04,
-          "other": 0.15,
-          "delta": -1,
-          "danger": false,
-          "context": "field",
-          "pairMode": "joint"
-        },
-        "score": 90.44633551392727
       }
     ],
     "index-evolve": [
