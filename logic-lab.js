@@ -95,7 +95,7 @@ function renderAdoption(d){
  const status={promoted:'本番採用決定',adopted:'本番採用済み',not_qualified:'採用条件未達',implementation_pending:'本番適用準備中',pending:'本番切替待ち',previously_adopted:'再採用対象外'}[s?.status]||'判定待ち';
  summary.append(node('div','検証対象理論 '+(s?.theoryNumber||s?.id||'―')+' ｜ 評価値 '+scoreText(s?.historicalScore)+' ｜ '+status,'lab-summary-title'),node('div','本番理論 '+productionText+(s?.effectiveDate?' ｜ 適用開始 '+s.effectiveDate:'')));
  if(s?.id&&d.comparison?.champion?.id&&s.id!==d.comparison.champion.id)summary.append(node('div','検証対象理論は最新の最良理論とは異なります。','lab-note'));
- hist.append(node('h2','研究・検証結果'));
+ hist.append(node('h2','判定結果'));
  const c=s?.historical?.checks||{},worst=s?.historical?.worstAnnualDelta;
  const results=s?.historicalResults||{};
  const pt=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(2)+'pt':'―';
