@@ -323,15 +323,18 @@ function render(d){
   const periods=[...research.map(y=>[y,[y],false,b]),['研究期間',research,true,b],...validation.map(y=>[y,[y],false,v]),['判定期間',validation,false,v],['全期間',ys,false,v]];
   for(const [label,subset,official,target] of periods){
    if(!subset.length)continue;
-   const values=(theory,isAdopted=false)=>{
+   const values=(theory,selected=false)=>{
     const records=theory?.yearly,base=adopted?.yearly;
     const w=overallROI(subset,records,'win'),t=overallROI(subset,records,'tri');
     const sc=periodScore(subset,records);
-    const baseScore=periodScore(subset,base);
-    const scoreCell=!isAdopted&&subset.length>1?{...compare(sc,baseScore),t:scoreText(sc)}:scoreText(sc);
-    return [isAdopted?pct(w):compare(w,overallROI(subset,base,'win')),isAdopted?pct(t):compare(t,overallROI(subset,base,'tri')),scoreCell];
+    if(!selected)return [pct(w),pct(t),scoreText(sc)];
+    const highlight=(value,reference,formatted)=>{
+     const cell=compare(value,reference);
+     return {t:formatted,c:['lab-selected',cell.c].filter(Boolean).join(' ')};
+    };
+    return [highlight(w,overallROI(subset,base,'win'),pct(w)),highlight(t,overallROI(subset,base,'tri'),pct(t)),highlight(sc,periodScore(subset,base),scoreText(sc))];
    };
-   row(target,[label,...values(previous),...values(target===b?researchBest:validationBest),...values(adopted,true)]);
+   row(target,[label,...values(previous,true),...values(adopted),...values(target===b?researchBest:validationBest)]);
    if(subset.length>1)target.lastElementChild.style.fontWeight='700';
   }
   if(!b.children.length)empty(b,10,'集計待ち');
