@@ -48,9 +48,9 @@ function chart(history){
  const scoreColor='#315fba',checkColor='#b27b20',totalColor='#9357a5';
  const series=[['研究評価',scoreColor,h=>h.champion?.score],['判定評価',checkColor,validationScore],['総合評価',totalColor,h=>h.champion?.totalScore]];
  const values=history.flatMap(h=>series.map(([, ,get])=>get(h))).filter(Number.isFinite);
- const min=60,max=110;
+ const min=50,max=110;
  const x=i=>left+(history.length===1?(right-left)/2:i*(right-left)/(history.length-1)),y=v=>175-(v-min)/(max-min)*145;
- for(let i=0;i<=5;i++){const v=max-i*10;add('line',{x1:left,y1:y(v),x2:right,y2:y(v),stroke:'#dce3df'});add('text',{x:left-5,y:y(v)+4,'text-anchor':'end',fill:'#65716a','font-size':10},Number(v.toFixed(2)).toString());}
+ for(let i=0;i<=6;i++){const v=max-i*10;add('line',{x1:left,y1:y(v),x2:right,y2:y(v),stroke:'#dce3df'});add('text',{x:left-5,y:y(v)+4,'text-anchor':'end',fill:'#65716a','font-size':10},Number(v.toFixed(2)).toString());}
  add('text',{x:left,y:15,fill:'#65716a','font-size':10},'評価');
  const defs=add('defs',{}),clip=document.createElementNS(ns,'clipPath'),rect=document.createElementNS(ns,'rect');
  clip.setAttribute('id','lab-score-clip');rect.setAttribute('x',left-8);rect.setAttribute('y',30);rect.setAttribute('width',right-left+16);rect.setAttribute('height',145);clip.append(rect);defs.append(clip);
@@ -69,7 +69,7 @@ function chart(history){
  const stride=Math.max(1,Math.ceil(history.length/Math.max(4,Math.floor((right-left)/55))));
  history.forEach((h,i)=>{if(i%stride===0||i===history.length-1)add('text',{x:x(i),y:192,'text-anchor':'middle',fill:'#65716a','font-size':10},h.round);});
  host.append(svg);const legend=node('div',null,'lab-chart-legend');for(const [label,color] of series){const item=node('span','━ '+label);item.style.color=color;legend.append(item);}const adopted=node('span','★ 採用');adopted.style.color=totalColor;legend.append(adopted);host.append(legend);
- if(values.some(v=>v<min||v>max))host.append(node('p','60～110の範囲外の評価値は履歴表で確認できます。','lab-note'));
+ if(values.some(v=>v<min||v>max))host.append(node('p','50～110の範囲外の評価値は履歴表で確認できます。','lab-note'));
 }
 function adoptionTable(host,headers,rows,tableClass){
  const wrap=node('div',null,'lab-scroll'),table=node('table'),head=node('thead'),tr=node('tr'),body=node('tbody');
