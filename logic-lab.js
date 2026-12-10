@@ -169,14 +169,15 @@ function render(d){
  $('lab-load-status').hidden=true;
  $('lab-status').removeAttribute('title');
  $('lab-status').textContent='最終更新 '+dt(d.checkpointAt);
- replace('lab-kpis',kpi('累計ラウンド',fmt(d.completedRounds)),kpi('累計研究理論数',fmt(d.candidateEvaluations)),kpi('累計検証年数',fmt(d.candidateYearEvaluations)));
+ const r=d.rounds.find(x=>x.round===d.round);
+ const progressStatus=r?.adoptionComplete?'完了':r?'検証中':'開始待ち';
+ replace('lab-kpis',kpi('状態',progressStatus),kpi('累計ラウンド',fmt(d.completedRounds)),kpi('累計研究理論数',fmt(d.candidateEvaluations)),kpi('累計検証年数',fmt(d.candidateYearEvaluations)));
  const rbody=$('lab-rounds');rbody.replaceChildren();{
-  const r=d.rounds.find(x=>x.round===d.round);
   const years=[...new Set((d.years?.length?d.years:[2022,2023,2024,2025,2026]).map(Number))].sort((a,b)=>a-b);
   const completed=new Set((r?.years||[]).map(y=>Number(y.year)));
   const steps=[['理論生成',Boolean(r)],...years.map(y=>[String(y),completed.has(y)||Boolean(r?.complete)]),['採用判定',Boolean(r?.adoptionComplete)]];
   $('lab-progress-heading').colSpan=steps.length;
-  row(rbody,['R'+d.round,fmt(r?.candidateCount),...steps.map(([label,done])=>({t:label,c:done?'lab-step-done':'lab-step-pending'})),r?.adoptionComplete?'完了':r?'検証中':'開始待ち']);
+  row(rbody,['R'+d.round,fmt(r?.candidateCount),...steps.map(([label,done])=>({t:label,c:done?'lab-step-done':'lab-step-pending'}))]);
   steps.forEach(([label,done],i)=>{
    rbody.lastElementChild.children[i+2].setAttribute('aria-label',label+(done?' 完了':' 未完了'));
   });
