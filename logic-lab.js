@@ -255,7 +255,7 @@ function render(d){
  $('lab-status').textContent='最終更新 '+dt(d.checkpointAt);
  const r=d.rounds.find(x=>x.round===d.round);
  const progressStatus=researchAlive(d)?'研究中':'停止中';
- replace('lab-kpis',kpi('状態',progressStatus),kpi('当回ラウンド',fmt(d.round)),kpi('累計研究理論数',fmt(d.candidateEvaluations)),kpi('累計検証年数',fmt(d.candidateYearEvaluations)));
+ replace('lab-kpis',kpi('状態',progressStatus),kpi('当回ラウンド',fmt(d.round)),kpi('累計研究理論数',fmt(d.candidateEvaluations)),kpi('採用研究理論数',fmt(new Set((d.production?.events||[]).filter(e=>e.event==='promote').map(e=>e.id)).size)));
  const rbody=$('lab-rounds');rbody.replaceChildren();{
   const years=[...new Set((d.years?.length?d.years:[2022,2023,2024,2025,2026]).map(Number))];
   const finishedYears=new Set((r?.years||[]).map(y=>Number(y.year)));
