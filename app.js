@@ -284,66 +284,6 @@ let activeIndexRaceId = null;
 let lastIndexTrigger = null;
 
 
-const INDEX_LOGIC_V2_HTML = `
-  <section class="index-logic-item">
-    <h3>評価</h3>
-    <p>予想での役割を示します。まず想定1〜3番人気のうち総合評価が最も低い1頭を危険馬として選定対象から除外します。そのうえで、出走頭数の半数切り上げ・最大7頭を総合評価上位から選定対象馬とします。単勝の期待収益と勝ち切る力から選定対象馬の中で本命を決めます。本命は三連単の第1軸にも使用し、対抗・相手と組み合わせます。</p>
-  </section>
-  <section class="index-logic-item">
-    <h3>想人</h3>
-    <p>近走成績と馬情報から市場人気を推定した想定人気です。近走の着順・着差・レース格・安定度を中心に、騎手・調教師・レーティング・上昇度など事前に取得できる情報をレース区分に応じて評価します。当日オッズ、実際の人気、馬体重・馬体重増減は予測入力に使用しません。</p>
-  </section>
-  <section class="index-logic-item">
-    <h3>総合</h3>
-    <p>馬の近走能力と今回条件への適合度を統合した最終評価です。「近走」60％＋「今回」40％を基本として算出し、表示は小数点以下を丸めた整数とします。同点時の順位判定では、必要に応じて丸め前の内部値を使用します。</p>
-  </section>
-  <section class="index-logic-item">
-    <h3>近走</h3>
-    <p>近5走の能力評価です。各レースを「展開・タイム・成績」の3指数で個別評価し、直近を重視した基礎評価に、上位パフォーマンスから見た能力上限と再現性を加味します。長期休養明けや大幅な馬体重変動など、結果の信頼度を下げる客観的要因が重なった凡走は影響を抑え、一度の大敗だけで過度に評価を落とさないようにします。</p>
-  </section>
-  <section class="index-logic-item">
-    <h3>今回</h3>
-    <p>今回のレース条件に対する適合度です。「展開」50％＋「コース」50％を基本として算出します。「展開」は想定ペースと脚質・位置取りの適合度を評価し、「コース」は当該コース実績を最重視します。当該コース未経験の場合は、同距離の他場実績や類似条件への適応力で補完します。</p>
-  </section>`;
-
-const INDEX_LOGIC_V3_HTML = `
-  <section class="index-logic-item">
-    <h3>基本</h3>
-    <p>能力評価はすべて0〜100点です。近5走は各レースを「時・展・実」で評価し、1走評価＝時35％＋展33％＋実32％。近走総合＝前走36％＋2走前25％＋3走前18％＋4走前12％＋5走前9％（不足時は取得できた走だけで再正規化）。今走の時・展・実から今回＝時35％＋展33％＋実32％。最終の総合指数＝近走40％＋今回60％です。表示は2桁に統一し、100点は便宜上99、1桁は0を付けて表示します。順位判定には丸め前の内部値を使います。</p>
-  </section>
-  <section class="index-logic-item">
-    <h3>近走「時」</h3>
-    <p>競走タイムそのものの強さです。4着以下で実走タイムが3着タイム＋1.0秒より遅い場合、評価用タイム＝3着タイム＋1.0秒として、それ以上の大敗差は付けません。過去データに3着タイムがない場合は、勝ち馬とのタイム差のうち1.0秒を超える部分を評価用タイムから除く代替処理を使います。評価用1000m秒＝評価用タイム×1000÷距離。標準時計は、予想対象日より前に終了したレースだけから「競馬場×芝/ダート/障害×距離×馬場状態」ごとの3着1000m秒を集め、その中央値Mを使います。MAD＝median(|各3着1000m秒−M|)、σ＝max(0.20, 1.4826×MAD)。標準化値Z＝(M−評価用1000m秒)÷σ、時＝clamp(50＋15×Z, 0, 100)。基準群は①同競馬場・同路面・同距離・同馬場、②同競馬場・同路面・同距離、③全競馬場・同路面・同距離・同馬場、④全競馬場・同路面・同距離の順で、まず5レース以上、なければ3レース以上を採用します。履歴不足時だけ固定公開式へフォールバックし、基準1000m秒＝芝58.4＋0.0015×max(距離−1000,0)、ダート60.6＋0.0018×max(距離−1000,0)、障害64.0＋0.0007×max(距離−2500,0)、馬場補正は芝:稍重+0.6/重+1.4/不良+2.4、ダート:稍重−0.2/重−0.4/不良−0.2、障害:稍重+0.3/重+0.7/不良+1.0、σ=1.25とします。</p>
-  </section>
-  <section class="index-logic-item">
-    <h3>近走「展」</h3>
-    <p>展開に対してどれだけ頑張ったかです。頭数補正した前方度＝最初の2つまでの通過順位について平均{1−(通過順位−1)÷(頭数−1)}、追上げ度＝(最終通過順位−着順)÷(頭数−1)。過去レース全体の通過順位が取れる場合、前方半分の平均着順強度−後方半分の平均着順強度をレース前方バイアス（−1〜+1）とします。恩恵＝前方バイアス×(2×前方度−1)、不利=max(0,−恩恵)、有利=max(0,恩恵)。着順強度＝1−(着順−1)÷(頭数−1)。展＝50＋30×追上げ度＋30×不利×着順強度＋15×(着順強度−0.5)−12×有利。通過順位がない場合は50＋10×(着順強度−0.5)で補完し、0〜100に収めます。前残りで差して健闘、差し決着で前に残る、といった内容を高く評価します。</p>
-  </section>
-  <section class="index-logic-item">
-    <h3>近走「実」</h3>
-    <p>着順とレースレベルだけで能力を評価します。レース格点は、新馬・未勝利45、1勝55、2勝64、3勝73、OP・L82、GIII 88、GII 94、GI 100。着順点＝100×{1−(着順−1)÷(頭数−1)}。実＝レース格点50％＋着順点50％で、0〜100に収めます。</p>
-  </section>
-  <section class="index-logic-item">
-    <h3>今回「時」</h3>
-    <p>過去5走の「時」から今回の想定競走タイムの強さを作ります。各走の基礎重みは35・25・18・13・9％。同じ芝/ダート/障害なら表面係数1.00、異なる場合0.35、不明0.75。距離係数＝max(0.40, 1−|過去距離−今回距離|÷1200)（距離不明は0.70）。条件加重平均を算出し、今回時＝条件加重平均80％＋過去5走の時最高点20％。データがない場合は50です。</p>
-  </section>
-  <section class="index-logic-item">
-    <h3>今回「展」</h3>
-    <p>各馬の過去通過順位から前方度を求め、前方度0.62以上の馬が3頭以上なら速い流れ、1頭以下なら遅い流れ、それ以外を平均と想定します。速い流れは今回展＝35＋65×(1−前方度)、遅い流れは35＋65×前方度、平均は50＋20×{1−|前方度−0.5|×2}。脚質データがない場合は50です。ここは能力ではなく「今回どれだけ展開の恩恵を受けそうか」を表します。</p>
-  </section>
-  <section class="index-logic-item">
-    <h3>今回「実」</h3>
-    <p>基礎評価は過去5走の「実」を35・25・18・13・9％で集約します。コース実績は、①同競馬場＋同芝/ダート/障害＋今回距離±100m、②同競馬場＋同芝/ダート/障害、③同芝/ダート/障害＋今回距離±200mの順に探し、その条件での1走総合評価を直近重視で集約します。該当実績がなければ基礎評価をそのまま使います。今回実＝基礎評価75％＋コース実績25％です。</p>
-  </section>
-  <section class="index-logic-item">
-    <h3>単EV</h3>
-    <p>全予想対象レースで本命の単勝を100円購入する前提の参考指数です。従来方式の本命はD3の推定勝率・期待収益と安定性を用いて選定します。昇格済み理論では別の選定方法を使用する場合があります。当日オッズは使わず、総合・近走・今回の時/展/実からレース内の勝率を推定し、想人から作った市場支持率の代理値と比較します。さらに近5走の評価ブレが小さい馬を安定性として加点し、今回の時・展・実による条件適合度を補正します。50前後を市場評価相当の目安とする相対指数で、実際の回収率や配当予測そのものではありません。</p>
-  </section>
-  <section class="index-logic-item">
-    <h3>想人・予想選定</h3>
-    <p>想人は当日オッズ・当日実人気・馬体重/増減を使わず、過去人気・近走評価・騎手/調教師など事前情報から市場人気を推定します。想定1〜3番人気のうち総合指数が最も低い1頭を危険馬として除外し、残りから出走頭数の半数切り上げ・最大7頭を総合指数順に選定します。過去確定レースで学習したD3で単勝向きの馬を選定し、その馬を本命（単勝購入馬・三連単第1軸）に統一します。これは従来方式の説明です。予想理論研究の昇格済み理論では危険馬・選定頭数・評価式が変わる場合があり、表示指数は参考値です。過去年の成績は新方針で再構築した検証値を含みます。単勝は見送りを設けず、全予想対象レースで100円購入します。</p>
-  </section>`;
-
 function raceDetail(race) {
   if (!race?.raceId) return null;
   return RACE_DETAIL_CACHE[race.raceId]
@@ -946,61 +886,6 @@ function renderIndexDetail(detail, raceId) {
       </section>
     </div>`;
 }
-function activeLogicInfoHtml() {
-  const hasV3 = Object.values(RACE_DETAIL_CACHE).some(detail =>
-    String(detail?.logicVersion || '').includes('v3-run-flow-power')
-  );
-  return hasV3 ? INDEX_LOGIC_V3_HTML : INDEX_LOGIC_V2_HTML;
-}
-
-function renderLogicInfo() {
-  return `
-    <div class="logic-modal-backdrop" data-logic-close="true">
-      <section class="logic-modal" role="dialog" aria-modal="true" aria-labelledby="logic-modal-title">
-        <div class="logic-modal-header">
-          <h2 id="logic-modal-title">指数・予想ロジック</h2>
-          <button class="logic-modal-close" type="button" data-logic-close="true" aria-label="ロジック解説を閉じる">×</button>
-        </div>
-        <div class="logic-modal-content">${activeLogicInfoHtml()}</div>
-      </section>
-    </div>`;
-}
-
-function openLogicInfo() {
-  if (document.querySelector('.logic-modal-backdrop')) return;
-  document.body.insertAdjacentHTML('beforeend', renderLogicInfo());
-  document.body.classList.add('logic-modal-open');
-  document.querySelector('.logic-modal-close')?.focus();
-}
-
-function closeLogicInfo() {
-  document.querySelector('.logic-modal-backdrop')?.remove();
-  document.body.classList.remove('logic-modal-open');
-  document.getElementById('logic-info-button')?.focus();
-}
-
-function bindLogicInfo() {
-  document.addEventListener('click', event => {
-    const infoButton = event.target instanceof Element ? event.target.closest('#logic-info-button') : null;
-    if (infoButton) {
-      openLogicInfo();
-      return;
-    }
-
-    const close = event.target instanceof Element ? event.target.closest('[data-logic-close="true"]') : null;
-    if (!close) return;
-    if (close.classList.contains('logic-modal-backdrop') && event.target !== close) return;
-    closeLogicInfo();
-  });
-
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && document.querySelector('.logic-modal-backdrop')) {
-      event.preventDefault();
-      closeLogicInfo();
-    }
-  });
-}
-
 function openIndexDetail(raceId, trigger = null, focusTarget = 'close') {
   const detail = RACE_DETAIL_CACHE[raceId] || RACE_INDEX_DETAILS[raceId];
   if (!detail) return;
@@ -1281,7 +1166,6 @@ function initializeApp() {
   });
   bindDayToggles();
   bindIndexDetails();
-  bindLogicInfo();
   lockHorizontalPull();
   window.addEventListener('resize', syncDesktopRaceCardWidths, { passive: true });
   boot();
