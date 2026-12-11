@@ -10,8 +10,8 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <title>YANAGI SYSTEM FOR JRA</title>
 <link rel="stylesheet" href="./styles.css?v=20261210-1335">
-<link rel="stylesheet" href="./logic-lab.css?v=20261211-legend-spacing">
-<script src="./logic-lab.js?v=20261211-history-colors" defer></script>
+<link rel="stylesheet" href="./logic-lab.css?v=20261211-refactor">
+<script src="./logic-lab.js?v=20261211-refactor" defer></script>
 </head>
 <body>
 <main class="page-shell lab-shell">
@@ -23,36 +23,156 @@
 </header>
 <p id="lab-load-status" class="lab-status" role="status">研究データを読み込んでいます…</p>
 <div id="lab-content" hidden>
-<section class="lab-panel"><div class="lab-panel-heading"><h2>研究進捗</h2><p id="lab-status" class="lab-status" role="status"></p></div><div id="lab-kpis" class="lab-kpis"></div><div class="lab-scroll"><table class="lab-progress-table"><colgroup><col class="lab-stage-wide"><col class="lab-stage-unit" span="12"><col class="lab-stage-wide" span="2"></colgroup><thead><tr><th>理論生成</th><th colspan="3">選馬理論進化</th><th colspan="3">選馬理論探索</th><th colspan="3">指数理論進化</th><th colspan="3">指数理論探索</th><th>採用判定</th><th>本番反映</th></tr></thead><tbody id="lab-rounds"></tbody></table></div></section>
-<section class="lab-panel"><div class="lab-panel-heading"><h2 id="lab-comparison-label">研究結果（集計待ち）</h2><button id="lab-more" type="button" hidden>すべて表示</button></div><div id="lab-category-distribution" class="lab-category-distribution"></div><p class="lab-note" id="lab-category-note" hidden></p><div class="lab-scroll"><table><thead><tr><th>順位</th><th>理論番号</th><th>研究理論</th><th>単勝</th><th>三連単</th><th>研究評価</th></tr></thead><tbody id="lab-candidates"></tbody></table></div><div class="lab-progress-candidates"><h2 id="lab-selected-heading">選出理論</h2><div class="lab-scroll"><table class="lab-yearly-table"><colgroup><col span="10"></colgroup><thead><tr><th rowspan="2">年</th><th colspan="3" id="lab-previous-label">選出</th><th colspan="3" id="lab-best-label">採用</th><th colspan="3" id="lab-research-highest-label">最高</th></tr><tr><th>単勝</th><th>三連単</th><th>研究評価</th><th>単勝</th><th>三連単</th><th>研究評価</th><th>単勝</th><th>三連単</th><th>研究評価</th></tr></thead><tbody id="lab-yearly"></tbody></table></div><p class="lab-note" id="lab-comparison-period-note" hidden></p></div></section>
-<section class="lab-panel"><h2>採用判定</h2><div class="lab-scroll"><table class="lab-yearly-table"><colgroup><col span="10"></colgroup><thead><tr><th rowspan="2">年</th><th colspan="3" id="lab-validation-best-label">選出</th><th colspan="3" id="lab-validation-adopted-label">採用</th><th colspan="3" id="lab-overall-best-label">最高</th></tr><tr><th>単勝</th><th>三連単</th><th>判定評価</th><th>単勝</th><th>三連単</th><th>判定評価</th><th>単勝</th><th>三連単</th><th>判定評価</th></tr></thead><tbody id="lab-validation-yearly"></tbody></table></div><p class="lab-note" id="lab-overall-period"></p><div id="lab-adoption-historical" class="lab-adoption-part"></div><div id="lab-production-section" class="lab-adoption-part" hidden><h2>採用・復帰履歴</h2><div id="lab-production"></div><p class="lab-note">採用後は15開催日単位・500レース以上で監視し、単勝または三連単が5ポイント以上かつ統計的に有意に悪化した場合、旧理論へ戻します。</p></div></section>
-<section class="lab-panel"><div class="lab-panel-heading"><h2>研究履歴</h2><button id="lab-history-more" type="button" hidden aria-expanded="false" aria-controls="lab-history">すべて表示</button></div><div id="lab-chart" class="lab-chart"></div><div class="lab-scroll"><table class="lab-history-table"><colgroup><col span="9"></colgroup><thead><tr><th>ラウンド</th><th>研究理論数</th><th>選出理論</th><th>全期間単勝</th><th>全期間三連単</th><th>研究評価</th><th>判定評価</th><th>総合評価</th><th>採用判定</th></tr></thead><tbody id="lab-history"></tbody></table></div></section>
-<section class="lab-panel"><div class="lab-panel-heading"><h2>競走データ取得状況</h2><p id="lab-raw-status" class="lab-status" role="status"></p></div><div id="lab-raw-racing"></div></section>
+<section class="lab-panel">
+<div class="lab-panel-heading"><h2>研究進捗</h2><p id="lab-status" class="lab-status" role="status"></p>
+</div>
+<div id="lab-kpis" class="lab-kpis">
+</div>
+<div class="lab-scroll">
+<table class="lab-progress-table">
+<colgroup><col class="lab-stage-wide"><col class="lab-stage-unit" span="12"><col class="lab-stage-wide" span="2">
+</colgroup>
+<thead>
+<tr><th>理論生成</th><th colspan="3">選馬理論進化</th><th colspan="3">選馬理論探索</th><th colspan="3">指数理論進化</th><th colspan="3">指数理論探索</th><th>採用判定</th><th>本番反映</th>
+</tr>
+</thead>
+<tbody id="lab-rounds">
+</tbody>
+</table>
+</div>
+</section>
+<section class="lab-panel">
+<div class="lab-panel-heading"><h2 id="lab-comparison-label">研究結果（集計待ち）</h2><button id="lab-more" type="button" hidden>すべて表示</button>
+</div>
+<div id="lab-category-distribution" class="lab-category-distribution">
+</div><p class="lab-note" id="lab-category-note" hidden></p>
+<div class="lab-scroll">
+<table>
+<thead>
+<tr><th>順位</th><th>理論番号</th><th>研究理論</th><th>単勝</th><th>三連単</th><th>研究評価</th>
+</tr>
+</thead>
+<tbody id="lab-candidates">
+</tbody>
+</table>
+</div>
+<div class="lab-progress-candidates"><h2 id="lab-selected-heading">選出理論</h2>
+<div class="lab-scroll">
+<table class="lab-yearly-table">
+<colgroup><col span="10">
+</colgroup>
+<thead>
+<tr><th rowspan="2">年</th><th colspan="3" id="lab-previous-label">選出</th><th colspan="3" id="lab-best-label">採用</th><th colspan="3" id="lab-research-highest-label">最高</th>
+</tr>
+<tr><th>単勝</th><th>三連単</th><th>研究評価</th><th>単勝</th><th>三連単</th><th>研究評価</th><th>単勝</th><th>三連単</th><th>研究評価</th>
+</tr>
+</thead>
+<tbody id="lab-yearly">
+</tbody>
+</table>
+</div><p class="lab-note" id="lab-comparison-period-note" hidden></p>
+</div>
+</section>
+<section class="lab-panel"><h2>採用判定</h2>
+<div class="lab-scroll">
+<table class="lab-yearly-table">
+<colgroup><col span="10">
+</colgroup>
+<thead>
+<tr><th rowspan="2">年</th><th colspan="3" id="lab-validation-best-label">選出</th><th colspan="3" id="lab-validation-adopted-label">採用</th><th colspan="3" id="lab-overall-best-label">最高</th>
+</tr>
+<tr><th>単勝</th><th>三連単</th><th>判定評価</th><th>単勝</th><th>三連単</th><th>判定評価</th><th>単勝</th><th>三連単</th><th>判定評価</th>
+</tr>
+</thead>
+<tbody id="lab-validation-yearly">
+</tbody>
+</table>
+</div><p class="lab-note" id="lab-overall-period"></p>
+<div id="lab-adoption-historical" class="lab-adoption-part">
+</div>
+<div id="lab-production-section" class="lab-adoption-part" hidden><h2>採用・復帰履歴</h2>
+<div id="lab-production">
+</div><p class="lab-note">採用後は15開催日単位・500レース以上で監視し、単勝または三連単が5ポイント以上かつ統計的に有意に悪化した場合、旧理論へ戻します。</p>
+</div>
+</section>
+<section class="lab-panel">
+<div class="lab-panel-heading"><h2>研究履歴</h2><button id="lab-history-more" type="button" hidden aria-expanded="false" aria-controls="lab-history">すべて表示</button>
+</div>
+<div id="lab-chart" class="lab-chart">
+</div>
+<div class="lab-scroll">
+<table class="lab-history-table">
+<colgroup><col span="9">
+</colgroup>
+<thead>
+<tr><th>ラウンド</th><th>研究理論数</th><th>選出理論</th><th>全期間単勝</th><th>全期間三連単</th><th>研究評価</th><th>判定評価</th><th>総合評価</th><th>採用判定</th>
+</tr>
+</thead>
+<tbody id="lab-history">
+</tbody>
+</table>
+</div>
+</section>
+<section class="lab-panel">
+<div class="lab-panel-heading"><h2>競走データ取得状況</h2><p id="lab-raw-status" class="lab-status" role="status"></p>
+</div>
+<div id="lab-raw-racing">
+</div>
+</section>
 <section class="lab-panel lab-policy"><h2>研究方針</h2>
 <p class="lab-policy-intro">過去のレースを用いて予想理論の進化・探索を継続する。研究期間と判定期間の両方で採用理論を上回り、本番適用が可能な理論のみを採用する。</p>
 <h3>1. 研究期間と判定期間の分離</h3>
 <div class="lab-policy-periods">
- <div class="lab-policy-block lab-policy-research"><strong id="lab-policy-research-years">研究期間｜2022～2024年</strong><span>理論を検証・順位付けし、採用研究理論が1件増えるごとに過去1年を追加する。</span></div>
- <div class="lab-policy-block"><strong>判定期間｜2025年以降</strong><span>確定済みレースを随時追加し、選出理論の採用可否を確認する。</span></div>
+ <div class="lab-policy-block lab-policy-research"><strong id="lab-policy-research-years">研究期間｜2022～2024年</strong><span>理論を検証・順位付けし、採用研究理論が1件増えるごとに過去1年を追加する。</span>
+</div>
+ <div class="lab-policy-block"><strong>判定期間｜2025年以降</strong><span>確定済みレースを随時追加し、選出理論の採用可否を確認する。</span>
+</div>
 </div>
 <p id="lab-extension-status" class="lab-note"></p>
 <p>追加年度は年間競走回数と全レースの結果を検証し、完了後の新規ラウンドから使用する。</p>
 <p><strong>情報の分離：</strong> 判定期間の成績は理論生成・順位付け・親理論の選定に使用しない。各レースの予想には、予想時点で利用できる情報のみを用いる。</p>
 <h3>2. 4つの研究区分による進化・探索</h3>
 <dl class="lab-policy-deflist"><dt>選馬理論</dt><dd>既存指数を用いた馬の選定方法を研究する。</dd><dt>指数理論</dt><dd>指数の算出方法と選馬方法の組合せを研究する。</dd><dt>進化</dt><dd>同じ区分で蓄積した優秀理論を改良する。</dd><dt>探索</dt><dd>優秀理論の改良と完全新規の理論を組み合わせる。</dd></dl>
-<div class="lab-scroll"><table class="lab-policy-theories"><thead><tr><th>研究区分</th><th>毎ラウンドの生成方法</th><th>理論数</th></tr></thead><tbody>
-<tr><td>選馬理論進化</td><td>優秀な選馬理論を改良</td><td>24</td></tr>
-<tr><td>選馬理論探索</td><td>改良12件＋完全新規12件</td><td>24</td></tr>
-<tr><td>指数理論進化</td><td>改良3モデル × 選馬方式8種</td><td>24</td></tr>
-<tr><td>指数理論探索</td><td>改良・新規の計3モデル × 選馬方式8種</td><td>24</td></tr>
-</tbody></table></div>
+<div class="lab-scroll">
+<table class="lab-policy-theories">
+<thead>
+<tr><th>研究区分</th><th>毎ラウンドの生成方法</th><th>理論数</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>選馬理論進化</td><td>優秀な選馬理論を改良</td><td>24</td>
+</tr>
+<tr><td>選馬理論探索</td><td>改良12件＋完全新規12件</td><td>24</td>
+</tr>
+<tr><td>指数理論進化</td><td>改良3モデル × 選馬方式8種</td><td>24</td>
+</tr>
+<tr><td>指数理論探索</td><td>改良・新規の計3モデル × 選馬方式8種</td><td>24</td>
+</tr>
+</tbody>
+</table>
+</div>
 <p><strong>理論の継承：</strong> 各区分の優秀理論を研究評価順に最大8件ずつ保存し、同じ区分の改良に使用する。指数系は異なるモデルを最大8件保存する。未育成の系統は独立した初期理論から開始する。</p>
 <p><strong>探索の配分：</strong> 指数理論探索では改良・新規モデル数を1対2と2対1で交互に配分する（2ラウンド平均で各12理論）。</p>
 <div class="lab-policy-flow" role="group" aria-label="研究と採用の流れ">
- <div class="lab-policy-block lab-policy-flow-start"><strong>96理論を生成・検証</strong><span>研究期間の評価で順位付け</span></div>
+ <div class="lab-policy-block lab-policy-flow-start"><strong>96理論を生成・検証</strong><span>研究期間の評価で順位付け</span>
+</div>
  <div class="lab-policy-branches">
-  <div class="lab-policy-branch"><div class="lab-policy-arrow" aria-hidden="true">↓</div><div class="lab-policy-block lab-policy-research"><strong>区分別の優秀理論を保存</strong><span>4区分それぞれ最大8件</span></div><div class="lab-policy-arrow" aria-hidden="true">↓</div><div class="lab-policy-block lab-policy-research"><strong>次ラウンドの研究へ</strong><span>採用の有無にかかわらず継承</span></div></div>
-  <div class="lab-policy-branch"><div class="lab-policy-arrow" aria-hidden="true">↓</div><div class="lab-policy-block"><strong>研究評価1位を選出</strong><span>同じ期間の採用理論と比較</span></div><div class="lab-policy-arrow" aria-hidden="true">↓</div><div class="lab-policy-block lab-policy-promotion"><strong>採用判定・本番反映</strong><span>2条件合格＋本番適用可能</span></div></div>
+  <div class="lab-policy-branch">
+<div class="lab-policy-arrow" aria-hidden="true">↓</div>
+<div class="lab-policy-block lab-policy-research"><strong>区分別の優秀理論を保存</strong><span>4区分それぞれ最大8件</span>
+</div>
+<div class="lab-policy-arrow" aria-hidden="true">↓</div>
+<div class="lab-policy-block lab-policy-research"><strong>次ラウンドの研究へ</strong><span>採用の有無にかかわらず継承</span>
+</div>
+</div>
+  <div class="lab-policy-branch">
+<div class="lab-policy-arrow" aria-hidden="true">↓</div>
+<div class="lab-policy-block"><strong>研究評価1位を選出</strong><span>同じ期間の採用理論と比較</span>
+</div>
+<div class="lab-policy-arrow" aria-hidden="true">↓</div>
+<div class="lab-policy-block lab-policy-promotion"><strong>採用判定・本番反映</strong><span>2条件合格＋本番適用可能</span>
+</div>
+</div>
  </div>
 </div>
 <p><strong>研究対象：</strong> 指数算出方法、走破タイム補正、展開・能力評価、近走の加重配分、コース適性、情報源の融合、危険馬・本命・対抗・相手・購入点数の選定方法。</p>
@@ -78,13 +198,22 @@
  <dt>採用後の監視</dt><dd>15開催日単位・500レース以上で監視し、単勝または三連単の回収率が5ポイント以上かつ統計的に有意に悪化した場合は旧理論に戻す。</dd>
 </dl>
 <h3>5. 競走データの取得・補完</h3>
-<div class="lab-scroll"><table class="lab-policy-definitions"><tbody>
-<tr><th>レース情報（8）</th><td>レースID、開催日、レース名、コース種別（芝・ダート等）、距離、回り方向、天候、馬場状態</td></tr>
-<tr><th>出走馬情報（7）</th><td>枠番、馬番、馬名、馬ID、性齢、斤量、馬体重</td></tr>
-<tr><th>関係者情報（4）</th><td>騎手名、騎手ID、調教師名、調教師ID</td></tr>
-<tr><th>競走成績（5）</th><td>着順、走破タイム、着差、上がり3F、通過順位</td></tr>
-<tr><th>市場情報（2）</th><td>人気、単勝オッズ</td></tr>
-</tbody></table></div>
+<div class="lab-scroll">
+<table class="lab-policy-definitions">
+<tbody>
+<tr><th>レース情報（8）</th><td>レースID、開催日、レース名、コース種別（芝・ダート等）、距離、回り方向、天候、馬場状態</td>
+</tr>
+<tr><th>出走馬情報（7）</th><td>枠番、馬番、馬名、馬ID、性齢、斤量、馬体重</td>
+</tr>
+<tr><th>関係者情報（4）</th><td>騎手名、騎手ID、調教師名、調教師ID</td>
+</tr>
+<tr><th>競走成績（5）</th><td>着順、走破タイム、着差、上がり3F、通過順位</td>
+</tr>
+<tr><th>市場情報（2）</th><td>人気、単勝オッズ</td>
+</tr>
+</tbody>
+</table>
+</div>
 <p><strong>取得・検証：</strong> 全26項目を取得対象とし、所定の必須項目の充足とデータの一致により全項目取得を判定する。</p>
 <p><strong>自動補完：</strong> 未取得レース・欠損馬を優先して補完し、未補完データが残る限り自動継続する。同一レースの外部再取得は6時間以上の間隔を設ける。</p>
 <h3>6. 継続研究と検証上の留意点</h3>

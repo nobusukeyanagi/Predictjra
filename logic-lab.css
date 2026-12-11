@@ -23,11 +23,12 @@
 .lab-scroll td.lab-step-active{background:#fff3cd;color:#000}
 .lab-scroll td.lab-step-pending{color:#999}
 .lab-scroll td.lab-left{text-align:left;white-space:normal;min-width:180px}
-.lab-up{color:#176d3c;font-weight:750}.lab-down{color:var(--hit);font-weight:750}
-.lab-chart svg{width:100%;height:auto;display:block}
+.lab-up,.lab-down{font-weight:750}
+.lab-up{color:#176d3c}
+.lab-down{color:var(--hit)}
+.lab-chart svg,.lab-category-distribution svg{width:100%;height:auto;display:block}
 .lab-chart-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;font-size:12px;color:var(--muted);margin:2px 0 5px}
-.lab-progress-candidates{margin-top:24px}
-.lab-adoption-part{margin-top:24px}
+.lab-progress-candidates,.lab-adoption-part{margin-top:24px}
 .lab-panel-heading #lab-more,.lab-panel-heading #lab-history-more{margin:0 0 0 auto}
 @media(max-width:600px){.lab-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.lab-kpi strong{font-size:20px}.lab-panel{padding:9px}.lab-scroll td,.lab-scroll th{padding:6px}.lab-scroll th{padding-block:4px}}
 
@@ -38,9 +39,6 @@
 .lab-scroll .lab-yearly-table{table-layout:fixed;min-width:840px}
 .lab-yearly-table col{width:10%}
 .lab-yearly-table td.lab-selected{font-weight:750}
-
-.lab-scroll .lab-validation-table{table-layout:fixed;min-width:588px}
-.lab-validation-table col{width:14.285714%}
 
 /* Seven equal-width stages; each research stage contains three equal subcells. */
 .lab-scroll .lab-progress-table{table-layout:fixed;min-width:770px}
@@ -61,12 +59,6 @@
 .lab-scroll .lab-history-table{table-layout:fixed;min-width:900px;width:100%}
 .lab-history-table col{width:11.111111%}
 .lab-scroll .lab-history-table th,.lab-scroll .lab-history-table td{text-align:center;white-space:nowrap}
-
-
-
-.lab-policy-list{margin:0;padding-left:1.5em;font-size:13px;line-height:1.65}
-.lab-policy-list li+li{margin-top:4px}
-.lab-policy-list ul{margin:4px 0;padding-left:1.5em}
 
 .lab-theory-details{display:inline;}
 .lab-theory-details>summary{display:inline;cursor:pointer;color:var(--green);font-size:12px;white-space:nowrap;list-style:none;text-decoration:underline;text-underline-offset:2px}
@@ -93,7 +85,6 @@
 .lab-policy .lab-scroll table{white-space:normal}
 .lab-policy-theories{min-width:480px}
 .lab-policy-theories td:nth-child(2){text-align:left}
-.lab-policy-total td{font-weight:750;background:#f4f6f5}
 .lab-policy-definitions th{width:25%;min-width:104px}
 .lab-policy-definitions td{text-align:left;font-weight:400}
 .lab-policy-formula{padding:8px 10px;background:#f4f6f5;border-left:3px solid var(--green);line-height:1.8}
@@ -101,7 +92,7 @@
 
 /* Research-category score distribution: one point per evaluated theory. */
 .lab-category-distribution{margin:0 0 8px;min-width:0}
-.lab-category-distribution svg{display:block;width:100%;height:auto;overflow:visible}
+.lab-category-distribution svg{overflow:visible}
 .lab-dist-dot,.lab-dist-median{color:var(--green)}
 .lab-dist-adopted{color:var(--muted)}
 .lab-dist-selected{color:#b27b20;font-weight:700}

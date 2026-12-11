@@ -4,7 +4,7 @@ const fmt=n=>n==null||!Number.isFinite(Number(n))?'―':Number(n).toLocaleString
 const pct=n=>n==null||!Number.isFinite(Number(n))?'―':Number(n).toFixed(2)+'%';
 const scoreText=n=>Number.isFinite(n)?n.toFixed(2):'―';
 const dt=x=>x?new Date(x).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',hour12:false}):'―';
-const node=(tag,t,cls)=>{const e=document.createElement(tag);if(t!=null)e.textContent=t;if(cls)e.className=cls;if(cls==='lab-summary-title')e.style.fontWeight='700';return e;};
+const node=(tag,t,cls)=>{const e=document.createElement(tag);if(t!=null)e.textContent=t;if(cls)e.className=cls;return e;};
 const replace=(id,...items)=>$(id).replaceChildren(...items);
 function row(body,cells){const tr=node('tr');for(const v of cells){const td=node('td',typeof v==='object'?v.t:v,typeof v==='object'?v.c:null);if(v&&typeof v==='object'&&v.content)td.append(v.content);tr.append(td);}body.append(tr);}
 function empty(body,n,msg){const tr=node('tr');const td=node('td',msg);td.colSpan=n;tr.append(td);body.append(tr);}
@@ -25,10 +25,11 @@ function periodScore(years,records){
  const win=overallROI(years,records,'win'),tri=overallROI(years,records,'tri');
  return Number.isFinite(win)&&Number.isFinite(tri)?(win+tri)/2:null;
 }
-function gate(x){return x===true?'回収率条件合格':x===false?'回収率条件不合格':'未判定';}
+const RESEARCH_GROUPS=[['selection-evolve','選馬理論進化','#26834e'],['selection-explore','選馬理論探索','#218477'],['index-evolve','指数理論進化','#267f9f'],['index-explore','指数理論探索','#3268b4']];
+const RESEARCH_CATEGORY_LABELS=Object.fromEntries(RESEARCH_GROUPS.map(([key,label])=>[key,label]));
 function theoryDescription(c){
  const s=c?.spec||{};
- const category={"selection-evolve":"選馬理論進化","selection-explore":"選馬理論探索","index-evolve":"指数理論進化","index-explore":"指数理論探索"}[c?.category]||'';
+ const category=RESEARCH_CATEGORY_LABELS[c?.category]||'';
  const sources={index:'既存指数',components:'指数構成要素',market:'市場情報',ensemble:'複合情報',independent:'独立モデル'};
  const expandedSources={raw:'競走データ',recalculated:'再算出指数',hybrid:'競走データ＋再算出指数',existing:'既存指数','index-blend':'既存指数＋再算出指数',full:'全情報融合'};
  const expanded=s.family==='expanded',source=expanded?(expandedSources[s.config?.source||'raw']||'拡張モデル'):(sources[s.family]||'モデル');
@@ -63,11 +64,6 @@ function theoryDescription(c){
  if(s.danger)features.push('危険馬除外');
  return {category,source,features:features.filter(Boolean)};
 }
-function describe(c){
- if(!c)return '未選定';
- const {category,source,features}=theoryDescription(c);
- return [category,source,features.join('・')].filter(Boolean).join(' ｜ ');
-}
 function theoryCell(c){
  const {category,source,features}=theoryDescription(c);
  const div=node('span',null,'lab-theory-description');
@@ -91,7 +87,6 @@ function theoryCell(c){
 let data=null,showAll=false,showAllHistory=false,busy=false;
 function kpi(label,value){const div=node('div',null,'lab-kpi');div.append(node('span',label),node('strong',value));return div;}
 function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[],years=Object.keys(data?.comparison?.baseline||{}).filter(y=>Number(y)<=2024);if(!list.length)empty(b,6,'理論の全期間検証を待っています');else list.slice(0,showAll?list.length:3).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',{content:theoryCell(c),c:'lab-left'},pct(overallROI(years,c.yearly,'win')),pct(overallROI(years,c.yearly,'tri')),scoreText(c.score)]));$('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'上位3件のみ表示':'すべて表示（'+list.length+'件）';}
-const RESEARCH_GROUPS=[['selection-evolve','選馬理論進化','#26834e'],['selection-explore','選馬理論探索','#218477'],['index-evolve','指数理論進化','#267f9f'],['index-explore','指数理論探索','#3268b4']];
 function categoryGroups(d){
  const candidates=d.comparison?.candidates||[];
  return RESEARCH_GROUPS.map(([key,label,color])=>{
@@ -102,6 +97,22 @@ function categoryGroups(d){
   return {key,label,color,items,plotted,median};
  });
 }
+// Shared chart primitives. Each chart retains its own coordinate system.
+const SVG_NS='http://www.w3.org/2000/svg';
+function svgChart(width,height,label){
+ const svg=document.createElementNS(SVG_NS,'svg');
+ svg.setAttribute('viewBox','0 0 '+width+' '+height);
+ svg.setAttribute('role','img');
+ svg.setAttribute('aria-label',label);
+ const add=(tag,attrs,t,parent=svg)=>{
+  const e=document.createElementNS(SVG_NS,tag);
+  for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);
+  if(t!=null)e.textContent=t;
+  parent.append(e);return e;
+ };
+ return {svg,add};
+}
+const CHART_REFERENCE_STYLE={stroke:'var(--muted)','stroke-width':1.5,'stroke-dasharray':'4 3'};
 function renderCategoryDistribution(d,groups=categoryGroups(d)){
  const host=$('lab-category-distribution');host.replaceChildren();
  const values=groups.flatMap(g=>g.plotted.map(c=>c.score));
@@ -114,10 +125,7 @@ function renderCategoryDistribution(d,groups=categoryGroups(d)){
  const min=Math.min(50,Math.floor(Math.min(...values)/10)*10),max=Math.max(110,Math.ceil(Math.max(...values)/10)*10);
  const width=Math.max(300,Math.round(host.clientWidth||640)),left=width<450?92:120,right=width-16;
  const top=8,step=32/24,slots=groups.map(g=>g.plotted.length||24),axisY=top+slots.reduce((a,b)=>a+b,0)*step+6,height=axisY+19;
- const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
- svg.setAttribute('viewBox','0 0 '+width+' '+height);svg.setAttribute('role','img');
- svg.setAttribute('aria-label','4研究区分の研究評価分布。点は各理論、実線は中央値、破線は採用理論、金色の輪は選出理論。');
- const add=(tag,attrs,t,parent=svg)=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(t!=null)e.textContent=t;parent.append(e);return e;};
+ const {svg,add}=svgChart(width,height,'4研究区分の研究評価分布。点は各理論、実線は中央値、破線は採用理論、金色の輪は選出理論。');
  const x=v=>left+(v-min)/(max-min)*(right-left);
  const tickStep=Math.max(10,Math.ceil((max-min)/(width<450?6:12)/10)*10);
  const ticks=[];for(let v=min;v<=max;v+=tickStep)ticks.push(v);if(ticks.at(-1)!==max)ticks.push(max);
@@ -126,7 +134,7 @@ function renderCategoryDistribution(d,groups=categoryGroups(d)){
   add('text',{x:x(v),y:axisY+15,'text-anchor':'middle',fill:'var(--muted)','font-size':10},v);
  }
  if(Number.isFinite(adopted)){
-  const marker=add('line',{x1:x(adopted),x2:x(adopted),y1:top-4,y2:axisY,stroke:'var(--muted)','stroke-width':1.5,'stroke-dasharray':'4 3'});
+  const marker=add('line',{x1:x(adopted),x2:x(adopted),y1:top-4,y2:axisY,...CHART_REFERENCE_STYLE});
   add('title',{},'採用理論 '+scoreText(adopted),marker);
  }
  groups.forEach((g,i)=>{
@@ -167,10 +175,8 @@ function renderCategoryResults(d){
 function chart(history){
  const host=$('lab-chart');host.replaceChildren();
  if(!history.length){host.append(node('p','継続研究のラウンド1集計後に表示します。','lab-note'));return;}
- const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  const width=Math.max(280,Math.round(host.clientWidth||640)),left=42,right=width-22;
- svg.setAttribute('viewBox',`0 0 ${width} 174`);svg.setAttribute('role','img');svg.setAttribute('aria-label','研究評価・判定評価・総合評価の推移。縦破線は新理論採用決定。');
- const add=(tag,attrs,t)=>{let e=document.createElementNS(ns,tag);for(let [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(t!=null)e.textContent=t;svg.append(e);return e;};
+ const {svg,add}=svgChart(width,174,'研究評価・判定評価・総合評価の推移。縦破線は新理論採用決定。');
  const validationScore=h=>periodScore(Object.keys(h.champion?.yearly||{}).filter(y=>Number(y)>=2025),h.champion?.yearly);
  const scoreColor=RESEARCH_GROUPS[0][2],checkColor='#25828b',totalColor=RESEARCH_GROUPS[3][2];
  const series=[['研究評価',scoreColor,h=>h.champion?.score],['判定評価',checkColor,validationScore],['総合評価',totalColor,h=>h.champion?.totalScore]];
@@ -178,7 +184,7 @@ function chart(history){
  const min=50,max=110;
  const x=i=>left+(history.length===1?(right-left)/2:i*(right-left)/(history.length-1)),y=v=>153-(v-min)/(max-min)*145;
  for(let i=0;i<=6;i++){const v=max-i*10;add('line',{x1:left,y1:y(v),x2:right,y2:y(v),stroke:'#dce3df'});add('text',{x:left-5,y:y(v)+4,'text-anchor':'end',fill:'#65716a','font-size':10},Number(v.toFixed(2)).toString());}
- const defs=add('defs',{}),clip=document.createElementNS(ns,'clipPath'),rect=document.createElementNS(ns,'rect');
+ const defs=add('defs',{}),clip=document.createElementNS(SVG_NS,'clipPath'),rect=document.createElementNS(SVG_NS,'rect');
  clip.setAttribute('id','lab-score-clip');rect.setAttribute('x',left-8);rect.setAttribute('y',8);rect.setAttribute('width',right-left+16);rect.setAttribute('height',145);clip.append(rect);defs.append(clip);
  for(const [,color,get] of series){
   let points=[];
@@ -188,8 +194,8 @@ function chart(history){
  const events=data?.production?.events||[];
  history.forEach((h,i)=>{
   if(!events.some(e=>e.event==='promote'&&Number(e.reason?.round)===Number(h.round)&&e.id===h.champion?.id))return;
-  const marker=add('line',{x1:x(i),x2:x(i),y1:y(max),y2:y(min),stroke:'var(--muted)','stroke-width':1.5,'stroke-dasharray':'4 3'});
-  const title=document.createElementNS(ns,'title');title.textContent='R'+h.round+' 採用 '+(h.champion?.theoryNumber||'');marker.append(title);
+  const marker=add('line',{x1:x(i),x2:x(i),y1:y(max),y2:y(min),...CHART_REFERENCE_STYLE});
+  const title=document.createElementNS(SVG_NS,'title');title.textContent='R'+h.round+' 採用 '+(h.champion?.theoryNumber||'');marker.append(title);
  });
  const stride=Math.max(1,Math.ceil(history.length/Math.max(4,Math.floor((right-left)/55))));
  history.forEach((h,i)=>{if(i%stride===0||i===history.length-1)add('text',{x:x(i),y:170,'text-anchor':'middle',fill:'#65716a','font-size':10},h.round);});
@@ -313,7 +319,7 @@ function render(d){
   const years=[...new Set((d.years?.length?d.years:[2022,2023,2024,2025,2026]).map(Number))];
   const finishedYears=new Set((r?.years||[]).map(y=>Number(y.year)));
   const steps=[{label:r?'完了':'―',done:Boolean(r),phase:'generation',title:'理論生成'}];
-  const groups=[['selection-evolve','選馬進化','selection'],['selection-explore','選馬探索','selection'],['index-evolve','指数進化','index'],['index-explore','指数探索','index']];
+  const groups=RESEARCH_GROUPS.map(([key,label])=>[key,label.replace('理論',''),key.split('-')[0]]);
   groups.forEach(([key,name,phase],group)=>{
    for(let slot=0;slot<3;slot++){
     const number=slot+1;
