@@ -11,7 +11,7 @@ function horseBox(no, race, extraClass = '') {
     ? derived
     : (Number.isInteger(savedFrame) && savedFrame >= 1 && savedFrame <= 8 ? savedFrame : derived);
   const classes = [`horse-box`, `frame-${frame}`, extraClass].filter(Boolean).join(' ');
-  return `<span class="${classes}" title="馬番 ${no} / ${frame}枠">${no}</span>`;
+  return `<span class="${classes}" title="馬番 ${escapeHtml(no)} / ${frame}枠">${escapeHtml(no)}</span>`;
 }
 
 function predictionBoxes(numbers, race) {
@@ -116,8 +116,11 @@ function raceGrade(race) {
   return '—';
 }
 
+function escapeHtml(value){
+  return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
 function raceNameCell(race) {
-  return `<span class="venue">${race.venue}</span> ${race.raceNo}R`;
+  return `<span class="venue">${escapeHtml(race.venue)}</span> ${escapeHtml(race.raceNo)}R`;
 }
 
 function payoutCellClass({ debut, settled, hit }) {
@@ -173,10 +176,10 @@ function registerYearDays(year, days, merge = false) {
 }
 async function fetchList(compactPath,originalPath,query){
   try{
-    const res=await fetch(compactPath+query,{cache:'no-cache'});
+    const res=await fetchWithRetry(compactPath+query,{cache:'no-cache'});
     if(res.ok){const data=await res.json();if(Array.isArray(data.days))return data;}
   }catch(error){console.warn('Compact race list unavailable:',error);}
-  const res=await fetch(originalPath+query,{cache:'no-cache'});
+  const res=await fetchWithRetry(originalPath+query,{cache:'no-cache'});
   if(!res.ok)throw Error('HTTP '+res.status);
   return res.json();
 }
@@ -413,7 +416,7 @@ function lockHorizontalPull() {
 
 async function archiveIndex(){
   try{
-    const res=await fetch(ARCHIVE_ROOT+'index.json',{cache:'no-cache'});
+    const res=await fetchWithRetry(ARCHIVE_ROOT+'index.json',{cache:'no-cache'});
     if(res.ok)return (await res.json()).years||[];
     if(res.status!==404)console.warn('Historical index unavailable:',res.status);
   }catch(error){console.warn('Historical archive unavailable:',error);}
@@ -467,7 +470,13 @@ async function restoreRecoveredDate(){
   const year=date.slice(0,4),group=document.querySelector('.year-group[data-year="'+year+'"]');
   if(group){
     const panel=group.querySelector('.year-days');
-    if(group.classList.contains('year-collapsed'))group.querySelector('.year-toggle').click();
+    if(group.classList.contains('year-collapsed')){
+      group.classList.remove('year-collapsed');
+      panel.hidden=false;
+      const toggle=group.querySelector('.year-toggle');
+      toggle.setAttribute('aria-expanded','true');
+      toggle.setAttribute('aria-label',year+'年を折りたたむ');
+    }
     if(panel)await loadYearArchive(year,panel);
     const card=panel?.querySelector('[data-day-date="'+date+'"]');
     if(card?.classList.contains('is-collapsed'))card.querySelector('.day-toggle').click();

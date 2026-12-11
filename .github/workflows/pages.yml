@@ -71,15 +71,17 @@ jobs:
 
       - name: Determine grade catalogue cache period
         id: grade-cache-period
-        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
 
       - name: Cache official JRA grade catalogue
         uses: actions/cache@v5
         continue-on-error: true
         with:
           path: .ci-grade-cache
-          key: jra-grade-catalogue-v1-${{ steps.grade-cache-period.outputs.month }}
-          restore-keys: jra-grade-catalogue-v1-
+          key: jra-grade-catalogue-v2-${{ steps.grade-cache-period.outputs.day }}
+          restore-keys: |
+            jra-grade-catalogue-v2-
+            jra-grade-catalogue-v1-
 
       - name: Build static artifact
         shell: bash

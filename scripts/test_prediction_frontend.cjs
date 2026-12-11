@@ -18,3 +18,7 @@ assert.doesNotMatch(vm.runInContext('renderDay({date:fixture.date,summary:daySum
 assert.match(vm.runInContext('renderDay({date:fixture.date,summary:daySummary(fixture)},false)',ctx),/200\.0%/);
 assert.doesNotMatch(src,/openIndexDetail|race-detail-trigger|syncDesktopRaceCardWidths/);
 console.log('Prediction frontend: exact settlement, grade column and deferred table tests passed');
+
+assert.equal(vm.runInContext("escapeHtml('<img src=x>')",ctx),'&lt;img src=x&gt;');
+assert.doesNotMatch(vm.runInContext("raceNameCell({venue:'<script>alert(1)</script>',raceNo:1})",ctx),/<script>/);
+console.log('PASS escaped external race labels');
