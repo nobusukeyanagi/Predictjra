@@ -355,6 +355,49 @@
             "refit": 8,
             "leaves": 12,
             "iterations": 100,
+            "regularization": 12,
+            "featureMode": "form",
+            "source": "hybrid",
+            "index": {
+              "runs": 10,
+              "decay": 0.88,
+              "clock": "relative",
+              "scale": 15.0,
+              "cap": 0.0,
+              "section": 0.6,
+              "flow": 0.5,
+              "classMix": 0.0,
+              "weights": [
+                0.7,
+                0.35,
+                0.7
+              ],
+              "recent": 0.4,
+              "surface": 0.65,
+              "distance": 1200.0,
+              "ceiling": 0.2,
+              "course": 0.25,
+              "pace": 0.4
+            },
+            "minWinRatio": 0.6
+          },
+          "policy": {
+            "edge": 0.0,
+            "place": 0.35,
+            "delta": 0,
+            "minWinRatio": 0.6
+          }
+        },
+        "score": 81.19576127131327
+      },
+      {
+        "spec": {
+          "family": "expanded",
+          "config": {
+            "window": 60000,
+            "refit": 8,
+            "leaves": 12,
+            "iterations": 100,
             "regularization": 7,
             "featureMode": "form",
             "source": "hybrid",
@@ -623,49 +666,6 @@
           }
         },
         "score": 76.2153753911793
-      },
-      {
-        "spec": {
-          "family": "expanded",
-          "config": {
-            "window": 40000,
-            "refit": 16,
-            "leaves": 24,
-            "iterations": 75,
-            "regularization": 12,
-            "featureMode": "form",
-            "source": "hybrid",
-            "index": {
-              "runs": 10,
-              "decay": 1.0,
-              "clock": "relative",
-              "scale": 15.0,
-              "cap": 2.0,
-              "section": 0.6,
-              "flow": 0.5,
-              "classMix": 0.3,
-              "weights": [
-                0.7,
-                0.35,
-                0.5
-              ],
-              "recent": 0.6,
-              "surface": 0.2,
-              "distance": 2400.0,
-              "ceiling": 0.2,
-              "course": 0.25,
-              "pace": 0.4
-            },
-            "minWinRatio": 0.3
-          },
-          "policy": {
-            "edge": 0.45,
-            "place": 0.0,
-            "delta": 0,
-            "minWinRatio": 0.3
-          }
-        },
-        "score": 76.02830478553443
       }
     ],
     "index-explore": [
