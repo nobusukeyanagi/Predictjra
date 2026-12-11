@@ -102,7 +102,7 @@ with TemporaryDirectory() as directory:
         lab.write(store/"rounds"/"124"/"report.json",{"ranked":records})
         pools=lab.elite_pools({"reports":[]})
         assert all(len(pools[k])==1 for k in lab.RESEARCH_CATEGORIES)
-        assert lab.load(store/"elite_pools.json")["version"]==2
+        assert lab.load(store/"elite_pools.json")["version"]==3
         assert lab.elite_pools({"reports":[]})==pools
 print("PASS isolated durable research lineages")
 

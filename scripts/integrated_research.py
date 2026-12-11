@@ -6,7 +6,7 @@ from time import perf_counter
 from core.policy import CATEGORY_SIZE, GROUP_SIZE
 from core.index_score_cache import effective_model_config, effective_index_identifier
 
-def evolve_config(parent,seed):
+def evolve_config(parent,seed,profile=None):
     """Mutate a research-ranked model while retaining its useful settings."""
     import copy,random
     import raw_racing_research as raw
@@ -21,12 +21,22 @@ def evolve_config(parent,seed):
     keys=("window","refit","leaves","iterations","regularization")
     choices={"window":(22000,40000,60000,90000),"refit":(8,12,16),
              "leaves":(8,12,18,24),"iterations":(55,75,100),"regularization":(7,12,20)}
-    key=rng.choice(keys)
+    if profile=="local":
+        key=rng.choice(keys)
+        cfg[key]=rng.choice([v for v in choices[key] if v!=cfg[key]])
+        return cfg
+    key=rng.choice(("window","refit")) if profile=="adaptive" else rng.choice(keys)
     cfg[key]=rng.choice([v for v in choices[key] if v!=cfg[key]])
     for key in ("featureMode","source","minWinRatio",*keys):
         if rng.random()<.18:cfg[key]=donor[key]
     for key in cfg["index"]:
         if rng.random()<.25:cfg["index"][key]=donor["index"][key]
+    if profile=="simple":
+        cfg["leaves"]=rng.choice((8,12))
+        cfg["regularization"]=rng.choice((12,20))
+        cfg["featureMode"]=rng.choice(("form","speed"))
+    elif profile=="fusion":
+        cfg["source"]=rng.choice(("hybrid","full","index-blend"))
     if all(cfg.get(k)==parent.get(k) for k in keys):
         key=rng.choice(keys);cfg[key]=rng.choice([v for v in choices[key] if v!=cfg[key]])
     return cfg
@@ -45,6 +55,8 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None,effective_seen=
     effective_seen.update(effective_index_identifier(s) for s in plan["specs"].values() if s.get("family")=="expanded")
     parents=parents or {}
     n=state["round"]
+    from core.research_generation import parent_for_slot
+    generalized=bool(plan.get("generationPolicy"))
     # Three models x eight policies in each index lineage. Exploration
     # alternates 1:2 and 2:1 inherited:fresh model slots (12/12 on average).
     inherited_explore=1+n%2
@@ -53,11 +65,13 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None,effective_seen=
         elites=parents.get(category,[])
         for slot in range(CATEGORY_SIZE//GROUP_SIZE):
             inherit=category=="index-evolve" or slot<inherited_explore
-            parent=elites[(n+slot)%len(elites)]["spec"] if inherit and elites else None
+            entry=(parent_for_slot(elites,n,slot) if generalized else elites[(n+slot)%len(elites)]) if inherit and elites else None
+            parent=entry["spec"] if entry else None
+            profile=("local","adaptive",("fusion" if n%2 else "simple"))[slot] if generalized and inherit else "fresh" if generalized else None
             for attempt in range(128):
                 seed=n*1009+cat_no*100003+slot*10007+attempt*17
                 if inherit:
-                    cfg=evolve_config(parent["config"] if parent else raw.configuration(seed+3),seed)
+                    cfg=evolve_config(parent["config"] if parent else raw.configuration(seed+3),seed,profile)
                 else:cfg=raw.configuration(seed+1)
                 # Exclude duplicate *model* settings even if policies differ.
                 model_key=lab.sha(effective_model_config(cfg))
@@ -83,7 +97,9 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None,effective_seen=
                 for k,spec in candidates.items():
                     lineages[k]={"parentIds":[lab.spec_id(parent)] if parent else [],
                                  "generationSeed":seed,
-                                 "changesFromParent":lab.theory.changes_from(parent,spec) if parent else {}}
+                                 "changesFromParent":lab.theory.changes_from(parent,spec) if parent else {},
+                                 "generationProfile":profile or "legacy",
+                                 "localPerturbation":bool(profile=="local" and parent and spec["policy"]==parent.get("policy") and len(lab.theory.changes_from(parent["config"],cfg))==1)}
                 seen.update(candidates);effective_seen.update(identities);model_keys.add(model_key)
                 break
             else:raise RuntimeError("Unable to generate distinct "+category+" model")

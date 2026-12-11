@@ -205,44 +205,52 @@ def seen_specs(s,effective=None,index_effective=None,raw_commit=None):
     return seen
 
 def elite_pools(s):
-    """Four independent lineages, ranked only by research-period performance."""
+    """Independent research-only lineages with score, temporal and diverse seeds."""
+    from core.research_generation import temporal_profile, select_parents
+    from core.index_score_cache import effective_model_config
     saved=load(STORE/"elite_pools.json",{}) or {}
-    paths=[ROOT/r for r in prior_reports(s)]
-    if saved.get("version")!=2:
-        paths+=list((STORE/"rounds").glob("*/report.json"))+list((STORE/"epochs").glob("*/*/report.json"))
     period_years=[y for y in s.get("years",[]) if research_year(y)] or list(DEV)
     same_period=saved.get("developmentYears",list(DEV))==period_years
-    comparable=[path for path in paths if (load(path,{}) or {}).get("developmentYears",list(DEV))==period_years]
-    # Old-period parents are seeds only until the first new-period report is available.
-    if comparable and not same_period:paths=comparable
+    paths=[ROOT/r for r in prior_reports(s)]
+    if saved.get("version")!=3 or not same_period:
+        paths+=list((STORE/"rounds").glob("*/report.json"))+list((STORE/"epochs").glob("*/*/report.json"))
+    reports=[]
+    for path in sorted(set(paths)):
+        report=load(path,{}) or {}
+        if report.get("developmentYears",list(DEV))==period_years:
+            reports.append(report)
     pools={k:{} for k in RESEARCH_CATEGORIES}
-    def retain(category,spec,score):
+    def retain(category,entry):
+        spec=entry["spec"];score=entry["score"]
         if score is None or not math.isfinite(score) or not spec.get("family"):return
         expanded=spec.get("family")=="expanded"
-        # Untagged legacy records seed only the established evolutionary lines.
-        # Never relabel an unknown old candidate as independent exploration.
         category=category or ("index-evolve" if expanded else "selection-evolve")
         if category not in pools or category.startswith("index")!=expanded:return
-        key=spec_id(spec)
-        previous=pools[category].get(key)
-        if previous is None or score>previous["score"]:pools[category][key]={"spec":spec,"score":score}
-    if saved.get("version")==2 and (same_period or not comparable):
+        key=spec_id(spec);previous=pools[category].get(key)
+        item={**entry,"id":key}
+        if previous is None or score>previous["score"] or (score==previous["score"] and item.get("temporal") and not previous.get("temporal")):
+            pools[category][key]=item
+    if saved.get("version") in (2,3) and (same_period or not reports):
         for category,entries in saved.get("pools",{}).items():
-            for entry in entries:retain(category,entry["spec"],entry["score"])
-    for path in set(paths):
-        report=load(path,{}) or {}
-        if (same_period or comparable) and report.get("developmentYears",list(DEV))!=period_years:continue
+            for entry in entries:retain(category,entry)
+    for report in reports:
+        snapshot=report.get("researchManifest",{}).get("historicalFingerprint")
         for record in ranked_for_research(report):
-            retain(record.get("category"),record["spec"],research_score(record))
+            retain(record.get("category"),{"spec":record["spec"],"score":research_score(record),
+                   "temporal":temporal_profile(record,period_years),"snapshot":snapshot})
+        for probe in report.get("generationDiagnostics",{}).get("localEvidence",[]):
+            for pool in pools.values():
+                for key in (probe["parentId"],probe["childId"]):
+                    if key in pool and snapshot and pool[key].get("snapshot")==snapshot:
+                        item=pool[key]
+                        # Keep the largest observed local sensitivity rather than
+                        # repeatedly counting the same checkpoint on resume.
+                        item["neighborGap"]=max(item.get("neighborGap",0.),abs(probe["scoreGap"]))
     result={}
     for category,entries in pools.items():
-        ranked=sorted(entries.values(),key=lambda e:(-e["score"],spec_id(e["spec"])))
-        if category.startswith("index"):
-            distinct={}
-            for e in ranked:distinct.setdefault(sha(e["spec"]["config"]),e)
-            ranked=list(distinct.values())
-        result[category]=ranked[:ELITE_LIMIT]
-    write(STORE/"elite_pools.json",{"version":2,"developmentYears":period_years if same_period or comparable else saved.get("developmentYears",list(DEV)),"pools":result})
+        identity=(lambda spec:sha(effective_model_config(spec["config"]))) if category.startswith("index") else theory.effective_identifier
+        result[category]=select_parents(list(entries.values()),identity,ELITE_LIMIT)
+    write(STORE/"elite_pools.json",{"version":3,"developmentYears":period_years if same_period or reports else saved.get("developmentYears",list(DEV)),"pools":result})
     return result
 
 def plan(s):
@@ -266,6 +274,7 @@ def plan(s):
             controls[event["id"]]=spec
             if event.get("runtimeManifest"):control_events[event["id"]]=event
     pools=elite_pools(s)
+    from core.research_generation import VERSION as generation_version, selection_candidates
     effective_seen={theory.effective_identifier(spec) for spec in controls.values() if spec.get("grammar")==theory.VERSION}
     from core.index_score_cache import effective_index_identifier
     index_effective={effective_index_identifier(spec) for spec in controls.values() if spec.get("family")=="expanded"}
@@ -280,7 +289,7 @@ def plan(s):
         count=0
         for attempt in range(64):
             generated={}
-            for spec in theory.evolve(s["round"],attempt*3+batch,seeds,CATEGORY_SIZE,lineage=generated):
+            for spec in selection_candidates(s["round"],attempt,batch,seeds,CATEGORY_SIZE,origin,generated):
                 key=spec_id(spec)
                 effective=theory.effective_identifier(spec)
                 if key in seen or key in unique or effective in effective_seen:continue
@@ -293,7 +302,9 @@ def plan(s):
             if count==target:break
         if count!=target:raise RuntimeError("Unable to generate distinct "+category+" theories")
     result={"version":VERSION,"sourceCommit":s["sourceCommit"],
-            "round":s["round"],"specs":unique,"categories":categories,"origins":origins,"lineage":lineages}
+            "round":s["round"],"specs":unique,"categories":categories,"origins":origins,"lineage":lineages,
+            "generationPolicy":generation_version,
+            "parentEvidence":{spec_id(e["spec"]):{k:e.get(k) for k in ("score","snapshot","parentRole","temporal")} for entries in pools.values() for e in entries}}
     if s["round"]>=109:
         from integrated_research import add_candidates
         add_candidates(result,s,raw_commit,load,parents=pools,seen=seen,effective_seen=index_effective)
@@ -569,6 +580,12 @@ def summarize(s,p):
     # Diagnostics are calculated after ranking; no use in selection or adoption.
     if p.get("lineage"):
         report["lineage"]=p["lineage"]
+    if p.get("generationPolicy"):
+        from core.research_generation import temporal_profile,local_evidence
+        report["generationDiagnostics"]={"policy":p["generationPolicy"],
+            "championTemporal":temporal_profile(champion,dev),
+            "localEvidence":local_evidence(p,records,p.get("researchManifest",{}).get("historicalFingerprint")),
+            "researchOnly":True}
     baseline_yearly={str(y):old.ratios(reports[y]["totals"]["baseline"]) for y in s["years"]}
     report["diagnostics"]={"version":1,"notIndependentHoldout":True,
         "baselineYearly":baseline_yearly,
