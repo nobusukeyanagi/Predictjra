@@ -14,6 +14,8 @@ on:
       - 'logic-lab.css'
       - 'scripts/build_lab_dashboard.py'
       - 'scripts/build_prediction_lists.py'
+      - 'scripts/build_race_catalogue.cjs'
+      - 'scripts/test_prediction_frontend.cjs'
       - 'scripts/jra_grade_catalogue.py'
       - 'scripts/race_grade_backfill.py'
       - 'scripts/production_replay.py'
@@ -106,6 +108,8 @@ jobs:
           # Expose only compact aggregate research data, not raw caches or future picks.
           python3 scripts/production_replay.py --publish _site
           python3 scripts/build_prediction_lists.py _site
+          node scripts/test_prediction_frontend.cjs
+          node scripts/build_race_catalogue.cjs _site
           python3 scripts/build_lab_dashboard.py --output _site/data/logic-lab.json
           # Keep HTML and its exact JS/CSS versions in sync across deployments.
           python3 - <<'PY'
@@ -113,7 +117,7 @@ jobs:
           import hashlib, re
           root = Path("_site")
           for filename, names in (
-              ("index.html", ("styles.css", "app.js")),
+              ("index.html", ("styles.css", "assets/prediction-core.js", "app.js")),
               ("logic-lab.html", ("styles.css", "logic-lab.css", "logic-lab.js")),
           ):
               page = root / filename

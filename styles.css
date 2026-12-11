@@ -5,6 +5,7 @@
   --muted: #65716a;
   --line: #dce3df;
   --green: #174c35;
+  --race-table-width: 870px;
   --hit: #b3261e;
   --miss: #a0aaa4;
   --shadow: 0 8px 28px rgba(17, 54, 37, .08);
@@ -648,7 +649,10 @@ body {
 .index-theory-note { margin:0; padding:6px 12px; font-size:12px; color:var(--muted); border-bottom:1px solid var(--line); }
 
 /* Fixed race-list column contract. Main through trifecta retain their existing widths. */
-.race-table {width:870px !important;min-width:870px !important;max-width:870px !important;table-layout:fixed !important}
+.race-table {width:var(--race-table-width) !important;min-width:var(--race-table-width) !important;max-width:var(--race-table-width) !important;table-layout:fixed !important}
+@media (min-width: 761px) {
+  #app .day-card { width:calc(var(--race-table-width) + 2px); }
+}
 .race-table th:nth-child(1), .race-table td:nth-child(1) {width:96px !important;min-width:96px !important;max-width:96px !important}
 .race-table th:nth-child(2), .race-table td:nth-child(2) {width:60px !important;min-width:60px !important;max-width:60px !important}
 .race-table th:nth-child(3), .race-table td:nth-child(3) {width:54px !important;min-width:54px !important;max-width:54px !important}

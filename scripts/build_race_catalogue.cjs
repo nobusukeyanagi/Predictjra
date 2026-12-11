@@ -1,0 +1,81 @@
+// Build a content-addressed, month-sharded public race catalogue using the exact
+// same settlement functions as the browser. The original public and research
+// snapshots are read-only; old compact files remain as a compatibility fallback.
+const fs=require('node:fs');
+const path=require('node:path');
+const crypto=require('node:crypto');
+const assert=require('node:assert/strict');
+const core=require('../assets/prediction-core.js');
+const root=path.resolve(process.argv[2]||'_site');
+const data=path.join(root,'data'),lists=path.join(data,'race_lists');
+const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+const encode=value=>JSON.stringify(value);
+const hash=value=>crypto.createHash('sha256').update(value).digest('hex').slice(0,24);
+const save=(p,value)=>fs.writeFileSync(p,encode(value));
+const live=read(path.join(lists,'live.json'));
+const liveYears=new Map();
+for(const day of live.days.filter(d=>d.races?.length)){
+  const year=day.date.slice(0,4);
+  if(!liveYears.has(year))liveYears.set(year,[]);
+  liveYears.get(year).push(day);
+}
+const archivePath=path.join(data,'history_years','index.json');
+const archive=fs.existsSync(archivePath)?read(archivePath):{years:[]};
+const years=new Map();
+const shardDir=path.join(lists,'shards');
+fs.mkdirSync(shardDir,{recursive:true});
+let raceCount=0,monthBytes=0,originalCount=0;
+function summarize(days){
+  core.clearRaceDetails();
+  for(const day of days)for(const race of day.races)core.syncRaceDetailFromData(race,day.date);
+  return {summary:core.overallSummary(days),days:days.map(day=>({date:day.date,summary:core.daySummary(day)}))};
+}
+function verifyCompact(original,compact){
+  const actual=original.filter(day=>day.races?.length);
+  assert.deepEqual(actual.map(d=>[d.date,d.races.map(r=>r.raceId)]),compact.map(d=>[d.date,d.races.map(r=>r.raceId)]),'race/date coverage');
+  assert.deepEqual(summarize(actual),summarize(compact),'published summary changed');
+  originalCount+=actual.reduce((n,d)=>n+d.races.length,0);
+}
+function addYear(year,days,summary){
+  days=days.slice().sort((a,b)=>b.date.localeCompare(a.date));
+  assert.equal(new Set(days.map(d=>d.date)).size,days.length,'duplicate date');
+  const calculated=summarize(days);
+  const meta=new Map(calculated.days.map(d=>[d.date,d]));
+  const months=new Map();
+  for(const day of days){
+    const month=day.date.slice(0,7);
+    assert.equal(month.slice(0,4),year);
+    if(!months.has(month))months.set(month,[]);
+    months.get(month).push(day);
+    raceCount+=day.races.length;
+  }
+  for(const [month,group] of months){
+    const payload=encode({days:group});
+    const file='shards/'+month+'-'+hash(payload)+'.json';
+    fs.writeFileSync(path.join(lists,file),payload);
+    monthBytes+=Buffer.byteLength(payload);
+    for(const day of group)meta.get(day.date).file=file;
+  }
+  years.set(year,{year,summary:summary||calculated.summary,days:[...meta.values()]});
+}
+verifyCompact(read(path.join(data,'races.json')).days,live.days.filter(d=>d.races?.length));
+for(const [year,days] of liveYears)addYear(year,days);
+for(const entry of archive.years||[]){
+  const year=String(entry.year);
+  if(liveYears.has(year)||!entry.summary)continue;
+  const days=[];
+  for(const file of entry.files||[]){
+    assert.match(file,/^\d{4}-\d{2}\.json$/);
+    assert.ok(file.startsWith(year+'-'));
+    const compact=read(path.join(lists,file)).days.filter(d=>d.races?.length);
+    verifyCompact(read(path.join(data,'history_years',file)).days,compact);
+    days.push(...compact);
+  }
+  addYear(year,days,entry.summary);
+}
+assert.equal(raceCount,originalCount,'catalogue coverage');
+const recent=read(path.join(lists,'recent.json'));
+const catalogue={version:1,snapshot:live.snapshot,years:[...years.values()].sort((a,b)=>b.year.localeCompare(a.year)),recent:recent.days};
+if(live.productionReplay)catalogue.productionReplay=live.productionReplay;
+save(path.join(lists,'catalogue.json'),catalogue);
+console.log('RACE CATALOGUE',JSON.stringify({races:raceCount,years:years.size,monthsBytes:monthBytes,recentBytes:fs.statSync(path.join(lists,'recent.json')).size,catalogueBytes:fs.statSync(path.join(lists,'catalogue.json')).size,liveBytes:fs.statSync(path.join(lists,'live.json')).size,verified:true}));
