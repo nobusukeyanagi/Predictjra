@@ -587,7 +587,12 @@ function renderYearSummary(year, summary, expanded) {
 
 const YEAR_GROUPS = new Map();
 const LOADED_YEAR_DAYS = new Map();
+const DAY_BY_DATE = new Map();
+const ARCHIVE_LOADED_FILES = new Map();
 const ARCHIVE_ROOT = './data/history_years/';
+const LIST_ROOT = './data/race_lists/';
+const yieldToPage = () => new Promise(resolve => setTimeout(resolve, 0));
+
 function renderYearGroup(year, summary, expanded, days = null) {
   const rows = days ? days.map((day, i) => renderDay(day, expanded && i < 2)).join('') : '';
   return `<section class="year-group${expanded ? '' : ' year-collapsed'}" data-year="${year}">
@@ -595,38 +600,78 @@ function renderYearGroup(year, summary, expanded, days = null) {
     <div class="year-days" id="year-days-${year}"${expanded ? '' : ' hidden'}>${rows}</div>
   </section>`;
 }
-function registerYearDays(year, days) {
-  const sorted = [...days].filter(d => d.races?.length).sort((a,b) => b.date.localeCompare(a.date));
-  sorted.forEach(day => day.races.forEach(race => syncRaceDetailFromData(race, day.date)));
+function registerYearDays(year, days, merge = false) {
+  const byDate = new Map((merge ? LOADED_YEAR_DAYS.get(year) || [] : []).map(d => [d.date,d]));
+  for(const day of days){
+    if(!day.races?.length)continue;
+    day.races.forEach(race => syncRaceDetailFromData(race, day.date));
+    byDate.set(day.date,day);
+    DAY_BY_DATE.set(day.date,day);
+  }
+  const sorted = [...byDate.values()].sort((a,b) => b.date.localeCompare(a.date));
   LOADED_YEAR_DAYS.set(year, sorted);
   return sorted;
 }
-async function loadYearArchive(year, panel) {
-  if (LOADED_YEAR_DAYS.has(year) || panel.dataset.loading === 'true') return;
-  panel.dataset.loading = 'true';
-  panel.innerHTML = '<p class="loading">過去のレースデータを読み込んでいます…</p>';
-  try {
-    const entry = YEAR_GROUPS.get(year);
-    if (!entry || !Array.isArray(entry.files) || !entry.files.length) throw new Error('Missing year files');
-    const parts = await Promise.all(entry.files.map(async file => {
-      if (!/^\d{4}-\d{2}\.json$/.test(file) || !file.startsWith(year + '-')) throw new Error('Invalid history filename');
-      const res = await fetch(ARCHIVE_ROOT + file + '?v=' + encodeURIComponent(entry.version), { cache: 'no-store' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return res.json();
-    }));
-    const days = registerYearDays(year, parts.flatMap(part => part.days || []));
-    panel.innerHTML = days.map(day => renderDay(day, false)).join('');
+async function fetchList(compactPath,originalPath,query){
+  try{
+    const res=await fetch(compactPath+query,{cache:'no-store'});
+    if(res.ok){const data=await res.json();if(Array.isArray(data.days))return data;}
+  }catch(error){console.warn('Compact race list unavailable:',error);}
+  const res=await fetch(originalPath+query,{cache:'no-store'});
+  if(!res.ok)throw Error('HTTP '+res.status);
+  return res.json();
+}
+async function appendDayCards(panel, days){
+  // Insert collapsed cards in small batches, leaving opportunities for paint and input.
+  const existing=new Set([...panel.querySelectorAll('[data-day-date]')].map(card=>card.dataset.dayDate));
+  const pending=days.filter(day=>!existing.has(day.date));
+  for(let i=0;i<pending.length;i+=12){
+    panel.insertAdjacentHTML('beforeend',pending.slice(i,i+12).map(day=>renderDay(day,false)).join(''));
     requestAnimationFrame(syncDesktopRaceCardWidths);
-  } catch (error) {
-    console.error(error);
-    panel.innerHTML = '<p class="error">過去年の読み込みに失敗しました。閉じて開き直すと再取得します。</p>';
-  } finally {
-    delete panel.dataset.loading;
+    if(i+12<pending.length)await yieldToPage();
   }
 }
-function renderDay(day, initiallyExpanded = true) {
-  const summary = daySummary(day);
-  const dl = dateLabel(day.date);
+async function loadYearArchive(year, panel) {
+  if(panel.dataset.ready==='true'||panel.dataset.loading==='true')return;
+  panel.dataset.loading='true';
+  panel.querySelector('.archive-load-message')?.remove();
+  const message=document.createElement('p');
+  message.className='loading archive-load-message';
+  message.textContent='過去のレースデータを読み込んでいます…';
+  panel.append(message);
+  try {
+    const entry=YEAR_GROUPS.get(year);
+    if(entry?.days){
+      await appendDayCards(panel,entry.days);
+    }else{
+      if(!entry||!Array.isArray(entry.files)||!entry.files.length)throw Error('Missing year files');
+      const files=[...new Set(entry.files)].sort((a,b)=>b.localeCompare(a));
+      if(files.some(file=>!/^\\d{4}-\\d{2}\\.json$/.test(file)||!file.startsWith(year+'-')))throw Error('Invalid history filename');
+      const completed=ARCHIVE_LOADED_FILES.get(year)||new Set();
+      ARCHIVE_LOADED_FILES.set(year,completed);
+      for(const file of files){
+        if(completed.has(file))continue;
+        const part=await fetchList(LIST_ROOT+file,ARCHIVE_ROOT+file,'?v='+encodeURIComponent(entry.version));
+        if(!Array.isArray(part.days))throw Error('Invalid archive days');
+        registerYearDays(year,part.days,true);
+        message.remove();
+        await appendDayCards(panel,part.days.filter(d=>d.races?.length).sort((a,b)=>b.date.localeCompare(a.date)));
+        completed.add(file);
+        panel.append(message);
+        await yieldToPage();
+      }
+    }
+    panel.dataset.ready='true';
+    message.remove();
+    requestAnimationFrame(syncDesktopRaceCardWidths);
+  } catch(error){
+    console.error(error);
+    message.className='error archive-load-message';
+    message.textContent='過去年の読み込みに失敗しました。閉じて開き直すと再取得します。';
+    if(!message.isConnected)panel.append(message);
+  } finally {delete panel.dataset.loading;}
+}
+function renderRaceTable(day) {
   const races = [...day.races].sort((a,b) => (VENUE_ORDER[a.venue] ?? 99) - (VENUE_ORDER[b.venue] ?? 99) || a.raceNo - b.raceNo);
   const rows = races.map(r => {
     const debut = isDebutRace(r);
@@ -666,6 +711,19 @@ function renderDay(day, initiallyExpanded = true) {
     </tr>`;
   }).join('');
 
+  return `      <div class="table-scroll">
+        <table class="race-table">
+          <thead>
+            <tr class="column-row"><th>レース</th><th>本命</th><th>対抗</th><th>相手</th><th>結果</th><th>判定</th><th>単勝</th><th>三連単</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+}
+
+function renderDay(day, initiallyExpanded = true) {
+  const summary=daySummary(day);
+  const dl=dateLabel(day.date);
   const collapsedClass = initiallyExpanded ? '' : ' is-collapsed';
   return `<section class="day-card${collapsedClass}" data-day-date="${day.date}">
     <div class="day-top">
@@ -680,14 +738,7 @@ function renderDay(day, initiallyExpanded = true) {
       </button>
     </div>
     <div class="day-content">
-      <div class="table-scroll">
-        <table class="race-table">
-          <thead>
-            <tr class="column-row"><th>レース</th><th>本命</th><th>対抗</th><th>相手</th><th>結果</th><th>判定</th><th>単勝</th><th>三連単</th></tr>
-          </thead>
-          <tbody>${rows}</tbody>
-        </table>
-      </div>
+      ${initiallyExpanded ? renderRaceTable(day) : ''}
     </div>
   </section>`;
 }
@@ -714,6 +765,12 @@ function bindDayToggles() {
     if (!card) return;
 
     const collapsed = card.classList.toggle('is-collapsed');
+    if(!collapsed){
+      const content=card.querySelector('.day-content');
+      const day=DAY_BY_DATE.get(card.dataset.dayDate);
+      if(content&&day&&!content.querySelector('.race-table'))content.innerHTML=renderRaceTable(day);
+      requestAnimationFrame(syncDesktopRaceCardWidths);
+    }
     toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     toggle.setAttribute('aria-label', collapsed ? 'この日付を開く' : 'この日付を折りたたむ');
   });
@@ -806,7 +863,7 @@ function syncDesktopRaceCardWidths() {
     return;
   }
 
-  const tables = [...document.querySelectorAll('.race-table')].filter(table => !table.closest('.year-days[hidden]'));
+  const tables = [...document.querySelectorAll('.race-table')].filter(table => !table.closest('.year-days[hidden], .day-card.is-collapsed'));
   if (!tables.length) return;
 
   // Measure the actual rendered table width. This changes only the outer card;
@@ -821,59 +878,65 @@ function syncDesktopRaceCardWidths() {
   });
 }
 
-async function boot() {
-  const app = document.getElementById('app');
-  try {
-    const res = await fetch(`./data/races.json?v=${Date.now()}`, { cache: 'no-store' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const days = [...(data.days || [])]
-      .map(day => ({ ...day, races: [...(day.races || [])] }))
-      .filter(day => day.races.length > 0)
-      .sort((a,b) => b.date.localeCompare(a.date));
-    YEAR_GROUPS.clear();
-    LOADED_YEAR_DAYS.clear();
-    const grouped = new Map();
-    for (const day of days) {
-      const year = day.date.slice(0, 4);
-      if (!grouped.has(year)) grouped.set(year, []);
+async function archiveIndex(){
+  try{
+    const res=await fetch(ARCHIVE_ROOT+'index.json?v='+Date.now(),{cache:'no-store'});
+    if(res.ok)return (await res.json()).years||[];
+    if(res.status!==404)console.warn('Historical index unavailable:',res.status);
+  }catch(error){console.warn('Historical archive unavailable:',error);}
+  return [];
+}
+async function boot(){
+  const app=document.getElementById('app');
+  const past=archiveIndex();
+  try{
+    const data=await fetchList(LIST_ROOT+'live.json','./data/races.json','?v='+Date.now());
+    const days=[...(data.days||[])].filter(day=>day.races?.length).sort((a,b)=>b.date.localeCompare(a.date));
+    YEAR_GROUPS.clear();LOADED_YEAR_DAYS.clear();DAY_BY_DATE.clear();ARCHIVE_LOADED_FILES.clear();
+    const grouped=new Map();
+    for(const day of days){
+      const year=day.date.slice(0,4);
+      if(!grouped.has(year))grouped.set(year,[]);
       grouped.get(year).push(day);
     }
-    for (const [year, group] of grouped) {
-      const loaded = registerYearDays(year, group);
-      YEAR_GROUPS.set(year, { summary: overallSummary(loaded), days: loaded });
+    for(const [year,group] of grouped){
+      const loaded=registerYearDays(year,group);
+      YEAR_GROUPS.set(year,{summary:overallSummary(loaded),days:loaded});
     }
-    try {
-      const indexRes = await fetch(ARCHIVE_ROOT + 'index.json?v=' + Date.now(), { cache: 'no-store' });
-      if (indexRes.ok) {
-        const index = await indexRes.json();
-        for (const entry of index.years || []) {
-          const year = String(entry.year);
-          if (/^20[0-9]{2}$/.test(year) && !YEAR_GROUPS.has(year) && entry.summary) {
-            YEAR_GROUPS.set(year, entry);
-          }
-        }
-      } else if (indexRes.status !== 404) {
-        console.warn('Historical index unavailable:', indexRes.status);
-      }
-    } catch (error) {
-      console.warn('Historical archive unavailable:', error);
-    }
-    const years = [...YEAR_GROUPS.keys()].sort((a,b) => b.localeCompare(a));
-    app.innerHTML = years.length ? years.map((year, i) => {
-      const entry = YEAR_GROUPS.get(year);
-      return renderYearGroup(year, entry.summary, i === 0 && Boolean(entry.days), entry.days || null);
-    }).join('') : '<div class="empty">表示できるレースがまだありません。</div>';
+    const years=[...YEAR_GROUPS.keys()].sort((a,b)=>b.localeCompare(a));
+    app.innerHTML=years.map((year,i)=>{
+      const entry=YEAR_GROUPS.get(year);
+      return renderYearGroup(year,entry.summary,i===0,i===0?entry.days.slice(0,2):null);
+    }).join('');
     if(data.productionReplay){
-      const note=document.createElement('p');
-      note.className='index-theory-note';
+      const note=document.createElement('p');note.className='index-theory-note';
       note.textContent='表示理論 '+data.productionReplay.theoryNumber+' ｜ 過去成績は現行理論による再計算値（当時の公開予想とは異なります）'+(data.productionReplay.pending?' ｜ 新理論反映準備中':'');
       app.prepend(note);
     }
     requestAnimationFrame(syncDesktopRaceCardWidths);
-  } catch (e) {
-    console.error(e);
-    app.innerHTML = '<div class="error">レースデータを読み込めませんでした。data/races.json を確認してください。</div>';
+    // Latest dates render before the historical index or the remaining day cards.
+    const first=years[0],panel=first?document.getElementById('year-days-'+first):null;
+    if(panel){
+      panel.dataset.loading='true';
+      await yieldToPage();
+      await appendDayCards(panel,YEAR_GROUPS.get(first).days.slice(2));
+      panel.dataset.ready='true';delete panel.dataset.loading;
+    }
+    const entries=await past;
+    for(const entry of entries){
+      const year=String(entry.year);
+      if(!/^20[0-9]{2}$/.test(year)||YEAR_GROUPS.has(year)||!entry.summary)continue;
+      YEAR_GROUPS.set(year,entry);
+      const next=[...app.querySelectorAll('.year-group')].find(group=>group.dataset.year<year);
+      const markup=renderYearGroup(year,entry.summary,false);
+      if(next)next.insertAdjacentHTML('beforebegin',markup);else app.insertAdjacentHTML('beforeend',markup);
+    }
+    if(!YEAR_GROUPS.size)app.insertAdjacentHTML('beforeend','<div class="empty">表示できるレースがまだありません。</div>');
+    requestAnimationFrame(syncDesktopRaceCardWidths);
+  }catch(error){
+    console.error(error);
+    if(!app.querySelector('.year-group'))app.innerHTML='<div class="error">レースデータを読み込めませんでした。data/races.json を確認してください。</div>';
+    else app.insertAdjacentHTML('beforeend','<p class="error">一部のレースデータを表示できませんでした。再読み込みしてください。</p>');
   }
 }
 

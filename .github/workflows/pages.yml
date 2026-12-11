@@ -13,6 +13,7 @@ on:
       - 'logic-lab.js'
       - 'logic-lab.css'
       - 'scripts/build_lab_dashboard.py'
+      - 'scripts/build_prediction_lists.py'
       - 'scripts/production_replay.py'
       - '.github/workflows/pages.yml'
       - 'assets/**'
@@ -89,6 +90,7 @@ jobs:
 
           # Expose only compact aggregate research data, not raw caches or future picks.
           python3 scripts/production_replay.py --publish _site
+          python3 scripts/build_prediction_lists.py _site
           python3 scripts/build_lab_dashboard.py --output _site/data/logic-lab.json
           # Keep HTML and its exact JS/CSS versions in sync across deployments.
           python3 - <<'PY'
