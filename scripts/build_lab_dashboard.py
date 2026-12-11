@@ -7,7 +7,7 @@ The dashboard never edits the research or production data.
 from pathlib import Path
 from datetime import datetime, timezone
 import argparse, json, subprocess, math
-from core.policy import BASE_RESEARCH_YEARS, VALIDATION_START, GROUP_SIZE, RESEARCH_CATEGORIES, research_year, validation_year
+from core.policy import BASE_RESEARCH_YEARS, VALIDATION_START, GROUP_SIZE, CATEGORY_SIZE, RESEARCH_CATEGORIES, research_year, validation_year
 
 ROOT=Path(__file__).resolve().parents[1]
 STORE=ROOT/"data/history_cache/continuous_lab"
@@ -290,6 +290,7 @@ def build():
             "periods":{"researchYears":[y for y in years if research_year(y)] or research_years,
                        "validationYears":[y for y in years if validation_year(y)],
                        "validationStartYear":VALIDATION_START,"researchFixed":False,
+                       "categorySize":CATEGORY_SIZE,"groupSize":GROUP_SIZE,
                        "targetStartYear":extension.target_start(prod),
                        "extensionYear":extension.next_year(prod,extension.registry(ROOT)),
                        "verifiedYears":extension.ready_years(ROOT)},

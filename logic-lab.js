@@ -9,14 +9,17 @@ const replace=(id,...items)=>$(id).replaceChildren(...items);
 function row(body,cells){const tr=node('tr');for(const v of cells){const td=node('td',typeof v==='object'?v.t:v,typeof v==='object'?v.c:null);if(v&&typeof v==='object'&&v.content)td.append(v.content);tr.append(td);}body.append(tr);}
 function empty(body,n,msg){const tr=node('tr');const td=node('td',msg);td.colSpan=n;tr.append(td);body.append(tr);}
 const compare=(a,b)=>({t:pct(a),c:a==null||b==null?'':a>b?'lab-up':a<b?'lab-down':''});
+// The dashboard publishes the research policy; defaults support older snapshots.
+const validationStart=d=>d?.periods?.validationStartYear??2025;
+const isResearchYear=(y,d)=>Number(y)<validationStart(d);
+const isValidationYear=(y,d)=>Number(y)>=validationStart(d);
 // Overall ROI is total payout divided by total stake, not a mean of annual percentages.
 function overallROI(years, records, type){
  let stake=0,payout=0;
  for(const y of years){
   const r=records?.[y],w=r?.[type+'Stake'],roi=r?.[type+'ROI'];
-  if(!Number.isFinite(w)||w<0)return null;
+  if(!Number.isFinite(w)||w<0||!Number.isFinite(roi))return null;
   if(w===0)continue;
-  if(!Number.isFinite(roi))return null;
   stake+=w;payout+=w*roi/100;
  }
  return stake>0?100*payout/stake:null;
@@ -87,7 +90,7 @@ function theoryCell(c){
 
 let data=null,showAll=false,showAllHistory=false,busy=false;
 function kpi(label,value){const div=node('div',null,'lab-kpi');div.append(node('span',label),node('strong',value));return div;}
-function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[],years=Object.keys(data?.comparison?.baseline||{}).filter(y=>Number(y)<=2024);if(!list.length)empty(b,6,'理論の全期間検証を待っています');else list.slice(0,showAll?list.length:3).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',{content:theoryCell(c),c:'lab-left'},pct(overallROI(years,c.yearly,'win')),pct(overallROI(years,c.yearly,'tri')),scoreText(c.score)]));$('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'上位3件のみ表示':'すべて表示（'+list.length+'件）';}
+function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[],years=Object.keys(data?.comparison?.baseline||{}).filter(y=>isResearchYear(y,data));if(!list.length)empty(b,6,'理論の全期間検証を待っています');else list.slice(0,showAll?list.length:3).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',{content:theoryCell(c),c:'lab-left'},pct(overallROI(years,c.yearly,'win')),pct(overallROI(years,c.yearly,'tri')),scoreText(c.score)]));$('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'上位3件のみ表示':'すべて表示（'+list.length+'件）';}
 function categoryGroups(d){
  const candidates=d.comparison?.candidates||[];
  return RESEARCH_GROUPS.map(([key,label,color])=>{
@@ -118,14 +121,15 @@ function renderCategoryDistribution(d,groups=categoryGroups(d)){
  const host=$('lab-category-distribution');host.replaceChildren();
  const values=groups.flatMap(g=>g.plotted.map(c=>c.score));
  if(!values.length){host.append(node('p','研究評価の集計待ち','lab-note'));return;}
- const comparison=d.comparison||{},years=(comparison.researchYears?.length?comparison.researchYears:Object.keys(comparison.baseline||{}).filter(y=>Number(y)<=2024)).map(String);
+ const comparison=d.comparison||{},years=(comparison.researchYears?.length?comparison.researchYears:Object.keys(comparison.baseline||{}).filter(y=>isResearchYear(y,d))).map(String);
  const adopted=periodScore(years,comparison.adopted?.yearly);
  const selectedId=comparison.champion?.id;
  if(Number.isFinite(adopted))values.push(adopted);
  // Keep 50–110 as the usual scale, extending rather than clipping exceptional results.
  const min=Math.min(50,Math.floor(Math.min(...values)/10)*10),max=Math.max(110,Math.ceil(Math.max(...values)/10)*10);
  const width=Math.max(300,Math.round(host.clientWidth||640)),left=width<450?92:120,right=width-16;
- const top=8,step=32/24,slots=groups.map(g=>g.plotted.length||24),axisY=top+slots.reduce((a,b)=>a+b,0)*step+6,height=axisY+19;
+ const categorySize=d.periods?.categorySize||24;
+ const top=8,step=32/categorySize,slots=groups.map(g=>g.plotted.length||categorySize),axisY=top+slots.reduce((a,b)=>a+b,0)*step+6,height=axisY+19;
  const {svg,add}=svgChart(width,height,'4研究区分の研究評価分布。点は各理論、実線は中央値、破線は採用理論、金色の輪は選出理論。');
  const x=v=>left+(v-min)/(max-min)*(right-left);
  const tickStep=Math.max(10,Math.ceil((max-min)/(width<450?6:12)/10)*10);
@@ -178,7 +182,7 @@ function chart(history){
  if(!history.length){host.append(node('p','継続研究のラウンド1集計後に表示します。','lab-note'));return;}
  const width=Math.max(280,Math.round(host.clientWidth||640)),left=42,right=width-22;
  const {svg,add}=svgChart(width,174,'研究評価・判定評価・総合評価の推移。縦破線は新理論採用決定。');
- const validationScore=h=>periodScore(Object.keys(h.champion?.yearly||{}).filter(y=>Number(y)>=2025),h.champion?.yearly);
+ const validationScore=h=>periodScore(Object.keys(h.champion?.yearly||{}).filter(y=>isValidationYear(y,data)),h.champion?.yearly);
  const scoreColor=CHART_COLORS.teal,checkColor=CHART_COLORS.blue,totalColor=CHART_COLORS.purple;
  const series=[['研究評価',scoreColor,h=>h.champion?.score],['判定評価',checkColor,validationScore],['総合評価',totalColor,h=>h.champion?.totalScore]];
  const values=history.flatMap(h=>series.map(([, ,get])=>get(h))).filter(Number.isFinite);
@@ -246,7 +250,7 @@ function renderRawRacing(d){
 }
 
 function renderHistory(){
- const hb=$('lab-history');hb.replaceChildren();const hist=[...(data?.history||[])].sort((a,b)=>b.round-a.round),more=$('lab-history-more');if(!hist.length)empty(hb,9,'継続研究の集計待ち');else hist.slice(0,showAllHistory?hist.length:3).forEach(h=>row(hb,[h.round,fmt(h.candidateCount),h.champion?.theoryNumber||'―',pct(overallROI(Object.keys(h.champion?.yearly||{}),h.champion?.yearly,'win')),pct(overallROI(Object.keys(h.champion?.yearly||{}),h.champion?.yearly,'tri')),scoreText(h.champion?.score),scoreText(periodScore(Object.keys(h.champion?.yearly||{}).filter(y=>Number(y)>=2025),h.champion?.yearly)),scoreText(h.champion?.totalScore),['promoted','adopted'].includes(h.adoptionStatus)?'採用':['not_qualified','implementation_pending','previously_adopted'].includes(h.adoptionStatus)?'不採用':['pending','comparison_pending'].includes(h.adoptionStatus)?'保留':'未判定']));
+ const hb=$('lab-history');hb.replaceChildren();const hist=[...(data?.history||[])].sort((a,b)=>b.round-a.round),more=$('lab-history-more');if(!hist.length)empty(hb,9,'継続研究の集計待ち');else hist.slice(0,showAllHistory?hist.length:3).forEach(h=>row(hb,[h.round,fmt(h.candidateCount),h.champion?.theoryNumber||'―',pct(overallROI(Object.keys(h.champion?.yearly||{}),h.champion?.yearly,'win')),pct(overallROI(Object.keys(h.champion?.yearly||{}),h.champion?.yearly,'tri')),scoreText(h.champion?.score),scoreText(periodScore(Object.keys(h.champion?.yearly||{}).filter(y=>isValidationYear(y,data)),h.champion?.yearly)),scoreText(h.champion?.totalScore),['promoted','adopted'].includes(h.adoptionStatus)?'採用':['not_qualified','implementation_pending','previously_adopted'].includes(h.adoptionStatus)?'不採用':['pending','comparison_pending'].includes(h.adoptionStatus)?'保留':'未判定']));
  more.hidden=hist.length<=3;more.textContent=showAllHistory?'最新3件のみ表示':'すべて表示（'+hist.length+'件）';more.setAttribute('aria-expanded',String(showAllHistory&&hist.length>3));
 }
 // Public Actions status is independent of the last published research checkpoint.
@@ -328,11 +332,12 @@ function renderProgress(d){
   const steps=[{label:r?'完了':'―',done:Boolean(r),phase:'generation',title:'理論生成'}];
   const groups=RESEARCH_GROUPS.map(([key,label])=>[key,label.replace('理論',''),key.split('-')[0]]);
   groups.forEach(([key,name,phase],group)=>{
-   for(let slot=0;slot<3;slot++){
+   const groupSize=d.periods?.groupSize||8,groupCount=(d.periods?.categorySize||24)/groupSize;
+   for(let slot=0;slot<groupCount;slot++){
     const number=slot+1;
     const checkpoint=r?.groupProgress?.[key]?.[slot];
     // Compatibility until the newly built dashboard supplies group checkpoints.
-    const fallback=phase==='selection'?finishedYears.size===years.length:(r?.expandedDone||0)>=(group%2*3+slot+1)*8;
+    const fallback=phase==='selection'?finishedYears.size===years.length:(r?.expandedDone||0)>=(group%2*groupCount+slot+1)*groupSize;
     const done=Boolean(r?.complete)||(checkpoint?checkpoint.complete:Boolean(r)&&!r.groupProgress&&fallback);
     const info=checkpoint?('（'+checkpoint.done+'/'+checkpoint.total+' 理論年検証）'):'';
     steps.push({label:String(number),done,phase,title:name+' '+number+info});
@@ -351,7 +356,7 @@ function renderProgress(d){
 }
 function renderPolicy(d){
  const activeYears=d.periods?.researchYears||[2022,2023,2024];
- const policy=$('lab-policy-research-years');if(policy)policy.textContent='研究期間｜'+Math.min(...activeYears)+'～2024年';
+ const policy=$('lab-policy-research-years');if(policy)policy.textContent='研究期間｜'+Math.min(...activeYears)+'～'+(validationStart(d)-1)+'年';
  const ext=$('lab-extension-status');if(ext)ext.textContent=d.periods?.extensionYear?'研究期間拡張：'+d.periods.extensionYear+'年の取得・検証待ち（完了後、次ラウンドから追加）':'';
 }
 function renderComparison(d){
@@ -369,7 +374,7 @@ function renderComparison(d){
  if(c){
   const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(a)-Number(b));
   const previous=c.champion,adopted=c.adopted,researchBest=c.researchBest?.champion,validationBest=c.validationBest?.champion;
-  const research=ys.filter(y=>Number(y)<=2024),validation=ys.filter(y=>Number(y)>=2025);
+  const research=ys.filter(y=>isResearchYear(y,d)),validation=ys.filter(y=>isValidationYear(y,d));
   const periods=[...research.map(y=>[y,[y],false,b]),['研究期間',research,true,b],...validation.map(y=>[y,[y],false,v]),['判定期間',validation,false,v],['全期間',ys,false,v]];
   for(const [label,subset,official,target] of periods){
    if(!subset.length)continue;

@@ -22,3 +22,28 @@ console.log('Prediction frontend: exact settlement, grade column and deferred ta
 assert.equal(vm.runInContext("escapeHtml('<img src=x>')",ctx),'&lt;img src=x&gt;');
 assert.doesNotMatch(vm.runInContext("raceNameCell({venue:'<script>alert(1)</script>',raceNo:1})",ctx),/<script>/);
 console.log('PASS escaped external race labels');
+
+
+// Cross-language comparison uses the actual Python settlement/dashboard functions,
+// not a second handwritten expected formula. No third-party Python dependencies.
+const {execFileSync}=require('node:child_process');
+const parity=JSON.parse(execFileSync('python3',['-c',`
+import sys,json
+sys.path.insert(0,'scripts')
+import settlement_rules as s
+from build_lab_dashboard import total_score
+p={"axes":[1,2],"opponents":[3,4]}
+result={"places":[[1,2],[3]],"winPayouts":[{"horses":[1],"payout":200},{"horses":[2],"payout":150}],"trifectas":[{"horses":[1,2,3],"payout":1200},{"horses":[2,1,3],"payout":1800},{"horses":[1,3,4],"payout":9900}]}
+r={"raceId":"parity","horseCount":8,"prediction":p,"result":result,**s.fields(p,result)}
+pending={"raceId":"pending","horseCount":8,"prediction":p,**s.fields(p)}
+debut={"raceId":"debut","raceName":"新馬","predictionDisabled":True,"status":"result-only"}
+cases=[{"2022":{"winStake":100,"triStake":600,"winROI":200,"triROI":100},"2023":{"winStake":300,"triStake":1200,"winROI":50,"triROI":150}},{"2022":{"winStake":100,"triStake":600,"winROI":0,"triROI":0}},{"2022":{"winStake":0,"triStake":0,"winROI":None,"triROI":None}},{"2022":{"winStake":100,"triStake":600,"winROI":100,"triROI":100},"2023":{"winStake":0,"triStake":0,"winROI":None,"triROI":None}},{"2022":None},{}]
+print(json.dumps({"races":[r,pending,debut],"summary":{"hits":1,"predictedCount":2,"finishedCount":1,"winRecovery":100*r["winReturn"]/r["winStake"],"triRecovery":100*r["payout"]/r["stake"]},"cases":[{"rows":x,"score":total_score({"yearly":x})} for x in cases]}))
+`],{cwd:root,encoding:'utf8'}));
+assert.deepEqual(core.daySummary({races:parity.races}),parity.summary);
+const labSource=fs.readFileSync(path.join(root,'logic-lab.js'),'utf8');
+const labCtx=vm.createContext({console,fixtures:parity.cases});
+vm.runInContext(labSource.slice(0,labSource.indexOf("$('back-to-top').addEventListener")),labCtx);
+const scores=vm.runInContext('fixtures.map(f=>periodScore(Object.keys(f.rows),f.rows))',labCtx);
+parity.cases.forEach((f,i)=>{if(f.score===null)assert.equal(scores[i],null);else assert.ok(Math.abs(scores[i]-f.score)<1e-9);});
+console.log('PASS Python/JavaScript settlement and stake-weighted research score parity');
