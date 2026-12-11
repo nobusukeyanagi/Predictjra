@@ -22,6 +22,7 @@ def meaningful(data):
         # These change on a retry even if no new facts were acquired.
         coverage.pop("updatedAt", None)
         coverage.pop("retry", None)
+        coverage.pop("inputRevision", None)
     return value
 
 
