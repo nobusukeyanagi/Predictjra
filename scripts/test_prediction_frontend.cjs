@@ -47,3 +47,20 @@ vm.runInContext(labSource.slice(0,labSource.indexOf("$('back-to-top').addEventLi
 const scores=vm.runInContext('fixtures.map(f=>periodScore(Object.keys(f.rows),f.rows))',labCtx);
 parity.cases.forEach((f,i)=>{if(f.score===null)assert.equal(scores[i],null);else assert.ok(Math.abs(scores[i]-f.score)<1e-9);});
 console.log('PASS Python/JavaScript settlement and stake-weighted research score parity');
+
+
+// Missing prediction metadata must never fall back to a hard-coded race sample.
+const sampleId='202601010811';
+core.clearRaceDetails();
+const saved={raceId:sampleId,horseCount:16,prediction:{axes:[1,2],opponents:[3,4],excluded:[5]}};
+core.syncRaceDetailFromData(saved,'2026-08-23');
+assert.deepEqual(core.effectivePrediction(saved),saved.prediction);
+core.clearRaceDetails();
+assert.deepEqual(core.effectivePrediction({raceId:sampleId}),{axes:[],opponents:[],excluded:[]});
+// Old real metadata remains a supported compatibility path.
+const old={raceId:'legacy',horseCount:8,modelMeta:{indexDetail:{horseCount:8,horses:Array.from({length:8},(_,i)=>({no:i+1,total:90-i*4,recentIndex:85-i*3,expectedPopularity:i+1}))}}};
+core.syncRaceDetailFromData(old,'2022-01-01');
+assert.equal(core.effectivePrediction(old).axes.length,2);
+assert.ok(core.effectivePrediction(old).opponents.length);
+assert.doesNotMatch(model,/RACE_INDEX_DETAILS|finalizeIndexDetail|assignExpectedPopularities/);
+console.log('PASS saved prediction precedence and real-metadata legacy fallback without static sample');

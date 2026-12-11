@@ -34,6 +34,7 @@ const years=new Map();
 const shardDir=path.join(lists,'shards');
 fs.mkdirSync(shardDir,{recursive:true});
 let raceCount=0,monthBytes=0,originalCount=0;
+const legacyAudit={saved:0,disabled:0,metadataFallback:0,missing:0};
 function summarize(days){
   core.clearRaceDetails();
   for(const day of days)for(const race of day.races)core.syncRaceDetailFromData(race,day.date);
@@ -44,6 +45,14 @@ function verifyCompact(original,compact){
   assert.deepEqual(actual.map(d=>[d.date,d.races.map(r=>r.raceId)]),compact.map(d=>[d.date,d.races.map(r=>r.raceId)]),'race/date coverage');
   assert.deepEqual(summarize(actual),summarize(compact),'published summary changed');
   assert.deepEqual(Array.from(displayRows(actual)),Array.from(displayRows(compact)),'published race table changed except grade enrichment');
+  for(const day of actual)for(const race of day.races){
+    const detail=race.modelMeta?.indexDetail;
+    const disabled=race.predictionDisabled===true||race.predictionDisabledReason==='新馬戦'||String(race.raceName||'').includes('新馬')||String(detail?.title||'').includes('新馬');
+    if(disabled)legacyAudit.disabled++;
+    else if(race.prediction?.axes?.length===2)legacyAudit.saved++;
+    else if(detail?.horses?.length)legacyAudit.metadataFallback++;
+    else {legacyAudit.missing++;if(race.raceId==='202601010811')throw Error('Retired sample is required by actual race data');}
+  }
   originalCount+=actual.reduce((n,d)=>n+d.races.length,0);
 }
 function addYear(year,days,summary){
@@ -84,6 +93,7 @@ for(const entry of archive.years||[]){
   addYear(year,days,entry.summary);
 }
 assert.equal(raceCount,originalCount,'catalogue coverage');
+console.log('LEGACY INDEX AUDIT',JSON.stringify(legacyAudit));
 const recent=read(path.join(lists,'recent.json'));
 const gradeRevision=require('node:child_process').execFileSync('python3',[path.join(__dirname,'race_grade_backfill.py'),'--revision'],{encoding:'utf8'}).trim();
 assert.equal(recent.snapshot,live.snapshot,'recent snapshot mismatch');
