@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/race-grade.yml'
       - 'scripts/race_grade_backfill.py'
+      - 'scripts/normalize_debut_races.cjs'
       - 'scripts/test_race_grade_backfill.py'
       - 'scripts/workflow_health.py'
       - 'scripts/test_workflow_health.py'
@@ -50,6 +51,41 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [[ "$(python3 scripts/race_grade_backfill.py --publication-check)" != "true" ]]; then exit 0; fi
+          python3 scripts/request_pages.py
+
+  exclude-debut:
+    needs: grades
+    if: success()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: predictjra-data-writer
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Verify and exclude confirmed new races in all source years
+        run: |
+          node scripts/test_prediction_frontend.cjs
+          node scripts/normalize_debut_races.cjs . .
+      - name: Save only corrected canonical race data
+        id: corrected
+        run: |
+          git add data/races.json data/history_years
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Exclude confirmed debut races from canonical predictions"
+          bash scripts/push_checkpoint.sh
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Refresh projection and public page
+        if: steps.corrected.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run production-replay.yml --ref main
           python3 scripts/request_pages.py
 
   health:

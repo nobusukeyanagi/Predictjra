@@ -15,6 +15,7 @@ on:
       - 'scripts/build_lab_dashboard.py'
       - 'scripts/build_prediction_lists.py'
       - 'scripts/build_race_catalogue.cjs'
+      - 'scripts/normalize_debut_races.cjs'
       - 'scripts/test_prediction_frontend.cjs'
       - 'scripts/test_current_ui.py'
       - 'scripts/test_browser.cjs'
@@ -109,6 +110,7 @@ jobs:
 
           # Expose only compact aggregate research data, not raw caches or future picks.
           python3 scripts/production_replay.py --publish _site
+          node scripts/normalize_debut_races.cjs _site .
           python3 scripts/build_prediction_lists.py _site
           python3 scripts/test_current_ui.py
           node scripts/test_prediction_frontend.cjs

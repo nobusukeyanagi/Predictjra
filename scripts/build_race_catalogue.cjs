@@ -47,7 +47,7 @@ function verifyCompact(original,compact){
   assert.deepEqual(Array.from(displayRows(actual)),Array.from(displayRows(compact)),'published race table changed except grade enrichment');
   for(const day of actual)for(const race of day.races){
     const detail=race.modelMeta?.indexDetail;
-    const disabled=race.predictionDisabled===true||race.predictionDisabledReason==='新馬戦'||String(race.raceName||'').includes('新馬')||String(detail?.title||'').includes('新馬');
+    const disabled=core.isDebutRace(race);
     if(disabled)legacyAudit.disabled++;
     else if(race.prediction?.axes?.length===2)legacyAudit.saved++;
     else if(detail?.horses?.length)legacyAudit.metadataFallback++;
@@ -75,7 +75,12 @@ function addYear(year,days,summary){
     monthBytes+=Buffer.byteLength(payload);
     for(const day of group)meta.get(day.date).file=file;
   }
-  years.set(year,{year,summary:summary||calculated.summary,days:[...meta.values()]});
+  if(summary) {
+    for(const key of Object.keys(calculated.summary)){
+      assert.ok(Math.abs(Number(summary[key])-Number(calculated.summary[key]))<1e-8,'archive summary mismatch '+year+' '+key);
+    }
+  }
+  years.set(year,{year,summary:calculated.summary,days:[...meta.values()]});
 }
 verifyCompact(read(path.join(data,'races.json')).days,live.days.filter(d=>d.races?.length));
 for(const [year,days] of liveYears)addYear(year,days);

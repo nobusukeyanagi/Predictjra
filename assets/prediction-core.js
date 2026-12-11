@@ -247,11 +247,18 @@ function mainHorseWon(race, prediction) {
   return firstPlace.map(Number).includes(main);
 }
 
+function isDebutClass(value) {
+  const text=String(value??'').normalize('NFKC').trim();
+  return text==='新'||/新馬|メイク\s*デビュー/i.test(text);
+}
+function hasDebutClass(race) {
+  const detail=race?.modelMeta?.indexDetail;
+  return [race?.raceGrade,race?.grade,race?.raceClass,race?.classHint,
+    race?.raceName,race?.predictionDisabledReason,detail?.title,
+    detail?.raceConditions?.raceClass,detail?.raceConditions?.grade].some(isDebutClass);
+}
 function isDebutRace(race) {
-  if (race?.predictionDisabledReason === '新馬戦' || race?.predictionDisabled === true) return true;
-  const title = race?.modelMeta?.indexDetail?.title || '';
-  const raceName = race?.raceName || '';
-  return String(title).includes('新馬') || String(raceName).includes('新馬');
+  return race?.predictionDisabled===true||hasDebutClass(race);
 }
 
 function hasPublishedPrediction(race) {
@@ -326,4 +333,4 @@ function overallSummary(days) {
 
 
 function clearRaceDetails(){for(const key of Object.keys(RACE_DETAIL_CACHE))delete RACE_DETAIL_CACHE[key];}
-if(typeof module==='object'&&module.exports)module.exports={syncRaceDetailFromData,clearRaceDetails,daySummary,overallSummary,effectivePrediction,effectiveHorseCount,frameNumber,coveredTrifecta};
+if(typeof module==='object'&&module.exports)module.exports={syncRaceDetailFromData,clearRaceDetails,daySummary,overallSummary,effectivePrediction,effectiveHorseCount,frameNumber,coveredTrifecta,isDebutClass,hasDebutClass,isDebutRace,hasPublishedPrediction,predictionSettled,winReturn,trifectaReturn};

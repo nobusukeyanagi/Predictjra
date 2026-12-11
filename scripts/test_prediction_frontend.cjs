@@ -104,3 +104,33 @@ assert.equal(vm.runInContext("researchAlive({state:'research',maintenance:{pause
 assert.equal(vm.runInContext("researchAlive({state:'research'})",labCtx),true);
 assert.equal(vm.runInContext("actionsStatus=null; researchAlive({state:'paused',checkpointAt:new Date().toISOString()})",labCtx),false);
 console.log('PASS maintenance hold overrides running regression and recent checkpoints');
+
+
+// Race class may arrive later than the race name, including grade-only rows.
+// Debut results are retained but do not count toward predictions or ROI.
+const debutFields=[{raceGrade:'新'},{raceClass:'２歳新馬'},{classHint:'メイクデビュー'},
+  {grade:'新'},{raceName:'メイクデビュー東京'},{modelMeta:{indexDetail:{raceConditions:{raceClass:'新馬'}}}}];
+for(const [i,fields] of debutFields.entries()){
+  const r={...race,raceId:'debut-'+i,...fields};
+  assert.equal(core.isDebutRace(r),true);
+  assert.deepEqual(core.effectivePrediction(r),{axes:[],opponents:[],excluded:[]});
+  assert.deepEqual(core.daySummary({races:[r]}),{hits:0,predictedCount:0,finishedCount:0,winRecovery:0,triRecovery:0});
+  ctx.debutFixture=r;
+  assert.equal(vm.runInContext('raceGrade(debutFixture)',ctx),'新');
+}
+assert.equal(core.isDebutRace({...race,raceName:'新潟記念'}),false);
+const {evidence,disable,rawDebut}=require('./normalize_debut_races.cjs');
+const hidden={...race,raceId:'202606050105',raceName:'',raceGrade:undefined,modelMeta:{indexDetail:{title:'中山5R',prediction:race.prediction}}};
+const verified={ [hidden.raceId]:{date:'2026-12-05',grade:'新',source:'fixture'} };
+assert.equal(evidence(hidden,'2026-12-05',verified,{}),'verified-grade');
+assert.equal(evidence(hidden,'2026-12-06',verified,{}),null);
+const raw={rows:{1:{race_id:hidden.raceId,date:'2026-12-05',race_name:'2歳新馬'}},sources:['fixture']};
+assert.ok(rawDebut(raw,hidden.raceId,'2026-12-05'));
+assert.ok(!rawDebut(raw,hidden.raceId,'2026-12-06'));
+const officialResult=JSON.stringify(hidden.result);
+assert.ok(disable(hidden));
+assert.equal(hidden.prediction,null);assert.equal(hidden.status,'result-only');
+assert.equal(hidden.winStake+hidden.stake+hidden.winReturn+hidden.payout,0);
+assert.equal(JSON.stringify(hidden.result),officialResult);
+assert.equal(disable(hidden),false);
+console.log('PASS exact debut evidence, result preservation and zero settlement across all class fields');
