@@ -277,7 +277,7 @@ function render(d){
   const groups=[['selection-evolve','選馬進化','selection'],['selection-explore','選馬探索','selection'],['index-evolve','指数進化','index'],['index-explore','指数探索','index']];
   groups.forEach(([key,name,phase],group)=>{
    for(let slot=0;slot<3;slot++){
-    const number=(group%2)*3+slot+1;
+    const number=slot+1;
     const checkpoint=r?.groupProgress?.[key]?.[slot];
     // Compatibility until the newly built dashboard supplies group checkpoints.
     const fallback=phase==='selection'?finishedYears.size===years.length:(r?.expandedDone||0)>=(group%2*3+slot+1)*8;
