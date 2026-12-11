@@ -156,6 +156,8 @@ async function main(){
     await load('/logic-lab.html');
     await until(()=>evaluate("!document.getElementById('lab-content').hidden&&document.querySelector('#lab-history tr')!==null"));
     assert.equal(await evaluate("document.getElementById('lab-history').closest('.lab-panel').querySelector('h2').textContent"),'判定履歴');
+    assert.deepEqual(await evaluate("(()=>{const b=document.querySelector('.site-info-button'),s=getComputedStyle(b);return [s.width,s.height,s.borderRadius,getComputedStyle(b.querySelector('svg')).width]})()"),['32px','32px','6px','20px']);
+    assert.ok(await evaluate("document.querySelector('.lab-policy').textContent.includes('既存の評価材料からどう選ぶか') && document.querySelector('.lab-policy').textContent.includes('評価材料をどう作り')"));
     const stable=await evaluate("(()=>{const a=document.querySelector('#lab-candidates tr'),b=document.querySelector('#lab-history tr');render({...data,checkpointAt:new Date().toISOString()});return a===document.querySelector('#lab-candidates tr')&&b===document.querySelector('#lab-history tr');})()");
     assert.equal(stable,true,'unchanged research sections were replaced');
     const pausedState=await evaluate("(()=>{const previous=actionsStatus;actionsStatus=true;renderProgress({...data,state:'paused',maintenance:{paused:true}});paintResearchState({...data,state:'paused',maintenance:{paused:true}});const value=document.querySelector('#lab-kpis strong').textContent;actionsStatus=previous;renderProgress(data);return value;})()");

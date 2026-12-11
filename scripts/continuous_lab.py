@@ -563,6 +563,14 @@ def summarize(s,p):
         "champion":stability_diagnostics(champion,baseline_yearly,dev,check),
         "candidateCount":len(records),
         "developmentPositiveCheckNegative":sum(mean_roi(r["development"])>mean_roi(bd) and mean_roi(r["check"])<mean_roi(bc) for r in records)}
+    # Observational only, calculated after the champion is fixed.
+    from core.research_stability import paired_month_variation
+    if champion["spec"].get("family")!="expanded" and champion["id"] in p["specs"]:
+        report["diagnostics"]["monthlySensitivity"]={
+            "development":paired_month_variation(reports,champion["id"],dev),
+            "check":paired_month_variation(reports,champion["id"],check)}
+    else:
+        report["diagnostics"]["monthlySensitivity"]={"available":False,"reason":"monthly-index-evidence-not-recorded"}
     if p.get("researchManifest"):
         report["researchManifest"]=p["researchManifest"]
         if p.get("rawCommit"):report["rawCommit"]=p["rawCommit"]

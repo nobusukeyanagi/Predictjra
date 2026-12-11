@@ -3,7 +3,7 @@
 .lab-panel .lab-panel-heading h2{margin:0;flex-shrink:0}
 .lab-panel .lab-panel-heading .lab-status{margin:0 0 0 auto;text-align:right;flex:0 1 auto}
 #lab-load-status{padding:4px}
-.lab-shell button:not(.site-title){font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:6px;padding:6px 12px;color:var(--green);background:var(--surface);cursor:pointer}
+.lab-shell button:not(.site-title){font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:var(--control-radius);padding:6px 12px;color:var(--green);background:var(--surface);cursor:pointer}
 .lab-shell button:not(.site-title):hover{background:#e8f5e9}
 .lab-status{color:var(--muted);font-size:12px;margin:0;line-height:1.6;min-width:0;flex:1}
 .lab-panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:12px;box-shadow:none;min-width:0}

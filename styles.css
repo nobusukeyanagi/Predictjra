@@ -6,6 +6,8 @@
   --line: #dce3df;
   --green: #174c35;
   --race-table-width: 870px;
+  --control-radius: 6px;
+  --header-button-size: 32px;
   --hit: #b3261e;
   --miss: #a0aaa4;
   --shadow: 0 8px 28px rgba(17, 54, 37, .08);
@@ -415,11 +417,11 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 25px;
-  height: 25px;
+  width: var(--header-button-size);
+  height: var(--header-button-size);
   padding: 0;
   border: 1px solid #9eaaa4;
-  border-radius: 50%;
+  border-radius: var(--control-radius);
   background: #fff;
   color: var(--green);
   font-size: 16px;
@@ -433,7 +435,7 @@ body {
 
 /* v61 SP: controls occupy the first row; dated race title occupies the second row. */
 @media (max-width: 760px) {
-  .site-info-button { width: 27px; height: 27px; font-size: 17px; left: calc(100% + 6px); }
+  .site-info-button { left: calc(100% + 6px); }
 }
 
 /* v37: header / race table / danger judgement / desktop modal placement */
@@ -488,9 +490,9 @@ body {
     left: auto;
     top: auto;
     transform: none;
-    flex: 0 0 27px;
-    width: 27px;
-    height: 27px;
+    flex: 0 0 var(--header-button-size);
+    width: var(--header-button-size);
+    height: var(--header-button-size);
     margin: 0;
   }
 }
@@ -644,7 +646,7 @@ body {
 
 /* Shared icon navigation on prediction and research pages. */
 .site-info-button { text-decoration: none; }
-.site-info-button svg { display: block; width: 17px; height: 17px; flex: none; pointer-events: none; }
+.site-info-button svg { display: block; width: 20px; height: 20px; flex: none; pointer-events: none; }
 
 .index-theory-note { margin:0; padding:6px 12px; font-size:12px; color:var(--muted); border-bottom:1px solid var(--line); }
 

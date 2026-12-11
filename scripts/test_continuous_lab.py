@@ -240,3 +240,22 @@ with patch.object(dashboard.subprocess,"check_output",return_value=json.dumps({"
     assert validation_end({"checkYears":[2025,2026,2027],"sourceCommit":"frozen"})=="2027-01-02"
     assert validation_end({"checkYears":[2025,2026,2027,2028],"sourceCommit":"frozen"})=="2028-01-01"
 print("PASS 2027/2028 rollover, complete-day filtering and immutable validation end")
+
+
+# Paired month resampling is deterministic and uses sums of stakes/returns.
+from core.research_stability import paired_month_variation
+months={}
+for month in range(1,7):
+    baseline=dict(n=10,win=1000,tri=6000,winStake=1000,triStake=6000)
+    candidate={**baseline,"win":1200,"tri":7200}
+    months[f"2022-{month:02}"]={"baseline":baseline,"candidate":candidate}
+total={k:{field:sum(m[k][field] for m in months.values()) for field in months["2022-01"][k]} for k in ("baseline","candidate")}
+reports={2022:{"monthly":months,"totals":total}}
+result=paired_month_variation(reports,"candidate",[2022])
+assert result["available"] and result["months"]==6 and result["positiveFraction"]==1
+assert abs(result["observedGap"]-20)<1e-9 and abs(result["gapP025"]-20)<1e-9
+assert result==paired_month_variation(reports,"candidate",[2022])
+assert not paired_month_variation(reports,"unknown",[2022])["available"]
+bad=deepcopy(reports);bad[2022]["totals"]["candidate"]["win"]+=1
+assert not paired_month_variation(bad,"candidate",[2022])["available"]
+print("PASS paired monthly sensitivity, coverage checks and deterministic resampling")

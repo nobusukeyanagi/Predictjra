@@ -54,5 +54,5 @@ print("PASS fitted index cache parity, new policies, raw/model invalidation and 
 cfg={**config,"source":"raw"}
 a=cache_key(days,cfg,"raw-input",{"code":"fixture"},100)
 assert cache_key(days,{**cfg,"index":{"unused":123}},"raw-input",{"code":"fixture"},100)==a
-assert cache_key(days,{**cfg,"featureMode":"all"},"raw-input",{"code":"fixture"},100)!=a
+assert cache_key(days,{**cfg,"featureMode":next(v for v in ("all","form","speed") if v!=cfg["featureMode"])},"raw-input",{"code":"fixture"},100)!=a
 print("PASS effective model cache identity")
