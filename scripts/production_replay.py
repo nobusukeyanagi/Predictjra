@@ -51,7 +51,9 @@ def needed():
     es=events()
     if not es:return False
     m=load(MANIFEST,{})
-    return m.get("version")!=VERSION or m.get("eventId")!=es[-1]["eventId"] or m.get("signatures")!=signatures(groups())
+    return (m.get("version")!=VERSION or m.get("eventId")!=es[-1]["eventId"] or
+            m.get("signatures")!=signatures(groups()) or not m.get("predictionDigests") or
+            (bool(es[-1].get("spec")) and not m.get("researchVerification")))
 
 def excluded(r):
     return r.get("predictionDisabled") is True or "新馬" in str(r.get("raceName","")) or r.get("predictionDisabledReason")=="新馬戦"
@@ -94,6 +96,54 @@ def label(event,es):
             if k==event["id"]:return f"R{n}-{i:02d}"
     return event["id"]
 
+def prediction_digest(picks):
+    return hashlib.sha256(json.dumps(picks,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
+
+def verify_research_totals(days,picks,expected):
+    """Exact integer stakes, returns, hits and race counts on frozen inputs."""
+    import logic_lab as old
+    actual=old.bucket()
+    for day in days:
+        for race in day["races"]:
+            if excluded(race):continue
+            old.add(actual,picks[race["raceId"]],race["result"])
+    for key,value in actual.items():
+        if expected.get(key)!=value:
+            raise ValueError(f"Research/replay mismatch: {key}: {value} != {expected.get(key)}")
+    return actual
+
+def verify_adoption(event,source_events):
+    """Check frozen research inputs before building any new public projection."""
+    if not event.get("spec"):return None
+    from promotion_gate import digest
+    import continuous_lab as lab
+    origin=next((e for e in reversed(source_events) if e["id"]==event["id"] and e["event"]=="promote"),None)
+    if not origin:raise ValueError("Missing adoption origin")
+    reason=origin.get("reason",{})
+    number=reason.get("round");commit=reason.get("sourceCommit")
+    if not isinstance(number,int) or not re.fullmatch(r"[a-f0-9]{40}",str(commit)):
+        raise ValueError("Missing frozen research source")
+    reports=ROOT/"data/history_cache/continuous_lab"
+    report=load(reports/"rounds"/str(number)/"report.json")
+    if report is None:
+        # Early rounds used epoch directories.
+        report=load(reports/"epochs"/str((number-1)//lab.LEGACY_ROUNDS+1)/str((number-1)%lab.LEGACY_ROUNDS)/"report.json")
+    if not report or report.get("sourceCommit")!=commit:raise ValueError("Adoption research report mismatch")
+    candidate=next((r for r in report["ranked"] if r["id"]==event["id"]),None)
+    if not candidate or candidate["spec"]!=event["spec"]:raise ValueError("Adoption specification mismatch")
+    key=prediction_digest({"source":commit,"report":candidate["yearly"],"spec":event["spec"],"code":digest()})
+    path=CACHE/event["eventId"]/"research-verification.json"
+    saved=load(path,{})
+    if saved.get("identity")==key:return saved
+    totals={}
+    for year in sorted(map(int,candidate["yearly"])):
+        days=lab.read_year(commit,year)
+        picks=replay(days,event)
+        totals[str(year)]=verify_research_totals(days,picks,candidate["yearly"][str(year)])
+    evidence={"identity":key,"sourceCommit":commit,"round":number,"years":totals}
+    write(path,evidence)
+    return evidence
+
 def prepare():
     es=events()
     if not es:return
@@ -103,7 +153,8 @@ def prepare():
         from promotion_gate import digest
         if event["spec"].get("family")=="expanded" or event.get("codeDigest")!=digest():
             raise ValueError("No validated production inference for event")
-    source=groups();sigs=signatures(source);seen=set()
+    evidence=verify_adoption(event,es)
+    source=groups();sigs=signatures(source);seen=set();digests={}
     for key,paths in source.items():
         p=CACHE/eid/(key+".json");saved=load(p,{})
         if saved.get("version")==VERSION and saved.get("signature")==sigs[key]:
@@ -115,8 +166,11 @@ def prepare():
             if set(picks)!=expected:raise ValueError("Incomplete replay")
             write(p,{"version":VERSION,"signature":sigs[key],"predictions":picks})
         if seen.intersection(picks):raise ValueError("Duplicate race across groups")
+        digests[key]=prediction_digest(picks)
         seen.update(picks);print("REPLAY READY",key,len(picks),flush=True)
-    write(MANIFEST,{"version":VERSION,"eventId":eid,"id":event["id"],"theoryNumber":label(event,es),"signatures":sigs})
+    manifest={"version":VERSION,"eventId":eid,"id":event["id"],"theoryNumber":label(event,es),"signatures":sigs,"predictionDigests":digests}
+    if evidence:manifest["researchVerification"]=evidence["identity"]
+    write(MANIFEST,manifest)
 
 def apply_prediction(r,p,m):
     settlement.main_horse(p)
@@ -153,6 +207,9 @@ def publish(output):
     if m:
         if m.get("version")!=VERSION or m["eventId"] not in {e["eventId"] for e in es}:raise ValueError("Invalid replay manifest")
         if m["signatures"]!=signatures(source):raise RuntimeError("Stale replay; retain previous complete deployment")
+        registered=next(e for e in es if e["eventId"]==m["eventId"])
+        if registered["id"]!=m["id"]:raise ValueError("Replay event/theory mismatch")
+        if registered.get("spec") and not m.get("researchVerification"):raise ValueError("Research verification missing")
     else:
         m={"id":R0,"eventId":"initial","theoryNumber":"R0"}
     index=load(output/"data/history_years/index.json",{"years":[]})
@@ -163,6 +220,8 @@ def publish(output):
             saved=load(CACHE/m["eventId"]/(key+".json"),{})
             if saved.get("signature")!=m["signatures"][key]:raise ValueError("Replay group mismatch")
             picks=saved["predictions"]
+            if m.get("predictionDigests",{}).get(key)!=prediction_digest(picks):
+                raise ValueError("Replay prediction digest mismatch")
         seen=set();days=[]
         for path in paths:
             dest=output/path.relative_to(ROOT);data=load(dest)

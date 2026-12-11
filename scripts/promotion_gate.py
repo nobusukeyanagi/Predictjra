@@ -192,8 +192,38 @@ def adoption_status(champion,hist,current,cfg,day):
         return "previously_adopted"
     return "qualified"
 
+def record_forward_observations(days):
+    """Private observational ledger; never consulted by the promotion gate.
+
+    Only canonical predictions first observed before their racing date qualify.
+    No historical reconstruction or same-day backfill is recorded as prospective.
+    """
+    path=GATE/"forward_observations.json"
+    ledger=load(path,{"version":1,"races":{}})
+    records=ledger["races"];changed=False;day_now=today()
+    for day in days:
+        for race in day.get("races",[]):
+            rid=race["raceId"]
+            if rid in records:
+                item=records[rid]
+                if race.get("result") and race.get("status") in ("hit","miss"):
+                    outcome=lab().old.bucket()
+                    lab().old.add(outcome,item["prediction"],race["result"])
+                    if item.get("settlement")!=outcome:
+                        item["settlement"]=outcome;changed=True
+                continue
+            if day["date"]<=day_now or race.get("result") or lab().excluded(race) or not race.get("prediction"):continue
+            meta=race.get("modelMeta") or {}
+            if meta.get("labReplay") or race.get("historicalReconstruction"):continue
+            production=meta.get("labProduction") or {}
+            records[rid]={"date":day["date"],"observedAt":now(),"theoryId":production.get("id",LEGACY["id"]),
+                          "eventId":production.get("eventId","initial"),"prediction":deepcopy(race["prediction"])}
+            changed=True
+    if changed:write(path,ledger)
+
 def tick(days):
     cfg=config();monitor(cfg,days);cfg=config()
+    record_forward_observations(days)
     current=active_for(today(),cfg)
     latest=load(STORE/"latest.json")
     if not latest:return

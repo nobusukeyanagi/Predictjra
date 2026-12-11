@@ -17,3 +17,38 @@ assert aggregate([{"races":[projected]}])[0]["triRecovery"]==1000
 r["modelMeta"]["labProduction"]={"originalPrediction":before["prediction"]}
 assert baseline(r)==before["prediction"]
 print("PASS immutable public reconstruction and consistent settlement")
+
+# Compare exact research totals, including payout and stake, on frozen inputs.
+from production_replay import verify_research_totals,prediction_digest
+from logic_lab import bucket,add
+days=[{"date":"2026-01-01","races":[before]}]
+picks={before["raceId"]:before["prediction"]}
+expected=bucket();add(expected,before["prediction"],before["result"])
+assert verify_research_totals(days,picks,expected)==expected
+try:verify_research_totals(days,picks,{**expected,"win":expected["win"]+100})
+except ValueError:pass
+else:raise AssertionError("Research mismatch accepted")
+assert prediction_digest(picks)==prediction_digest(deepcopy(picks))
+assert prediction_digest(picks)!=prediction_digest({before["raceId"]:projected["prediction"]})
+print("PASS exact research settlement comparison and prediction digest")
+
+# Future observation records are immutable predictions, not reconstructed picks.
+from promotion_gate import record_forward_observations
+from tempfile import TemporaryDirectory
+from pathlib import Path
+from unittest.mock import patch
+import promotion_gate as gate
+with TemporaryDirectory() as tmp:
+    with patch.object(gate,"GATE",Path(tmp)),patch.object(gate,"today",return_value="2026-01-01"):
+        future=deepcopy(before);future.pop("result")
+        old=deepcopy(future);old["raceId"]="past"
+        record_forward_observations([{"date":"2026-01-02","races":[future]},{"date":"2026-01-01","races":[old]}])
+        path=Path(tmp)/"forward_observations.json"
+        observed=gate.load(path)["races"]
+        assert set(observed)=={future["raceId"]}
+        original=deepcopy(observed[future["raceId"]]["prediction"])
+        future["prediction"]=projected["prediction"];future["result"]=before["result"];future["status"]="hit"
+        record_forward_observations([{"date":"2026-01-02","races":[future]}])
+        updated=gate.load(path)["races"][future["raceId"]]
+        assert updated["prediction"]==original and updated["settlement"]==expected
+print("PASS independent future observation and immutable original prediction")
