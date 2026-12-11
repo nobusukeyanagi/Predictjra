@@ -98,10 +98,12 @@ def advance_expanded(state,plan,read_year,root,directory,max_groups=None):
     saved=load(path,{})
     if saved.get("identity")!=identity:saved={"identity":identity,"records":{}}
     records=saved["records"]
+    capture=plan.get("researchManifest",{}).get("version",1)>=2
+    evidence=saved.setdefault("predictionFingerprints",{}) if capture else {}
     groups=defaultdict(list)
     for k,s in specs.items():
         groups[json.dumps(s["config"],sort_keys=True)].append((k,s))
-    pending=[(cfg,items) for cfg,items in groups.items() if not all(k in records for k,_ in items)]
+    pending=[(cfg,items) for cfg,items in groups.items() if not all(k in records and (not capture or k in evidence) for k,_ in items)]
     if not pending:return True
     days={d["date"]:d["races"] for y in state["years"] for d in read_year(plan["sourceCommit"],y)}
     def raw_day(day):
@@ -123,10 +125,18 @@ def advance_expanded(state,plan,read_year,root,directory,max_groups=None):
                      "runtime":runtime}
     for cfg,items in pending[:max_groups]:
         started=perf_counter()
-        result=raw.evaluate_config(json.loads(cfg),[s["policy"] for _,s in items],days=days,read_day=raw_day,score_cache=score_cache)
+        from core.prediction_fingerprint import PredictionFingerprint
+        fingerprints=defaultdict(PredictionFingerprint)
+        def observe(i,day,rid,pick):
+            fingerprints[(i,day[:4])].add(day,rid,pick)
+        result=raw.evaluate_config(json.loads(cfg),[s["policy"] for _,s in items],days=days,read_day=raw_day,score_cache=score_cache,prediction_sink=observe if capture else None)
         elapsed=perf_counter()-started
         assert len(result)==len(items)
-        for (k,_),r in zip(items,result):records[k]=r["years"]
+        for i,((k,_),r) in enumerate(zip(items,result)):
+            records[k]=r["years"]
+            if capture:
+                evidence[k]={str(y):fingerprints[(i,str(y))].value() for y in state["years"]}
+                assert all(evidence[k][y]["races"]==v["raw_probability"]["n"] for y,v in r["years"].items())
         write(path,saved)
         print("INDEX CHECKPOINT",len(records),"/",len(specs),flush=True)
         print("RESEARCH PERFORMANCE",json.dumps({"round":state.get("round"),"kind":"index",

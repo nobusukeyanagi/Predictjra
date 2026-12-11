@@ -58,6 +58,10 @@ jobs:
         if: success() && github.event_name == 'push' && contains(github.event.head_commit.message, '[benchmark]')
         timeout-minutes: 20
         run: python -u scripts/benchmark_research_cache.py --year 2022
+      - name: Held next-round generation and resume drill
+        if: success() && github.event_name == 'push' && contains(github.event.head_commit.message, '[round-check]')
+        timeout-minutes: 15
+        run: python -u scripts/check_next_research_round.py
       - name: Real historical index benchmark (isolated)
         if: success() && github.event_name == 'push' && contains(github.event.head_commit.message, '[index-benchmark]')
         timeout-minutes: 25

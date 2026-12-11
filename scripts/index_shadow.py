@@ -1,0 +1,42 @@
+"""Non-publishing index inference for pre-race parity validation.
+
+This path does not register an adoption or modify any race, source, or result.
+"""
+from copy import deepcopy
+from datetime import date
+import raw_racing_research as raw
+from settlement_rules import main_horse
+
+
+def predict_day(spec, prior_days, target_day, races, read_day):
+    date.fromisoformat(target_day)
+    if list(prior_days)!=sorted(prior_days) or any(day>=target_day for day in prior_days):
+        raise ValueError("Only earlier completed days may train the index model")
+    for day, rows in prior_days.items():
+        if not rows or any(not r.get("result") for r in rows):
+            raise ValueError("Incomplete prior day: "+day)
+    # Strip target outcomes explicitly; retain only the exact inputs used by
+    # the historical index feature pipeline, including original legacy picks.
+    targets=[]
+    for race in races:
+        r=deepcopy(race)
+        for field in ("result","winOdds","winReturn","payout","status","stake","winStake"):
+            r.pop(field,None)
+        (r.get("modelMeta") or {}).pop("nonStarters",None)
+        targets.append(r)
+    days={**prior_days,target_day:targets}
+    expected=list(raw.eligible_races({target_day:targets}))
+    if len(expected)!=sum(not raw.old.excluded(r) for r in targets):
+        raise ValueError("Missing target prediction or index inputs")
+    if len({r["raceId"] for _,r,_ in expected})!=len(expected):
+        raise ValueError("Duplicate target race")
+    entries=(e for e in raw.walk_forward_index_scores(spec["config"],days,read_day,target_day=target_day) if e["date"]==target_day)
+    out={}
+    for (_,race,hs),entry in zip(expected,entries,strict=True):
+        if entry["id"]!=race["raceId"]:raise ValueError("Target score identity mismatch")
+        pick=raw.prediction_from_score(race,hs,entry,spec["policy"])
+        main_horse(pick)
+        if not set(pick["axes"]+pick["opponents"])<={int(h["no"]) for h in hs}:
+            raise ValueError("Unknown target horse")
+        out[race["raceId"]]=deepcopy(pick)
+    return out

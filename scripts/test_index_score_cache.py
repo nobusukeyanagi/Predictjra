@@ -56,3 +56,29 @@ a=cache_key(days,cfg,"raw-input",{"code":"fixture"},100)
 assert cache_key(days,{**cfg,"index":{"unused":123}},"raw-input",{"code":"fixture"},100)==a
 assert cache_key(days,{**cfg,"featureMode":next(v for v in ("all","form","speed") if v!=cfg["featureMode"])},"raw-input",{"code":"fixture"},100)!=a
 print("PASS effective model cache identity")
+
+
+# Compare truly fitted historical selection with pending-day shadow inference.
+# The pending date's raw result must never be queried.
+from index_shadow import predict_day
+target=sorted(days)[-1]
+observed={}
+def sink(i,day,rid,pick):
+    if i==0 and day==target:observed[rid]=deepcopy(pick)
+with patch.object(raw,"MIN_TRAIN_ROWS",100):
+    raw.evaluate_config(config,policies,days=days,read_day=lambda day:{},prediction_sink=sink)
+    before=deepcopy(days)
+    def earlier(day):
+        assert day<target
+        return {}
+    spec={"family":"expanded","config":config,"policy":policies[0]}
+    pending=deepcopy(days[target])
+    for race in pending:race.pop("result")
+    prior={d:r for d,r in days.items() if d<target}
+    assert predict_day(spec,prior,target,pending,earlier)==observed
+    assert predict_day(spec,prior,target,days[target],earlier)==observed
+    assert days==before
+    try:predict_day(spec,days,target,pending,earlier)
+    except ValueError:pass
+    else:raise AssertionError("Same-day training accepted")
+print("PASS fitted index pending-day parity without target results or same-day raw input")

@@ -519,6 +519,7 @@ def summarize(s,p):
     if any(x.get("family")=="expanded" for x in p["specs"].values()):
         from integrated_research import merge_results
         merge_results(s,p,reports,read_year,old,ROOT,round_dir(s))
+    expanded_evidence=(load(round_dir(s)/"expanded.json",{}) or {}).get("predictionFingerprints",{})
     def agg(k,years):
         t=old.bucket()
         for y in years:
@@ -534,12 +535,14 @@ def summarize(s,p):
         score=mean_roi(a)
         records.append({"id":k,"spec":spec,"category":p.get("categories",{}).get(k),"origin":p.get("origins",{}).get(k),"score":score,"development":a,"check":b,"yearly":yearly,
                         "gate":all(a[m]>=bd[m] and b[m]>=bc[m] for m in METRICS)})
-        if spec.get("family")!="expanded":
+        if spec.get("family")=="expanded":
+            identities=expanded_evidence.get(k,{})
+        else:
             identities={str(y):reports[y].get("predictionFingerprints",{}).get(k) for y in s["years"]}
-            if all(identities.values()):
-                records[-1]["predictionFingerprints"]=identities
-            elif p.get("researchManifest",{}).get("version",1)>=2:
-                raise RuntimeError("Incomplete per-race prediction evidence: "+k)
+        if set(identities)=={str(y) for y in s["years"]} and all(identities.values()):
+            records[-1]["predictionFingerprints"]=identities
+        elif p.get("researchManifest",{}).get("version",1)>=2:
+            raise RuntimeError("Incomplete per-race prediction evidence: "+k)
     controls={r["id"]:r for r in records if r["id"] in p.get("controls",[])}
     records=[r for r in records if r["id"] not in controls]
     records.sort(key=lambda x:(-x["score"],x["id"]))

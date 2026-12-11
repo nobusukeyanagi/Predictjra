@@ -99,7 +99,7 @@ def eligible_races(days):
             hs=(race.get("modelMeta") or {}).get("indexDetail",{}).get("horses",[])
             if len(hs)>=3:yield day,race,hs
 
-def walk_forward_index_scores(config,days,read_day):
+def walk_forward_index_scores(config,days,read_day,*,target_day=None):
     # Only earlier completed days enter the feature history and training.
     history=defaultdict(list);training=[];wins=[];places=[];last_fit=-100;model=None
     source=config.get("source","raw");context=ix.Context() if source in ("recalculated","hybrid","index-blend","full") else None
@@ -125,16 +125,20 @@ def walk_forward_index_scores(config,days,read_day):
                 elif source=="hybrid":xx=[x+z for x,z in zip(xx,recalc)]
                 elif source=="index-blend":xx=[x[:7]+e+z for x,e,z in zip(raw_x,existing,recalc)]
                 elif source=="full":xx=[x+e+z for x,e,z in zip(xx,existing,recalc)]
-            result=race["result"]
-            winning={int(n) for n in result["places"][0]};top={int(n) for g in result["places"][:3] for n in g}
             probabilities=None
             if model:
                 w,p=model;x=np.asarray(xx);pw=w.predict_proba(x)[:,1];pp=p.predict_proba(x)[:,1];market=market_proxy(raw_x)
                 probabilities=[pw.tolist(),pp.tolist(),market.tolist()]
             yield {"date":day,"id":race["raceId"],"horses":[int(h["no"]) for h in hs],
                    "rawHistoryRunners":sum(x[6]>0 for x in raw_x),"probabilities":probabilities}
+            # An unfinalized target is scored without consulting its result,
+            # nonstarter labels or same-day raw records.
+            if day==target_day:continue
+            result=race["result"]
+            winning={int(n) for n in result["places"][0]};top={int(n) for g in result["places"][:3] for n in g}
             non={int(n) for n in (race.get("modelMeta") or {}).get("nonStarters",[])}
             pending.extend((x,int(h["no"]) in winning,int(h["no"]) in top) for x,h in zip(xx,hs) if int(h["no"]) not in non)
+        if day==target_day:return
         for x,w,p in pending:training.append(x);wins.append(w);places.append(p)
         completed=[]
         for rec in read_day(day).values():
@@ -147,7 +151,14 @@ def walk_forward_index_scores(config,days,read_day):
         if context:context.update(completed)
         if i%50==0:print("RAW RESEARCH",day,flush=True)
 
-def evaluate_config(config,policies,days=None,read_day=None,score_cache=None):
+def prediction_from_score(race,hs,entry,policy):
+    pred=(race.get("modelMeta") or {}).get("labProduction",{}).get("originalPrediction") or race["prediction"]
+    if entry["probabilities"] is None:return pred
+    pw,pp,market=map(np.asarray,entry["probabilities"])
+    return select(hs,pw,pp,market,pred,policy)
+
+
+def evaluate_config(config,policies,days=None,read_day=None,score_cache=None,prediction_sink=None):
     from time import perf_counter
     from core.index_score_cache import cache_key,load_scores,save_scores
     days=raw.expected_days() if days is None else days
@@ -175,10 +186,15 @@ def evaluate_config(config,policies,days=None,read_day=None,score_cache=None):
         if probabilities is not None:
             old.add(bucket["baseline"],pred,result)
             pw,pp,market=map(np.asarray,probabilities)
-            for k,policy in enumerate(policies):old.add(bucket[str(k)],select(hs,pw,pp,market,pred,policy),result)
+            for k,policy in enumerate(policies):
+                pick=select(hs,pw,pp,market,pred,policy)
+                old.add(bucket[str(k)],pick,result)
+                if prediction_sink:prediction_sink(k,day,race["raceId"],pick)
         else:
             counts[year]["coldStartRaces"]+=1
             old.add_many(pred,result,bucket["baseline"],*(bucket[str(k)] for k in range(len(policies))))
+            if prediction_sink:
+                for k in range(len(policies)):prediction_sink(k,day,race["raceId"],pred)
         counts[year]["races"]+=1;counts[year]["runners"]+=len(hs)
         counts[year]["rawHistoryRunners"]+=entry["rawHistoryRunners"]
     stored=save_scores(score_cache["directory"],key,generated,expected) if generated is not None else False
