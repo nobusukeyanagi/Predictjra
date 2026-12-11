@@ -80,3 +80,7 @@
 - Pagesのビルドはcontents/pages読取、公開ジョブだけpages書込とOIDC、通知はactions読取に限定。研究/補完の継続ジョブはactions書込のみ。データ保存ジョブの必要権限は維持。
 
 公開容量の暫定警告は200 MiB（成果物全体）と256 KiB（recent+catalogueの非圧縮合計）。軽量一覧は頭数が確定して全表示馬番をカバーできる場合のみ冗長な枠番を除去し、元JSONは保持する。保守回帰runnerの`--profile changed --changed-from <base>`はコミット済み差分を対象に、文書・HTML/CSSだけの限定ケースを縮小し、それ以外は全件検証する。通常Actionsのテストを省略しない。
+
+## 研究ラウンド境界での保守停止
+
+scripts/research_maintenance.jsonのpauseAfterRoundを指定すると、そのラウンドの評価・報告・採用判定・保存まで完了した後、次ラウンド開始前に停止する。定期起動でも評価を開始しない。nullで再開する。停止中は研究のstale警告のみ抑制し、失敗などは監視を維持する。途中ラウンドや過去報告は変更しない。

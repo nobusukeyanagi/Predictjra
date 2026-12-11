@@ -61,6 +61,13 @@ def main():
         except Exception as exc:
             result[file]={"alerts":[{"workflow":file,"kind":"monitor_error","run":None,"message":WORKFLOWS[file][0]+"：監視情報取得失敗"}],"recovery":False}
             print("::warning::Health query failed for "+file,flush=True)
+    from research_maintenance import current_pause
+    if current_pause():
+        # Intentional maintenance is not a stale research incident. Keep
+        # genuine failures and other workflow alerts visible.
+        research=result["logic-lab.yml"]
+        research["maintenancePaused"]=True
+        research["alerts"]=[a for a in research["alerts"] if a["kind"]!="stale"]
     alerts=[a for r in result.values() for a in r["alerts"]]
     # Deduplicate by alert type and workflow per UTC day, not changing minute or run ID.
     key=hashlib.sha256(json.dumps(sorted((a["workflow"],a["kind"]) for a in alerts)).encode()).hexdigest()[:24]

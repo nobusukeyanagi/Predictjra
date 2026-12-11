@@ -520,7 +520,12 @@ def summarize(s,p):
     print("ROUND DONE",finished,"champion",champion["id"],"gate",champion["gate"],flush=True)
 
 def run():
-    s=state();days=live_data()
+    s=state()
+    from research_maintenance import paused
+    if paused(s,ROOT):
+        print("RESEARCH MAINTENANCE HOLD: next round",s["round"],flush=True)
+        return
+    days=live_data()
     s=prepare_round(s,days);write(STATE,s)
     # Adoption uses completed historical research and validation only.
     from promotion_gate import tick
@@ -536,8 +541,8 @@ def run():
         tick(days)
 
 def active():
-    # A completed round always has a successor, even on weekdays.
-    return True
+    from research_maintenance import paused
+    return not paused(state(),ROOT)
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--active",action="store_true");p.add_argument("--adoption-only","--shadow-only",dest="adoption_only",action="store_true")
