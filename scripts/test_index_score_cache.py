@@ -100,3 +100,55 @@ with patch.object(raw,"MIN_TRAIN_ROWS",100):
         except ValueError:pass
         else:raise AssertionError("Invalid full-period replay accepted")
 print("PASS full-period chronological index reconstruction and complete coverage")
+
+
+# The adoption verification gate must replay index history across years in
+# one pass and reject tampered annual totals or ordered prediction identities.
+import production_replay as projection
+import continuous_lab as lab
+from core.prediction_fingerprint import PredictionFingerprint
+from logic_lab import bucket as empty_bucket
+from unittest.mock import patch
+cross={}
+for i,(_,races) in enumerate(days.items()):
+    day=(date(2022,12,29)+timedelta(days=i)).isoformat()
+    cross[day]=deepcopy(races)
+annual={y:[{"date":d,"races":races} for d,races in cross.items() if d.startswith(str(y))] for y in (2022,2023)}
+fingerprints={str(y):PredictionFingerprint() for y in annual}
+def track(i,day,rid,pick):
+    if i==0:fingerprints[day[:4]].add(day,rid,pick)
+with patch.object(raw,"MIN_TRAIN_ROWS",100):
+    result=raw.evaluate_config(config,[policies[0]],days=cross,read_day=lambda day:{},prediction_sink=track)[0]
+    expected={y:v["raw_probability"] for y,v in result["years"].items()}
+    evidence={y:f.value() for y,f in fingerprints.items()}
+    with TemporaryDirectory() as temp:
+        root=Path(temp)
+        commit="a"*40;raw_commit="b"*40
+        path=root/"data/history_cache/continuous_lab/rounds/166/report.json"
+        report={"sourceCommit":commit,"rawCommit":raw_commit,"researchManifest":{"version":2},
+                "ranked":[{"id":"index-fixture","spec":spec,"yearly":expected,"predictionFingerprints":evidence}]}
+        projection.write(path,report)
+        event={"id":"index-fixture","event":"promote","eventId":"c"*16,"spec":spec,
+               "reason":{"round":166,"sourceCommit":commit}}
+        with patch.multiple(projection,ROOT=root,CACHE=root/"cache"),patch.object(lab,"read_year",side_effect=lambda commit,year:annual[year]),patch("core.frozen_raw_days.reader",return_value=lambda d:{}) as read,patch("promotion_gate.digest",return_value="fixture"):
+            verified=projection.verify_adoption(event,[event])
+            assert verified["rawCommit"]==raw_commit and verified["predictionFingerprints"]==evidence
+            assert verified["years"]=={y:{k:v[k] for k in empty_bucket()} for y,v in expected.items()}
+            assert read.call_count==1
+            assert projection.verify_adoption(event,[event])==verified and read.call_count==1
+            damaged=deepcopy(verified);damaged["years"]["2022"]["win"]+=1
+            projection.write(root/"cache"/event["eventId"]/"research-verification.json",damaged)
+            assert projection.verify_adoption(event,[event])==verified and read.call_count==2
+            wrong=deepcopy(report)
+            wrong["ranked"][0]["predictionFingerprints"]["2023"]["sha256"]="0"*64
+            projection.write(path,wrong)
+            try:projection.verify_adoption(event,[event])
+            except ValueError:pass
+            else:raise AssertionError("Wrong index prediction fingerprint accepted")
+            assert projection.load(root/"cache"/event["eventId"]/"research-verification.json")==verified
+            wrong=deepcopy(report);wrong.pop("rawCommit")
+            projection.write(path,wrong)
+            try:projection.verify_adoption(event,[event])
+            except ValueError:pass
+            else:raise AssertionError("Missing raw source accepted")
+print("PASS index adoption evidence across year boundaries, corrupt cache recovery and mismatch rejection")

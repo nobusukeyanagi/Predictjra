@@ -11,6 +11,10 @@ from core.frozen_raw_days import reader
 from core.prediction_fingerprint import PredictionFingerprint
 from index_shadow import replay_completed
 from production_replay import apply_prediction, verify_research_totals
+from tempfile import TemporaryDirectory
+from pathlib import Path
+from unittest.mock import patch
+import production_replay as projection
 
 def main():
     directory=lab.STORE/"rounds/165"
@@ -49,7 +53,17 @@ def main():
         assert digest.value()==fingerprints[str(year)].value()
         assert all(public[k]==expected[k] for k in public)
     assert count==len(picks)
-    print("INDEX REPLAY DRILL",json.dumps({"round":165,"years":years,"predictedRaces":count,"annualSettlementEqual":True,"perRaceFingerprintsEqual":True,"publicProjectionEqual":True,"published":False}),flush=True)
+    # Actual adoption-evidence verification, with a synthetic event in a
+    # temporary cache. The real 165 report has no stored prediction fingerprint;
+    # the independent research run above supplies a comparison for this drill.
+    event={"id":key,"event":"promote","eventId":"d"*16,"spec":spec,
+           "reason":{"round":165,"sourceCommit":plan["sourceCommit"]}}
+    with TemporaryDirectory() as temp,patch.object(projection,"CACHE",Path(temp)):
+        verified=projection.verify_adoption(event,[event])
+        assert verified["rawCommit"]==plan["rawCommit"]
+        assert all(verified["years"][str(y)]=={k:records[key][str(y)]["raw_probability"][k] for k in lab.old.bucket()} for y in years)
+        assert projection.verify_adoption(event,[event])==verified
+    print("INDEX REPLAY DRILL",json.dumps({"round":165,"years":years,"predictedRaces":count,"annualSettlementEqual":True,"perRaceFingerprintsEqual":True,"publicProjectionEqual":True,"adoptionEvidenceEqual":True,"published":False}),flush=True)
 
 if __name__=="__main__":
     main()

@@ -145,18 +145,49 @@ def verify_adoption(event,source_events):
     fingerprints=candidate.get("predictionFingerprints",{})
     if report.get("researchManifest",{}).get("version",1)>=2 and set(fingerprints)!=set(candidate["yearly"]):
         raise ValueError("Missing frozen per-race prediction evidence")
-    key=prediction_digest({"source":commit,"report":candidate["yearly"],"spec":event["spec"],"code":digest(),"predictionFingerprints":fingerprints})
+    identity={"source":commit,"report":candidate["yearly"],"spec":event["spec"],"code":digest(),"predictionFingerprints":fingerprints}
+    expanded=event["spec"].get("family")=="expanded"
+    years=sorted(map(int,candidate["yearly"]))
+    if expanded:
+        raw_commit=report.get("rawCommit")
+        if not re.fullmatch(r"[a-f0-9]{40}",str(raw_commit)):
+            raise ValueError("Missing frozen raw racing source")
+        identity["rawCommit"]=raw_commit
+        identity["indexReplayContract"]="continuous-period-v1"
+    key=prediction_digest(identity)
     path=CACHE/event["eventId"]/"research-verification.json"
     saved=load(path,{})
-    if saved.get("identity")==key:return saved
+    # The cached evidence must contain exact integer settlement fields and
+    # every expected prediction fingerprint, not merely the correct key.
+    import logic_lab as old
+    expected_totals={y:{k:v[k] for k in old.bucket()} for y,v in candidate["yearly"].items()}
+    if (saved.get("identity")==key and saved.get("years")==expected_totals
+            and saved.get("predictionFingerprints")==fingerprints
+            and saved.get("sourceCommit")==commit and saved.get("round")==number
+            and (not expanded or saved.get("rawCommit")==raw_commit)):
+        return saved
     totals={};verified={}
-    for year in sorted(map(int,candidate["yearly"])):
-        days=lab.read_year(commit,year)
-        picks=replay(days,event)
+    annual=None;full_picks=None
+    if expanded:
+        # Index models carry learning history across year boundaries. Replaying
+        # each year independently would change both predictions and payouts.
+        from core.frozen_raw_days import reader
+        from index_shadow import replay_completed
+        annual={year:lab.read_year(commit,year) for year in years}
+        full_days={}
+        for year in years:
+            for day in annual[year]:
+                if day["date"] in full_days:raise ValueError("Duplicate frozen research date")
+                full_days[day["date"]]=day["races"]
+        full_picks=replay_completed(event["spec"],full_days,reader(ROOT,raw_commit))
+    for year in years:
+        days=annual[year] if expanded else lab.read_year(commit,year)
+        picks=full_picks if expanded else replay(days,event)
         totals[str(year)]=verify_research_totals(days,picks,candidate["yearly"][str(year)])
         if str(year) in fingerprints:
             verified[str(year)]=verify_prediction_fingerprint(days,picks,fingerprints[str(year)])
     evidence={"identity":key,"sourceCommit":commit,"round":number,"years":totals,"predictionFingerprints":verified}
+    if expanded:evidence["rawCommit"]=raw_commit
     write(path,evidence)
     return evidence
 
