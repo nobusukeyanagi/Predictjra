@@ -96,10 +96,13 @@ async function main(){
     const otherMonth=oldest.days.find(d=>d.file!==firstDay.file);
     const openAndVerify=async day=>{
       const selector='#year-days-'+year+' [data-day-date="'+day.date+'"]';
-      await evaluate("document.querySelector("+JSON.stringify(selector+' .day-toggle')+").focus()");
-      // Native keyboard activation, not a synthetic click event.
-      await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+      const button=JSON.stringify(selector+' .day-toggle');
+      assert.equal(await evaluate("(()=>{const b=document.querySelector("+button+");b.focus();return document.activeElement===b&&b.getAttribute('aria-expanded')==='false';})()"),true,'collapsed day button must receive focus: '+day.date);
+      // CDP rawKeyDown omits the character event required for native Enter activation.
+      // keyDown with CR reproduces the browser's real Enter key sequence.
+      await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,text:'\r',unmodifiedText:'\r'});
       await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+      await until(()=>evaluate("document.querySelector("+button+").getAttribute('aria-expanded')==='true'"));
       await until(()=>evaluate("document.querySelector("+JSON.stringify(selector+' .race-table tbody tr')+")!==null"));
       assert.equal(await evaluate("document.querySelector("+JSON.stringify(selector+' .day-toggle')+").getAttribute('aria-expanded')"),'true');
       assert.equal(await evaluate("document.querySelectorAll("+JSON.stringify(selector+' .race-table tbody tr')+").length"),expectedRows(day));
