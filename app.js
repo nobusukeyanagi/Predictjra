@@ -270,18 +270,7 @@ Object.values(RACE_INDEX_DETAILS).forEach(finalizeIndexDetail);
 
 const yen = n => `${Number(n || 0).toLocaleString('ja-JP')}円`;
 const percent = n => `${Number(n || 0).toFixed(1)}%`;
-// 100-point evaluations are shown with exactly two digits. Internal values stay unchanged.
-const score2 = value => {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return '—';
-  const shown = Math.max(0, Math.min(99, Math.round(n)));
-  return String(shown).padStart(2, '0');
-};
-
 const RACE_DETAIL_CACHE = {};
-let INDEX_MODAL_RACE_ORDER = [];
-let activeIndexRaceId = null;
-let lastIndexTrigger = null;
 
 
 function raceDetail(race) {
@@ -327,13 +316,21 @@ function syncRaceDetailFromData(race, dayDate) {
   const detail = race?.modelMeta?.indexDetail || RACE_INDEX_DETAILS[race.raceId];
   if (!detail) return;
 
-  const popularity = race?.modelMeta?.estimatedPopularity || {};
   const danger = new Set(
     (race?.danger || race?.prediction?.excluded || detail?.prediction?.excluded || [])
       .map(Number)
   );
 
-  detail.horseCount = Number(detail.horseCount || race.horseCount || detail.horses?.length || 0);
+  const horseCount = Number(detail.horseCount || race.horseCount || detail.horses?.length || 0);
+  if (race.prediction) {
+    RACE_DETAIL_CACHE[race.raceId] = {
+      horseCount,
+      prediction: {axes:[...(race.prediction.axes || [])],opponents:[...(race.prediction.opponents || [])],excluded:[...danger]}
+    };
+    return;
+  }
+  const popularity = race?.modelMeta?.estimatedPopularity || {};
+  detail.horseCount = horseCount;
   detail.title = detail.title || `${race.venue}${race.raceNo}R`;
   detail.date = dayDate || detail.date || '';
   detail.logicVersion = race?.modelMeta?.version || detail.logicVersion || '';
@@ -348,16 +345,7 @@ function syncRaceDetailFromData(race, dayDate) {
     attachSingleEvScoresForIndex(detail);
   }
 
-  if (race?.prediction) {
-    detail.prediction = {
-      axes: [...(race.prediction.axes || [])],
-      opponents: [...(race.prediction.opponents || [])],
-      excluded: [...danger]
-    };
-  } else {
-    detail.prediction = buildPredictionFromIndex(detail);
-  }
-
+  detail.prediction = buildPredictionFromIndex(detail);
   RACE_DETAIL_CACHE[race.raceId] = detail;
 }
 
@@ -543,13 +531,6 @@ function dateLabel(iso) {
   return `${iso}（${weekdays[d.getDay()]}）`;
 }
 
-function modalDateLabel(iso) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return '';
-  const d = new Date(`${iso}T00:00:00+09:00`);
-  const weekdays = ['日','月','火','水','木','金','土'];
-  return `${String(iso).slice(5)}(${weekdays[d.getDay()]})`;
-}
-
 function actualPayoutAmounts(items) {
   if (!Array.isArray(items) || !items.length) return ['—'];
   return items.map(item => yen(Number(item?.payout || 0)));
@@ -581,9 +562,7 @@ function trifectaPayoutMarkup(items, rateText = '') {
 }
 
 function raceNameCell(race) {
-  const label = `<span class="venue">${race.venue}</span> ${race.raceNo}R`;
-  if (!raceDetail(race)) return label;
-  return `<button class="race-detail-trigger" type="button" data-race-id="${race.raceId}" aria-label="${race.venue}${race.raceNo}Rの指数表を表示">${label}</button>`;
+  return `<span class="venue">${race.venue}</span> ${race.raceNo}R`;
 }
 
 function payoutCellClass({ debut, settled, hit }) {
@@ -620,10 +599,6 @@ function registerYearDays(year, days) {
   const sorted = [...days].filter(d => d.races?.length).sort((a,b) => b.date.localeCompare(a.date));
   sorted.forEach(day => day.races.forEach(race => syncRaceDetailFromData(race, day.date)));
   LOADED_YEAR_DAYS.set(year, sorted);
-  INDEX_MODAL_RACE_ORDER = [...LOADED_YEAR_DAYS.entries()].sort((a,b) => b[0].localeCompare(a[0]))
-    .flatMap(([, group]) => group.flatMap(day => [...day.races]
-      .sort((a,b) => (VENUE_ORDER[a.venue] ?? 99) - (VENUE_ORDER[b.venue] ?? 99) || a.raceNo - b.raceNo)
-      .filter(race => raceDetail(race)).map(race => race.raceId)));
   return sorted;
 }
 async function loadYearArchive(year, panel) {
@@ -717,211 +692,6 @@ function renderDay(day, initiallyExpanded = true) {
   </section>`;
 }
 
-function indexHorseNumber(no, horseCount) {
-  const frame = frameNumber(no, horseCount);
-  return `<span class="horse-box index-horse-box frame-${frame}">${no}</span>`;
-}
-
-function selectionLabel(horse, detail) {
-  if (detail?.predictionDisabled) return '<span class="index-pick pick-disabled">対象外</span>';
-  if (horse.no === detail.prediction.axes[0]) return '<span class="index-pick pick-main">本命</span>';
-  if (horse.no === detail.prediction.axes[1]) return '<span class="index-pick pick-second">対抗</span>';
-  if (detail.prediction.opponents.includes(horse.no)) return '<span class="index-pick pick-opponent">相手</span>';
-  if (horse.excluded) return '<span class="index-pick pick-danger">危険</span>';
-  return '<span class="index-eval-empty">—</span>';
-}
-
-function tripleIndexMarkup(value, labels = ['時', '展', '実']) {
-  if (value == null || value === '' || value === '評価外') return '<span class="index-recent-na">評価外</span>';
-  const parts = String(value).split('/');
-  if (parts.length !== 3) return value;
-  return `<span class="index-recent-score">${parts.map((part, i) => `<span class="index-recent-part"><span class="index-recent-label">${labels[i]}</span>${score2(part)}</span>`).join('')}</span>`;
-}
-
-function recentIndexMarkup(value, detail) {
-  const v3 = String(detail?.logicVersion || '').includes('v3-run-flow-power');
-  return tripleIndexMarkup(value, v3 ? ['時', '展', '実'] : ['展', '時', '成']);
-}
-
-function todayIndexMarkup(horse) {
-  if (horse?.todayParts) return tripleIndexMarkup(horse.todayParts, ['時', '展', '実']);
-  // Before v3 apply, keep legacy production data truthful instead of relabeling course as power.
-  if (Number.isFinite(Number(horse?.pace)) || Number.isFinite(Number(horse?.course))) {
-    return `<span class="index-recent-score"><span class="index-recent-part"><span class="index-recent-label">展</span>${score2(horse?.pace)}</span><span class="index-recent-part"><span class="index-recent-label">コ</span>${score2(horse?.course)}</span></span>`;
-  }
-  return '<span class="index-recent-na">評価外</span>';
-}
-
-function recentSortValue(value, detail) {
-  if (value === '評価外') return -1;
-  const parts = String(value).split('/').map(Number);
-  if (parts.length !== 3 || parts.some(Number.isNaN)) return -1;
-  const v3 = String(detail?.logicVersion || '').includes('v3-run-flow-power');
-  return v3
-    ? parts[0] * 0.40 + parts[1] * 0.25 + parts[2] * 0.35
-    : parts[0] * 0.25 + parts[1] * 0.35 + parts[2] * 0.40;
-}
-
-function evaluationSortValue(horse, detail) {
-  if (detail?.predictionDisabled) return 5;
-  const firstAxis = detail.prediction?.axes?.[0];
-  const secondAxis = detail.prediction?.axes?.[1];
-  const opponents = detail.prediction?.opponents || [];
-  const excluded = detail.prediction?.excluded || [];
-  if (horse.no === firstAxis) return 1;
-  if (horse.no === secondAxis) return 2;
-  if (opponents.includes(horse.no)) return 3;
-  if (excluded.includes(horse.no)) return 4;
-  return 5;
-}
-
-function indexHorseRow(horse, detail) {
-  const popularityText = detail?.predictionDisabled ? '00' : horse.expectedPopularity;
-  const rankText = detail?.predictionDisabled ? '00' : horse.rank;
-  return `
-    <tr>
-      <td class="index-evaluation" data-sort-value="${evaluationSortValue(horse, detail)}">${selectionLabel(horse, detail)}</td>
-      <td data-sort-value="${horse.no}">${indexHorseNumber(horse.no, detail.horseCount)}</td>
-      <td class="index-horse-name" data-sort-value="${horse.name}">${horse.name}</td>
-      <td class="index-popularity" data-sort-value="${horse.expectedPopularity}">${popularityText}</td>
-      <td class="index-total" data-sort-value="${horse.total}">${score2(horse.total)}</td>
-      <td class="index-rank" data-sort-value="${horse.rank}">${rankText}</td>
-      ${horse.recent.map(value => `<td data-sort-value="${recentSortValue(value, detail)}">${recentIndexMarkup(value, detail)}</td>`).join('')}
-      <td class="index-strong index-recent-total" data-sort-value="${horse.recentIndex}">${score2(horse.recentIndex)}</td>
-      <td data-sort-value="${horse.today}">${todayIndexMarkup(horse)}</td>
-      <td class="index-strong index-today" data-sort-value="${horse.today}">${score2(horse.today)}</td>
-      <td class="index-strong index-single-ev" data-sort-value="${Number(horse.singleEV || 0)}">${score2(horse.singleEV)}</td>
-    </tr>`;
-}
-
-function sortIndexTable(header) {
-  const table = header.closest('.index-table');
-  const tbody = table?.querySelector('tbody');
-  if (!table || !tbody) return;
-
-  const headers = [...table.querySelectorAll('thead th')];
-  const columnIndex = headers.indexOf(header);
-  if (columnIndex < 0) return;
-
-  const previousDirection = header.dataset.sortDirection;
-  const firstDirection = header.dataset.initialSort || 'asc';
-  const direction = previousDirection
-    ? (previousDirection === 'asc' ? 'desc' : 'asc')
-    : firstDirection;
-
-  headers.forEach(th => {
-    delete th.dataset.sortDirection;
-    th.setAttribute('aria-sort', 'none');
-  });
-  header.dataset.sortDirection = direction;
-  header.setAttribute('aria-sort', direction === 'asc' ? 'ascending' : 'descending');
-
-  const rows = [...tbody.querySelectorAll('tr')];
-  rows.sort((a, b) => {
-    const aCell = a.children[columnIndex];
-    const bCell = b.children[columnIndex];
-    const aRaw = aCell?.dataset.sortValue ?? '';
-    const bRaw = bCell?.dataset.sortValue ?? '';
-
-    const aNum = Number(aRaw);
-    const bNum = Number(bRaw);
-    let cmp;
-    if (aRaw !== '' && bRaw !== '' && Number.isFinite(aNum) && Number.isFinite(bNum)) {
-      cmp = aNum - bNum;
-    } else {
-      cmp = String(aRaw).localeCompare(String(bRaw), 'ja');
-    }
-
-    if (cmp === 0) {
-      const aNo = Number(a.children[1]?.dataset.sortValue ?? 0);
-      const bNo = Number(b.children[1]?.dataset.sortValue ?? 0);
-      cmp = aNo - bNo;
-    }
-    return direction === 'asc' ? cmp : -cmp;
-  });
-
-  rows.forEach(row => tbody.appendChild(row));
-}
-
-function indexModalNeighbor(raceId, offset) {
-  const index = INDEX_MODAL_RACE_ORDER.indexOf(raceId);
-  if (index < 0) return null;
-  return INDEX_MODAL_RACE_ORDER[index + offset] || null;
-}
-
-function renderIndexDetail(detail, raceId) {
-  const rows = [...detail.horses]
-    .sort((a, b) =>
-      Number(b.total || 0) - Number(a.total || 0) ||
-      Number(b.recentIndex || 0) - Number(a.recentIndex || 0) ||
-      Number(a.no || 0) - Number(b.no || 0)
-    )
-    .map(horse => indexHorseRow(horse, detail))
-    .join('');
-
-  return `
-    <div class="index-modal-backdrop" data-index-close="true">
-      <section class="index-modal" role="dialog" aria-modal="true" aria-labelledby="index-modal-title">
-        <div class="index-modal-header">
-          <div class="index-modal-heading">
-            <div class="index-modal-nav" aria-label="前後のレースへ移動">
-              <button class="index-modal-nav-button" type="button" data-index-nav="-1" aria-label="前のレースへ"${indexModalNeighbor(raceId, -1) ? '' : ' disabled'}>＜</button>
-              <button class="index-modal-nav-button" type="button" data-index-nav="1" aria-label="次のレースへ"${indexModalNeighbor(raceId, 1) ? '' : ' disabled'}>＞</button>
-            </div>
-            <h2 id="index-modal-title">${modalDateLabel(detail.date) ? `${modalDateLabel(detail.date)} ` : ''}${detail.title}</h2>
-          </div>
-          <button class="index-modal-close" type="button" data-index-close="true" aria-label="指数表を閉じる">×</button>
-        </div>
-        ${detail.promotedTheory ? `<p class="index-theory-note">予想理論研究 採用理論：${String(detail.promotedTheory).replace(/[^a-zA-Z0-9_-]/g, '')} ｜ 各指数は参考値</p>` : ''}
-        <div class="index-table-scroll">
-          <table class="index-table">
-            <thead>
-              <tr>
-                <th class="index-sortable" tabindex="0" role="button" aria-sort="none">評価</th><th class="index-sortable" tabindex="0" role="button" aria-sort="none">馬番</th><th class="index-sortable" tabindex="0" role="button" aria-sort="none">馬名</th><th class="index-sortable" tabindex="0" role="button" aria-sort="none">想人</th><th class="index-sortable" tabindex="0" role="button" aria-sort="descending" data-sort-direction="desc" data-initial-sort="desc">総合</th><th class="index-sortable" tabindex="0" role="button" aria-sort="none">順位</th><th class="index-sortable" tabindex="0" role="button" aria-sort="none" data-initial-sort="desc">前走</th><th class="index-sortable" tabindex="0" role="button" aria-sort="none" data-initial-sort="desc">2走前</th><th class="index-sortable" tabindex="0" role="button" aria-sort="none" data-initial-sort="desc">3走前</th><th class="index-sortable" tabindex="0" role="button" aria-sort="none" data-initial-sort="desc">4走前</th><th class="index-sortable" tabindex="0" role="button" aria-sort="none" data-initial-sort="desc">5走前</th><th class="index-sortable" tabindex="0" role="button" aria-sort="none" data-initial-sort="desc">近走</th><th class="index-sortable" tabindex="0" role="button" aria-sort="none" data-initial-sort="desc">今走</th><th class="index-sortable" tabindex="0" role="button" aria-sort="none" data-initial-sort="desc">今回</th><th class="index-sortable" tabindex="0" role="button" aria-sort="none" data-initial-sort="desc">単EV</th>
-              </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>
-        </div>
-      </section>
-    </div>`;
-}
-function openIndexDetail(raceId, trigger = null, focusTarget = 'close') {
-  const detail = RACE_DETAIL_CACHE[raceId] || RACE_INDEX_DETAILS[raceId];
-  if (!detail) return;
-
-  // 前後遷移では元の一覧側フォーカス位置を保持したままモーダルだけ差し替える。
-  document.querySelector('.index-modal-backdrop')?.remove();
-  if (trigger) lastIndexTrigger = trigger;
-  activeIndexRaceId = raceId;
-
-  document.body.insertAdjacentHTML('beforeend', renderIndexDetail(detail, raceId));
-  document.body.classList.add('index-modal-open');
-
-  if (focusTarget === 'prev') {
-    document.querySelector('.index-modal-nav-button[data-index-nav="-1"]:not(:disabled)')?.focus();
-  } else if (focusTarget === 'next') {
-    document.querySelector('.index-modal-nav-button[data-index-nav="1"]:not(:disabled)')?.focus();
-  } else {
-    document.querySelector('.index-modal-close')?.focus();
-  }
-}
-
-function navigateIndexDetail(offset) {
-  if (!activeIndexRaceId) return;
-  const targetRaceId = indexModalNeighbor(activeIndexRaceId, offset);
-  if (!targetRaceId) return;
-  openIndexDetail(targetRaceId, null, offset < 0 ? 'prev' : 'next');
-}
-
-function closeIndexDetail(restoreFocus = true) {
-  document.querySelector('.index-modal-backdrop')?.remove();
-  document.body.classList.remove('index-modal-open');
-  activeIndexRaceId = null;
-  if (restoreFocus) lastIndexTrigger?.focus();
-  lastIndexTrigger = null;
-}
-
 function bindDayToggles() {
   document.addEventListener('click', event => {
     const toggle = event.target instanceof Element ? event.target.closest('.day-toggle') : null;
@@ -949,58 +719,6 @@ function bindDayToggles() {
   });
 }
 
-function bindIndexDetails() {
-  document.addEventListener('click', event => {
-    const sortHeader = event.target instanceof Element ? event.target.closest('.index-table th.index-sortable') : null;
-    if (sortHeader) {
-      sortIndexTable(sortHeader);
-      return;
-    }
-
-    const navButton = event.target instanceof Element ? event.target.closest('.index-modal-nav-button') : null;
-    if (navButton) {
-      if (!navButton.disabled) navigateIndexDetail(Number(navButton.dataset.indexNav || 0));
-      return;
-    }
-
-    const trigger = event.target instanceof Element ? event.target.closest('.race-detail-trigger') : null;
-    if (trigger) {
-      openIndexDetail(trigger.dataset.raceId, trigger);
-      return;
-    }
-
-    const close = event.target instanceof Element ? event.target.closest('[data-index-close="true"]') : null;
-    if (!close) return;
-    if (close.classList.contains('index-modal-backdrop') && event.target !== close) return;
-    closeIndexDetail();
-  });
-
-  document.addEventListener('keydown', event => {
-    const sortHeader = event.target instanceof Element ? event.target.closest('.index-table th.index-sortable') : null;
-    if (sortHeader && (event.key === 'Enter' || event.key === ' ')) {
-      event.preventDefault();
-      sortIndexTable(sortHeader);
-      return;
-    }
-
-    if (document.querySelector('.index-modal-backdrop') && event.key === 'ArrowLeft') {
-      event.preventDefault();
-      navigateIndexDetail(-1);
-      return;
-    }
-
-    if (document.querySelector('.index-modal-backdrop') && event.key === 'ArrowRight') {
-      event.preventDefault();
-      navigateIndexDetail(1);
-      return;
-    }
-
-    if (event.key === 'Escape' && document.querySelector('.index-modal-backdrop')) {
-      closeIndexDetail();
-    }
-  });
-}
-
 /*
  * SPで横方向に「引っ張る」操作が端を越えないようにする。
  * - 表の途中では通常どおり横スクロール可能
@@ -1016,7 +734,7 @@ function lockHorizontalPull() {
 
   const clampScrollLeft = element => {
     if (!(element instanceof Element)) return;
-    if (!element.matches('.table-scroll, .index-table-scroll')) return;
+    if (!element.matches('.table-scroll')) return;
     const maxScrollLeft = Math.max(0, element.scrollWidth - element.clientWidth);
     if (element.scrollLeft < 0) element.scrollLeft = 0;
     if (element.scrollLeft > maxScrollLeft) element.scrollLeft = maxScrollLeft;
@@ -1028,7 +746,7 @@ function lockHorizontalPull() {
     startX = touch.clientX;
     startY = touch.clientY;
     scroller = event.target instanceof Element
-      ? event.target.closest('.table-scroll, .index-table-scroll')
+      ? event.target.closest('.table-scroll')
       : null;
     startScrollLeft = scroller?.scrollLeft || 0;
     if (scroller) clampScrollLeft(scroller);
@@ -1165,7 +883,6 @@ function initializeApp() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
   bindDayToggles();
-  bindIndexDetails();
   lockHorizontalPull();
   window.addEventListener('resize', syncDesktopRaceCardWidths, { passive: true });
   boot();

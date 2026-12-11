@@ -189,22 +189,8 @@ body {
 .race-table tbody tr:hover { background: #fbfcfb; }
 .race-table tbody tr.hit-row { background: #fff8d6; }
 .race-table tbody tr.hit-row:hover { background: #fff4bd; }
-.race-name { font-weight: 800; white-space: nowrap; }
+.race-name { font-weight: 850; white-space: nowrap; }
 .venue { color: #000; }
-.race-detail-trigger {
-  appearance: none;
-  border: 0;
-  border-bottom: 1px solid currentColor;
-  background: transparent;
-  margin: 0;
-  padding: 0 0 1px;
-  color: var(--ink);
-  font: inherit;
-  font-weight: 850;
-  cursor: pointer;
-}
-.race-detail-trigger:hover { color: var(--green); }
-.race-detail-trigger:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; border-radius: 2px; }
 .horses { display: flex; justify-content: center; align-items: center; flex-wrap: nowrap; gap: 2px; }
 .race-table tbody td:nth-child(4) .horses { justify-content: flex-start; }
 .horse-box { display: inline-flex; align-items: center; justify-content: center; width: 27px; height: 27px; border-radius: 6px; border: 1px solid rgba(0,0,0,.18); font-size: 15px; line-height: 1; font-weight: 850; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
@@ -348,191 +334,6 @@ body {
 .loading { padding: 40px; text-align: center; color: var(--muted); font-size: 15px; }
 .error { padding: 18px; border: 1px solid #efc7c4; background: #fff6f5; color: #8f221c; border-radius: 10px; font-size: 15px; }
 
-body.index-modal-open { overflow: hidden; }
-.index-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
-  background: rgba(11, 20, 15, .46);
-}
-.index-modal {
-  width: min(1240px, 100%);
-  max-height: calc(100vh - 36px);
-  overflow-y: auto;
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: 0 22px 60px rgba(0,0,0,.22);
-}
-.index-modal-header {
-  position: sticky;
-  top: 0;
-  z-index: 8;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 3px 8px;
-  background: #fff;
-  border-bottom: 1px solid var(--line);
-}
-.index-modal-heading {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  gap: 7px;
-}
-.index-modal-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  flex: 0 0 auto;
-}
-.index-modal-nav-button {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 27px;
-  height: 27px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: #fff;
-  color: var(--ink);
-  font-size: 16px;
-  font-weight: 850;
-  line-height: 1;
-  cursor: pointer;
-}
-.index-modal-nav-button:hover:not(:disabled) { background: #f3f6f4; }
-.index-modal-nav-button:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
-.index-modal-nav-button:disabled {
-  color: #b8bfbb;
-  background: #f6f8f7;
-  cursor: default;
-}
-.index-modal-header h2 {
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 20px;
-  line-height: 1;
-}
-.index-modal-close {
-  appearance: none;
-  flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: #fff;
-  color: var(--ink);
-  font-size: 20px;
-  line-height: 1;
-  cursor: pointer;
-}
-.index-modal-close:hover { background: #f3f6f4; }
-.index-modal-close:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
-.index-table-scroll {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: none;
-  overscroll-behavior-y: auto;
-  overscroll-behavior-inline: none;
-  -webkit-overflow-scrolling: auto;
-}
-.index-table {
-  width: max-content;
-  min-width: 100%;
-  border-collapse: collapse;
-  background: #fff;
-}
-.index-table th,
-.index-table td { white-space: nowrap; text-align: center; border-bottom: 1px solid var(--line); }
-.index-table th {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  padding: 7px 9px;
-  color: #fff;
-  background: var(--green);
-  font-size: 12px;
-  font-weight: 800;
-  border-right: 1px solid rgba(255,255,255,.13);
-}
-.index-table td { padding: 6px 9px; font-size: 13px; }
-.index-table tbody tr:hover { background: #f7faf8; }
-.index-table .index-horse-name {
-  width: 9.5em;
-  min-width: 9.5em;
-  max-width: 9.5em;
-  padding-left: 7px;
-  padding-right: 7px;
-  text-align: left;
-  font-weight: 750;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.index-horse-box { width: 25px; height: 25px; border-radius: 5px; font-size: 13px; }
-.index-evaluation { min-width: 58px; }
-.index-popularity { font-weight: 800; }
-.index-strong { font-weight: 800; }
-.index-recent-total,
-.index-today { font-size: 15px !important; color: var(--green); }
-.index-table th:nth-child(5),
-.index-table td:nth-child(5) {
-  background: #fff8d6;
-  color: var(--ink);
-}
-.index-table th:nth-child(5) { color: #53480c; border-right-color: #e4d99b; }
-.index-total { color: var(--green) !important; font-size: 15px !important; font-weight: 900; }
-.index-rank { font-weight: 900; }
-
-.index-recent-score { font-variant-numeric: tabular-nums; font-weight: 700; }
-.index-recent-label {
-  color: #8a948f;
-  font-size: 9px;
-  font-weight: 700;
-  vertical-align: 1px;
-}
-.index-recent-na { color: var(--muted); font-size: 11px; }
-.index-pick {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 5px;
-  border-radius: 999px;
-  font-size: 15px;
-  line-height: 1;
-  font-weight: 850;
-  vertical-align: 1px;
-}
-.pick-main { color: #fff; background: #b3261e; }
-.pick-second { color: #fff; background: #c65a00; }
-.pick-opponent { color: #fff; background: #174c35; }
-.index-danger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 25px;
-  height: 25px;
-  color: #b3261e;
-  font-size: 15px;
-  font-weight: 900;
-  line-height: 1;
-}
-.index-eval-empty { color: #a0a8a3; }
-.index-logic { padding: 8px 16px 16px; border-top: 1px solid var(--line); }
-.index-logic p { margin: 6px 0 0; font-size: 13px; line-height: 1.7; }
-
 @media (max-width: 760px) {
   .page-shell { width: calc(100% - 12px); padding: 52px 0 40px; }
   .site-header { margin: 0; padding: 5px 6px; }
@@ -588,199 +389,10 @@ body.index-modal-open { overflow: hidden; }
   .race-table tbody tr.hit-row:hover td:first-child {
     background: #fff4bd;
   }
-
-  .index-modal-backdrop { align-items: stretch; padding: 6px; }
-  .index-modal { max-height: calc(100vh - 12px); border-radius: 10px; }
-  .index-modal-header { padding: 2px 7px; }
-  .index-modal-header h2 { font-size: 17px; line-height: 1; }
-  .index-modal-heading { gap: 5px; }
-  .index-modal-nav { gap: 1px; }
-  .index-modal-nav-button { width: 25px; height: 25px; font-size: 14px; }
-  .index-modal-close { width: 26px; height: 26px; }
-  .index-table th { padding: 6px 8px; font-size: 11px; }
-  .index-table td { padding: 6px 8px; font-size: 12px; }
-  .index-table .index-horse-name {
-    width: 9.25em;
-    min-width: 9.25em;
-    max-width: 9.25em;
-    padding-left: 6px;
-    padding-right: 6px;
-  }
-  .index-evaluation { min-width: 56px; }
-  .index-logic { padding: 8px 12px 12px; }
-  .index-logic p { font-size: 12px; line-height: 1.7; }
 }
-
-
-/* 近走 and 今回 are the same width. */
-.index-table th:nth-child(12),
-.index-table td:nth-child(12),
-.index-table th:nth-child(14),
-.index-table td:nth-child(14) {
-  width: 58px;
-  min-width: 58px;
-  max-width: 58px;
-}
-.index-table th:nth-child(13),
-.index-table td:nth-child(13) {
-  width: 96px;
-  min-width: 96px;
-  max-width: 96px;
-}
-
-
-.index-table th.index-sortable {
-  position: relative;
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-  text-align: center;
-  vertical-align: middle;
-  padding-top: 8px;
-  padding-bottom: 8px;
-}
-.index-table th.index-sortable:hover {
-  filter: brightness(.96);
-}
-.index-table th.index-sortable:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: -3px;
-}
-.index-table th.index-sortable::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: 2px;
-  width: 0;
-  height: 0;
-  transform: translateX(-50%);
-  border-left: 3px solid transparent;
-  border-right: 3px solid transparent;
-  opacity: 0;
-  pointer-events: none;
-}
-.index-table th.index-sortable[data-sort-direction="asc"]::after {
-  border-bottom: 4px solid currentColor;
-  opacity: .8;
-}
-.index-table th.index-sortable[data-sort-direction="desc"]::after {
-  border-top: 4px solid currentColor;
-  opacity: .8;
-}
-
-.index-table thead th {
-  text-align: center;
-  vertical-align: middle;
-}
-
-.index-table thead th {
-  text-align: center !important;
-  vertical-align: middle !important;
-}
-
-
-.index-logic-item + .index-logic-item {
-  margin-top: 12px;
-}
-.index-logic-item h3 {
-  margin: 0 0 4px;
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--green);
-}
-.index-logic-item p {
-  margin: 0;
-}
-
-
-/* モーダル表を少しコンパクトに */
-.index-table th,
-.index-table td {
-  padding-top: 3px !important;
-  padding-bottom: 3px !important;
-  line-height: 1.2;
-}
-.index-table th.index-sortable {
-  padding-top: 4px !important;
-  padding-bottom: 7px !important;
-}
-
-
-.index-pick.pick-danger {
-  background: transparent;
-  color: #6f42c1;
-}
-
-
-.index-recent-score {
-  white-space: nowrap;
-}
-.index-recent-part + .index-recent-part {
-  margin-left: 3px;
-}
-
-
-/* 指数表は全レースで同一の列幅に固定 */
-.index-table {
-  width: 1112px;
-  min-width: 1112px;
-  max-width: 1112px;
-  table-layout: fixed;
-}
-.index-table th,
-.index-table td {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.index-table th:nth-child(1), .index-table td:nth-child(1) { width: 58px !important; min-width: 58px !important; max-width: 58px !important; }
-.index-table th:nth-child(2), .index-table td:nth-child(2) { width: 48px !important; min-width: 48px !important; max-width: 48px !important; }
-.index-table th:nth-child(3), .index-table td:nth-child(3) { width: 132px !important; min-width: 132px !important; max-width: 132px !important; }
-.index-table th:nth-child(4), .index-table td:nth-child(4) { width: 52px !important; min-width: 52px !important; max-width: 52px !important; }
-.index-table th:nth-child(5), .index-table td:nth-child(5) { width: 56px !important; min-width: 56px !important; max-width: 56px !important; }
-.index-table th:nth-child(6), .index-table td:nth-child(6) { width: 48px !important; min-width: 48px !important; max-width: 48px !important; }
-.index-table th:nth-child(7), .index-table td:nth-child(7),
-.index-table th:nth-child(8), .index-table td:nth-child(8),
-.index-table th:nth-child(9), .index-table td:nth-child(9),
-.index-table th:nth-child(10), .index-table td:nth-child(10),
-.index-table th:nth-child(11), .index-table td:nth-child(11) {
-  width: 96px !important;
-  min-width: 96px !important;
-  max-width: 96px !important;
-}
-.index-table th:nth-child(12), .index-table td:nth-child(12) {
-  width: 58px !important;
-  min-width: 58px !important;
-  max-width: 58px !important;
-}
-.index-table th:nth-child(13), .index-table td:nth-child(13) {
-  width: 96px !important;
-  min-width: 96px !important;
-  max-width: 96px !important;
-}
-.index-table th:nth-child(14), .index-table td:nth-child(14) {
-  width: 64px !important;
-  min-width: 64px !important;
-  max-width: 64px !important;
-}
-.index-table .index-horse-name {
-  width: 132px !important;
-  min-width: 132px !important;
-  max-width: 132px !important;
-}
-
-
 
 @media (min-width: 761px) {
-  /* PC: outer boxes follow the existing table widths; column widths remain unchanged. */
-  .index-modal {
-    width: min(1114px, calc(100vw - 36px));
-  }
-}
-
-
-@media (min-width: 761px) {
-  .table-scroll,
-  .index-table-scroll {
+  .table-scroll{
     overscroll-behavior-y: auto;
   }
 }
@@ -818,94 +430,10 @@ body.index-modal-open { overflow: hidden; }
 .site-info-button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .summary-profit { color: var(--hit) !important; }
 
-/* PC: show every index column inside the modal without a horizontal scrollbar. */
-@media (min-width: 761px) {
-  .index-modal {
-    width: min(1240px, calc(100vw - 36px));
-  }
-  .index-table-scroll {
-    overflow-x: hidden;
-  }
-  .index-table {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    table-layout: fixed;
-  }
-  .index-table th,
-  .index-table td,
-  .index-table .index-horse-name {
-    min-width: 0 !important;
-    max-width: none !important;
-    padding-left: clamp(2px, .45vw, 7px) !important;
-    padding-right: clamp(2px, .45vw, 7px) !important;
-  }
-  .index-table th:nth-child(1), .index-table td:nth-child(1) { width: 5.2% !important; }
-  .index-table th:nth-child(2), .index-table td:nth-child(2) { width: 4.3% !important; }
-  .index-table th:nth-child(3), .index-table td:nth-child(3),
-  .index-table .index-horse-name { width: 11.9% !important; }
-  .index-table th:nth-child(4), .index-table td:nth-child(4) { width: 4.7% !important; }
-  .index-table th:nth-child(5), .index-table td:nth-child(5) { width: 5% !important; }
-  .index-table th:nth-child(6), .index-table td:nth-child(6) { width: 4.3% !important; }
-  .index-table th:nth-child(7), .index-table td:nth-child(7),
-  .index-table th:nth-child(8), .index-table td:nth-child(8),
-  .index-table th:nth-child(9), .index-table td:nth-child(9),
-  .index-table th:nth-child(10), .index-table td:nth-child(10),
-  .index-table th:nth-child(11), .index-table td:nth-child(11) { width: 8.6% !important; }
-  .index-table th:nth-child(12), .index-table td:nth-child(12) { width: 5.2% !important; }
-  .index-table th:nth-child(13), .index-table td:nth-child(13) { width: 9.0% !important; }
-  .index-table th:nth-child(14), .index-table td:nth-child(14) { width: 7.4% !important; }
-}
-
 /* v61 SP: controls occupy the first row; dated race title occupies the second row. */
 @media (max-width: 760px) {
   .site-info-button { width: 27px; height: 27px; font-size: 17px; left: calc(100% + 6px); }
-  .index-modal-header {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    grid-template-areas:
-      "nav close"
-      "title title";
-    align-items: center;
-    height: auto;
-    min-height: 76px;
-    row-gap: 4px;
-    padding: 4px 8px 6px;
-  }
-  .index-modal-heading { display: contents; }
-  .index-modal-nav { grid-area: nav; justify-self: start; }
-  .index-modal-close { grid-area: close; justify-self: end; }
-  .index-modal-header h2 {
-    grid-area: title;
-    width: 100%;
-    font-size: 18px;
-    line-height: 1.2;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .index-modal-nav-button {
-    width: 34px;
-    height: 34px;
-    font-size: 17px;
-    border-radius: 7px;
-  }
-  .index-modal-close {
-    width: 34px;
-    height: 34px;
-    font-size: 21px;
-  }
-  .index-table thead tr { height: 42px; }
-  .index-table th,
-  .index-table th.index-sortable {
-    height: 42px;
-    padding-top: 8px !important;
-    padding-bottom: 8px !important;
-    vertical-align: middle !important;
-  }
 }
-
-
 
 /* v37: header / race table / danger judgement / desktop modal placement */
 
@@ -915,13 +443,6 @@ body.index-modal-open { overflow: hidden; }
 .race-table thead .column-row th:nth-child(4) {
   color: #fff;
   background: var(--green);
-}
-
-/* レース名（場R）はリンク風の下線を付けない */
-.race-detail-trigger {
-  border-bottom: 0;
-  padding-bottom: 0;
-  text-decoration: none;
 }
 
 /* 危険馬3着以内の補助判定 */
@@ -939,18 +460,6 @@ body.index-modal-open { overflow: hidden; }
   font-weight: 900;
   line-height: 1;
   white-space: nowrap;
-}
-
-/* PC: モーダルの開始位置を画面上部で固定し、レースごとの上下ズレをなくす */
-@media (min-width: 761px) {
-  .index-modal-backdrop {
-    align-items: flex-start;
-    padding-top: 10px;
-    padding-bottom: 10px;
-  }
-  .index-modal {
-    max-height: calc(100vh - 20px);
-  }
 }
 
 /* SP: タイトルとページ遷移ボタンをブラウザ幅内に収める */
@@ -992,8 +501,6 @@ body.index-modal-open { overflow: hidden; }
   }
 }
 
-
-
 /* v64: race-table widths are invariant across every date; Main/Second columns widened so 27px horse boxes are never clipped by cell padding. */
 .race-table {
   width: 756px !important;
@@ -1028,12 +535,6 @@ body.index-modal-open { overflow: hidden; }
   font-size: 9px;
   vertical-align: baseline;
 }
-
-.index-pick.pick-disabled {
-  color: var(--muted);
-  background: #eef1ef;
-}
-
 
 /* v65: one official trifecta combination per line; payout rows line up with the same combination. */
 .trifecta-result-stack,
@@ -1089,7 +590,6 @@ body.index-modal-open { overflow: hidden; }
 
 /* v66: every horse-number box uses one immutable square size; all day tables share one padding/column contract. */
 .horse-box,
-.index-horse-box,
 .horse-box.result-role-main,
 .horse-box.result-role-second,
 .horse-box.result-role-danger {
@@ -1103,10 +603,6 @@ body.index-modal-open { overflow: hidden; }
   max-height: 27px !important;
   padding: 0 !important;
   aspect-ratio: 1 / 1;
-}
-.index-horse-box {
-  border-radius: 6px;
-  font-size: 15px;
 }
 
 /* Same horizontal padding in every race-table column, header and body. */
@@ -1176,7 +672,6 @@ body.index-modal-open { overflow: hidden; }
 .year-days[hidden] { display: none !important; }
 .year-collapsed .year-toggle .day-toggle-icon { transform: rotate(45deg) translate(-1px, -1px); }
 .year-heading .day-toggle { color: var(--ink); }
-
 
 /* Shared icon navigation on prediction and research pages. */
 .site-info-button { text-decoration: none; }
