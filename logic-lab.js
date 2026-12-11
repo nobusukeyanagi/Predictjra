@@ -302,8 +302,9 @@ function render(d){
  const ext=$('lab-extension-status');if(ext)ext.textContent=d.periods?.extensionYear?'研究期間拡張：'+d.periods.extensionYear+'年の取得・検証待ち（完了後、次ラウンドから追加）':'';
  const c=d.comparison,b=$('lab-yearly'),v=$('lab-validation-yearly');b.replaceChildren();v.replaceChildren();
  const end=c?.validationEnd;
- $('lab-comparison-periods').textContent='研究期間：'+(c?.researchYears?.[0]||2022)+'/01/01～2024/12/31'+(c?.adopted&&!c.adopted.sameSnapshot?' ｜ 採用理論は採用時の集計結果（再評価待ち）':'');
- $('lab-validation-period').textContent='判定期間：2025/01/01～'+(end?end.replaceAll('-','/'):'集計対象末日未確認');
+ $('lab-comparison-periods').textContent='研究期間 '+(c?.researchYears?.[0]||2022)+'/01/01～2024/12/31';
+ const periodNote=$('lab-comparison-period-note');periodNote.hidden=!(c?.adopted&&!c.adopted.sameSnapshot);periodNote.textContent=periodNote.hidden?'':'採用理論は採用時の集計結果（再評価待ち）';
+ $('lab-validation-period').textContent='判定期間 2025/01/01～'+(end?end.replaceAll('-','/'):'集計対象末日未確認');
  $('lab-validation-best-label').textContent='選出'+(c?.champion?.theoryNumber?'（'+c.champion.theoryNumber+'）':'');
  $('lab-overall-best-label').textContent='最高'+(c?.validationBest?.champion?.theoryNumber?'（'+c.validationBest.champion.theoryNumber+'）':'');
  $('lab-validation-adopted-label').textContent='採用'+(c?.adopted?.theoryNumber?'（'+c.adopted.theoryNumber+'）':'');
