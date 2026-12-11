@@ -25,7 +25,8 @@ function periodScore(years,records){
  const win=overallROI(years,records,'win'),tri=overallROI(years,records,'tri');
  return Number.isFinite(win)&&Number.isFinite(tri)?(win+tri)/2:null;
 }
-const RESEARCH_GROUPS=[['selection-evolve','選馬理論進化','#26834e'],['selection-explore','選馬理論探索','#218477'],['index-evolve','指数理論進化','#267f9f'],['index-explore','指数理論探索','#3268b4']];
+const CHART_COLORS={lime:'#839B36',teal:'#218477',blue:'#3268B4',purple:'#975589'};
+const RESEARCH_GROUPS=[['selection-evolve','選馬理論進化',CHART_COLORS.lime],['selection-explore','選馬理論探索',CHART_COLORS.teal],['index-evolve','指数理論進化',CHART_COLORS.blue],['index-explore','指数理論探索',CHART_COLORS.purple]];
 const RESEARCH_CATEGORY_LABELS=Object.fromEntries(RESEARCH_GROUPS.map(([key,label])=>[key,label]));
 function theoryDescription(c){
  const s=c?.spec||{};
@@ -178,7 +179,7 @@ function chart(history){
  const width=Math.max(280,Math.round(host.clientWidth||640)),left=42,right=width-22;
  const {svg,add}=svgChart(width,174,'研究評価・判定評価・総合評価の推移。縦破線は新理論採用決定。');
  const validationScore=h=>periodScore(Object.keys(h.champion?.yearly||{}).filter(y=>Number(y)>=2025),h.champion?.yearly);
- const scoreColor=RESEARCH_GROUPS[0][2],checkColor='#25828b',totalColor=RESEARCH_GROUPS[3][2];
+ const scoreColor=CHART_COLORS.teal,checkColor=CHART_COLORS.blue,totalColor=CHART_COLORS.purple;
  const series=[['研究評価',scoreColor,h=>h.champion?.score],['判定評価',checkColor,validationScore],['総合評価',totalColor,h=>h.champion?.totalScore]];
  const values=history.flatMap(h=>series.map(([, ,get])=>get(h))).filter(Number.isFinite);
  const min=50,max=110;
