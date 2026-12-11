@@ -49,3 +49,10 @@ with TemporaryDirectory() as tmp,patch.object(raw,"MIN_TRAIN_ROWS",100),patch.di
     assert load_scores(cache["directory"],key,expected) is None
     assert raw.evaluate_config(config,policies,days=days,read_day=lambda d:{},score_cache=cache)==fresh
 print("PASS fitted index cache parity, new policies, raw/model invalidation and corruption recovery")
+
+# Unused genes may share learned scores, but real model parameters must not.
+cfg={**config,"source":"raw"}
+a=cache_key(days,cfg,"raw-input",{"code":"fixture"},100)
+assert cache_key(days,{**cfg,"index":{"unused":123}},"raw-input",{"code":"fixture"},100)==a
+assert cache_key(days,{**cfg,"featureMode":"all"},"raw-input",{"code":"fixture"},100)!=a
+print("PASS effective model cache identity")

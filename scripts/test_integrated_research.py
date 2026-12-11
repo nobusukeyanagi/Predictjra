@@ -72,3 +72,33 @@ assert set(plan["lineage"])==set(plan["specs"])
 assert all(v["parentIds"]==[lab.spec_id(entry["spec"])] for k,v in plan["lineage"].items() if plan["origins"][k]=="inherited")
 assert all(not v["parentIds"] for k,v in plan["lineage"].items() if plan["origins"][k]=="fresh")
 print("PASS expanded model lineage")
+
+
+# Raw-only models ignore their unused recalculated-index settings. The actual
+# selection policy remains part of effective theory identity.
+from core.index_score_cache import effective_index_identifier,effective_model_config
+from copy import deepcopy
+raw_spec={"family":"expanded","config":{**configuration(2),"source":"raw"},"policy":{"edge":0.,"place":.35,"delta":0,"minWinRatio":.45}}
+equivalent=deepcopy(raw_spec)
+equivalent["config"]["index"]["runs"]+=1
+equivalent["config"]["minWinRatio"]=.8
+assert effective_index_identifier(raw_spec)==effective_index_identifier(equivalent)
+different=deepcopy(equivalent);different["policy"]["delta"]=1
+assert effective_index_identifier(raw_spec)!=effective_index_identifier(different)
+assert effective_model_config({**raw_spec["config"],"source":"hybrid"})!=effective_model_config(raw_spec["config"])
+# New plans must avoid the equivalent prior candidates while keeping all slots.
+old_ids={effective_index_identifier(s) for s in plan["specs"].values()}
+third={"specs":{}}
+add_candidates(third,{"round":109},"raw-frozen",lambda *args:{},parents=parents,effective_seen=old_ids)
+assert len(third["specs"])==48
+assert not old_ids & {effective_index_identifier(s) for s in third["specs"].values()}
+with TemporaryDirectory() as tmp:
+    root=Path(tmp)
+    store=root/"store"
+    lab.write(store/"rounds/165/plan.json",{"sourceCommit":"frozen","rawCommit":"raw-old","specs":{"a":raw_spec}})
+    with patch.object(lab,"ROOT",root),patch.object(lab,"STORE",store),patch("core.index_score_cache.raw_snapshot_identity",side_effect=lambda root,commit: "same" if commit in ("raw-old","raw-same") else "changed"):
+        identical=set();lab.seen_specs({"sourceCommit":"frozen"},index_effective=identical,raw_commit="raw-same")
+        assert identical=={effective_index_identifier(raw_spec)}
+        changed=set();lab.seen_specs({"sourceCommit":"frozen"},index_effective=changed,raw_commit="raw-corrected")
+        assert not changed
+print("PASS effective index theory deduplication, raw snapshot isolation and unchanged 48 candidate count")

@@ -180,16 +180,28 @@ def fixed_grid(round_no):
 def prior_reports(s):
     return s.get("priorReports",[])+s.get("reports",[])
 
-def seen_specs(s,effective=None):
+def seen_specs(s,effective=None,index_effective=None,raw_commit=None):
     # Plans, including interrupted ones, are durable. Only the same immutable
     # data snapshot is deduplicated; changed data merits fresh validation.
     seen=set()
+    raw_identities={}
+    from core.index_score_cache import raw_snapshot_identity,effective_index_identifier
+    def raw_identity(commit):
+        if commit not in raw_identities:
+            raw_identities[commit]=raw_snapshot_identity(ROOT,commit)
+        return raw_identities[commit]
     for path in list((STORE/"epochs").glob("*/*/plan.json"))+list((STORE/"rounds").glob("*/plan.json")):
         p=load(path,{})
         if p.get("sourceCommit")==s["sourceCommit"]:
             seen.update(p.get("specs",{}))
             if effective is not None:
                 effective.update(theory.effective_identifier(spec) for spec in p.get("specs",{}).values() if spec.get("grammar")==theory.VERSION)
+            # A changed raw input warrants fresh index validation. Use tree
+            # identity so unrelated checkpoint commits do not defeat dedup.
+            previous_raw=p.get("rawCommit")
+            if index_effective is not None and raw_commit and previous_raw:
+                if previous_raw==raw_commit or raw_identity(previous_raw)==raw_identity(raw_commit):
+                    index_effective.update(effective_index_identifier(spec) for spec in p.get("specs",{}).values() if spec.get("family")=="expanded")
     return seen
 
 def elite_pools(s):
@@ -251,7 +263,9 @@ def plan(s):
         if spec:controls[event["id"]]=spec
     pools=elite_pools(s)
     effective_seen={theory.effective_identifier(spec) for spec in controls.values() if spec.get("grammar")==theory.VERSION}
-    seen=seen_specs(s,effective_seen)|set(controls)
+    index_effective=set()
+    raw_commit=s.get("researchManifest",{}).get("codeCommit") or (head() if s["round"]>=109 else None)
+    seen=seen_specs(s,effective_seen,index_effective,raw_commit)|set(controls)
     unique={};categories={};origins={};lineages={}
     batches=[("selection-evolve","inherited",CATEGORY_SIZE,pools["selection-evolve"]),
              ("selection-explore","inherited",CATEGORY_SIZE//2,pools["selection-explore"]),
@@ -277,7 +291,7 @@ def plan(s):
             "round":s["round"],"specs":unique,"categories":categories,"origins":origins,"lineage":lineages}
     if s["round"]>=109:
         from integrated_research import add_candidates
-        add_candidates(result,s,s.get("researchManifest",{}).get("codeCommit") or head(),load,parents=pools,seen=seen)
+        add_candidates(result,s,raw_commit,load,parents=pools,seen=seen,effective_seen=index_effective)
         assert len(result["specs"])==len(RESEARCH_CATEGORIES)*CATEGORY_SIZE
         assert all(list(categories.values()).count(k)==CATEGORY_SIZE for k in RESEARCH_CATEGORIES)
     # The production comparator remains separate from the research count.

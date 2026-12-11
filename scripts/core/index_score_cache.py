@@ -23,8 +23,24 @@ def raw_snapshot_identity(root, commit):
     return hashlib.sha256(data).hexdigest()
 
 
-def cache_key(days, config, raw_identity, runtime, min_train):
+def effective_model_config(config):
+    """Omit only settings proven unused by walk_forward_index_scores."""
     model = {k: v for k, v in config.items() if k != "minWinRatio"}
+    source = model.get("source", "raw")
+    if source in ("raw", "existing"):
+        model.pop("index", None)
+    if source in ("existing", "recalculated", "index-blend"):
+        model.pop("featureMode", None)
+    return model
+
+
+def effective_index_identifier(spec):
+    return digest({"family": "expanded", "model": effective_model_config(spec["config"]),
+                   "policy": spec["policy"]})
+
+
+def cache_key(days, config, raw_identity, runtime, min_train):
+    model = effective_model_config(config)
     return digest({"version": VERSION, "days": digest(days), "model": model,
                    "raw": raw_identity, "runtime": runtime, "minTrain": min_train})
 

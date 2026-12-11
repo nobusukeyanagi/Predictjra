@@ -4,6 +4,7 @@ import gzip,json,subprocess
 from pathlib import Path
 from time import perf_counter
 from core.policy import CATEGORY_SIZE, GROUP_SIZE
+from core.index_score_cache import effective_model_config, effective_index_identifier
 
 def evolve_config(parent,seed):
     """Mutate a research-ranked model while retaining its useful settings."""
@@ -30,7 +31,7 @@ def evolve_config(parent,seed):
         key=rng.choice(keys);cfg[key]=rng.choice([v for v in choices[key] if v!=cfg[key]])
     return cfg
 
-def add_candidates(plan,state,commit,load,parents=None,seen=None):
+def add_candidates(plan,state,commit,load,parents=None,seen=None,effective_seen=None):
     import random
     import raw_racing_research as raw
     import continuous_lab as lab
@@ -40,6 +41,8 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None):
     origins=plan.setdefault("origins",{})
     lineages=plan.setdefault("lineage",{})
     seen=set(seen or ())|set(plan["specs"])
+    effective_seen=set(effective_seen or ())
+    effective_seen.update(effective_index_identifier(s) for s in plan["specs"].values() if s.get("family")=="expanded")
     parents=parents or {}
     n=state["round"]
     # Three models x eight policies in each index lineage. Exploration
@@ -57,10 +60,7 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None):
                     cfg=evolve_config(parent["config"] if parent else raw.configuration(seed+3),seed)
                 else:cfg=raw.configuration(seed+1)
                 # Exclude duplicate *model* settings even if policies differ.
-                model_cfg={k:v for k,v in cfg.items() if k!="minWinRatio"}
-                if model_cfg.get("source","raw") in ("raw","existing"):model_cfg.pop("index",None)
-                if model_cfg.get("source") in ("existing","recalculated","index-blend"):model_cfg.pop("featureMode",None)
-                model_key=lab.sha(model_cfg)
+                model_key=lab.sha(effective_model_config(cfg))
                 if model_key in model_keys:continue
                 rng=random.Random(seed+771)
                 grid=raw.policy_grid()
@@ -75,7 +75,8 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None):
                         policies.append({**(preferred or rng.choice(choices)),"minWinRatio":cfg["minWinRatio"]})
                 specs=[{"family":"expanded","config":cfg,"policy":p} for p in policies]
                 candidates={lab.spec_id(spec):spec for spec in specs}
-                if len(candidates)!=GROUP_SIZE or set(candidates)&seen:continue
+                identities={effective_index_identifier(spec) for spec in specs}
+                if len(candidates)!=GROUP_SIZE or len(identities)!=GROUP_SIZE or set(candidates)&seen or identities&effective_seen:continue
                 plan["specs"].update(candidates)
                 categories.update({k:category for k in candidates})
                 origins.update({k:("inherited" if parent else "bootstrap") if inherit else "fresh" for k in candidates})
@@ -83,7 +84,7 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None):
                     lineages[k]={"parentIds":[lab.spec_id(parent)] if parent else [],
                                  "generationSeed":seed,
                                  "changesFromParent":lab.theory.changes_from(parent,spec) if parent else {}}
-                seen.update(candidates);model_keys.add(model_key)
+                seen.update(candidates);effective_seen.update(identities);model_keys.add(model_key)
                 break
             else:raise RuntimeError("Unable to generate distinct "+category+" model")
 
