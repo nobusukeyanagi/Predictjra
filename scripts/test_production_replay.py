@@ -221,3 +221,41 @@ with TemporaryDirectory() as temp:
         except ValueError:pass
         else:raise AssertionError("In-repository trial accepted")
 print("PASS isolated multi-group index trial projection and source immutability")
+
+
+# Index production prepare/publish uses a single chronological stream, not
+# independent groups. Exercise actual manifest and immutable snapshot logic.
+with TemporaryDirectory() as temp:
+    root=Path(temp)
+    source=root/"data/races.json"
+    index=root/"data/history_years/index.json"
+    config=root/"production.json"
+    cache=root/"replay"
+    manifest_path=cache/"manifest.json"
+    output=root/"public"
+    fixture=deepcopy(before);fixture["status"]="hit"
+    write(source,{"days":[{"date":"2026-01-01","races":[fixture]}]})
+    write(index,{"years":[]})
+    event={"id":"index-fixture","eventId":"f"*16,"spec":{"family":"expanded"},"event":"promote","runtimeManifest":{"version":2},"codeDigest":"fixture"}
+    cfg={"events":[event]};write(config,cfg)
+    original=source.read_bytes()
+    picks={fixture["raceId"]:fixture["prediction"]}
+    def signatures(source,event,raw_commit=None):return replay_module.signatures(source)
+    with patch.multiple(replay_module,ROOT=root,CACHE=cache,CONFIG=config,MANIFEST=manifest_path),patch("core.adopted_runtime.current",return_value=True),patch("core.adopted_runtime.replay",return_value=picks) as infer,patch.object(replay_module,"verify_adoption",return_value={"identity":"evidence","years":{"2026":{}}}),patch.object(replay_module,"replay_signatures",side_effect=signatures),patch.object(replay_module.subprocess,"check_output",return_value="a"*40+"\n"):
+        assert replay_module.needed()
+        trial=replay_module.prepare([event],activate=False)
+        assert trial["researchVerification"]=="evidence" and not manifest_path.exists()
+        replay_module.prepare()
+        m=replay_module.load(manifest_path)
+        shutil.copytree(root/"data",output/"data")
+        replay_module.publish(output)
+        assert replay_module.load(output/"data/races.json")["days"][0]["races"][0]["prediction"]==fixture["prediction"]
+        assert not replay_module.needed() and source.read_bytes()==original
+        old_manifest=manifest_path.read_bytes()
+        group=replay_module.group_for_manifest(m,"live");group.write_text("{}")
+        try:replay_module.publish(output)
+        except (ValueError,KeyError):pass
+        else:raise AssertionError("Damaged group published")
+        replay_module.prepare()
+        assert manifest_path.read_bytes()==old_manifest
+print("PASS index manifest preflight, publication and corrupt-group recovery")

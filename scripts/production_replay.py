@@ -47,12 +47,23 @@ def signatures(source):
 def events():
     return load(CONFIG,{"events":[]})["events"]
 
+def replay_signatures(source,event,raw_commit=None):
+    base=signatures(source)
+    if (event.get("spec") or {}).get("family")!="expanded":return base
+    # Every group depends on prior years and the raw history. Invalidate all
+    # groups together on a correction, rather than mix different models.
+    import subprocess
+    raw_commit=raw_commit or subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
+    raw_tree=subprocess.check_output(["git","ls-tree",raw_commit,"--","data/history_cache/raw_racing/days","data/history_cache/research_extension"],cwd=ROOT)
+    identity=prediction_digest({"groups":base,"raw":hashlib.sha256(raw_tree).hexdigest(),"event":event["eventId"]})
+    return {key:prediction_digest([identity,key,value]) for key,value in base.items()}
+
 def needed():
     es=events()
     if not es:return False
     m=load(MANIFEST,{})
     return (m.get("version")!=VERSION or m.get("eventId")!=es[-1]["eventId"] or
-            m.get("signatures")!=signatures(groups()) or not m.get("predictionDigests") or not m.get("snapshotId") or
+            m.get("signatures")!=replay_signatures(groups(),es[-1]) or not m.get("predictionDigests") or not m.get("snapshotId") or
             (bool(es[-1].get("spec")) and not m.get("researchVerification")))
 
 def excluded(r):
@@ -145,7 +156,7 @@ def verify_adoption(event,source_events):
     fingerprints=candidate.get("predictionFingerprints",{})
     if report.get("researchManifest",{}).get("version",1)>=2 and set(fingerprints)!=set(candidate["yearly"]):
         raise ValueError("Missing frozen per-race prediction evidence")
-    identity={"source":commit,"report":candidate["yearly"],"spec":event["spec"],"code":digest(),"predictionFingerprints":fingerprints}
+    identity={"source":commit,"report":candidate["yearly"],"spec":event["spec"],"code":event.get("codeDigest") or digest(),"predictionFingerprints":fingerprints}
     expanded=event["spec"].get("family")=="expanded"
     years=sorted(map(int,candidate["yearly"]))
     if expanded:
@@ -171,18 +182,28 @@ def verify_adoption(event,source_events):
     if expanded:
         # Index models carry learning history across year boundaries. Replaying
         # each year independently would change both predictions and payouts.
-        from core.frozen_raw_days import reader
-        from index_shadow import replay_completed
+        from core.adopted_runtime import replay as adopted_replay
         annual={year:lab.read_year(commit,year) for year in years}
         full_days={}
         for year in years:
             for day in annual[year]:
                 if day["date"] in full_days:raise ValueError("Duplicate frozen research date")
                 full_days[day["date"]]=day["races"]
-        full_picks=replay_completed(event["spec"],full_days,reader(ROOT,raw_commit))
+        # Old synthetic/archived trials need no event runtime; real adoptions
+        # carry the exact manifest and use the common adopted-code dispatcher.
+        if event.get("runtimeManifest"):
+            full_picks=adopted_replay(ROOT,event,[{"date":d,"races":r} for d,r in full_days.items()],raw_commit=raw_commit)
+        else:
+            from core.frozen_raw_days import reader
+            from index_shadow import replay_completed
+            full_picks=replay_completed(event["spec"],full_days,reader(ROOT,raw_commit))
     for year in years:
         days=annual[year] if expanded else lab.read_year(commit,year)
-        picks=full_picks if expanded else replay(days,event)
+        if expanded:picks=full_picks
+        elif event.get("runtimeManifest"):
+            from core.adopted_runtime import replay as adopted_replay
+            picks=adopted_replay(ROOT,event,days)
+        else:picks=replay(days,event)
         totals[str(year)]=verify_research_totals(days,picks,candidate["yearly"][str(year)])
         if str(year) in fingerprints:
             verified[str(year)]=verify_prediction_fingerprint(days,picks,fingerprints[str(year)])
@@ -232,19 +253,22 @@ def group_for_manifest(m,key):
         return snapshot_group_path(m["eventId"],key,m["signatures"][key],m["predictionDigests"][key])
     return CACHE/m["eventId"]/(key+".json")
 
-def prepare():
-    es=events()
+def prepare(source_events=None,*,activate=True):
+    es=events() if source_events is None else source_events
     if not es:return
     event=es[-1];eid=event["eventId"]
     if not re.fullmatch(r"[a-f0-9]{16}",eid):raise ValueError("Invalid event ID")
     if event.get("spec"):
-        from promotion_gate import digest,verify_runtime_manifest
-        if event["spec"].get("family")=="expanded" or event.get("codeDigest")!=digest():
-            raise ValueError("No validated production inference for event")
-        verify_runtime_manifest(event.get("runtimeManifest"))
+        from core.adopted_runtime import current
+        if not current(event) and not event.get("runtimeManifest"):
+            raise ValueError("No restorable production inference for event")
     evidence=verify_adoption(event,es)
-    source=groups();sigs=signatures(source);seen=set();digests={}
+    source=groups()
+    expanded=(event.get("spec") or {}).get("family")=="expanded"
+    raw_commit=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip() if expanded else None
+    sigs=replay_signatures(source,event,raw_commit);seen=set();digests={}
     previous=load(MANIFEST,{})
+    full_picks=None
     for key,paths in source.items():
         p=CACHE/eid/(key+".json")
         days=[d for path in paths for d in load(path)["days"]]
@@ -254,7 +278,18 @@ def prepare():
             picks=read_verified_group(group_for_manifest(previous,key),sigs[key],expected)
         if picks is None:picks=read_verified_group(p,sigs[key],expected)
         if picks is None:
-            picks=replay(days,event)
+            from core.adopted_runtime import replay as adopted_replay
+            if expanded:
+                if full_picks is None:
+                    import continuous_lab as lab
+                    all_days=[d for files in source.values() for file in files for d in load(file)["days"]]
+                    # Extra research years precede the public archive.
+                    first=min(int(d["date"][:4]) for d in all_days)
+                    for year in sorted(map(int,evidence["years"])):
+                        if year<first:all_days.extend(lab.read_year(raw_commit,year))
+                    full_picks=adopted_replay(ROOT,event,sorted(all_days,key=lambda d:d["date"]),raw_commit=raw_commit)
+                picks={rid:full_picks[rid] for rid in expected}
+            else:picks=adopted_replay(ROOT,event,days) if event.get("runtimeManifest") else replay(days,event)
             if set(picks)!=expected:raise ValueError("Incomplete replay")
         if seen.intersection(picks):raise ValueError("Duplicate race across groups")
         digests[key]=prediction_digest(picks)
@@ -266,7 +301,10 @@ def prepare():
     manifest={"version":VERSION,"eventId":eid,"id":event["id"],"theoryNumber":label(event,es),"signatures":sigs,"predictionDigests":digests}
     if evidence:manifest["researchVerification"]=evidence["identity"]
     manifest["sourceCommit"]=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
-    write(MANIFEST,archive_manifest(manifest))
+    if replay_signatures(source,event)!=sigs:raise RuntimeError("Replay inputs changed during computation")
+    archived=archive_manifest(manifest)
+    if activate:write(MANIFEST,archived)
+    return archived
 
 def prepare_index_trial(event, source, raw_commit, destination, *, training_prefix=()):
     """Build an index projection in a new external directory only.
@@ -360,8 +398,8 @@ def publish(output):
     if m:
         if m.get("snapshotId") and load_snapshot(m["snapshotId"])!=m:raise ValueError("Active manifest does not match archive")
         if m.get("version")!=VERSION or m["eventId"] not in {e["eventId"] for e in es}:raise ValueError("Invalid replay manifest")
-        if m["signatures"]!=signatures(source):raise RuntimeError("Stale replay; retain previous complete deployment")
         registered=next(e for e in es if e["eventId"]==m["eventId"])
+        if m["signatures"]!=replay_signatures(source,registered):raise RuntimeError("Stale replay; retain previous complete deployment")
         if registered["id"]!=m["id"]:raise ValueError("Replay event/theory mismatch")
         if registered.get("spec") and not m.get("researchVerification"):raise ValueError("Research verification missing")
     else:

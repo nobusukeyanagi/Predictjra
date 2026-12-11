@@ -1,7 +1,7 @@
 """Conservative automatic promotion and rollback of fixed, tested theories.
 
 No retrospective rewrite. Adoption uses completed research and validation
-periods only. Post-adoption paired monitoring and rollback are retained.
+periods only. Post-adoption paired monitoring is observational.
 """
 from __future__ import annotations
 import hashlib,json,math
@@ -158,11 +158,9 @@ def predict(model,day,r,spec):
     settlement.main_horse(p)
     return p
 
-def index_live_scorer(data,day,event):
+def index_live_history(data,day,event):
     """Build the live index context using its adoption research period."""
-    from core.frozen_raw_days import reader
     from core.policy import LIVE_HISTORY_START
-    from index_shadow import prepare_live_scorer
     origin=next((e for e in reversed(config()["events"]) if e["event"]=="promote" and e["id"]==event["id"]),None)
     if origin is None:raise RuntimeError("Missing index adoption origin")
     number=origin.get("reason",{}).get("round")
@@ -180,23 +178,39 @@ def index_live_scorer(data,day,event):
             if entry["date"]<day:historical[entry["date"]]=entry["races"]
     for entry in lab().live_complete(data["days"]):
         if entry["date"]<day:historical[entry["date"]]=entry["races"]
-    return prepare_live_scorer(event["spec"],dict(sorted(historical.items())),day,reader(ROOT,commit))
+    return dict(sorted(historical.items())),commit
 
 
-def live_context(data,day):
+def index_live_scorer(data,day,event):
+    from core.frozen_raw_days import reader
+    from index_shadow import prepare_live_scorer
+    historical,commit=index_live_history(data,day,event)
+    return prepare_live_scorer(event["spec"],historical,day,reader(ROOT,commit))
+
+
+def live_context(data,day,target_races=None):
     a=active_for(day)
     if not a.get("spec"):return None
-    if a.get("codeDigest")!=digest():raise RuntimeError("Promoted theory code changed; manual validation required")
-    verify_runtime_manifest(a.get("runtimeManifest"))
+    from core.adopted_runtime import current
     prev=a.get("previous") or LEGACY
-    if prev.get("spec") and prev.get("codeDigest")!=digest():raise RuntimeError("Previous theory code changed")
-    if prev.get("spec"):verify_runtime_manifest(prev.get("runtimeManifest"))
     active=[e for e in (a,prev) if e.get("spec")]
-    families={e["spec"]["family"] for e in active if e["spec"]["family"]!="expanded"}
-    if any(e["spec"]["family"]=="expanded" for e in active):
-        index={e["id"]:index_live_scorer(data,day,e) for e in active if e["spec"]["family"]=="expanded"}
-        return (a,prev,{"index":index,"selection":fitted_model(data["days"],day,families) if families else None})
-    return (a,prev,fitted_model(data["days"],day,families))
+    matching=[e for e in active if current(e)]
+    families={e["spec"]["family"] for e in matching if e["spec"]["family"]!="expanded"}
+    model=fitted_model(data["days"],day,families) if families else None
+    scorers={e["id"]:index_live_scorer(data,day,e) for e in matching if e["spec"]["family"]=="expanded"}
+    for e in active:
+        if e in matching:continue
+        if target_races is None or not e.get("runtimeManifest"):
+            raise RuntimeError("Frozen live prediction requires complete target batch and runtime")
+        from core.frozen_inference import predict as frozen_predict
+        raw_commit=None
+        if e["spec"]["family"]=="expanded":
+            historical,raw_commit=index_live_history(data,day,e)
+            prior=[{"date":d,"races":r} for d,r in historical.items()]
+        else:prior=[d for d in lab().live_complete(data["days"]) if d["date"]<day]
+        picks=frozen_predict(ROOT,e,day,prior,target_races,raw_commit=raw_commit)
+        scorers[e["id"]]=lambda race,picks=picks:deepcopy(picks[race["raceId"]])
+    return (a,prev,{"index":scorers,"selection":model})
 
 def apply_live(r,day,context):
     if not context:return
@@ -207,7 +221,7 @@ def apply_live(r,day,context):
     def choose(event):
         if not event.get("spec"):return original
         if isinstance(model,dict):
-            if event["spec"]["family"]=="expanded":return model["index"][event["id"]](r)
+            if event["id"] in model["index"]:return model["index"][event["id"]](r)
             return predict(model["selection"],day,r,event["spec"])
         return predict(model,day,r,event["spec"])
     previous=choose(prev)
@@ -225,7 +239,7 @@ def apply_live(r,day,context):
     settlement.normalize(r)
     assert r["winMain"]==p["axes"][0]
 
-def new_event(cfg,chosen,previous,days,event,reason):
+def new_event(cfg,chosen,previous,days,event,reason,*,preflight=None):
     # Retried decisions must not append a second event for the same transition.
     existing=next((e for e in cfg["events"] if e["event"]==event and
                    ((event=="promote" and e["id"]==chosen["id"]) or
@@ -237,6 +251,7 @@ def new_event(cfg,chosen,previous,days,event,reason):
        "previous":{"id":previous["id"],"spec":deepcopy(previous.get("spec")),"codeDigest":previous.get("codeDigest")}}
     if chosen.get("runtimeManifest"):e["runtimeManifest"]=deepcopy(chosen["runtimeManifest"])
     if previous.get("runtimeManifest"):e["previous"]["runtimeManifest"]=deepcopy(previous["runtimeManifest"])
+    if preflight:preflight(e)
     cfg["events"].append(e);write(CONFIG,cfg)
     return e
 
@@ -273,7 +288,11 @@ def adoption_status(champion,hist,current,cfg,day):
     if any(e["effectiveDate"]>day for e in cfg["events"]):return "pending"
     if hist.get("checks") and any(v is None for v in hist["checks"].values()):return "comparison_pending"
     if not hist["passed"]:return "not_qualified"
-    if champion["spec"].get("family")=="expanded":return "implementation_pending"
+    if champion["spec"].get("family")=="expanded":
+        evidence=champion.get("predictionFingerprints",{})
+        years=champion.get("yearly",{})
+        if not years or set(evidence)!=set(years) or any(not isinstance(v,dict) or not v.get("sha256") or v.get("races")!=years[y].get("n") for y,v in evidence.items()):
+            return "implementation_pending"
     # A rolled-back or previously adopted theory is not automatically recycled.
     if any(e["event"]=="promote" and e["id"]==champion["id"] for e in cfg["events"]):
         return "previously_adopted"
@@ -340,9 +359,22 @@ def tick(days):
         if research_runtime:
             from core.research_runtime import verify
             verify(research_runtime,runtime["runtime"])
+        def preflight(proposed):
+            # No adoption is registered until exact research evidence and
+            # complete public reconstruction both succeed in isolation.
+            from tempfile import TemporaryDirectory
+            from unittest.mock import patch
+            import production_replay as projection
+            with TemporaryDirectory(prefix="predictjra-adoption-") as temp:
+                cache=Path(temp)/"cache"
+                with patch.multiple(projection,CACHE=cache,MANIFEST=cache/"manifest.json"):
+                    ready=projection.prepare([*cfg["events"],proposed],activate=False)
+                    if not ready or not ready.get("researchVerification"):
+                        raise RuntimeError("Adoption preflight incomplete")
         event=new_event(cfg,{**champion,"codeDigest":digest(),"runtimeManifest":runtime},current,days,"promote",
                         {"mode":"historical-only","round":lab().report_number(latest),
-                         "sourceCommit":latest["sourceCommit"],"historical":hist})
+                         "sourceCommit":latest["sourceCommit"],"historical":hist},
+                        preflight=preflight if champion["spec"].get("family")=="expanded" else None)
         effective=event["effectiveDate"];status="promoted"
     elif status=="pending":
         event=next(e for e in reversed(cfg["events"]) if e["effectiveDate"]>today())

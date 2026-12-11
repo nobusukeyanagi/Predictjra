@@ -179,3 +179,20 @@ try:gate.verify_runtime_manifest(manifest)
 except RuntimeError:pass
 else:raise AssertionError("Changed Python accepted")
 print("PASS adopted numerical dependency and Python runtime guards")
+
+
+# Expanded candidates require complete exact prediction evidence before
+# qualification. A failed preflight must never append or persist an event.
+candidate={"id":"index-ready","spec":{"family":"expanded"},"yearly":{"2026":{"n":2}},
+           "predictionFingerprints":{"2026":{"races":2,"sha256":"a"*64}}}
+assert adoption_status(candidate,{"passed":True},current,empty,"2026-12-10")=="qualified"
+with TemporaryDirectory() as tmp:
+    path=Path(tmp)/"production.json"
+    cfg={"version":gate.VERSION,"events":[]}
+    def fail(event):raise ValueError("projection mismatch")
+    with patch.object(gate,"CONFIG",path):
+        try:gate.new_event(cfg,candidate,gate.LEGACY,[],"promote",{"round":166},preflight=fail)
+        except ValueError:pass
+        else:raise AssertionError("Failed preflight accepted")
+        assert not path.exists() and cfg["events"]==[]
+print("PASS index evidence qualification and failed preflight does not register adoption")

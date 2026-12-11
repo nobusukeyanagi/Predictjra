@@ -257,10 +257,12 @@ def plan(s):
         return existing
     from promotion_gate import config,active_for,today
     cfg=config()
-    controls={}
+    controls={};control_events={}
     for event in (active_for(today(),cfg),*(e for e in cfg["events"] if e["effectiveDate"]>today())):
         spec=event.get("spec")
-        if spec:controls[event["id"]]=spec
+        if spec:
+            controls[event["id"]]=spec
+            if event.get("runtimeManifest"):control_events[event["id"]]=event
     pools=elite_pools(s)
     effective_seen={theory.effective_identifier(spec) for spec in controls.values() if spec.get("grammar")==theory.VERSION}
     index_effective=set()
@@ -298,6 +300,7 @@ def plan(s):
     if controls:
         result["controls"]=list(controls)
         result["specs"].update(controls)
+        if control_events:result["controlEvents"]=control_events
     if s.get("researchManifest"):
         result["researchManifest"]={**s["researchManifest"],
             "liveFingerprint":s["fingerprint"],"historicalFingerprint":s["historicalFingerprint"],
@@ -447,7 +450,7 @@ def evaluate(s,p,year):
     from core.selection_score_cache import cache_directory, cache_key, load_scores, save_scores
     started=perf_counter()
     timing=defaultdict(float)
-    specs={k:x for k,x in p["specs"].items() if x.get("family")!="expanded"}
+    specs={k:x for k,x in p["specs"].items() if x.get("family")!="expanded" and k not in p.get("controlEvents",{})}
     days=read_year(s["sourceCommit"],year)
     families=tuple(sorted({x["family"] for x in specs.values()}))
     races=[(d["date"],r) for d in days for r in d["races"] if not excluded(r)]
@@ -520,6 +523,8 @@ def summarize(s,p):
         from integrated_research import merge_results
         merge_results(s,p,reports,read_year,old,ROOT,round_dir(s))
     expanded_evidence=(load(round_dir(s)/"expanded.json",{}) or {}).get("predictionFingerprints",{})
+    from core.adopted_controls import merge_controls
+    merge_controls(ROOT,s,p,reports,read_year,old,round_dir(s),expanded_evidence)
     def agg(k,years):
         t=old.bucket()
         for y in years:

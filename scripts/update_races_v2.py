@@ -65,20 +65,15 @@ def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
     market_payload = load_market_history()
 
     context = None
-    lab_context = None
-    lab_loaded = False
+    promoted_targets = []
     def select_main(row):
-        nonlocal context, lab_context, lab_loaded
+        nonlocal context
         if unified.applied(row):
             return
         if (row.get("modelMeta") or {}).get("indexDetail", {}).get("horses") and context is None:
             context = unified.live_context(data, target.isoformat())
         unified.apply_live(row, target.isoformat(), context)
-        from promotion_gate import live_context as promoted_context, apply_live as promoted_apply
-        if not lab_loaded:
-            lab_context = promoted_context(data, target.isoformat())
-            lab_loaded = True
-        promoted_apply(row, target.isoformat(), lab_context)
+        promoted_targets.append(row)
 
     for race_id in ids:
         existing_race = existing.get(race_id)
@@ -366,6 +361,17 @@ def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
             + ", ".join(bad_frames)
         )
 
+    # Prepare all new cards before a single adopted-runtime invocation.
+    # Preserve existing published picks; only the newly unified rows enter.
+    targets=[r for r in promoted_targets if not r.get("result") and not (r.get("modelMeta") or {}).get("labProduction")]
+    if targets:
+        from promotion_gate import live_context as promoted_context, apply_live as promoted_apply
+        lab_context=promoted_context(data,target.isoformat(),targets)
+        for row in targets:promoted_apply(row,target.isoformat(),lab_context)
+        for item in diagnostics["races"]:
+            updated=next((r for r in targets if r["raceId"]==item.get("raceId")),None)
+            if updated and item.get("status") in ("prepared","single-win-upgraded"):
+                item.update(prediction=updated["prediction"],winMain=updated["winMain"])
     day["races"] = new_races
     diagnostics["debutResultOnlyRaceIds"] = sorted(debut_ids)
     diagnostics["publishBlocked"] = False

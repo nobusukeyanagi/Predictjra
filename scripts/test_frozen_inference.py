@@ -58,3 +58,11 @@ if __import__("os").environ.get("GITHUB_ACTIONS")=="true":
     expected={target["raceId"]:gate.predict(model,day,target,spec)}
     assert predict(lab.ROOT,event,day,prior,[target])==expected
     print("PASS actual frozen code, exact numerical environment and isolated fitted prediction parity")
+
+
+# Replay via restored source, rather than current working code.
+if __import__("os").environ.get("GITHUB_ACTIONS")=="true":
+    from core.frozen_inference import replay as restored_replay
+    from production_replay import replay as current_replay
+    assert restored_replay(lab.ROOT,event,prior)==current_replay(prior,event)
+    print("PASS frozen full-period selection reconstruction")

@@ -92,7 +92,7 @@ def advance_expanded(state,plan,read_year,root,directory,max_groups=None):
     """Persist each completed model immediately; resume without repeating it."""
     import raw_racing_research as raw
     from continuous_lab import sha,load,write
-    specs={k:v for k,v in plan["specs"].items() if v.get("family")=="expanded"}
+    specs={k:v for k,v in plan["specs"].items() if v.get("family")=="expanded" and k not in plan.get("controlEvents",{})}
     path=directory/"expanded.json"
     identity=sha([plan["sourceCommit"],plan["rawCommit"],specs])
     saved=load(path,{})
