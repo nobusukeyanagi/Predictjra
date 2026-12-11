@@ -42,6 +42,10 @@
 .lab-progress-research{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .lab-progress-stage{--stage-progress:0%;position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;min-height:34px;overflow:hidden;white-space:nowrap;background:#f1f3f2;color:#47544e;font-size:12px;font-weight:750;text-align:center}
 .lab-progress-research .lab-progress-stage+.lab-progress-stage{border-left:1px solid var(--line)}
+/* Selection evolution and exploration share one fill and animation. */
+.lab-progress-pair{grid-column:span 2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.lab-progress-pair>span{display:flex;align-items:center;justify-content:center;min-width:0}
+.lab-progress-pair>span+span{border-left:1px solid var(--line)}
 #lab-production-progress{border:1px solid var(--line);border-radius:6px}
 .lab-progress-stage::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--stage-progress);background:#c8e4cf;z-index:-2;transition:width .45s ease}
 .lab-progress-stage.lab-stage-done{color:#174c35}
