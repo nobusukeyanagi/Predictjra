@@ -144,6 +144,19 @@ def verify_adoption(event,source_events):
     write(path,evidence)
     return evidence
 
+def read_verified_group(path,signature,expected):
+    """Treat corrupt or incomplete checkpoints as a cache miss."""
+    try:
+        saved=load(path,{})
+        picks=saved.get("predictions")
+        if (saved.get("version")==VERSION and saved.get("signature")==signature
+                and isinstance(picks,dict) and set(picks)==expected
+                and saved.get("predictionDigest")==prediction_digest(picks)):
+            return picks
+    except (ValueError,TypeError,AttributeError,OSError):
+        pass
+    return None
+
 def prepare():
     es=events()
     if not es:return
@@ -156,15 +169,15 @@ def prepare():
     evidence=verify_adoption(event,es)
     source=groups();sigs=signatures(source);seen=set();digests={}
     for key,paths in source.items():
-        p=CACHE/eid/(key+".json");saved=load(p,{})
-        if saved.get("version")==VERSION and saved.get("signature")==sigs[key]:
-            picks=saved["predictions"]
-        else:
-            days=[d for path in paths for d in load(path)["days"]]
+        p=CACHE/eid/(key+".json")
+        days=[d for path in paths for d in load(path)["days"]]
+        expected={r["raceId"] for d in days for r in d["races"] if not excluded(r)}
+        picks=read_verified_group(p,sigs[key],expected)
+        if picks is None:
             picks=replay(days,event)
-            expected={r["raceId"] for d in days for r in d["races"] if not excluded(r)}
             if set(picks)!=expected:raise ValueError("Incomplete replay")
-            write(p,{"version":VERSION,"signature":sigs[key],"predictions":picks})
+            write(p,{"version":VERSION,"signature":sigs[key],"predictions":picks,
+                     "predictionDigest":prediction_digest(picks)})
         if seen.intersection(picks):raise ValueError("Duplicate race across groups")
         digests[key]=prediction_digest(picks)
         seen.update(picks);print("REPLAY READY",key,len(picks),flush=True)

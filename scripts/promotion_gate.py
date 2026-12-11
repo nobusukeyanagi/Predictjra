@@ -147,6 +147,11 @@ def apply_live(r,day,context):
     assert r["winMain"]==p["axes"][0]
 
 def new_event(cfg,chosen,previous,days,event,reason):
+    # Retried decisions must not append a second event for the same transition.
+    existing=next((e for e in cfg["events"] if e["event"]==event and
+                   ((event=="promote" and e["id"]==chosen["id"]) or
+                    (event=="rollback" and e.get("reason",{}).get("eventId")==reason.get("eventId")))),None)
+    if existing:return existing
     e={"id":chosen["id"],"spec":chosen.get("spec"),"codeDigest":chosen.get("codeDigest"),
        "eventId":lab().sha([event,chosen["id"],now()])[:16],
        "effectiveDate":effective_date(days),"createdAt":now(),"event":event,"reason":reason,

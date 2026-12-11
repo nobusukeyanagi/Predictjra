@@ -83,3 +83,25 @@ print("PASS two strict period-score adoption conditions, missing comparator and 
 assert total_score({"yearly":{"2022":{"winStake":100,"triStake":200,"winROI":80,"triROI":120}}})==100
 assert total_score({"yearly":{"2022":{"winStake":100,"triStake":200,"winROI":80,"triROI":120},"2023":{"winStake":300,"triStake":200,"winROI":100,"triROI":80}}})==97.5
 print("PASS absolute arithmetic mean and stake-weighted period totals")
+
+# Adoption and rollback retries preserve the original event IDs and schedule.
+import promotion_gate as gate
+from copy import deepcopy
+with TemporaryDirectory() as tmp:
+    path=Path(tmp)/"production.json"
+    with patch.object(gate,"CONFIG",path),patch.object(gate,"today",return_value="2026-12-10"):
+        cfg={"version":gate.VERSION,"events":[]}
+        previous=deepcopy(gate.LEGACY)
+        chosen={"id":"fixture","spec":{"family":"index"},"codeDigest":"fixture"}
+        a=gate.new_event(cfg,chosen,previous,[],"promote",{"round":1})
+        assert gate.new_event(cfg,chosen,previous,[],"promote",{"round":1})==a
+        assert len(cfg["events"])==1
+        assert gate.active_for("2026-12-10",cfg)["id"]==previous["id"]
+        assert gate.active_for("2026-12-11",cfg)["id"]==chosen["id"]
+        with patch.object(gate,"today",return_value="2026-12-11"):
+            rollback=gate.new_event(cfg,previous,a,[],"rollback",{"eventId":a["eventId"]})
+            assert gate.new_event(cfg,previous,a,[],"rollback",{"eventId":a["eventId"]})==rollback
+        assert len(cfg["events"])==2
+        assert gate.active_for("2026-12-12",cfg)["id"]==previous["id"]
+        assert gate.load(path)==cfg
+print("PASS idempotent adoption and rollback event persistence")

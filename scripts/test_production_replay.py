@@ -52,3 +52,20 @@ with TemporaryDirectory() as tmp:
         updated=gate.load(path)["races"][future["raceId"]]
         assert updated["prediction"]==original and updated["settlement"]==expected
 print("PASS independent future observation and immutable original prediction")
+
+# A malformed or partially overwritten checkpoint cannot be reused.
+from production_replay import read_verified_group,write,VERSION
+with TemporaryDirectory() as tmp:
+    p=Path(tmp)/"group.json"
+    assert read_verified_group(p,"sig",set(picks)) is None
+    p.write_text("{")
+    assert read_verified_group(p,"sig",set(picks)) is None
+    payload={"version":VERSION,"signature":"sig","predictions":picks,"predictionDigest":prediction_digest(picks)}
+    write(p,payload)
+    assert read_verified_group(p,"sig",set(picks))==picks
+    assert read_verified_group(p,"changed",set(picks)) is None
+    write(p,{**payload,"predictions":{}})
+    assert read_verified_group(p,"sig",set(picks)) is None
+    write(p,{**payload,"predictionDigest":"incorrect"})
+    assert read_verified_group(p,"sig",set(picks)) is None
+print("PASS incomplete, corrupt and stale reconstruction checkpoint rejection")

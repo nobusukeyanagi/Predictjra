@@ -109,3 +109,6 @@
 @media(max-width:480px){.lab-policy-deflist{column-gap:10px}.lab-policy-adoption{grid-template-columns:1fr;row-gap:3px}.lab-policy-adoption dd+dt{margin-top:6px}}
 
 .lab-category-distribution svg text[text-anchor="end"]{font-weight:700}
+
+/* All four evaluation scores are bold; result colors reuse the decision palette. */
+#lab-adoption-historical .lab-historical-table td:is(:nth-child(2),:nth-child(3)){font-weight:750}

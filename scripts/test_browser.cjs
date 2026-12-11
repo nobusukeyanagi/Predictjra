@@ -149,6 +149,10 @@ async function main(){
     await until(()=>evaluate("!document.getElementById('lab-content').hidden&&document.querySelector('#lab-history tr')!==null"));
     const stable=await evaluate("(()=>{const a=document.querySelector('#lab-candidates tr'),b=document.querySelector('#lab-history tr');render({...data,checkpointAt:new Date().toISOString()});return a===document.querySelector('#lab-candidates tr')&&b===document.querySelector('#lab-history tr');})()");
     assert.equal(stable,true,'unchanged research sections were replaced');
+    const decisionStyles=await evaluate("(()=>{renderAdoption({...data,shadow:{historical:{incumbentResearchScore:80,researchScore:90,incumbentCheckScore:90,checkScore:80,checks:{researchImprovement:true,checkImprovement:false}}}});const rows=[...document.querySelectorAll('#lab-adoption-historical tbody tr')];const result=rows.map(r=>({weights:[1,2].map(i=>Number(getComputedStyle(r.cells[i]).fontWeight)),resultColor:getComputedStyle(r.cells[2]).color,decisionColor:getComputedStyle(r.cells[3]).color,correctClass:r.cells[2].classList.contains(r.cells[3].className)}));renderAdoption(data);return result;})()");
+    assert.equal(decisionStyles.length,2);
+    assert.ok(decisionStyles.every(r=>r.weights.every(w=>w>=700)&&r.resultColor===r.decisionColor&&r.correctClass),'adoption score styling');
+    assert.notEqual(decisionStyles[0].resultColor,decisionStyles[1].resultColor,'pass/fail must differ');
     assert.deepEqual(errors,[],'uncaught browser errors');
     console.log('BROWSER PERFORMANCE',JSON.stringify({desktopFirstTableMs:Math.round(first),desktopCatalogueMs:Math.round(complete),mobileFirstTableMs:Math.round(mobile),initialRequests:initial.length,desktopTableWidth:desktop,monthRequests:shards,initialRaceListBytes:initialBytes,annualSummariesVerified:actualYears.length,sameMonthReuseVerified:Boolean(secondDay),differentMonthVerified:Boolean(otherMonth),keyboardVerified:Boolean(secondDay||otherMonth),recentOutageRecoveryVerified:true,unchangedResearchSections:true}));
   }finally{

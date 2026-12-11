@@ -210,6 +210,7 @@ function adoptionTable(host,headers,rows,tableClass){
  rows.forEach(cells=>row(body,cells));wrap.append(table);host.append(wrap);
 }
 function decision(v){return {t:v===true?'合格':v===false?'不合格':'未判定',c:v===true?'lab-up':v===false?'lab-down':''};}
+function decisionScore(value,passed){return {t:scoreText(value),c:passed===true?'lab-up':passed===false?'lab-down':''};}
 function renderAdoption(d){
  const s=d.shadow,hist=$('lab-adoption-historical');
  hist.replaceChildren();
@@ -220,8 +221,8 @@ function renderAdoption(d){
  if(s?.id&&d.comparison?.champion?.id&&s.id!==d.comparison.champion.id)hist.append(node('p','判定対象は最新の選出理論とは異なります。','lab-note'));
  const h=s?.historical||{},c=h.checks||{};
  adoptionTable(hist,['判定項目','基準','結果','判定'],[
- ['研究評価が採用理論を上回る',scoreText(h.incumbentResearchScore),scoreText(h.researchScore),decision(c.researchImprovement)],
- ['判定評価が採用理論を上回る',scoreText(h.incumbentCheckScore),scoreText(h.checkScore),decision(c.checkImprovement)]
+ ['研究評価が採用理論を上回る',scoreText(h.incumbentResearchScore),decisionScore(h.researchScore,c.researchImprovement),decision(c.researchImprovement)],
+ ['判定評価が採用理論を上回る',scoreText(h.incumbentCheckScore),decisionScore(h.checkScore,c.checkImprovement),decision(c.checkImprovement)]
  ],'lab-historical-table');
 }
 
