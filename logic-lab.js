@@ -91,7 +91,7 @@ function theoryCell(c){
 let data=null,showAll=false,showAllHistory=false,busy=false;
 function kpi(label,value){const div=node('div',null,'lab-kpi');div.append(node('span',label),node('strong',value));return div;}
 function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[],years=Object.keys(data?.comparison?.baseline||{}).filter(y=>Number(y)<=2024);if(!list.length)empty(b,6,'理論の全期間検証を待っています');else list.slice(0,showAll?list.length:3).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',{content:theoryCell(c),c:'lab-left'},pct(overallROI(years,c.yearly,'win')),pct(overallROI(years,c.yearly,'tri')),scoreText(c.score)]));$('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'上位3件のみ表示':'すべて表示（'+list.length+'件）';}
-const RESEARCH_GROUPS=[['selection-evolve','選馬理論進化','#26734d'],['selection-explore','選馬理論探索','#54a77b'],['index-evolve','指数理論進化','#46769d'],['index-explore','指数理論探索','#82a8c8']];
+const RESEARCH_GROUPS=[['selection-evolve','選馬理論進化','#26834e'],['selection-explore','選馬理論探索','#218477'],['index-evolve','指数理論進化','#267f9f'],['index-explore','指数理論探索','#3268b4']];
 function categoryGroups(d){
  const candidates=d.comparison?.candidates||[];
  return RESEARCH_GROUPS.map(([key,label,color])=>{
