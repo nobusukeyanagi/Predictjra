@@ -13,6 +13,7 @@ on:
       - 'logic-lab.js'
       - 'logic-lab.css'
       - 'scripts/build_lab_dashboard.py'
+      - 'scripts/test_public_rounds.py'
       - 'scripts/build_prediction_lists.py'
       - 'scripts/build_race_catalogue.cjs'
       - 'scripts/normalize_debut_races.cjs'
@@ -117,7 +118,9 @@ jobs:
           node scripts/build_race_catalogue.cjs _site
           python3 scripts/test_race_integrity.py
           python3 scripts/audit_race_integrity.py _site
+          python3 scripts/test_public_rounds.py
           python3 scripts/build_lab_dashboard.py --output _site/data/logic-lab.json
+          python3 scripts/test_public_rounds.py _site/data/logic-lab.json
           # Keep HTML and its exact JS/CSS versions in sync across deployments.
           python3 - <<'PY'
           from pathlib import Path

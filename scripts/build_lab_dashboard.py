@@ -6,7 +6,7 @@ The dashboard never edits the research or production data.
 """
 from pathlib import Path
 from datetime import datetime, timezone
-import argparse, json, subprocess, math
+import argparse, json, subprocess, math, re
 from core.policy import BASE_RESEARCH_YEARS, VALIDATION_START, LIVE_HISTORY_START, GROUP_SIZE, CATEGORY_SIZE, RESEARCH_CATEGORIES, research_year, validation_year
 from core.json_io import read_json
 from core.schema_versions import DASHBOARD_VERSION
@@ -17,6 +17,20 @@ ROOT=Path(__file__).resolve().parents[1]
 STORE=ROOT/"data/history_cache/continuous_lab"
 INITIAL=ROOT/"data/history_cache/logic_lab/report.json"
 LEGACY_ROUNDS=8
+PUBLIC_ROUND_START=109
+
+
+def public_round(number):
+    """Public numbering only; never use to locate a frozen research record."""
+    return number-PUBLIC_ROUND_START+1 if type(number) is int and number>=PUBLIC_ROUND_START else None
+
+
+def public_theory_label(label):
+    if not isinstance(label,str):return label
+    match=re.fullmatch(r'R(\d+)-(\d+)',label)
+    if not match:return label  # R0 and non-round identifiers
+    number=public_round(int(match[1]))
+    return f'R{number}-{match[2]}' if number is not None else '旧研究理論'
 
 def round_number(record):
     return (int(record['epoch'])-1)*LEGACY_ROUNDS+int(record['round'])+1 if 'epoch' in record else int(record['round'])
@@ -46,7 +60,7 @@ def baselines(report,round_path=None):
 def theory_numbers(number,plan):
     # JSON preserves the immutable plan's insertion order (generation order).
     # Rank order must never be used to assign a number.
-    return {key:f"R{number}-{i:02d}" for i,key in enumerate(plan.get("specs",{}),1)}
+    return {key:public_theory_label(f"R{number}-{i:02d}") for i,key in enumerate(plan.get("specs",{}),1)}
 
 def validation_end(report):
     """Use the evaluated snapshot, not newer or unpublished race data."""
@@ -86,7 +100,6 @@ def group_progress(plan,year_totals,expanded_records,years,complete=False):
 
 def build():
     s=load(STORE/"state.json",{})
-    initial=load(INITIAL,{})
     current=round_number(s) if s else 1;years=s.get("years",[])
     from research_maintenance import pause_after
     maintenance_boundary=pause_after(ROOT)
@@ -100,9 +113,11 @@ def build():
     gate_root=STORE/"promotion"
     latest=load(STORE/"latest.json")
     latest_number=round_number(latest) if latest else None
+    if public_round(latest_number) is None:latest=None;latest_number=None
     research_years=latest.get("developmentYears",list(BASE_RESEARCH_YEARS)) if latest else list(BASE_RESEARCH_YEARS)
     import research_period as extension
     for number,rp in sorted(paths):
+        if public_round(number) is None:continue
         plan=load(rp/"plan.json",{})
         if not plan:continue
         numbers=theory_numbers(number,plan)
@@ -137,7 +152,7 @@ def build():
             for idx,item in enumerate(ranked):
                 candidate=compact(item,numbers.get(item["id"]) or first_numbers.get(item["id"]))
                 candidate["totalScore"]=total_score(candidate,base)
-                entry={"round":number,"champion":candidate,"baseline":base,"sourceCommit":report.get("sourceCommit")}
+                entry={"round":public_round(number),"champion":candidate,"baseline":base,"sourceCommit":report.get("sourceCommit")}
                 check_years=[str(y) for y in report.get("checkYears",[])]
                 candidate["checkScore"]=total_score({"yearly":{y:candidate["yearly"].get(y) for y in check_years}})
                 if candidate["checkScore"] is not None and (validation_best is None or candidate["checkScore"]>validation_best["champion"]["checkScore"]):
@@ -153,7 +168,7 @@ def build():
                 if selected:
                     first_compact=compact(selected,numbers.get(selected["id"]) or first_numbers.get(selected["id"]))
                     first_compact["totalScore"]=total_score(first_compact,base)
-            history.append({"round":number,"candidateCount":report.get("candidateCount"),
+            history.append({"round":public_round(number),"candidateCount":report.get("candidateCount"),
                             "champion":first_compact,"sourceCommit":report.get("sourceCommit"),
                             "adoptionStatus":decision.get("status") if first_compact and decision.get("id")==first_compact["id"] else None})
         if number==current:
@@ -163,25 +178,20 @@ def build():
             current_year_totals={y["year"]:load(rp/f'{y["year"]}.json',{}).get("totals",{}) for y in ys}
             expanded_records=(load(rp/"expanded.json",{}) or {}).get("records",{})
             progress=group_progress(plan,current_year_totals,expanded_records,years,bool(report))
-            rounds.append({"round":number,"candidateCount":count,"years":ys,"complete":bool(report),"groupProgress":progress,
+            rounds.append({"round":public_round(number),"candidateCount":count,"years":ys,"complete":bool(report),"groupProgress":progress,
                            "adoptionComplete":adoption_complete,"sourceCommit":plan.get("sourceCommit"),"expandedTotal":expanded_total,"expandedDone":expanded_done})
     completed=len(history)
-    latest=load(STORE/"latest.json")
     rp=report_path(latest) if latest else None
-    report=latest or initial
+    report=latest
     if latest:
         n=round_number(latest)
         baseline=baselines(latest,rp)
         candidates=[compact(x,by_round.get(n,{}).get(x["id"]) or first_numbers.get(x["id"])) for x in ranked_for_research(latest)]
         for x in candidates:x["totalScore"]=total_score(x,baseline)
         champion=candidates[0] if candidates else None
-        comparison={"label":f"ラウンド{n}","champion":champion,"researchBest":research_best,
+        comparison={"label":f"ラウンド{public_round(n)}","champion":champion,"researchBest":research_best,
                     "overallBest":overall_best,"validationBest":validation_best,"baseline":baseline,"candidates":candidates,
                     "sourceCommit":latest.get("sourceCommit"),"researchYears":research_years,"gate":champion.get("gate") if champion else None}
-    elif initial:
-        champion=compact(initial.get("finalist"))
-        comparison={"label":"初回72候補比較（継続研究前）","champion":champion,"baseline":baselines(initial),
-                    "candidates":[compact(c) for c in initial.get("ranked",[])],"gate":initial.get("retrospectiveGatePassed")}
     else:comparison=None
     if comparison:comparison["validationEnd"]=validation_end(report)
     try:
@@ -218,7 +228,7 @@ def build():
             if candidate is None and (report.get("champion") or {}).get("id")==key:
                 candidate=report["champion"]
             if candidate and rp:
-                event["theoryNumber"]=by_round.get(n,{}).get(key) or event["theoryNumber"]
+                event["theoryNumber"]=by_round.get(n,{}).get(key) or (public_theory_label(f"R{n}-01") if public_round(n) is None and type(n) is int else event["theoryNumber"])
                 adoption_scores[key]=(event["theoryNumber"],total_score(compact(candidate),baselines(report,rp)))
         event["theoryNumber"],event["totalScore"]=adoption_scores.get(key,(event["theoryNumber"],None))
     if comparison:
@@ -251,14 +261,17 @@ def build():
     for event in prod["events"]:
         item={k:event[k] for k in ("id","eventId","event","effectiveDate","createdAt","theoryNumber","totalScore") if k in event}
         reason=event.get("reason",{})
-        item["reason"]={k:reason[k] for k in ("round","eventId") if k in reason}
+        item["reason"]={k:reason[k] for k in ("eventId",) if k in reason}
+        if public_round(reason.get("round")) is not None:item["reason"]["round"]=public_round(reason["round"])
         public_events.append(item)
     replay=load(ROOT/"data/history_cache/production_replay/manifest.json")
     public_replay={k:replay[k] for k in ("version","eventId","id","theoryNumber","snapshotId") if k in replay} if replay else None
-    current_round=next((x for x in rounds if x["round"]==current),None)
+    if public_replay and "theoryNumber" in public_replay:public_replay["theoryNumber"]=public_theory_label(public_replay["theoryNumber"])
+    display_round=public_round(current) or 1
+    current_round=next((x for x in rounds if x["round"]==display_round),None)
     tasks=len(current_round["years"]) if current_round else 0
     return {"version":DASHBOARD_VERSION,"publishedAt":datetime.now(timezone.utc).isoformat(),"checkpointAt":updated,
-            "round":current,"completedRounds":completed,
+            "round":display_round,"completedRounds":completed,
             "years":years,"completedTasks":tasks,"totalTasks":len(years)+1,
             "periods":{"researchYears":[y for y in years if research_year(y)] or research_years,
                        "validationYears":[y for y in years if validation_year(y)],
@@ -267,14 +280,12 @@ def build():
                        "targetStartYear":extension.target_start(prod),
                        "extensionYear":extension.next_year(prod,extension.registry(ROOT)),
                        "verifiedYears":extension.ready_years(ROOT)},
-            "rounds":rounds,"candidateEvaluations":verified_candidates+initial.get("candidateCount",0),
-            "candidateYearEvaluations":year_checks+initial.get("candidateCount",0)*len(initial.get("baseline",{}).get("yearly",{})),
+            "rounds":rounds,"candidateEvaluations":verified_candidates,
+            "candidateYearEvaluations":year_checks,
             "state":"paused" if maintenance_paused else "research" if s else "not_started",
-            "maintenance":{"paused":maintenance_paused,"pauseAfterRound":maintenance_boundary},
+            "maintenance":{"paused":maintenance_paused,"pauseAfterRound":public_round(maintenance_boundary)},
             "comparison":comparison,"history":history,"shadow":shadow_public,
-            "rawRacing":{"coverage":load(ROOT/"data/history_cache/raw_racing/coverage.json"),
-                         "research":load(ROOT/"data/history_cache/raw_racing/research.json")},
-            "initialFactorCoverage":initial.get("factorCoverage",{}),
+            "rawRacing":{"coverage":load(ROOT/"data/history_cache/raw_racing/coverage.json")},
             "production":{"events":public_events,"monitor":load(gate_root/"monitor.json"),"automaticGate":True,
                           "replay":public_replay},
             "productionPromoted":any(e["event"]=="promote" for e in prod["events"])}

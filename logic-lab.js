@@ -233,20 +233,12 @@ function renderAdoption(d){
 function renderRawRacing(d){
  const host=$('lab-raw-racing');host.replaceChildren();
  $('lab-raw-status').textContent='';
- const coverage=d.rawRacing?.coverage,report=d.rawRacing?.research;
+ const coverage=d.rawRacing?.coverage;
  if(!coverage){host.append(node('p','競走データ取得・照合中。','lab-note'));return;}
  const entries=Object.entries(coverage.years||{}).sort((a,b)=>Number(a[0])-Number(b[0]));
  $('lab-raw-status').textContent='最終取得 '+dt(coverage.updatedAt);
  adoptionTable(host,['年','対象レース','全項目取得','一部取得','未取得'],entries.map(([year,v])=>[year,fmt(v.expected),fmt(v.complete),fmt(v.acquired-v.complete),fmt(v.expected-v.acquired)]));
- if(d.round>=109)return;
- if(!report){host.append(node('p','競走データモデルの検証結果は集計待ちです。','lab-note'));return;}
- const part=node('div',null,'lab-adoption-part');host.append(part);
- part.append(node('h2','指数算出・競走データ・融合研究（試験研究）'));
- const sourceNames={raw:'競走データ',recalculated:'再算出指数',hybrid:'競走データ＋再算出指数',existing:'既存指数', 'index-blend':'既存指数＋再算出指数',full:'全情報融合'};
- if(report.champion?.config)part.append(node('p','最良理論の情報源：'+(sourceNames[report.champion.config.source||'raw']||'―')+' ｜ 今回の探索：'+(sourceNames[report.lastSource]||'―')));
- if(report.round)part.append(node('p','ラウンド '+fmt(report.round)+' ｜ 検証済み理論数（累計） '+fmt(report.evaluatedTotal)+' ｜ 最良理論の評価値 '+scoreText(report.champion?.development?(report.champion.development.winROI+report.champion.development.triROI)/2:null)));
- adoptionTable(part,['年','検証レース','過去走情報あり','単勝 R0','単勝 最良','三連単 R0','三連単 最良'],Object.entries(report.years||{}).sort((a,b)=>Number(b[0])-Number(a[0])).map(([year,v])=>[year,fmt(v.races),pct(v.runners?100*v.rawHistoryRunners/v.runners:null),pct(v.baseline?.winROI),pct(v.raw_probability?.winROI),pct(v.baseline?.triROI),pct(v.raw_probability?.triROI)]));
- part.append(node('p','競走データ・既存指数・再算出指数を組み合わせ、指数算出式から選馬方法まで探索します。研究期間の成績で理論を選定し、2025年以降は検証専用です。未取得項目・初期学習期間を含み、現在の採用判定には使用しません。'+(coverage.fingerprint!==report.fingerprint?' 最新取得分の再検証待ち。':''),'lab-note'));
+
 }
 
 function renderHistory(){
@@ -451,7 +443,7 @@ function render(d){
   renderHistory();chart([...(d.history||[])].sort((a,b)=>a.round-b.round));
  });
  updateSection('adoption',[d.shadow,d.comparison?.champion?.id,d.production?.events],()=>renderAdoption(d));
- updateSection('raw',[d.rawRacing,d.round<109],()=>renderRawRacing(d));
+ updateSection('raw',d.rawRacing,()=>renderRawRacing(d));
  updateSection('production',d.production?.events,()=>renderProduction(d));
  refreshActionsState();
 }

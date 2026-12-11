@@ -408,6 +408,9 @@ def publish(output):
         if registered.get("spec") and not m.get("researchVerification"):raise ValueError("Research verification missing")
     else:
         m={"id":R0,"eventId":"initial","theoryNumber":"R0"}
+    # Numbering is presentation metadata; the immutable replay manifest stays unchanged.
+    from build_lab_dashboard import public_theory_label
+    m={**m,"theoryNumber":public_theory_label(m["theoryNumber"])}
     index=load(output/"data/history_years/index.json",{"years":[]})
     entries={str(e["year"]):e for e in index["years"]}
     for key,paths in source.items():
