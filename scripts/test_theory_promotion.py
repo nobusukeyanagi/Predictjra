@@ -122,7 +122,7 @@ print("PASS adopted dependency content guard")
 
 
 # Run the actual post-adoption monitor with a complete racing-date block.
-# Repeated monitoring must never generate another rollback event.
+# Performance monitoring is observational, even for very large losses.
 from datetime import date, timedelta
 with TemporaryDirectory() as tmp:
     folder = Path(tmp)
@@ -151,16 +151,18 @@ with TemporaryDirectory() as tmp:
             damaged[-1]["races"][0]["modelMeta"]["labProduction"]["eventId"] = "wrong"
             assert gate.monitor(cfg, damaged)["dates"] == gate.MONITOR_DATES-1
             summary = gate.monitor(cfg, days)
-            assert summary["rolledBack"] and summary["races"] >= gate.MONITOR_MIN_RACES
+            assert summary["monitorOnly"] and summary["degradationDetected"] and summary["races"] >= gate.MONITOR_MIN_RACES
             assert all(v["upper"] < 0 for v in summary["intervals"].values())
-            assert len(cfg["events"]) == 2
-            rollback = cfg["events"][-1]
-            assert rollback["reason"]["eventId"] == event["eventId"]
+            assert "rolledBack" not in summary and len(cfg["events"]) == 1
             assert gate.active_for(days[-1]["date"], cfg)["id"] == selected["id"]
-            assert gate.active_for(rollback["effectiveDate"], cfg)["id"] == previous["id"]
-            assert gate.monitor(cfg, days) == summary and len(cfg["events"]) == 2
+            assert gate.active_for("2027-01-01", cfg)["id"] == selected["id"]
+            with patch.object(gate,"new_event",side_effect=AssertionError("Monitor attempted a theory change")):
+                assert gate.monitor(cfg, days) == summary
+                gate.write(folder/"monitor.json",{**summary,"monitorOnly":False,"rolledBack":True})
+                assert gate.monitor(cfg,days)==summary
+            assert len(cfg["events"]) == 1
             assert gate.load(folder/"production.json") == cfg and days == saved
-print("PASS actual monitoring threshold, incomplete block, rollback, and duplicate protection")
+print("PASS observational degradation monitoring without automatic rollback")
 
 # Newly adopted inference must reject mismatched numerical dependencies or Python.
 from core.research_runtime import identity

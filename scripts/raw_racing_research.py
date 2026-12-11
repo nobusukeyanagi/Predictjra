@@ -99,11 +99,14 @@ def eligible_races(days):
             hs=(race.get("modelMeta") or {}).get("indexDetail",{}).get("horses",[])
             if len(hs)>=3:yield day,race,hs
 
-def walk_forward_index_scores(config,days,read_day,*,target_day=None):
+def walk_forward_index_scores(config,days,read_day,*,target_day=None,pending_days=()):
     # Only earlier completed days enter the feature history and training.
     history=defaultdict(list);training=[];wins=[];places=[];last_fit=-100;model=None
     source=config.get("source","raw");context=ix.Context() if source in ("recalculated","hybrid","index-blend","full") else None
-    for i,(day,races) in enumerate(days.items()):
+    completed_count=0
+    pending_days=set(pending_days)
+    for day,races in days.items():
+        i=completed_count
         if len(training)>=MIN_TRAIN_ROWS and i-last_fit>=config["refit"]:
             x=np.asarray(training[-config["window"]:],dtype=float)
             kw=dict(max_iter=config["iterations"],max_leaf_nodes=config["leaves"],min_samples_leaf=70,l2_regularization=config["regularization"])
@@ -133,12 +136,14 @@ def walk_forward_index_scores(config,days,read_day,*,target_day=None):
                    "rawHistoryRunners":sum(x[6]>0 for x in raw_x),"probabilities":probabilities}
             # An unfinalized target is scored without consulting its result,
             # nonstarter labels or same-day raw records.
-            if day==target_day:continue
+            if day==target_day or day in pending_days:continue
             result=race["result"]
             winning={int(n) for n in result["places"][0]};top={int(n) for g in result["places"][:3] for n in g}
             non={int(n) for n in (race.get("modelMeta") or {}).get("nonStarters",[])}
             pending.extend((x,int(h["no"]) in winning,int(h["no"]) in top) for x,h in zip(xx,hs) if int(h["no"]) not in non)
         if day==target_day:return
+        if day in pending_days:continue
+        completed_count+=1
         for x,w,p in pending:training.append(x);wins.append(w);places.append(p)
         completed=[]
         for rec in read_day(day).values():

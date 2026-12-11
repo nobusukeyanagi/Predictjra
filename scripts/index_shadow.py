@@ -69,3 +69,42 @@ def replay_completed(spec, days, read_day):
             raise ValueError("Unknown replay horse")
         out[rid]=deepcopy(pick)
     return out
+
+
+def replay_projection(spec, dated_days, read_day):
+    """One chronological pass for a public-format history incl. pending days.
+
+    No publication or event writes. Incomplete days never enter training or
+    the raw-result history and do not advance the completed-day refit clock.
+    """
+    from continuous_lab import complete_day
+    days={}
+    pending=set()
+    for entry in sorted(dated_days,key=lambda d:d["date"]):
+        day=entry["date"]
+        date.fromisoformat(day)
+        if day in days:raise ValueError("Duplicate projection date")
+        races=entry["races"]
+        if not races:continue
+        if not complete_day(entry):
+            pending.add(day)
+            races=deepcopy(races)
+            for r in races:
+                for field in ("result","winOdds","winReturn","payout","status","stake","winStake"):
+                    r.pop(field,None)
+                (r.get("modelMeta") or {}).pop("nonStarters",None)
+        days[day]=races
+    expected=list(raw.eligible_races(days))
+    if len(expected)!=sum(not raw.old.excluded(r) for races in days.values() for r in races):
+        raise ValueError("Incomplete projection coverage")
+    stream=raw.walk_forward_index_scores(spec["config"],days,read_day,pending_days=pending)
+    picks={}
+    for (day,race,hs),score in zip(expected,stream,strict=True):
+        rid=race["raceId"]
+        if (score["date"],score["id"],score["horses"])!=(day,rid,[int(h["no"]) for h in hs]) or rid in picks:
+            raise ValueError("Projection identity mismatch")
+        p=raw.prediction_from_score(race,hs,score,spec["policy"])
+        main_horse(p)
+        if not set(p["axes"]+p["opponents"])<={int(h["no"]) for h in hs}:raise ValueError("Unknown projection horse")
+        picks[rid]=deepcopy(p)
+    return picks

@@ -220,17 +220,18 @@ def monitor(cfg,days):
         if complete and x["n"]:rows.append({"baseline":x,"candidate":y})
     # Fixed 15-day blocks rather than repeatedly checking the same sample.
     blocks=len(rows)//MONITOR_DATES
-    if not blocks:return {"dates":len(rows),"races":sum(x["baseline"]["n"] for x in rows)}
+    if not blocks:return {"dates":len(rows),"races":sum(x["baseline"]["n"] for x in rows),"monitorOnly":True}
     # Evaluate completed blocks cumulatively; use stringent bound and only new block.
     rows=rows[:blocks*MONITOR_DATES];summary=paired(rows,seed=blocks+79,alpha=.005/(blocks*(blocks+1)))
     summary["blocks"]=blocks
     already=load(GATE/"monitor.json",{})
-    if already.get("eventId")==a["eventId"] and already.get("blocks",0)>=blocks:return already
+    if already.get("eventId")==a["eventId"] and already.get("blocks",0)>=blocks and already.get("monitorOnly") is True:return already
     summary["eventId"]=a["eventId"]
-    if summary["races"]>=MONITOR_MIN_RACES and any(v["delta"]<=-MIN_GAIN and v["upper"]<0 for v in summary["intervals"].values()):
-        if not any(e["event"]=="rollback" and e.get("reason",{}).get("eventId")==a["eventId"] for e in cfg["events"]):
-            new_event(cfg,a["previous"],a,days,"rollback",{"eventId":a["eventId"],"evidence":summary})
-            summary["rolledBack"]=True
+    # Retrospective degradation is evidence for review, not a promotion or
+    # rollback instruction. Subsequent candidates use the ordinary two gates.
+    summary["monitorOnly"]=True
+    summary["degradationDetected"]=summary["races"]>=MONITOR_MIN_RACES and any(
+        v["delta"]<=-MIN_GAIN and v["upper"]<0 for v in summary["intervals"].values())
     write(GATE/"monitor.json",summary);return summary
 
 def adoption_status(champion,hist,current,cfg,day):
@@ -274,7 +275,7 @@ def record_forward_observations(days):
     if changed:write(path,ledger)
 
 def tick(days):
-    cfg=config();monitor(cfg,days);cfg=config()
+    cfg=config();monitor(cfg,days)
     record_forward_observations(days)
     current=active_for(today(),cfg)
     latest=load(STORE/"latest.json")

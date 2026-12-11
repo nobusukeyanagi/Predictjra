@@ -152,3 +152,35 @@ with patch.object(raw,"MIN_TRAIN_ROWS",100):
             except ValueError:pass
             else:raise AssertionError("Missing raw source accepted")
 print("PASS index adoption evidence across year boundaries, corrupt cache recovery and mismatch rejection")
+
+
+# Public-format projection: partial days (even if some outcomes are present)
+# never train, load raw outcomes or advance the refit clock.
+from index_shadow import replay_projection
+project_days=[]
+ordered=sorted(days)
+for day in ordered:
+    rows=deepcopy(days[day])
+    for r in rows:r["status"]="hit"
+    project_days.append({"date":day,"races":rows})
+# First three days completed; fourth partial; last pending.
+project_days[-2]["races"][0].pop("result")
+project_days[-2]["races"][0]["status"]="pending"
+for r in project_days[-1]["races"]:r.pop("result");r["status"]="pending"
+complete={d["date"]:d["races"] for d in project_days[:-2]}
+def read_complete(day):
+    assert day in complete,("Pending raw accessed",day)
+    return {}
+with patch.object(raw,"MIN_TRAIN_ROWS",100):
+    original=deepcopy(project_days)
+    projected=replay_projection(spec,project_days,read_complete)
+    for d in project_days[-2:]:
+        expected=predict_day(spec,complete,d["date"],d["races"],read_complete)
+        assert {rid:projected[rid] for rid in expected}==expected
+    assert project_days==original
+    assert len(projected)==sum(len(d["races"]) for d in project_days)
+    # Altering partial-day outcomes cannot alter any later prediction.
+    changed=deepcopy(project_days)
+    changed[-2]["races"][1]["result"]={"places":[[5],[4],[3]]}
+    assert replay_projection(spec,changed,read_complete)==projected
+print("PASS full chronological projection with partial and pending days excluded from learning")
