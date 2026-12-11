@@ -145,11 +145,13 @@ def main():
                 evidence={}
                 merge_controls(root,state,plan,reports,read_year,lab.old,lab.round_dir(state),evidence)
                 for y in annual:
-                    assert reports[y]["totals"][event["id"]]==research[str(y)]["raw_probability"]
+                    assert reports[y]["totals"][event["id"]]=={k:research[str(y)]["raw_probability"][k] for k in bucket()}
+                    projection.write(lab.round_dir(state)/f"{y}.json",reports[y])
                 assert evidence[event["id"]]==candidate["predictionFingerprints"]
                 # The control is not ranked, and ties cannot pass the gate.
                 next_report={**report,"round":167,"ranked":[candidate],"controls":{event["id"]:candidate}}
-                assert not gate.historical_gate(candidate,next_report,event)["passed"]
+                tie=gate.historical_gate(candidate,next_report,event)
+                assert tie["checks"]=={"researchImprovement":False,"checkImprovement":False} and not tie["passed"]
             # Corrupt an active snapshot: publication fails, preparation
             # rebuilds it from frozen code, leaving canonical data unchanged.
             group=projection.group_for_manifest(m,"live");group.write_text("{}")

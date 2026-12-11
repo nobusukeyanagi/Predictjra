@@ -1,7 +1,7 @@
-"""Restore a trusted adopted source revision and run isolated selection inference.
+"""Restore a trusted adopted source revision for isolated live/replay inference.
 
-This is a read-only verification path, not an automatic production fallback.
-Use a Python executable with the recorded numerical dependency versions.
+Use the recorded Python/platform and numerical dependencies. Never modify
+canonical race data or the adoption record.
 """
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
@@ -117,7 +117,6 @@ def _run(root,event,payload,*,python=None):
     venv is populated from the adopted requirements. A missing exact Python
     patch version or incompatible platform fails closed rather than guessing.
     """
-    from importlib.metadata import version,PackageNotFoundError
     manifest=event["runtimeManifest"]
     expected=manifest["runtime"]
     python=str(python or os.environ.get("PREDICTJRA_FROZEN_PYTHON") or sys.executable)
