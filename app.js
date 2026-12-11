@@ -277,7 +277,7 @@ function renderRaceTable(day) {
   return `      <div class="table-scroll">
         <table class="race-table">
           <thead>
-            <tr class="column-row"><th>レース</th><th>格</th><th>本命</th><th>対抗</th><th>相手</th><th>結果</th><th>判定</th><th>単勝</th><th>三連単</th></tr>
+            <tr class="column-row"><th>レース</th><th>クラス</th><th>本命</th><th>対抗</th><th>相手</th><th>結果</th><th>判定</th><th>単勝</th><th>三連単</th></tr>
           </thead>
           <tbody>${rows}</tbody>
         </table>

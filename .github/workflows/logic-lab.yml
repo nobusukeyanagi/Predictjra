@@ -44,11 +44,11 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.13'
+          python-version: '3.13.18'
           cache: pip
           cache-dependency-path: requirements.txt
       - name: Install test dependencies
-        run: python -m pip install -r requirements.txt pandas numpy
+        run: python -m pip install -r requirements.txt
       - name: Full regression suite (read-only maintenance)
         run: python -u scripts/run_regression_tests.py --profile full --continue-on-error
       - name: Static source audit
@@ -75,13 +75,13 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.13'
+          python-version: '3.13.18'
           cache: pip
           cache-dependency-path: requirements.txt
       - name: Install dependencies and fingerprint environment
         id: deps
         run: |
-          python -m pip install -r requirements.txt pandas numpy
+          python -m pip install -r requirements.txt
           echo "hash=$(python -m pip freeze | LC_ALL=C sort | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Restore exact successful test result
         id: test-cache

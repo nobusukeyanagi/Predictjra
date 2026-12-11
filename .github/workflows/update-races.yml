@@ -74,7 +74,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: '3.13'
+          python-version: '3.13.18'
           cache: 'pip'
 
       - name: Install dependencies
@@ -264,10 +264,10 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: '3.13'
+          python-version: '3.13.18'
 
       - name: Install dependencies
-        run: python -m pip install -r requirements.txt pandas numpy
+        run: python -m pip install -r requirements.txt
 
       - name: Resolve mode, range and output paths
         id: args

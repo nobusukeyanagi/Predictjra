@@ -39,3 +39,29 @@ g=PredictionFingerprint()
 g.add("2026-01-01","a",{"axes":[2,1],"opponents":[3],"excluded":[4]})
 assert f.value()["races"]==1 and f.value()!=g.value()
 print("PASS frozen runtime, dependency and ordered prediction identity")
+
+
+# The numerical runtime must be reproducibly installable by all compute jobs.
+# Keep the lock in requirements.txt, not a second version table.
+from core.research_runtime import PACKAGES
+from importlib.metadata import version
+import re
+import sys
+root=Path(__file__).resolve().parents[1]
+requirements=dict(re.findall(r"^([a-zA-Z0-9_-]+)==([^\s#]+)$",(root/"requirements.txt").read_text(),re.M))
+for name in PACKAGES:
+    assert name in requirements, "Unpinned numerical dependency: "+name
+    if __import__("os").environ.get("GITHUB_ACTIONS")=="true":
+        assert version(name)==requirements[name], (name,version(name),requirements[name])
+workflows=("logic-lab","production-replay","update-races","raw-racing","research-extension")
+versions=set()
+for name in workflows:
+    text=(root/".github/workflows"/(name+".yml")).read_text()
+    values=re.findall(r"python-version:\s*'([0-9]+\.[0-9]+\.[0-9]+)'",text)
+    assert values and len(values)==text.count("python-version:"),name
+    versions.update(values)
+    assert "pip install -r requirements.txt" in text,name
+assert len(versions)==1,versions
+if __import__("os").environ.get("GITHUB_ACTIONS")=="true":
+    assert sys.version.split()[0] in versions
+print("PASS exact Python and numerical dependency pins shared by five compute workflows")

@@ -29,7 +29,7 @@ def main():
                   "trifecta-payout-row","win-payout-stack","win-payout-row","multi-payout-row"):
         assert token in APP and token in CSS, token
     assert "triHit && triRate != null ? percent(triRate) : ''" in APP
-    labels = ["レース","格","本命","対抗","相手","結果","判定","単勝","三連単"]
+    labels = ["レース","クラス","本命","対抗","相手","結果","判定","単勝","三連単"]
     assert "".join(f"<th>{label}</th>" for label in labels) in APP
     widths = [96,60,54,54,168,156,66,90,126]
     assert sum(widths)==870
