@@ -113,7 +113,7 @@ function renderCategoryDistribution(d,groups=categoryGroups(d)){
  // Keep 50–110 as the usual scale, extending rather than clipping exceptional results.
  const min=Math.min(50,Math.floor(Math.min(...values)/10)*10),max=Math.max(110,Math.ceil(Math.max(...values)/10)*10);
  const width=Math.max(300,Math.round(host.clientWidth||640)),left=width<450?92:120,right=width-16;
- const top=5,rowHeight=32,axisY=top+groups.length*rowHeight+2,height=axisY+19;
+ const top=8,step=32/24,slots=groups.map(g=>g.plotted.length||24),axisY=top+slots.reduce((a,b)=>a+b,0)*step+6,height=axisY+19;
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  svg.setAttribute('viewBox','0 0 '+width+' '+height);svg.setAttribute('role','img');
  svg.setAttribute('aria-label','4研究区分の研究評価分布。点は各理論、実線は中央値、破線は採用理論、金色の輪は選出理論。');
@@ -130,16 +130,16 @@ function renderCategoryDistribution(d,groups=categoryGroups(d)){
   add('title',{},'採用理論 '+scoreText(adopted),marker);
  }
  groups.forEach((g,i)=>{
-  const cy=top+i*rowHeight+rowHeight/2;
+  const start=top+slots.slice(0,i).reduce((a,b)=>a+b,0)*step;
+  const cy=start+slots[i]*step/2;
   add('text',{x:left-8,y:cy+4,'text-anchor':'end',fill:'var(--ink)','font-size':width<450?11:12},g.label);
   if(!g.plotted.length)return;
   add('line',{x1:x(g.plotted[0].score),x2:x(g.plotted.at(-1).score),y1:cy,y2:cy,stroke:g.color,'stroke-opacity':.35,'stroke-width':2});
-  // Give every theory a slightly different vertical position within its category.
-  // Score controls only the horizontal coordinate; the vertical offset is decorative.
+  // All populated categories share a continuous, uniformly spaced vertical grid.
+  // Score controls only the horizontal coordinate; alternate slots to avoid a monotonic diagonal.
   const points=g.plotted.map((c,j)=>{
    const n=g.plotted.length,slot=j%2===0?j/2:n-1-Math.floor(j/2);
-   const offset=n>1?(slot/(n-1)-.5)*18:0;
-   return {c,cx:x(c.score),cy:cy+offset};
+   return {c,cx:x(c.score),cy:start+(slot+.5)*step};
   });
   const median=add('line',{x1:x(g.median),x2:x(g.median),y1:cy-12,y2:cy+12,stroke:g.color,'stroke-width':2.3});
   add('title',{},g.label+' 中央値 '+scoreText(g.median),median);
