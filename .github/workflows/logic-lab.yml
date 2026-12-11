@@ -24,7 +24,7 @@ permissions:
   contents: write
   actions: write
 concurrency:
-  group: predictjra-logic-lab
+  group: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_regression == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-regression]'))) && 'predictjra-full-regression' || 'predictjra-logic-lab' }}
   cancel-in-progress: false
 jobs:
   full-regression:
@@ -55,7 +55,7 @@ jobs:
         if: always()
         run: python3 scripts/audit_dependencies.py
   research:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: ${{ !((github.event_name == 'workflow_dispatch' && inputs.full_regression == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-regression]'))) && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     outputs:
