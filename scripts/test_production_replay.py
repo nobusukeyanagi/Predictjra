@@ -92,3 +92,81 @@ with TemporaryDirectory() as tmp:
         assert read_verified_group(first_path,signature,set(picks))==picks
         assert read_verified_group(second_path,signature,set(second_picks))==second_picks
 print("PASS immutable reconstruction snapshots and historical manifest lookup")
+
+
+# End-to-end temporary replay workspace. Inference is a deterministic fixture;
+# settlement, frozen-report verification, manifest, publication and rollback
+# use the real code. No repository data or production event is modified.
+import shutil
+import subprocess
+import continuous_lab as lab
+with TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    source = root/"data/races.json"
+    index = root/"data/history_years/index.json"
+    config = root/"data/history_cache/continuous_lab/promotion/production.json"
+    cache = root/"data/history_cache/production_replay"
+    manifest_path = cache/"manifest.json"
+    output = root/"public"
+    fixture = deepcopy(before)
+    fixture["status"] = "miss"
+    source_days = [{"date":"2026-01-01","races":[fixture]}]
+    new_picks = {fixture["raceId"]:deepcopy(projected["prediction"])}
+    candidate_total = bucket()
+    add(candidate_total,new_picks[fixture["raceId"]],fixture["result"])
+    commit = "a"*40
+    spec = {"family":"index"}
+    report_path = root/"data/history_cache/continuous_lab/rounds/1/report.json"
+    report = {"sourceCommit":commit,"ranked":[{"id":"integration-fixture","spec":spec,"yearly":{"2026":candidate_total}}]}
+    write(source,{"days":source_days})
+    write(index,{"years":[]})
+    write(report_path,report)
+    original_bytes = source.read_bytes()
+    cfg = {"version":gate.VERSION,"events":[]}
+    with patch.multiple(replay_module, ROOT=root, CACHE=cache, CONFIG=config, MANIFEST=manifest_path), patch.object(gate,"CONFIG",config), patch.object(gate,"today",return_value="2026-01-01"), patch.object(gate,"digest",return_value="fixture"), patch.object(lab,"read_year",return_value=source_days), patch.object(replay_module.subprocess,"check_output",return_value=commit+"\n"):
+        event = gate.new_event(cfg,{"id":"integration-fixture","spec":spec,"codeDigest":"fixture"},gate.LEGACY,source_days,"promote",{"round":1,"sourceCommit":commit})
+        with patch.object(replay_module,"replay",return_value=new_picks):
+            assert replay_module.needed()
+            replay_module.prepare()
+            adopted_manifest = replay_module.load(manifest_path)
+            assert adopted_manifest["researchVerification"] and not replay_module.needed()
+            shutil.copytree(root/"data",output/"data")
+            replay_module.publish(output)
+            actual = replay_module.load(output/"data/races.json")["days"][0]["races"][0]
+            assert actual["prediction"] == new_picks[fixture["raceId"]] and actual["result"] == fixture["result"]
+            assert actual["winReturn"] == 500 and actual["payout"] == 6000
+            assert source.read_bytes() == original_bytes
+            # A corrupt checkpoint must block publication, not silently fall back.
+            group = replay_module.group_for_manifest(adopted_manifest,"live")
+            good = group.read_bytes()
+            group.write_text('{"signature":"wrong"}')
+            try:replay_module.publish(output)
+            except ValueError:pass
+            else:raise AssertionError("Corrupt replay was published")
+            replay_module.prepare()
+            assert group.read_bytes() == good
+            # An inconsistent frozen research report must stop reconstruction
+            # and retain the prior completed manifest.
+            wrong = deepcopy(report)
+            wrong["ranked"][0]["yearly"]["2026"]["win"] += 1
+            write(report_path,wrong)
+            previous_manifest = manifest_path.read_bytes()
+            try:replay_module.prepare()
+            except ValueError:pass
+            else:raise AssertionError("Research mismatch accepted")
+            assert manifest_path.read_bytes() == previous_manifest
+            write(report_path,report)
+        with patch.object(gate,"today",return_value="2026-01-02"):
+            gate.new_event(cfg,gate.LEGACY,event,source_days,"rollback",{"eventId":event["eventId"]})
+        # R0 replay uses actual baseline inference, not the fixture above.
+        replay_module.prepare()
+        rollback_manifest = replay_module.load(manifest_path)
+        assert rollback_manifest["id"] == gate.LEGACY["id"]
+        assert rollback_manifest["snapshotId"] != adopted_manifest["snapshotId"]
+        assert replay_module.load_snapshot(adopted_manifest["snapshotId"]) == adopted_manifest
+        shutil.copyfile(source,output/"data/races.json")
+        replay_module.publish(output)
+        restored = replay_module.load(output/"data/races.json")["days"][0]["races"][0]
+        assert restored["prediction"] == fixture["prediction"]
+        assert restored["result"] == fixture["result"] and source.read_bytes() == original_bytes
+print("PASS isolated adoption/replay/publication/rollback integration and corruption recovery")

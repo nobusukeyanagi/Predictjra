@@ -119,3 +119,45 @@ with TemporaryDirectory() as tmp:
         except RuntimeError:pass
         else:raise AssertionError("Changed adopted dependency accepted")
 print("PASS adopted dependency content guard")
+
+
+# Run the actual post-adoption monitor with a complete racing-date block.
+# Repeated monitoring must never generate another rollback event.
+from datetime import date, timedelta
+with TemporaryDirectory() as tmp:
+    folder = Path(tmp)
+    with patch.object(gate, "GATE", folder), patch.object(gate, "CONFIG", folder/"production.json"), patch.object(gate, "today", return_value="2026-12-01"):
+        cfg = {"version": gate.VERSION, "events": []}
+        previous = deepcopy(gate.LEGACY)
+        selected = {"id": "monitor-fixture", "spec": {"family": "index"}, "codeDigest": "fixture"}
+        event = gate.new_event(cfg, selected, previous, [], "promote", {"round": 1})
+        days = []
+        old_pick = {"axes": [1,2], "opponents": [3]}
+        new_pick = {"axes": [4,5], "opponents": [6]}
+        for i in range(gate.MONITOR_DATES):
+            day = (date(2026,12,2)+timedelta(days=i)).isoformat()
+            races = []
+            for j in range((gate.MONITOR_MIN_RACES+gate.MONITOR_DATES-1)//gate.MONITOR_DATES):
+                races.append({"raceId": f"{day}-{j}", "status": "miss", "prediction": deepcopy(new_pick),
+                    "result": {"places": [[1],[2],[3]], "winPayouts": [{"horses":[1],"payout":300}],
+                               "trifectas": [{"horses":[1,2,3],"payout":1800}]},
+                    "modelMeta": {"labProduction": {"eventId":event["eventId"], "previousPrediction":deepcopy(old_pick)}}})
+            days.append({"date":day,"races":races})
+        saved = deepcopy(days)
+        with patch.object(gate, "today", return_value=days[-1]["date"]):
+            incomplete = gate.monitor(cfg, days[:-1])
+            assert incomplete["dates"] == gate.MONITOR_DATES-1 and len(cfg["events"]) == 1
+            damaged = deepcopy(days)
+            damaged[-1]["races"][0]["modelMeta"]["labProduction"]["eventId"] = "wrong"
+            assert gate.monitor(cfg, damaged)["dates"] == gate.MONITOR_DATES-1
+            summary = gate.monitor(cfg, days)
+            assert summary["rolledBack"] and summary["races"] >= gate.MONITOR_MIN_RACES
+            assert all(v["upper"] < 0 for v in summary["intervals"].values())
+            assert len(cfg["events"]) == 2
+            rollback = cfg["events"][-1]
+            assert rollback["reason"]["eventId"] == event["eventId"]
+            assert gate.active_for(days[-1]["date"], cfg)["id"] == selected["id"]
+            assert gate.active_for(rollback["effectiveDate"], cfg)["id"] == previous["id"]
+            assert gate.monitor(cfg, days) == summary and len(cfg["events"]) == 2
+            assert gate.load(folder/"production.json") == cfg and days == saved
+print("PASS actual monitoring threshold, incomplete block, rollback, and duplicate protection")
