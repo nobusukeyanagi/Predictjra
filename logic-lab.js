@@ -389,7 +389,7 @@ function renderProgress(d){
 function renderPolicy(d){
  const activeYears=d.periods?.researchYears||[2022,2023,2024];
  const policy=$('lab-policy-research-years');if(policy)policy.textContent='研究期間｜'+Math.min(...activeYears)+'～'+(validationStart(d)-1)+'年';
- const ext=$('lab-extension-status');if(ext)ext.textContent=d.periods?.extensionYear?'研究期間拡張：'+d.periods.extensionYear+'年の取得・検証待ち（完了後、次ラウンドから追加）':'';
+ const ext=$('lab-extension-status');if(ext){ext.replaceChildren();if(d.periods?.extensionYear)ext.append(node('strong','研究期間拡張'),node('span',d.periods.extensionYear+'年の取得・検証待ち（完了後、次ラウンドから追加）'));}
 }
 function renderComparison(d){
  const c=d.comparison,b=$('lab-yearly'),v=$('lab-validation-yearly');b.replaceChildren();v.replaceChildren();

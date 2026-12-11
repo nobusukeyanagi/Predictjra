@@ -78,6 +78,7 @@
 .lab-policy{font-size:13px;line-height:1.65}
 .lab-policy h3{font-size:14px;color:var(--green);margin:24px 0 10px;padding-top:12px;border-top:1px solid var(--line);font-weight:750}
 .lab-policy p{margin:8px 0;line-height:1.65}
+.lab-policy p>strong:first-child{display:block;font-weight:700;color:var(--ink)}
 .lab-policy-periods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .lab-policy-block{display:flex;flex-direction:column;gap:3px;padding:9px 10px;border:1px solid var(--line);border-radius:5px;background:var(--surface);text-align:center;line-height:1.5}
 .lab-policy-block strong{font-size:13px;color:var(--green)}
@@ -106,14 +107,15 @@
 
 .lab-policy-intro{font-weight:600}
 #lab-extension-status:empty{display:none}
-.lab-policy-deflist{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:10px 0;align-items:baseline}
+.lab-policy-deflist{margin:8px 0}
 .lab-policy-deflist dt{font-weight:700;color:var(--ink)}
 .lab-policy-deflist dd{margin:0;min-width:0}
+.lab-policy-deflist dd+dt{margin-top:8px}
 .lab-policy-conditions{margin:8px 0;padding-left:1.6em;font-weight:700;color:var(--green)}
 .lab-policy-conditions li+li{margin-top:4px}
-.lab-policy-adoption{margin:12px 0;row-gap:10px}
+
 .lab-policy .lab-policy-caution{border-top:1px solid var(--line);padding-top:10px;margin-top:14px}
-@media(max-width:480px){.lab-policy-deflist{column-gap:10px}.lab-policy-adoption{grid-template-columns:1fr;row-gap:3px}.lab-policy-adoption dd+dt{margin-top:6px}}
+
 
 .lab-category-distribution svg text[text-anchor="end"]{font-weight:700}
 
