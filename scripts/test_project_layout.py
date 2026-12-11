@@ -73,6 +73,8 @@ def test_header_has_only_research_link():
     assert "logic-info-button" not in html + js
     assert "logic-modal" not in js + css
     assert "logic-lab.html" in html
+    assert 'src="./assets/prediction-core.js"' in html
+    assert (ROOT / "assets/prediction-core.js").is_file()
     assert "function openIndexDetail" not in js
     assert "race-detail-trigger" not in js + css
     assert "index-modal" not in js + css

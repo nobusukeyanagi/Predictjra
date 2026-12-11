@@ -32,16 +32,9 @@ def main() -> int:
     # All-race purchase requirement: a main is always emitted whenever prediction is valid.
     assert len(prediction["axes"]) == 2 and prediction["axes"][0] in totals
 
-    # UI contract: the new index must remain visible as the rightmost modal column.
+    # The modal was retired; retain the model contract above.
     app = (ROOT / "app.js").read_text(encoding="utf-8")
-    assert "singleEV" in app
-    assert ">単EV</th>" in app
-    single_ev_pos = app.find(">単EV</th>")
-    modal_head_start = app.rfind("<thead>", 0, single_ev_pos)
-    modal_head_end = app.find("</thead>", single_ev_pos)
-    assert modal_head_start >= 0 and modal_head_end > single_ev_pos
-    header = app[modal_head_start:modal_head_end]
-    assert header.rfind(">単EV</th>") > header.rfind(">今回</th>")
+    assert "openIndexDetail" not in app and ">単EV</th>" not in app
 
     print("v68 D-plan singleEV selection contract: OK")
     return 0

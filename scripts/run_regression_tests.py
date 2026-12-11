@@ -28,6 +28,7 @@ QUICK_TESTS = [
     "test_single_win_d3.py",
     "test_v67_single_roi_weights.py",
     "test_v68_d_single_ev.py",
+    "test_current_ui.py",
 ]
 
 

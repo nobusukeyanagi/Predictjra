@@ -63,7 +63,7 @@ def test_summary_counts_any_ticket_hit_and_excludes_debut() -> None:
 
 
 def test_frontend_contract() -> None:
-    app = (ROOT / "app.js").read_text(encoding="utf-8")
+    app = (ROOT / "assets/prediction-core.js").read_text(encoding="utf-8") + (ROOT / "app.js").read_text(encoding="utf-8")
     css = (ROOT / "styles.css").read_text(encoding="utf-8")
 
     # Stable result/summary behavior.  Avoid exact copy assertions for labels that can change.
