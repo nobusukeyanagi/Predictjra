@@ -6,10 +6,11 @@ predictions retain index metadata for the browser's existing fallback.
 import argparse
 import json
 from pathlib import Path
+from jra_grade_catalogue import catalogue, lookup
 
 RACE_FIELDS = (
     "raceId", "horseCount", "horseNames", "horseFrames", "venue", "raceNo",
-    "raceName", "danger", "prediction", "result", "predictionDisabledReason",
+    "raceName", "raceGrade", "grade", "classHint", "raceClass", "danger", "prediction", "result", "predictionDisabledReason",
     "predictionDisabled", "status",
 )
 
@@ -34,14 +35,23 @@ def compact_race(race):
         "title": detail.get("title", ""),
         "horseCount": detail.get("horseCount") or race.get("horseCount") or len(detail.get("horses") or []),
         "prediction": {"excluded": (detail.get("prediction") or {}).get("excluded", [])},
+        "raceConditions": {key: (detail.get("raceConditions") or {})[key] for key in ("grade", "raceClass") if key in (detail.get("raceConditions") or {})},
     }}
     return out
 
-def compact_payload(data):
-    out = {"days": [
-        {"date": day["date"], "races": [compact_race(race) for race in day["races"]]}
-        for day in data["days"]
-    ]}
+def compact_payload(data, grades=None):
+    grades = grades or {}
+    days = []
+    for day in data["days"]:
+        races = []
+        for race in day["races"]:
+            item = compact_race(race)
+            official = lookup(grades, day["date"], race)
+            if official:
+                item["raceGrade"] = official
+            races.append(item)
+        days.append({"date": day["date"], "races": races})
+    out = {"days": days}
     if "productionReplay" in data:
         out["productionReplay"] = data["productionReplay"]
     return out
@@ -52,10 +62,14 @@ def build(root):
     dest.mkdir(parents=True, exist_ok=True)
     sources = [(data / "races.json", dest / "live.json")]
     sources += [(p, dest / p.name) for p in sorted((data / "history_years").glob("????-??.json"))]
+    live = json.loads(sources[0][0].read_bytes())
+    years = {int(day['date'][:4]) for day in live['days']}
+    years.update(int(p.name[:4]) for p, _ in sources[1:])
+    grades = catalogue(years)
     original_size = compact_size = 0
     for source, target in sources:
         raw = source.read_bytes()
-        compact = compact_payload(json.loads(raw))
+        compact = compact_payload(json.loads(raw), grades)
         payload = json.dumps(compact, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         target.write_bytes(payload)
         original_size += len(raw)

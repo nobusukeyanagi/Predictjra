@@ -561,6 +561,23 @@ function trifectaPayoutMarkup(items, rateText = '') {
   ).join('')}</div>`;
 }
 
+function raceGrade(race) {
+  const detail=race?.modelMeta?.indexDetail;
+  const text=[race?.raceGrade,race?.grade,race?.classHint,race?.raceClass,race?.raceName,detail?.title,detail?.raceConditions?.raceClass,detail?.raceConditions?.grade].filter(Boolean).join(' ').normalize('NFKC').toUpperCase();
+  const graded=text.match(/(?:J[・.\s-]*)?G(?:III|II|I|[123])(?![I123A-Z])/);
+  if(graded){
+    const token=graded[0].replace(/[・.\s-]/g,'');
+    return token.replace(/3$/,'III').replace(/2$/,'II').replace(/1$/,'I');
+  }
+  if(/リステッド|\(L\)|(?:^|\s)L(?:\s|$)/.test(text))return 'L';
+  if(/新馬/.test(text)||race?.predictionDisabledReason==='新馬戦')return '新';
+  if(/未勝利/.test(text))return '未';
+  const wins=text.match(/([123])勝/);
+  if(wins)return wins[1]+'勝';
+  if(/オープン|(?:^|[^A-Z])OP(?:[^A-Z]|$)/.test(text))return 'OP';
+  return '—';
+}
+
 function raceNameCell(race) {
   return `<span class="venue">${race.venue}</span> ${race.raceNo}R`;
 }
@@ -701,6 +718,7 @@ function renderRaceTable(day) {
     const opponentCell = debut ? '<span class="no-prediction-label">予想対象外</span>' : predictionBoxes(prediction.opponents || [], r);
     return `<tr class="${rowClass}">
       <td class="race-name">${raceNameCell(r)}</td>
+      <td class="race-grade">${raceGrade(r)}</td>
       <td>${mainCell}</td>
       <td>${secondCell}</td>
       <td>${opponentCell}</td>
@@ -714,7 +732,7 @@ function renderRaceTable(day) {
   return `      <div class="table-scroll">
         <table class="race-table">
           <thead>
-            <tr class="column-row"><th>レース</th><th>本命</th><th>対抗</th><th>相手</th><th>結果</th><th>判定</th><th>単勝</th><th>三連単</th></tr>
+            <tr class="column-row"><th>レース</th><th>格</th><th>本命</th><th>対抗</th><th>相手</th><th>結果</th><th>判定</th><th>単勝</th><th>三連単</th></tr>
           </thead>
           <tbody>${rows}</tbody>
         </table>

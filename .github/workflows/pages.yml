@@ -14,6 +14,7 @@ on:
       - 'logic-lab.css'
       - 'scripts/build_lab_dashboard.py'
       - 'scripts/build_prediction_lists.py'
+      - 'scripts/jra_grade_catalogue.py'
       - 'scripts/production_replay.py'
       - '.github/workflows/pages.yml'
       - 'assets/**'
@@ -62,6 +63,18 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v6
 
+      - name: Determine grade catalogue cache period
+        id: grade-cache-period
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache official JRA grade catalogue
+        uses: actions/cache@v5
+        continue-on-error: true
+        with:
+          path: .ci-grade-cache
+          key: jra-grade-catalogue-v1-${{ steps.grade-cache-period.outputs.month }}
+          restore-keys: jra-grade-catalogue-v1-
+
       - name: Build static artifact
         shell: bash
         run: |
@@ -71,6 +84,7 @@ jobs:
           rsync -a ./ _site/ \
             --exclude '.git/' \
             --exclude '.github/' \
+            --exclude '.ci-grade-cache/' \
             --exclude '_site/' \
             --exclude 'scripts/' \
             --exclude 'docs/' \
