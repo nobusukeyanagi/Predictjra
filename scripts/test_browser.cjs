@@ -69,7 +69,11 @@ async function main(){
     await evaluate("(()=>{const b=document.querySelector('#year-days-"+year+" .day-toggle');b.click();b.click();})()");
     assert.equal(await evaluate("performance.getEntriesByType('resource').filter(r=>r.name.includes('/shards/')).length"),1);
     const desktop=await evaluate("document.querySelector('.race-table').getBoundingClientRect().width");
-    assert.equal(desktop,870);
+    // Collapsed table borders can contribute a fractional CSS pixel.
+    // Keep the declared width contract exact; allow only subpixel rounding in layout.
+    const declared=await evaluate("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--race-table-width'))");
+    assert.equal(declared,870);
+    assert.ok(Math.abs(desktop-declared)<=1,'Unexpected rendered table width: '+desktop);
     await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
     await load('/index.html?mobile=1');
     const mobile=await until(()=>evaluate("document.querySelector('#app .race-table tbody tr')?performance.now():null"));
