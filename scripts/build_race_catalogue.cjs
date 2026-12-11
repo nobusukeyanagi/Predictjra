@@ -5,7 +5,16 @@ const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
 const assert=require('node:assert/strict');
+const vm=require('node:vm');
 const core=require('../assets/prediction-core.js');
+const uiContext=vm.createContext({console});
+const appSource=fs.readFileSync(path.join(__dirname,'../app.js'),'utf8');
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets/prediction-core.js'),'utf8')+'\n'+appSource.slice(0,appSource.indexOf("if (document.readyState === 'loading')")),uiContext);
+const displayRows=vm.runInContext(`days=>{
+  clearRaceDetails();
+  for(const day of days)for(const race of day.races)syncRaceDetailFromData(race,day.date);
+  return days.map(day=>renderRaceTable(day).replace(/<td class="race-grade">[^<]*<\\/td>/g,'<td class="race-grade"></td>'));
+}`,uiContext);
 const root=path.resolve(process.argv[2]||'_site');
 const data=path.join(root,'data'),lists=path.join(data,'race_lists');
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
@@ -34,6 +43,7 @@ function verifyCompact(original,compact){
   const actual=original.filter(day=>day.races?.length);
   assert.deepEqual(actual.map(d=>[d.date,d.races.map(r=>r.raceId)]),compact.map(d=>[d.date,d.races.map(r=>r.raceId)]),'race/date coverage');
   assert.deepEqual(summarize(actual),summarize(compact),'published summary changed');
+  assert.deepEqual(Array.from(displayRows(actual)),Array.from(displayRows(compact)),'published race table changed except grade enrichment');
   originalCount+=actual.reduce((n,d)=>n+d.races.length,0);
 }
 function addYear(year,days,summary){

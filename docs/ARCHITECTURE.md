@@ -1,12 +1,46 @@
 # Predictjra 現行構成
 
-- `scripts/core/policy.py`: 研究期間・評価指標・検証間隔・再取得間隔の共通設定。
-- `scripts/jra/baseline_v68.py`: 既存JRA予想ロジックの固定スナップショット。直接編集せず、新しい候補は別バージョンにする。
-- `scripts/prediction_logic_candidate.py` / `prediction_logic_production.py`: 検証・本番の個別入口。研究理論の採用は別途 promotion_gate が管理する。
-- `continuous_lab.py` / `integrated_research.py` / `theory_lab.py`: 継続研究・4区分の理論生成。旧 `logic_lab.py` は集計・結果検証等の現役依存先のため保持。
-- `raw_racing_data.py` / `build_history_cache.py` / `research_extension.py`: 競走データ補完・履歴再構築・研究期間拡張。
-- `promotion_gate.py` / `production_replay.py`: 採用・復帰・公開予想再構築。
-- `single_win_d2.py` / `single_win_d3.py`: 現役モデルの依存先。世代名のみを理由に削除しない。
-- 6本のActionsと保存済み研究・予想データのパスは維持する。
+## 責務と依存関係
 
-2026-12-11: 機能・予想式を変えない構造整理。既存CLI入口・テストは互換性のため維持する。
+| 領域 | 主な入口 | 依存・保存先 |
+|---|---|---|
+| 01 最新データ取得 | scripts/run_update_races_safe.py, recover_results.py | predict_engine.py → production shim → jra/baseline_v68.py |
+| 02 競走データ補完 | scripts/raw_racing_data.py | build_history_cache.py, raw_acquisition_gate.py, history_cache/raw_racing |
+| 03 理論研究 | scripts/continuous_lab.py | theory_lab.py, integrated_research.py, index_research.py, raw_racing_research.py, promotion_gate.py |
+| 04 予想再構築 | scripts/production_replay.py | 採用イベント・固定スナップショット・再構築キャッシュ |
+| 05 ページ公開 | scripts/build_prediction_lists.py, build_race_catalogue.cjs, build_lab_dashboard.py | 公開用の予想・研究データだけを生成 |
+| 06 研究期間拡張 | scripts/research_extension.py | research_period.py, build_history_cache.py, research_extension |
+| 07 競走格補完 | scripts/race_grade_backfill.py | 検証済み格を history_cache/race_grades に保存 |
+
+- scripts/core/policy.py：共通の研究期間・指標・再取得間隔等。
+- scripts/jra/baseline_v68.py：固定基準ロジック。直接変更しない。
+- scripts/prediction_logic_candidate.py / prediction_logic_production.py：研究・本番の個別入口。
+- scripts/logic_lab.py、single_win_d2.py、single_win_d3.py は現役依存先があるため保持。世代番号やファイルの古さだけで削除しない。
+- 研究・採用・予想データの既存パスとCLIの互換性を維持する。
+
+## 公開フロントエンド
+
+- index.html / logic-lab.html：画面構造と共通ヘッダー。公開時の内容ハッシュでCSS・JSのバージョンを揃える。
+- assets/prediction-core.js：予想一覧表示に必要な既存予想の参照・回収率・枠番計算。ブラウザとNodeの公開ビルドが共用する。予想理論の研究・採用を行わない。
+- app.js：予想一覧の描画・操作・遅延取得。最新2開催日を先行表示し、年度別集計を追加。折りたたみ中は表を生成しない。
+- logic-lab.js：研究結果・進捗・履歴の描画。取得内容に応じて該当セクションだけ更新。
+- styles.css / logic-lab.css：共通・研究固有の表示定義。
+
+## 公開データ契約
+
+- data/race_lists/recent.json：直近2開催日の先行表示。
+- data/race_lists/catalogue.json：全公開年度の成績、日別成績、対応月ファイルの一覧。
+- data/race_lists/shards/YYYY-MM-HASH.json：内容ハッシュ付き月別詳細。開催日を開く場合のみ取得し、同一ファイルは再利用。
+- 先行表示と一覧の公開版が一致することを確認する。旧公開版との混在を避ける。
+- 従来のlive.json・月別JSON・元の公開レースファイルは移行・障害時の互換性のため保持する。
+- 公開ビルド時は全レース・開催日・回収率を照合。格以外の予想一覧の内容も照合する。
+
+## 検証と変更管理
+
+- scripts/test_prediction_frontend.cjs：集計、購入条件、遅延描画の挙動。
+- scripts/test_current_ui.py：現行の9列・枠番・判定マーク・同着表示・モーダル廃止・レイアウト。
+- scripts/run_regression_tests.py --profile quick / full：モデル・データ・現行UIの回帰テスト。
+- docs/legacy-ui-tests/：廃止仕様・過去のUI契約の履歴。現行テストの実行対象外。
+- 変更の際は研究中のチェックポイント・保存済み事実・採用イベントを改変しない。大規模なファイル移動は依存関係を確認して段階的に行う。
+
+2026-12-11: 公開データの分割・キャッシュ・UI責務分離・テスト整理。研究計算の意味を変更しない。

@@ -18,6 +18,12 @@ RACE_FIELDS = (
 
 def compact_race(race):
     out = {key: race[key] for key in RACE_FIELDS if key in race}
+    # The list uses only these official outcome groups. Keep all original facts
+    # in the source snapshot, but avoid transferring unrelated metadata.
+    if isinstance(out.get("result"), dict):
+        out["result"] = {key: out["result"][key] for key in ("places", "winPayouts", "trifectas") if key in out["result"]}
+    if isinstance(out.get("prediction"), dict):
+        out["prediction"] = {key: out["prediction"][key] for key in ("axes", "opponents", "excluded") if key in out["prediction"]}
     meta = race.get("modelMeta")
     if not isinstance(meta, dict):
         return out
@@ -33,6 +39,10 @@ def compact_race(race):
     ):
         out["modelMeta"] = meta
         return out
+    # Horse names are not displayed after the index modal was retired.
+    # Keep them for legacy/debut rows whose field size has to be inferred.
+    if race.get("horseCount"):
+        out.pop("horseNames", None)
     out["modelMeta"] = {"indexDetail": {
         "title": detail.get("title", ""),
         "horseCount": detail.get("horseCount") or race.get("horseCount") or len(detail.get("horses") or []),
