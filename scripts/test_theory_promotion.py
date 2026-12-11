@@ -161,3 +161,19 @@ with TemporaryDirectory() as tmp:
             assert gate.monitor(cfg, days) == summary and len(cfg["events"]) == 2
             assert gate.load(folder/"production.json") == cfg and days == saved
 print("PASS actual monitoring threshold, incomplete block, rollback, and duplicate protection")
+
+# Newly adopted inference must reject mismatched numerical dependencies or Python.
+from core.research_runtime import identity
+from copy import deepcopy
+actual=identity(gate.ROOT)
+manifest={"version":2,"files":{},"runtime":deepcopy(actual)}
+gate.verify_runtime_manifest(manifest)
+manifest["runtime"]["packages"]["numpy"]="different-version"
+try:gate.verify_runtime_manifest(manifest)
+except RuntimeError:pass
+else:raise AssertionError("Changed numerical dependency accepted")
+manifest["runtime"]=deepcopy(actual);manifest["runtime"]["python"]="different-python"
+try:gate.verify_runtime_manifest(manifest)
+except RuntimeError:pass
+else:raise AssertionError("Changed Python accepted")
+print("PASS adopted numerical dependency and Python runtime guards")

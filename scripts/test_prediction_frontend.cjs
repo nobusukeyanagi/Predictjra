@@ -98,3 +98,9 @@ assert.deepEqual(compactFixture.uncertain.horseFrames,compactFixture.original.ho
 ctx.compactFixture=compactFixture;
 assert.equal(vm.runInContext("renderRaceTable({races:[compactFixture.original]})===renderRaceTable({races:[compactFixture.compact]})",ctx),true);
 console.log('PASS redundant frame removal and uncertain-frame preservation');
+
+assert.equal(vm.runInContext("actionsStatus=true; researchAlive({state:'paused',checkpointAt:new Date().toISOString()})",labCtx),false);
+assert.equal(vm.runInContext("researchAlive({state:'research',maintenance:{paused:true}})",labCtx),false);
+assert.equal(vm.runInContext("researchAlive({state:'research'})",labCtx),true);
+assert.equal(vm.runInContext("actionsStatus=null; researchAlive({state:'paused',checkpointAt:new Date().toISOString()})",labCtx),false);
+console.log('PASS maintenance hold overrides running regression and recent checkpoints');

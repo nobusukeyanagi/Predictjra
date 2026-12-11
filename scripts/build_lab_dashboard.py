@@ -87,6 +87,9 @@ def build():
     s=load(STORE/"state.json",{})
     initial=load(INITIAL,{})
     current=round_number(s) if s else 1;years=s.get("years",[])
+    from research_maintenance import pause_after
+    maintenance_boundary=pause_after(ROOT)
+    maintenance_paused=bool(s and maintenance_boundary is not None and current>maintenance_boundary)
     rounds=[];history=[];verified_candidates=0;year_checks=0
     paths=[((int(p.parent.name)-1)*LEGACY_ROUNDS+int(p.name)+1,p)
            for p in (STORE/"epochs").glob("*/*") if p.is_dir() and p.name.isdigit() and p.parent.name.isdigit()]
@@ -265,7 +268,8 @@ def build():
                        "verifiedYears":extension.ready_years(ROOT)},
             "rounds":rounds,"candidateEvaluations":verified_candidates+initial.get("candidateCount",0),
             "candidateYearEvaluations":year_checks+initial.get("candidateCount",0)*len(initial.get("baseline",{}).get("yearly",{})),
-            "state":"research" if s else "not_started",
+            "state":"paused" if maintenance_paused else "research" if s else "not_started",
+            "maintenance":{"paused":maintenance_paused,"pauseAfterRound":maintenance_boundary},
             "comparison":comparison,"history":history,"shadow":shadow_public,
             "rawRacing":{"coverage":load(ROOT/"data/history_cache/raw_racing/coverage.json"),
                          "research":load(ROOT/"data/history_cache/raw_racing/research.json")},

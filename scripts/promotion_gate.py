@@ -47,8 +47,10 @@ def runtime_manifest():
     for name in ("numpy","scipy","scikit-learn","pandas","joblib","threadpoolctl"):
         try:packages[name]=version(name)
         except PackageNotFoundError:packages[name]=None
-    return {"version":1,"commit":subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),
-            "files":files,"python":sys.version.split()[0],"packages":packages}
+    from core.research_runtime import identity
+    return {"version":2,"commit":subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),
+            "files":files,"python":sys.version.split()[0],"packages":packages,
+            "runtime":identity(ROOT)}
 
 def verify_runtime_manifest(manifest):
     if not manifest:return
@@ -57,6 +59,19 @@ def verify_runtime_manifest(manifest):
         path=ROOT/rel
         if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()!=expected:
             raise RuntimeError("Adopted dependency changed: "+rel)
+    if manifest.get("version",1)>=2:
+        from core.research_runtime import identity
+        actual=identity(ROOT)
+        expected=manifest.get("runtime")
+        if not expected:raise RuntimeError("Adopted runtime identity missing")
+        # Numerical dependency versions and Python ABI must agree. pandas is
+        # optional in the live updater and is not a model input; thread limits
+        # are applied explicitly to promoted inference below.
+        for key in ("code","python","platform"):
+            if actual.get(key)!=expected.get(key):raise RuntimeError("Adopted runtime changed: "+key)
+        for name in ("numpy","scipy","scikit-learn","joblib","threadpoolctl"):
+            if actual["packages"].get(name)!=expected["packages"].get(name):
+                raise RuntimeError("Adopted numerical dependency changed: "+name)
 
 def config():
     d=load(CONFIG,{"version":VERSION,"events":[]})
@@ -127,13 +142,17 @@ def fitted_model(days,day,families):
             if lab().excluded(r):continue
             training.extend(lab().features(d["date"],r,True));count+=1
     if count>=lab().MIN_TRAIN and len(prior)-last>=REFIT_DATES:fit_rows=training
-    if fit_rows:mod.fit(fit_rows)
+    if fit_rows:
+        from threadpoolctl import threadpool_limits
+        with threadpool_limits(limits=2):mod.fit(fit_rows)
     return mod
 
 def predict(model,day,r,spec):
     rows=lab().features(day,r)
     n,danger=lab().original_pool(r)
-    p=lab().choose(model.score(rows)[spec["family"]],danger,n,spec)
+    from threadpoolctl import threadpool_limits
+    with threadpool_limits(limits=2):
+        p=lab().choose(model.score(rows)[spec["family"]],danger,n,spec)
     allowed={int(x["horse_number"]) for x in rows}
     assert set(p["axes"]+p["opponents"])<=allowed
     settlement.main_horse(p)
@@ -281,7 +300,12 @@ def tick(days):
         status="comparison_pending"
     effective=None
     if status=="qualified":
-        event=new_event(cfg,{**champion,"codeDigest":digest(),"runtimeManifest":runtime_manifest()},current,days,"promote",
+        runtime=runtime_manifest()
+        research_runtime=latest.get("researchManifest",{}).get("runtime")
+        if research_runtime:
+            from core.research_runtime import verify
+            verify(research_runtime,runtime["runtime"])
+        event=new_event(cfg,{**champion,"codeDigest":digest(),"runtimeManifest":runtime},current,days,"promote",
                         {"mode":"historical-only","round":lab().report_number(latest),
                          "sourceCommit":latest["sourceCommit"],"historical":hist})
         effective=event["effectiveDate"];status="promoted"

@@ -257,6 +257,8 @@ function renderHistory(){
 let actionsStatus=null,actionsCheckedAt=0,actionsCheckBusy=false;
 const actionsURL='https://api.github.com/repos/nobusukeyanagi/Predictjra/actions/workflows/logic-lab.yml';
 function researchAlive(d){
+ // A deliberate round-boundary hold takes precedence over CI activity.
+ if(d?.state==='paused'||d?.maintenance?.paused===true)return false;
  if(actionsStatus!==null)return actionsStatus;
  const age=Date.now()-Date.parse(d?.checkpointAt||'');
  return Number.isFinite(age)&&age<10*60000;
@@ -276,7 +278,7 @@ function paintResearchState(d){
  const alive=researchAlive(d),tile=$('lab-kpis')?.firstElementChild;
  if(tile){
   tile.querySelector('strong').textContent=alive?'研究中':'停止中';
-  tile.title=actionsStatus===null?'Actionsの状態を直接取得できないため、直近の保存時刻から推定しています。':'GitHub Actionsの稼働状況に基づく表示です。';
+  tile.title=d?.state==='paused'||d?.maintenance?.paused===true?'ラウンド境界で保守のため研究を停止しています。':actionsStatus===null?'Actionsの状態を直接取得できないため、直近の保存時刻から推定しています。':'GitHub Actionsの稼働状況に基づく表示です。';
  }
  // Selection groups share one annual computation; mark them together.
  // Index groups are processed one model at a time.
