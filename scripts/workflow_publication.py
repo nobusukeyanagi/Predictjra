@@ -23,6 +23,8 @@ def meaningful(data):
         coverage.pop("updatedAt", None)
         coverage.pop("retry", None)
         coverage.pop("inputRevision", None)
+        coverage.pop("archiveScanRevision", None)
+        coverage.pop("archiveScanVersion", None)
     return value
 
 

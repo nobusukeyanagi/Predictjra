@@ -53,3 +53,9 @@ print("PASS acquisition gate: cooldown, new data, zero gaps and fail-open behavi
 coverage["conflictingRaces"]=2
 assert needs_collection(coverage,"same",at)
 print("PASS unresolved conflict gate")
+
+new=deepcopy(old)
+new["rawRacing"]["coverage"]["archiveScanRevision"]="a"
+new["rawRacing"]["coverage"]["archiveScanVersion"]=1
+assert not changed(old,new)
+print("PASS acquisition scan metadata does not trigger publication")

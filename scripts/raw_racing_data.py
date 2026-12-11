@@ -18,6 +18,7 @@ ROOT=Path(__file__).resolve().parents[1]
 CACHE=ROOT/"data/history_cache"
 STORE=CACHE/"raw_racing"
 VERSION=1
+ARCHIVE_SCAN_VERSION=1
 FIELDS=("race_id","date","race_name","surface","distance_m","direction","weather","track_condition",
         "finish_position","waku","horse_number","horse_name","horse_id","sex_age","weight_carried",
         "jockey","jockey_id","trainer","trainer_id","time","margin","popularity","win_odds",
@@ -231,13 +232,16 @@ def parse_track_condition(text,rid,day,rows):
         raise ValueError("result header course mismatch")
     return cond.group(1)
 
-def fetch_track_condition(rid,day,record):
+def sportsnavi_html(rid):
     url=f"{facts.SPORTSNAVI_BASE}/race/result/{rid[2:]}"
     with urlopen(Request(url,headers={"User-Agent":"Mozilla/5.0"}),timeout=8) as response:
         body=response.read(3_000_000)
         charset=response.headers.get_content_charset() or "utf-8"
+    return body.decode(charset,errors="replace"),url
+
+def apply_track_header(html,url,rid,day,record):
     from bs4 import BeautifulSoup
-    soup=BeautifulSoup(body.decode(charset,errors="replace"),"lxml")
+    soup=BeautifulSoup(html,"lxml")
     # Condition badges sometimes consist only of an image with an alt label.
     for img in soup.find_all("img",alt=True):
         alt=clean(img["alt"])
@@ -255,26 +259,87 @@ def fetch_track_condition(rid,day,record):
         record["sources"].append(url)
     record["trackConditionSource"]=url
 
+def fetch_track_condition(rid,day,record,race):
+    """Try the exact header, then parse the SAME response rather than refetching it."""
+    html,url=sportsnavi_html(rid)
+    try:
+        apply_track_header(html,url,rid,day,record)
+    except ValueError:
+        frame,_=facts.parse_sportsnavi_full_result(html,rid,date.fromisoformat(day))
+        rows=normalize(frame.to_dict("records"))
+        validate(rows,race,day)
+        merge(record,rows,url)
+        fill_race_track_condition(record)
+
+def source_error_kind(exc):
+    message=str(exc).lower()
+    if isinstance(exc,ValueError):
+        if any(v in message for v in ("mismatch","conflicting","duplicate","identity")):
+            return "identity_conflict"
+        return "parse_error"
+    if any(v in message for v in ("429","rate limit","403","forbidden")):
+        return "access_restricted"
+    if any(v in message for v in ("not found","cannot parse","not parsed","missing race name","unavailable")) and "http" not in message:
+        return "parse_error"
+    return "fetch_error"
+
+def source_order(diagnostics,purpose):
+    """Prefer the higher observed gap-closing rate only with adequate evidence.
+    Always retain both sources and preserve the default order for conflicts.
+    """
+    default=("sportsnavi","netkeiba")
+    if purpose=="conflict":return default
+    stats=diagnostics.get("byPurpose",{}).get(purpose,{})
+    a,b=(stats.get(s,{}) for s in default)
+    if min(a.get("attempts",0),b.get("attempts",0))<10:return default
+    def rate(s):return (s.get("resolved",0)+1)/(s["attempts"]+2)
+    return default[::-1] if rate(b)-rate(a)>=.15 else default
+
+def record_source_outcome(diagnostics,purpose,source,before,after,seconds,error=None,rid=None):
+    stats=diagnostics.setdefault("byPurpose",{}).setdefault(purpose,{}).setdefault(source,{})
+    outcome=source_error_kind(error) if error is not None else "resolved" if after==0 else "improved" if after<before else "no_progress"
+    stats["attempts"]=stats.get("attempts",0)+1
+    stats[outcome]=stats.get(outcome,0)+1
+    stats["milliseconds"]=stats.get("milliseconds",0)+max(0,round(seconds*1000))
+    if error is not None:
+        recent=diagnostics.setdefault("recentErrors",[])
+        recent.append({"raceId":rid,"source":source,"purpose":purpose,"kind":outcome,"message":str(error)[:250]})
+        del recent[:-40]
+        if outcome=="parse_error":
+            print("::warning::Raw result parse failed: "+str(rid)+" "+source,flush=True)
+    return outcome
+
+def unresolved_count(record,race):
+    return sum(missing(record.get("rows",{}),race).values())+len(record.get("conflicts",[]))
+
+def archive_scan_needed(previous,revision):
+    return not revision or previous.get("archiveScanRevision")!=revision or previous.get("archiveScanVersion")!=ARCHIVE_SCAN_VERSION
+
 def collect(minutes,max_web):
     started=time.monotonic();deadline=started+60*minutes
     input_revision=source_revision()
     expected=expected_days();race_map={r["raceId"]:(day,r) for day,rs in expected.items() for r in rs}
     records={day:read_day(day) for day in expected}
-    # Reuse both archives first; this avoids unnecessary requests to external sites.
+    previous=load(STORE/"coverage.json",{}) or {}
+    diagnostics=load(STORE/"source_diagnostics.json",{"version":1}) or {"version":1}
+    # Reuse both archives first when their immutable source revision has changed.
     wanted={rid for rid,(day,r) in race_map.items() if missing(records[day].get(rid,{}).get("rows",{}),r)}
     def accept(rid,rows,source):
         if rid not in race_map:return
         day,race=race_map[rid]
         validate(rows,race,day);rec=records[day].setdefault(rid,{})
         merge(rec,rows,source)
-    for day in expected:
-        for rid,rows,source in backfill_rows(day):
-            if rid in wanted:
-                try:accept(rid,rows,source)
-                except ValueError as exc:print("BACKFILL MISMATCH",rid,str(exc),flush=True)
-    for rid,rows,source in archive_rows(wanted):
-        try:accept(rid,rows,source)
-        except ValueError as exc:print("ARCHIVE MISMATCH",rid,str(exc),flush=True)
+    if archive_scan_needed(previous,input_revision):
+        for day in expected:
+            for rid,rows,source in backfill_rows(day):
+                if rid in wanted:
+                    try:accept(rid,rows,source)
+                    except ValueError as exc:print("BACKFILL MISMATCH",rid,str(exc),flush=True)
+        for rid,rows,source in archive_rows(wanted):
+            try:accept(rid,rows,source)
+            except ValueError as exc:print("ARCHIVE MISMATCH",rid,str(exc),flush=True)
+    else:
+        print("ARCHIVE SCAN SKIPPED: unchanged input revision",flush=True)
     corrected=0
     for correction in load(ROOT/"scripts/jra/official_raw_corrections.json",[]):
         rid=correction["raceId"];day=correction["date"]
@@ -307,30 +372,33 @@ def collect(minutes,max_web):
         race=race_map[rid][1];rec=records[day].setdefault(rid,{})
         errors=[]
         gaps=missing(rec.get("rows",{}),race)
-        if set(gaps)=={"track_condition"} and not rec.get("conflicts"):
-            try:
-                fetch_track_condition(rid,day,rec)
-                if not missing(rec["rows"],race):
-                    rec["lastAttempt"]=now()
-                    rec.pop("errors",None)
-                    save_day(day,records[day])
-                    print("TRACK CONDITION",rid,"verified",flush=True)
-                    time.sleep(.2)
-                    continue
-            except Exception as exc:
-                errors.append("track header: "+str(exc)[:500])
-        for fetch in (facts.fetch_sportsnavi_result,facts.fetch_netkeiba_result_with_fallback):
+        purpose="conflict" if rec.get("conflicts") else "track" if set(gaps)=={"track_condition"} else "full"
+        attempted=False
+        for source in source_order(diagnostics,purpose):
             if time.monotonic()>=deadline:break
+            before=unresolved_count(rec,race)
+            if not before:break
+            attempted=True;at=time.monotonic();error=None
             try:
-                frame,_,url=fetch(rid,date.fromisoformat(day))
-                accept(rid,normalize(frame.to_dict("records")),url)
-                fill_race_track_condition(rec)
-                if not missing(rec.get("rows",{}),race) and not rec.get("conflicts"):break
-            except Exception as exc:errors.append(str(exc)[:600])
+                if source=="sportsnavi" and purpose=="track":
+                    fetch_track_condition(rid,day,rec,race)
+                else:
+                    fetch=facts.fetch_sportsnavi_result if source=="sportsnavi" else facts.fetch_netkeiba_result_with_fallback
+                    frame,_,url=fetch(rid,date.fromisoformat(day))
+                    accept(rid,normalize(frame.to_dict("records")),url)
+                    fill_race_track_condition(rec)
+            except Exception as exc:
+                error=exc;errors.append(source+": "+str(exc)[:500])
+            after=unresolved_count(rec,race)
+            outcome=record_source_outcome(diagnostics,purpose,source,before,after,time.monotonic()-at,error,rid)
+            print("RAW SOURCE",rid,purpose,source,outcome,before,after,flush=True)
+            if not after:break
+        if not attempted:continue
         rec["lastAttempt"]=now()
         if errors:rec["errors"]=errors
         else:rec.pop("errors",None)
         save_day(day,records[day])
+        write(STORE/"source_diagnostics.json",diagnostics)
     years={};all_missing=Counter();source_counts=Counter();conflicts=0;conflict_races=[];digest=hashlib.sha256()
     retry_time=datetime.now(timezone.utc);pending=ready=0;next_retry=None
     for day,races in expected.items():
@@ -348,7 +416,7 @@ def collect(minutes,max_web):
                 next_retry=due if next_retry is None else min(next_retry,due)
             all_missing.update(gaps);source_counts.update(urlparse(v).hostname or v for v in rec.get("sources",[]));conflicts+=bool(rec.get("conflicts"))
             digest.update(json.dumps([rid,rows,rec.get("conflicts",[])],ensure_ascii=False,sort_keys=True,separators=(",",":")).encode())
-    result={"version":VERSION,"inputRevision":input_revision,"updatedAt":now(),"years":years,"missingFields":dict(all_missing),
+    result={"version":VERSION,"inputRevision":input_revision,"archiveScanRevision":input_revision,"archiveScanVersion":ARCHIVE_SCAN_VERSION,"updatedAt":now(),"years":years,"missingFields":dict(all_missing),
             "sources":dict(source_counts),"conflictingRaces":conflicts,"conflictDetails":conflict_races,"fingerprint":digest.hexdigest(),
             "retry":{"pendingRaces":pending,"readyRaces":ready,"nextRetryAt":next_retry.isoformat() if next_retry else None}}
     write(STORE/"coverage.json",result);print("RAW COVERAGE",years,flush=True)

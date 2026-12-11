@@ -88,3 +88,29 @@ for fix in fixes:
     assert raw.apply_official_correction(rec,fix,fix["raceId"],fix["date"])
     assert rec["verifiedFields"][key]["previous"]=="40.0"
 print("PASS official correction identity, audit evidence, and repeat safety")
+
+# Source ranking requires comparable evidence and never removes a fallback.
+d={"version":1}
+for _ in range(12):
+    raw.record_source_outcome(d,"track","sportsnavi",10,10,.5)
+    raw.record_source_outcome(d,"track","netkeiba",10,0,.8)
+assert raw.source_order(d,"track")==("netkeiba","sportsnavi")
+assert raw.source_order(d,"full")==("sportsnavi","netkeiba")
+assert raw.source_order(d,"conflict")==("sportsnavi","netkeiba")
+assert raw.source_error_kind(ValueError("race ID/date mismatch"))=="identity_conflict"
+assert raw.source_error_kind(ValueError("result header condition unavailable"))=="parse_error"
+assert raw.source_error_kind(RuntimeError("HTTP 429 rate limited"))=="access_restricted"
+assert raw.archive_scan_needed({}, "a")
+assert not raw.archive_scan_needed({"archiveScanRevision":"a","archiveScanVersion":raw.ARCHIVE_SCAN_VERSION},"a")
+assert raw.archive_scan_needed({"archiveScanRevision":"a","archiveScanVersion":raw.ARCHIVE_SCAN_VERSION},"b")
+from unittest.mock import patch,MagicMock
+frame=MagicMock();frame.to_dict.return_value=[{"race_id":race["raceId"],"date":"2026-01-01","horse_number":n,"horse_name":name,"finish_position":n,"horse_id":100+n,"track_condition":"良"} for n,name in enumerate(["馬A","馬B","馬C"],1)]
+from copy import deepcopy
+rec={"rows":deepcopy(rows)}
+with patch.object(raw,"sportsnavi_html",return_value=("same-page","https://sports.yahoo.co.jp/test")) as fetch, patch.object(raw,"apply_track_header",side_effect=ValueError("header unavailable")),patch.object(raw.facts,"parse_sportsnavi_full_result",return_value=(frame,None)) as parse:
+    raw.fetch_track_condition(race["raceId"],"2026-01-01",rec,race)
+    fetch.assert_called_once()
+    parse.assert_called_once()
+    assert parse.call_args.args[0]=="same-page"
+    assert all(r["track_condition"]=="良" for r in rec["rows"].values())
+print("PASS source outcome statistics, bounded source ordering, archive scan revision, and single-response fallback")
