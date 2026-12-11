@@ -280,7 +280,7 @@ function paintResearchState(d){
   tile.querySelector('strong').textContent=alive?'研究中':'停止中';
   tile.title=d?.state==='paused'||d?.maintenance?.paused===true?'ラウンド境界で保守のため研究を停止しています。':actionsStatus===null?'Actionsの状態を直接取得できないため、直近の保存時刻から推定しています。':'GitHub Actionsの稼働状況に基づく表示です。';
  }
- // Both selection stages run together; index stages are processed in order.
+ // Selection is displayed as one shared stage; index stages are processed in order.
  const cells=Array.from($('lab-rounds')?.children||[]);
  const unfinished=cells.find(cell=>cell.dataset.done!=='true');
  const phase=unfinished?.dataset.phase;
@@ -353,12 +353,28 @@ function renderProgress(d){
     Math.min(categorySize,Math.max(0,(r.expandedDone||0)-(group%2)*categorySize))*years.length;
   }
   const fraction=r?.complete?1:total?Math.max(0,Math.min(1,completed/total)):0;
-  stages.push({label,phase,done:fraction===1,fraction,info:'（'+(r?.complete?total:completed)+'/'+total+' 理論年検証）'});
+  const doneCount=r?.complete?total:Math.max(0,Math.min(total,completed));
+  stages.push({label,phase,done:fraction===1,fraction,completed:doneCount,total,info:'（'+doneCount+'/'+total+' 理論年検証）'});
  });
  stages.push({label:'採用判定',phase:'adoption',done:Boolean(r?.adoptionComplete),fraction:r?.adoptionComplete?1:0});
- for(const stage of stages){
+ const selection=stages.filter(stage=>stage.phase==='selection');
+ const selectionTotal=selection.reduce((n,s)=>n+s.total,0);
+ const selectionCompleted=selection.reduce((n,s)=>n+s.completed,0);
+ const selectionDone=selection.every(s=>s.done);
+ const selectionPair={label:selection.map(s=>s.label).join('・'),phase:'selection',
+  done:selectionDone,fraction:selectionDone?1:selectionTotal?selectionCompleted/selectionTotal:0,
+  info:'（'+selectionCompleted+'/'+selectionTotal+' 理論年検証）',parts:selection};
+ const displayStages=[stages[0],selectionPair,...stages.filter(s=>s.phase!=='generation'&&s.phase!=='selection')];
+ for(const stage of displayStages){
   const cell=node('div','', 'lab-progress-stage');
-  cell.append(node('span',stage.label));
+  if(stage.parts){
+   cell.classList.add('lab-progress-pair');
+   for(const part of stage.parts){
+    const label=node('span',part.label);
+    label.title=part.label+'：'+(part.done?'完了':'')+part.info;
+    cell.append(label);
+   }
+  }else cell.append(node('span',stage.label));
   cell.dataset.phase=stage.phase;cell.dataset.done=String(stage.done);
   cell.dataset.label=stage.label;cell.dataset.info=stage.info||'';
   const percent=Math.round(stage.fraction*10000)/100;
