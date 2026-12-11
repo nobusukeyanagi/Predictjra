@@ -1,0 +1,74 @@
+name: 06 研究期間拡張
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/research-extension.yml','scripts/research_extension.py','scripts/research_period.py','scripts/test_research_period.py']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: predictjra-research-extension
+  cancel-in-progress: false
+jobs:
+  extend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Determine next year from unique adopted theories
+        id: target
+        run: echo "year=$(python3 scripts/research_period.py)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v7
+        if: steps.target.outputs.year != ''
+        with:
+          python-version: '3.13'
+          cache: pip
+      - name: Install and test
+        if: steps.target.outputs.year != ''
+        run: |
+          pip install -r requirements.txt pandas numpy
+          python scripts/test_research_period.py
+          python scripts/test_build_history_cache_backfill.py
+      - name: Acquire and validate year in bounded checkpoints
+        if: steps.target.outputs.year != ''
+        env:
+          YEAR: ${{ steps.target.outputs.year }}
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+          MKL_NUM_THREADS: '2'
+        run: python -u scripts/research_extension.py --year "$YEAR" --minutes 20 --max-web 100
+      - name: Persist historical checkpoints and activate verified year
+        if: always() && steps.target.outputs.year != ''
+        id: save
+        env:
+          YEAR: ${{ steps.target.outputs.year }}
+        run: |
+          if [[ ! -d data/history_cache/research_extension ]]; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history_cache/research_extension
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Research extension: checkpoint $YEAR"
+          pushed=false
+          for n in 1 2 3 4 5 6; do
+            if git push origin HEAD:main; then pushed=true; break; fi
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort; exit 1; }
+            sleep $((n * 3))
+          done
+          [[ "$pushed" == true ]]
+          echo "activated=$(python3 -c 'import sys;sys.path.insert(0,"scripts");import research_period as p;import os;print(str(int(os.environ["YEAR"]) in p.ready_years()).lower())')" >> "$GITHUB_OUTPUT"
+      - name: Refresh raw coverage and publish expanded period
+        if: success() && steps.save.outputs.activated == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh workflow run raw-racing.yml --ref main
+          gh workflow run pages.yml --ref main

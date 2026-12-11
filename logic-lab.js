@@ -195,7 +195,7 @@ function renderRawRacing(d){
  if(report.champion?.config)part.append(node('p','最良理論の情報源：'+(sourceNames[report.champion.config.source||'raw']||'―')+' ｜ 今回の探索：'+(sourceNames[report.lastSource]||'―')));
  if(report.round)part.append(node('p','ラウンド '+fmt(report.round)+' ｜ 検証済み理論数（累計） '+fmt(report.evaluatedTotal)+' ｜ 最良理論の評価値 '+scoreText(report.champion?.development?(report.champion.development.winROI+report.champion.development.triROI)/2:null)));
  adoptionTable(part,['年','検証レース','過去走情報あり','単勝 R0','単勝 最良','三連単 R0','三連単 最良'],Object.entries(report.years||{}).sort((a,b)=>Number(b[0])-Number(a[0])).map(([year,v])=>[year,fmt(v.races),pct(v.runners?100*v.rawHistoryRunners/v.runners:null),pct(v.baseline?.winROI),pct(v.raw_probability?.winROI),pct(v.baseline?.triROI),pct(v.raw_probability?.triROI)]));
- part.append(node('p','競走データ・既存指数・再算出指数を組み合わせ、指数算出式から選馬方法まで探索します。2022～2024年の成績で理論を選定し、2025年以降は検証専用です。未取得項目・初期学習期間を含み、現在の採用判定には使用しません。'+(coverage.fingerprint!==report.fingerprint?' 最新取得分の再検証待ち。':''),'lab-note'));
+ part.append(node('p','競走データ・既存指数・再算出指数を組み合わせ、指数算出式から選馬方法まで探索します。研究期間の成績で理論を選定し、2025年以降は検証専用です。未取得項目・初期学習期間を含み、現在の採用判定には使用しません。'+(coverage.fingerprint!==report.fingerprint?' 最新取得分の再検証待ち。':''),'lab-note'));
 }
 
 function renderHistory(){
@@ -297,9 +297,12 @@ function render(d){
  }
  paintResearchState(d);
  refreshActionsState();
+ const activeYears=d.periods?.researchYears||[2022,2023,2024];
+ const policy=$('lab-policy-research-years');if(policy)policy.textContent='研究期間｜'+Math.min(...activeYears)+'～2024年';
+ const ext=$('lab-extension-status');if(ext)ext.textContent=d.periods?.extensionYear?'研究期間拡張：'+d.periods.extensionYear+'年の取得・検証待ち（完了後、次ラウンドから追加）':'';
  const c=d.comparison,b=$('lab-yearly'),v=$('lab-validation-yearly');b.replaceChildren();v.replaceChildren();
  const end=c?.validationEnd;
- $('lab-comparison-periods').textContent='研究期間：2022/01/01～2024/12/31'+(c?.adopted&&!c.adopted.sameSnapshot?' ｜ 採用理論は採用時の集計結果（再評価待ち）':'');
+ $('lab-comparison-periods').textContent='研究期間：'+(c?.researchYears?.[0]||2022)+'/01/01～2024/12/31'+(c?.adopted&&!c.adopted.sameSnapshot?' ｜ 採用理論は採用時の集計結果（再評価待ち）':'');
  $('lab-validation-period').textContent='判定期間：2025/01/01～'+(end?end.replaceAll('-','/'):'集計対象末日未確認');
  $('lab-validation-best-label').textContent='選出'+(c?.champion?.theoryNumber?'（'+c.champion.theoryNumber+'）':'');
  $('lab-overall-best-label').textContent='最高'+(c?.validationBest?.champion?.theoryNumber?'（'+c.validationBest.champion.theoryNumber+'）':'');
@@ -316,7 +319,7 @@ function render(d){
  if(c){
   const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(a)-Number(b));
   const previous=c.champion,adopted=c.adopted,researchBest=c.researchBest?.champion,validationBest=c.validationBest?.champion;
-  const research=ys.filter(y=>Number(y)>=2022&&Number(y)<=2024),validation=ys.filter(y=>Number(y)>=2025);
+  const research=ys.filter(y=>Number(y)<=2024),validation=ys.filter(y=>Number(y)>=2025);
   const periods=[...research.map(y=>[y,[y],false,b]),['研究期間',research,true,b],...validation.map(y=>[y,[y],false,v]),['判定期間',validation,false,v],['全期間',ys,false,v]];
   for(const [label,subset,official,target] of periods){
    if(!subset.length)continue;

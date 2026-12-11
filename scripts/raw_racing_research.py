@@ -143,7 +143,7 @@ def evaluate_config(config,policies,days=None,read_day=None):
                     history[raw.name(r["horse_name"])].append(r)
         if context:context.update(completed)
         if i%50==0:print("RAW RESEARCH",day,flush=True)
-    dev=[y for y in totals if y in DEV];check=[y for y in totals if y not in DEV]
+    dev=[y for y in totals if int(y)<=2024];check=[y for y in totals if int(y)>=2025]
     base=aggregate(dev,totals,"baseline")
     candidates=[]
     for k,policy in enumerate(policies):

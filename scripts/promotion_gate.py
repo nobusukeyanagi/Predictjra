@@ -212,6 +212,11 @@ def tick(days):
             write(path,trial)
         (GATE/"trial.json").unlink(missing_ok=True)
     status=adoption_status(champion,hist,current,cfg,today())
+    # An already-started older-period round may finish, but cannot promote
+    # against the obsolete period after an extension has been activated.
+    from research_period import ready_years
+    if status=="qualified" and not set(ready_years()).issubset(latest.get("developmentYears",[])):
+        status="comparison_pending"
     effective=None
     if status=="qualified":
         event=new_event(cfg,{**champion,"codeDigest":digest()},current,days,"promote",

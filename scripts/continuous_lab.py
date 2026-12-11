@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 import logic_lab as old
+import research_period as extension
 from build_lab_dashboard import mean_roi, research_score, ranked_for_research, best_for_research
 import theory_lab as theory
 import unified_main as unified
@@ -61,12 +62,16 @@ def fingerprint(days):
 def read_year(commit,year):
     if year>=2026:
         days=[d for d in live_complete(old.source(commit,"data/races.json")["days"]) if int(d["date"][:4])==year]
+    elif year<2022:
+        e=old.source(commit,extension.INDEX)["years"][str(year)]
+        assert e["raceCount"]==extension.COUNTS[year]
+        days=[d for path in e["files"] for d in old.source(commit,path)["days"]]
     else:
         e=next(e for e in old.source(commit,"data/history_years/index.json")["years"] if int(e["year"])==year)
         days=[d for n in e["files"] for d in old.source(commit,"data/history_years/"+n)["days"]]
     ids=[r["raceId"] for d in days for r in d["races"]]
     assert len(ids)==len(set(ids)) and len(days)==len({d["date"] for d in days})
-    if year<2026: assert len(ids)==OLD_COUNTS[year]
+    if year<2026: assert len(ids)==(extension.COUNTS[year] if year<2022 else OLD_COUNTS[year])
     if year==2026: assert len(ids)>=3270
     assert all(complete_day(d) for d in days)
     return sorted(days,key=lambda d:d["date"])
@@ -103,7 +108,7 @@ def prepare_round(s,days):
     # A plan is immutable once started. New results enter the next round,
     # never partway through the five annual checks.
     if (round_dir(s)/"plan.json").exists():return s
-    years=sorted(set(OLD_COUNTS)|{int(d["date"][:4]) for d in live_complete(days)})
+    years=sorted(set(OLD_COUNTS)|set(extension.ready_years(ROOT))|{int(d["date"][:4]) for d in live_complete(days)})
     fp=fingerprint(days)
     same=bool(s.get("sourceCommit") and s.get("fingerprint")==fp and s.get("years")==years)
     return {**s,"sourceCommit":s["sourceCommit"] if same else head(),
@@ -148,6 +153,11 @@ def elite_pools(s):
     paths=[ROOT/r for r in prior_reports(s)]
     if saved.get("version")!=2:
         paths+=list((STORE/"rounds").glob("*/report.json"))+list((STORE/"epochs").glob("*/*/report.json"))
+    period_years=[y for y in s.get("years",[]) if y<=2024] or list(DEV)
+    same_period=saved.get("developmentYears",list(DEV))==period_years
+    comparable=[path for path in paths if (load(path,{}) or {}).get("developmentYears",list(DEV))==period_years]
+    # Old-period parents are seeds only until the first new-period report is available.
+    if comparable and not same_period:paths=comparable
     pools={k:{} for k in RESEARCH_CATEGORIES}
     def retain(category,spec,score):
         if score is None or not math.isfinite(score) or not spec.get("family"):return
@@ -159,11 +169,13 @@ def elite_pools(s):
         key=spec_id(spec)
         previous=pools[category].get(key)
         if previous is None or score>previous["score"]:pools[category][key]={"spec":spec,"score":score}
-    if saved.get("version")==2:
+    if saved.get("version")==2 and (same_period or not comparable):
         for category,entries in saved.get("pools",{}).items():
             for entry in entries:retain(category,entry["spec"],entry["score"])
     for path in set(paths):
-        for record in ranked_for_research(load(path,{}) or {}):
+        report=load(path,{}) or {}
+        if (same_period or comparable) and report.get("developmentYears",list(DEV))!=period_years:continue
+        for record in ranked_for_research(report):
             retain(record.get("category"),record["spec"],research_score(record))
     result={}
     for category,entries in pools.items():
@@ -173,7 +185,7 @@ def elite_pools(s):
             for e in ranked:distinct.setdefault(sha(e["spec"]["config"]),e)
             ranked=list(distinct.values())
         result[category]=ranked[:8]
-    write(STORE/"elite_pools.json",{"version":2,"pools":result})
+    write(STORE/"elite_pools.json",{"version":2,"developmentYears":period_years if same_period or comparable else saved.get("developmentYears",list(DEV)),"pools":result})
     return result
 
 def plan(s):
@@ -373,7 +385,7 @@ def summarize(s,p):
         for y in years:
             for a,v in reports[y]["totals"][k].items():t[a]+=v
         return {**t,**old.ratios(t)}
-    dev=[y for y in s["years"] if y in DEV];check=[y for y in s["years"] if y not in DEV]
+    dev=[y for y in s["years"] if y<=2024];check=[y for y in s["years"] if y>=2025]
     bd=agg("baseline",dev);bc=agg("baseline",check)
     records=[]
     for k,spec in p["specs"].items():

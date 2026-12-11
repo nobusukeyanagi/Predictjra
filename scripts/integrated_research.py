@@ -99,7 +99,13 @@ def advance_expanded(state,plan,read_year,root,directory,max_groups=None):
     def raw_day(day):
         rel=f"data/history_cache/raw_racing/days/{day[:4]}/{day}.json.gz"
         p=subprocess.run(["git","show",plan["rawCommit"]+":"+rel],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
-        return json.loads(gzip.decompress(p.stdout)) if p.returncode==0 else {}
+        if p.returncode==0:return json.loads(gzip.decompress(p.stdout))
+        if int(day[:4])<2022:
+            import raw_racing_data as facts
+            rel=f"data/history_cache/research_extension/{day[:4]}/pairs/{day}.json"
+            p=subprocess.run(["git","show",plan["rawCommit"]+":"+rel],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+            if p.returncode==0:return {rid:{"rows":facts.csv_rows(pair["result"]),"sources":[pair["source"]]} for rid,pair in json.loads(p.stdout).items()}
+        return {}
     for cfg,items in pending[:max_groups]:
         result=raw.evaluate_config(json.loads(cfg),[s["policy"] for _,s in items],days=days,read_day=raw_day)
         assert len(result)==len(items)

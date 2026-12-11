@@ -2,7 +2,7 @@ name: 02 競走データ補完
 on:
   push:
     branches: [main]
-    paths: ['scripts/raw_racing_data.py','scripts/raw_acquisition_gate.py','.github/workflows/raw-racing.yml', 'scripts/workflow_publication.py', 'scripts/test_workflow_efficiency.py', 'requirements.txt']
+    paths: ['scripts/raw_racing_data.py','scripts/raw_acquisition_gate.py','scripts/research_period.py','.github/workflows/raw-racing.yml', 'scripts/workflow_publication.py', 'scripts/test_workflow_efficiency.py', 'requirements.txt']
   workflow_dispatch:
     inputs:
       failure_streak:

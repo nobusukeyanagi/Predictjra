@@ -136,6 +136,8 @@ def build():
     gate_root=STORE/"promotion"
     latest=load(STORE/"latest.json")
     latest_number=round_number(latest) if latest else None
+    research_years=latest.get("developmentYears",[2022,2023,2024]) if latest else [2022,2023,2024]
+    import research_period as extension
     for number,rp in sorted(paths):
         plan=load(rp/"plan.json",{})
         if not plan:continue
@@ -177,9 +179,9 @@ def build():
                 if candidate["checkScore"] is not None and (validation_best is None or candidate["checkScore"]>validation_best["champion"]["checkScore"]):
                     validation_best=entry
                 if idx==0:first_compact=candidate
-                if candidate["score"] is not None and (research_best is None or candidate["score"]>research_best["champion"]["score"]):
+                if report.get("developmentYears",[2022,2023,2024])==research_years and candidate["score"] is not None and (research_best is None or candidate["score"]>research_best["champion"]["score"]):
                     research_best=entry
-                if candidate["totalScore"] is not None and (overall_best is None or candidate["totalScore"]>overall_best["champion"]["totalScore"]):
+                if report.get("developmentYears",[2022,2023,2024])==research_years and candidate["totalScore"] is not None and (overall_best is None or candidate["totalScore"]>overall_best["champion"]["totalScore"]):
                     overall_best=entry
             decision=load(gate_root/"decisions"/f"{number}.json",{})
             if number!=latest_number and decision.get("historical",{}).get("policy") in ("mean-roi-v1","annual-majority-v2","score-majority-v3","score-majority-v4","score-majority-v5","score-majority-v6","period-score-v7"):
@@ -211,7 +213,7 @@ def build():
         champion=candidates[0] if candidates else None
         comparison={"label":f"ラウンド{n}","champion":champion,"researchBest":research_best,
                     "overallBest":overall_best,"validationBest":validation_best,"baseline":baseline,"candidates":candidates,
-                    "sourceCommit":latest.get("sourceCommit"),"gate":champion.get("gate") if champion else None}
+                    "sourceCommit":latest.get("sourceCommit"),"researchYears":research_years,"gate":champion.get("gate") if champion else None}
     elif initial:
         champion=compact(initial.get("finalist"))
         comparison={"label":"初回72候補比較（継続研究前）","champion":champion,"baseline":baselines(initial),
@@ -284,9 +286,12 @@ def build():
     return {"version":1,"publishedAt":datetime.now(timezone.utc).isoformat(),"checkpointAt":updated,
             "round":current,"completedRounds":completed,
             "years":years,"completedTasks":tasks,"totalTasks":len(years)+1,
-            "periods":{"researchYears":[2022,2023,2024],
+            "periods":{"researchYears":[y for y in years if y<=2024] or research_years,
                        "validationYears":[y for y in years if y>=2025],
-                       "validationStartYear":2025,"researchFixed":True},
+                       "validationStartYear":2025,"researchFixed":False,
+                       "targetStartYear":extension.target_start(prod),
+                       "extensionYear":extension.next_year(prod,extension.registry(ROOT)),
+                       "verifiedYears":extension.ready_years(ROOT)},
             "rounds":rounds,"candidateEvaluations":verified_candidates+initial.get("candidateCount",0),
             "candidateYearEvaluations":year_checks+initial.get("candidateCount",0)*len(initial.get("baseline",{}).get("yearly",{})),
             "state":"research" if s else "not_started",

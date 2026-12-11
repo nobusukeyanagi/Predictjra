@@ -67,7 +67,12 @@ def expected_days():
         for d in load(p,{}).get("days",[]):days[d["date"]]=d
     for d in load(ROOT/"data/races.json",{}).get("days",[]):
         if d.get("races") and all(r.get("result") and r.get("status") in ("hit","miss","result-only") for r in d["races"]):days[d["date"]]=d
-    return {day:d["races"] for day,d in sorted(days.items()) if day>="2022-01-01"}
+    import research_period as extension
+    index=extension.registry(ROOT)
+    for year in extension.verified_years(index):
+        for path in index["years"][str(year)]["files"]:
+            for d in load(ROOT/path,{}).get("days",[]):days[d["date"]]=d
+    return {day:d["races"] for day,d in sorted(days.items()) if day>=f"{min([2022,*extension.verified_years(index)])}-01-01"}
 def validate(rows,race,day):
     rid=race["raceId"]
     if any(r["race_id"]!=rid or r["date"]!=day for r in rows.values()):raise ValueError("race ID/date mismatch")
@@ -135,7 +140,10 @@ def archive_rows(wanted):
             except Exception as exc:print("ARCHIVE INVALID",m.group(1),str(exc),flush=True)
 def backfill_rows(day):
     d=load(CACHE/"backfill"/day[:4]/(day+".json"),{})
-    for rid,pair in (d.get("pairs") or {}).items():
+    pairs=d.get("pairs") or {}
+    if int(day[:4])<2022:
+        pairs=load(CACHE/"research_extension"/day[:4]/"pairs"/(day+".json"),{})
+    for rid,pair in pairs.items():
         try:yield rid,csv_rows(pair["result"]),pair.get("source") or "validated-backfill"
         except Exception as exc:print("BACKFILL INVALID",rid,str(exc),flush=True)
 def retry_due(record,at):

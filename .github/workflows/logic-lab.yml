@@ -2,7 +2,7 @@ name: 03 理論研究
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/logic-lab.yml', 'scripts/continuous_lab.py', 'scripts/theory_lab.py', 'scripts/promotion_gate.py', 'scripts/integrated_research.py', 'scripts/index_research.py', 'scripts/raw_racing_research.py', 'scripts/workflow_publication.py', 'scripts/test_workflow_efficiency.py', 'requirements.txt']
+    paths: ['.github/workflows/logic-lab.yml', 'scripts/continuous_lab.py', 'scripts/research_period.py', 'scripts/test_research_period.py', 'scripts/theory_lab.py', 'scripts/promotion_gate.py', 'scripts/integrated_research.py', 'scripts/index_research.py', 'scripts/raw_racing_research.py', 'scripts/workflow_publication.py', 'scripts/test_workflow_efficiency.py', 'requirements.txt']
   workflow_dispatch:
     inputs:
       failure_streak:
@@ -58,6 +58,7 @@ jobs:
         if: steps.test-cache.outputs.cache-hit != 'true'
         run: |
           python scripts/test_continuous_lab.py
+          python scripts/test_research_period.py
           python scripts/test_integrated_research.py
           python scripts/test_settlement_rules.py
           python scripts/test_theory_promotion.py
@@ -98,6 +99,16 @@ jobs:
         run: |
           if [[ "$(python3 scripts/production_replay.py --needed)" == true ]]; then
             gh workflow run production-replay.yml --ref main || echo "::warning::Replay dispatch will retry at next checkpoint"
+          fi
+      - name: Request historical period extension after adoption
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          year=$(python scripts/research_period.py)
+          if [[ -n "$year" && ! -d "data/history_cache/research_extension/$year" ]]; then
+            gh workflow run research-extension.yml --ref main || echo "::warning::Extension will retry on schedule"
           fi
       - name: Check whether public dashboard changed
         if: success()
