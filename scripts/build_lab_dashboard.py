@@ -241,6 +241,16 @@ def build():
                 if item:adopted=compact(item,number)
         adopted["sameSnapshot"]=same_snapshot
         comparison["adopted"]=adopted
+    # The browser needs only event identity, dates, labels and originating round.
+    # Never expose runtime manifests or previous/private inference configurations.
+    public_events=[]
+    for event in prod["events"]:
+        item={k:event[k] for k in ("id","eventId","event","effectiveDate","createdAt","theoryNumber","totalScore") if k in event}
+        reason=event.get("reason",{})
+        item["reason"]={k:reason[k] for k in ("round","eventId") if k in reason}
+        public_events.append(item)
+    replay=load(ROOT/"data/history_cache/production_replay/manifest.json")
+    public_replay={k:replay[k] for k in ("version","eventId","id","theoryNumber","snapshotId") if k in replay} if replay else None
     current_round=next((x for x in rounds if x["round"]==current),None)
     tasks=len(current_round["years"]) if current_round else 0
     return {"version":DASHBOARD_VERSION,"publishedAt":datetime.now(timezone.utc).isoformat(),"checkpointAt":updated,
@@ -260,8 +270,8 @@ def build():
             "rawRacing":{"coverage":load(ROOT/"data/history_cache/raw_racing/coverage.json"),
                          "research":load(ROOT/"data/history_cache/raw_racing/research.json")},
             "initialFactorCoverage":initial.get("factorCoverage",{}),
-            "production":{"events":prod["events"],"monitor":load(gate_root/"monitor.json"),"automaticGate":True,
-                          "replay":load(ROOT/"data/history_cache/production_replay/manifest.json")},
+            "production":{"events":public_events,"monitor":load(gate_root/"monitor.json"),"automaticGate":True,
+                          "replay":public_replay},
             "productionPromoted":any(e["event"]=="promote" for e in prod["events"])}
 
 def main():

@@ -19,6 +19,7 @@ on:
       - 'scripts/test_current_ui.py'
       - 'scripts/test_browser.cjs'
       - 'scripts/audit_dependencies.py'
+      - 'scripts/audit_public_artifact.py'
       - 'scripts/audit_race_integrity.py'
       - 'scripts/test_race_integrity.py'
       - 'scripts/jra_grade_catalogue.py'
@@ -91,26 +92,20 @@ jobs:
           rm -rf _site
           mkdir -p _site
 
-          rsync -a ./ _site/ \
-            --exclude '.git/' \
-            --exclude '.github/' \
-            --exclude '.ci-grade-cache/' \
-            --exclude '_site/' \
-            --exclude 'scripts/' \
-            --exclude 'docs/' \
-            --exclude 'data/history_cache/' \
-            --exclude 'data/market_history.json' \
-            --exclude 'data/popularity_model.json' \
-            --exclude 'data/popularity_model_v54.joblib' \
-            --exclude 'data/rebuild_audit.json' \
-            --exclude 'data/rebuild_diagnostics.json' \
-            --exclude 'data/time_baselines.json' \
-            --exclude 'requirements.txt' \
-            --exclude 'README*' \
-            --exclude '*.zip' \
-            --exclude '__pycache__/' \
-            --exclude '*.pyc' \
-            --exclude '.DS_Store'
+          # Explicit public allowlist. Keep historical raw race files solely
+          # for the existing browser fallback; do not copy repository internals.
+          cp index.html app.js styles.css logic-lab.html logic-lab.js logic-lab.css _site/
+          for asset in favicon.ico favicon.png favicon.svg apple-touch-icon.png CNAME; do
+            if [[ -f "$asset" ]]; then cp "$asset" _site/; fi
+          done
+          mkdir -p _site/assets _site/data/history_years
+          cp assets/prediction-core.js _site/assets/
+          cp data/races.json _site/data/
+          cp data/history_years/index.json _site/data/history_years/
+          for file in data/history_years/????-??.json; do
+            [[ -f "$file" ]] && cp "$file" _site/data/history_years/
+          done
+          if [[ -d images ]]; then cp -a images _site/; fi
 
           # Expose only compact aggregate research data, not raw caches or future picks.
           python3 scripts/production_replay.py --publish _site
@@ -141,6 +136,7 @@ jobs:
               page.write_text(html, encoding="utf-8")
           PY
           touch _site/.nojekyll
+          python3 scripts/audit_public_artifact.py _site
 
       - name: Audit source dependencies and browser behavior on source changes
         if: github.event_name == 'push'

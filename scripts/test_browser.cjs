@@ -127,6 +127,9 @@ async function main(){
     await evaluate("document.querySelector("+JSON.stringify('.year-group[data-year="'+year+'"] .year-toggle')+").click()");
     assert.equal(await evaluate("document.getElementById('year-days-"+year+"').hidden"),false);
     assert.equal(await evaluate("document.querySelectorAll("+JSON.stringify(daySelector+' .race-table tbody tr')+").length"),expectedRows(firstDay),'year reopen lost day table');
+    const recentRowsExpr="Array.from(document.querySelectorAll("+JSON.stringify('[data-day-date="'+firstDate+'"] .race-table tr')+"),r=>Array.from(r.cells,c=>c.textContent.trim()))";
+    const desktopRows=await evaluate(recentRowsExpr);
+    assert.ok(desktopRows.length>1,'desktop recent table missing');
     const desktop=await evaluate("document.querySelector('.race-table').getBoundingClientRect().width");
     // Collapsed table borders can contribute a fractional CSS pixel.
     // Keep the declared width contract exact; allow only subpixel rounding in layout.
@@ -137,6 +140,11 @@ async function main(){
     await load('/index.html?mobile=1');
     const mobile=await until(()=>evaluate("document.querySelector('#app .race-table tbody tr')?performance.now():null"));
     assert.ok(await evaluate('document.documentElement.scrollWidth<=window.innerWidth+1'),'mobile body overflow');
+    assert.deepEqual(await evaluate(recentRowsExpr),desktopRows,'mobile and desktop race table content differs');
+    assert.ok(await evaluate("document.querySelector('.race-table').getBoundingClientRect().width>window.innerWidth"),'mobile table should preserve columns in horizontal scroll');
+    await until(()=>evaluate("document.querySelectorAll('#app .year-group').length>=2"));
+    const mobileYears=await evaluate("Array.from(document.querySelectorAll('.year-group'),g=>({year:g.dataset.year,summary:Array.from(g.querySelectorAll('.year-heading .summary-value'),v=>v.textContent.trim())}))");
+    assert.deepEqual(mobileYears,actualYears,'mobile and desktop annual summaries differ');
     await send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
     failRecent=true;
     await load('/index.html?recent-outage=1');
@@ -154,7 +162,7 @@ async function main(){
     assert.ok(decisionStyles.every(r=>r.weights.every(w=>w>=700)&&r.resultColor===r.decisionColor&&r.correctClass),'adoption score styling');
     assert.notEqual(decisionStyles[0].resultColor,decisionStyles[1].resultColor,'pass/fail must differ');
     assert.deepEqual(errors,[],'uncaught browser errors');
-    console.log('BROWSER PERFORMANCE',JSON.stringify({desktopFirstTableMs:Math.round(first),desktopCatalogueMs:Math.round(complete),mobileFirstTableMs:Math.round(mobile),initialRequests:initial.length,desktopTableWidth:desktop,monthRequests:shards,initialRaceListBytes:initialBytes,annualSummariesVerified:actualYears.length,sameMonthReuseVerified:Boolean(secondDay),differentMonthVerified:Boolean(otherMonth),keyboardVerified:Boolean(secondDay||otherMonth),recentOutageRecoveryVerified:true,unchangedResearchSections:true}));
+    console.log('BROWSER PERFORMANCE',JSON.stringify({desktopFirstTableMs:Math.round(first),desktopCatalogueMs:Math.round(complete),mobileFirstTableMs:Math.round(mobile),initialRequests:initial.length,desktopTableWidth:desktop,monthRequests:shards,initialRaceListBytes:initialBytes,annualSummariesVerified:actualYears.length,sameMonthReuseVerified:Boolean(secondDay),differentMonthVerified:Boolean(otherMonth),keyboardVerified:Boolean(secondDay||otherMonth),recentOutageRecoveryVerified:true,unchangedResearchSections:true,desktopMobileParity:true}));
   }finally{
     socket?.close();child.kill();
     server.close();

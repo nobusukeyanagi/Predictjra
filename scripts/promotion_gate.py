@@ -178,10 +178,10 @@ def new_event(cfg,chosen,previous,days,event,reason):
                    ((event=="promote" and e["id"]==chosen["id"]) or
                     (event=="rollback" and e.get("reason",{}).get("eventId")==reason.get("eventId")))),None)
     if existing:return existing
-    e={"id":chosen["id"],"spec":chosen.get("spec"),"codeDigest":chosen.get("codeDigest"),
+    e={"id":chosen["id"],"spec":deepcopy(chosen.get("spec")),"codeDigest":chosen.get("codeDigest"),
        "eventId":lab().sha([event,chosen["id"],now()])[:16],
-       "effectiveDate":effective_date(days),"createdAt":now(),"event":event,"reason":reason,
-       "previous":{"id":previous["id"],"spec":previous.get("spec"),"codeDigest":previous.get("codeDigest")}}
+       "effectiveDate":effective_date(days),"createdAt":now(),"event":event,"reason":deepcopy(reason),
+       "previous":{"id":previous["id"],"spec":deepcopy(previous.get("spec")),"codeDigest":previous.get("codeDigest")}}
     if chosen.get("runtimeManifest"):e["runtimeManifest"]=deepcopy(chosen["runtimeManifest"])
     if previous.get("runtimeManifest"):e["previous"]["runtimeManifest"]=deepcopy(previous["runtimeManifest"])
     cfg["events"].append(e);write(CONFIG,cfg)
