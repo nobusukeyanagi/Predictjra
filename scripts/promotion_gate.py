@@ -158,6 +158,31 @@ def predict(model,day,r,spec):
     settlement.main_horse(p)
     return p
 
+def index_live_scorer(data,day,event):
+    """Build the live index context using its adoption research period."""
+    from core.frozen_raw_days import reader
+    from core.policy import LIVE_HISTORY_START
+    from index_shadow import prepare_live_scorer
+    origin=next((e for e in reversed(config()["events"]) if e["event"]=="promote" and e["id"]==event["id"]),None)
+    if origin is None:raise RuntimeError("Missing index adoption origin")
+    number=origin.get("reason",{}).get("round")
+    if not isinstance(number,int):raise RuntimeError("Missing index research round")
+    report=load(STORE/"rounds"/str(number)/"report.json")
+    if not report or not report.get("rawCommit"):raise RuntimeError("Missing index research report")
+    candidate=next((c for c in report["ranked"] if c["id"]==event["id"]),None)
+    if not candidate or candidate["spec"]!=event["spec"]:raise RuntimeError("Index specification mismatch")
+    years=sorted(map(int,candidate["yearly"]))
+    commit=lab().head()
+    historical={}
+    for year in years:
+        if year>=LIVE_HISTORY_START or year>int(day[:4]):continue
+        for entry in lab().read_year(commit,year):
+            if entry["date"]<day:historical[entry["date"]]=entry["races"]
+    for entry in lab().live_complete(data["days"]):
+        if entry["date"]<day:historical[entry["date"]]=entry["races"]
+    return prepare_live_scorer(event["spec"],dict(sorted(historical.items())),day,reader(ROOT,commit))
+
+
 def live_context(data,day):
     a=active_for(day)
     if not a.get("spec"):return None
@@ -166,8 +191,11 @@ def live_context(data,day):
     prev=a.get("previous") or LEGACY
     if prev.get("spec") and prev.get("codeDigest")!=digest():raise RuntimeError("Previous theory code changed")
     if prev.get("spec"):verify_runtime_manifest(prev.get("runtimeManifest"))
-    families={a["spec"]["family"]}
-    if prev.get("spec"):families.add(prev["spec"]["family"])
+    active=[e for e in (a,prev) if e.get("spec")]
+    families={e["spec"]["family"] for e in active if e["spec"]["family"]!="expanded"}
+    if any(e["spec"]["family"]=="expanded" for e in active):
+        index={e["id"]:index_live_scorer(data,day,e) for e in active if e["spec"]["family"]=="expanded"}
+        return (a,prev,{"index":index,"selection":fitted_model(data["days"],day,families) if families else None})
     return (a,prev,fitted_model(data["days"],day,families))
 
 def apply_live(r,day,context):
@@ -176,8 +204,14 @@ def apply_live(r,day,context):
     a,prev,model=context;meta=r["modelMeta"]
     # Called after legacy unified selection; keep its original picks for audit.
     original=deepcopy(r["prediction"]);danger=list(r.get("danger") or [])
-    previous=predict(model,day,r,prev["spec"]) if prev.get("spec") else original
-    p=predict(model,day,r,a["spec"])
+    def choose(event):
+        if not event.get("spec"):return original
+        if isinstance(model,dict):
+            if event["spec"]["family"]=="expanded":return model["index"][event["id"]](r)
+            return predict(model["selection"],day,r,event["spec"])
+        return predict(model,day,r,event["spec"])
+    previous=choose(prev)
+    p=choose(a)
     record={"version":VERSION,"id":a["id"],"eventId":a["eventId"],
             "codeDigest":a["codeDigest"],"originalPrediction":original,
             "originalDanger":danger,"previousId":prev["id"],

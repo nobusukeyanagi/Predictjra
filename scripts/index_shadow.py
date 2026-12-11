@@ -108,3 +108,34 @@ def replay_projection(spec, dated_days, read_day):
         if not set(p["axes"]+p["opponents"])<={int(h["no"]) for h in hs}:raise ValueError("Unknown projection horse")
         picks[rid]=deepcopy(p)
     return picks
+
+
+def prepare_live_scorer(spec, prior_days, target_day, read_day):
+    """Fit the chronological context once and reuse it for target race cards."""
+    from continuous_lab import complete_day
+    from threadpoolctl import threadpool_limits
+    date.fromisoformat(target_day)
+    if list(prior_days)!=sorted(prior_days) or any(day>=target_day for day in prior_days):
+        raise ValueError("Only earlier completed dates may train")
+    if any(not complete_day({"date":day,"races":races}) for day,races in prior_days.items()):
+        raise ValueError("Incomplete training date")
+    captured=[]
+    with threadpool_limits(limits=2):
+        for _ in raw.walk_forward_index_scores(spec["config"],{**prior_days,target_day:[]},read_day,
+                                               target_day=target_day,capture_target=captured.append):
+            pass
+    if len(captured)!=1:raise RuntimeError("Missing prepared index context")
+    score=captured[0]
+    def predict(race):
+        r=deepcopy(race)
+        for field in ("result","winOdds","winReturn","payout","status","stake","winStake"):
+            r.pop(field,None)
+        (r.get("modelMeta") or {}).pop("nonStarters",None)
+        with threadpool_limits(limits=2):
+            hs,entry=score(r)
+            pick=raw.prediction_from_score(r,hs,entry,spec["policy"])
+        main_horse(pick)
+        if not set(pick["axes"]+pick["opponents"])<={int(h["no"]) for h in hs}:
+            raise ValueError("Unknown live horse")
+        return deepcopy(pick)
+    return predict

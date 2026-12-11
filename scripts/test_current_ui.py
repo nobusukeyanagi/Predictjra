@@ -49,12 +49,13 @@ def main():
         match=re.search(rf"\.frame-{n}\s*\{{\s*background:\s*#([0-9a-f]{{6}});\s*color:\s*#([0-9a-f]{{6}});",CSS)
         assert match,n
         bg,fg=match.groups()
+        if n==7:assert fg=='ffffff', 'Orange frame must use white text'
         lo,hi=sorted((luminance(bg),luminance(fg)))
         assert (hi+.05)/(lo+.05)>=4.5,(n,bg,fg)
         if n>=3:
             saturation=colorsys.rgb_to_hls(*[int(bg[i:i+2],16)/255 for i in (0,2,4)])[2]
-            assert abs(saturation-.65)<.02,(n,saturation)
-    print("PASS all eight frame contrast ratios >= 4.5 and chromatic saturation ~= 65%")
+            assert abs(saturation-.80)<.02,(n,saturation)
+    print("PASS all eight frame contrast ratios >= 4.5 and chromatic saturation ~= 80%")
     print("Current prediction UI: columns, role marks, payouts, layout and lazy loading OK")
 
 if __name__=="__main__":

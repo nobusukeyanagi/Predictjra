@@ -99,7 +99,27 @@ def eligible_races(days):
             hs=(race.get("modelMeta") or {}).get("indexDetail",{}).get("horses",[])
             if len(hs)>=3:yield day,race,hs
 
-def walk_forward_index_scores(config,days,read_day,*,target_day=None,pending_days=()):
+def score_index_race(config,day,race,hs,history,context,model):
+    source=config.get("source","raw")
+    raw_x=[features(day,race,h,history) for h in hs]
+    xx=[feature_subset(x,config["featureMode"]) for x in raw_x]
+    if source!="raw":
+        recalc=ix.recalculate(day,race,hs,history,config["index"],raw.name) if context else None
+        existing=[ix.existing(h) for h in hs]
+        if source=="existing":xx=[x[:7]+e for x,e in zip(raw_x,existing)]
+        elif source=="recalculated":xx=[x[:7]+z for x,z in zip(raw_x,recalc)]
+        elif source=="hybrid":xx=[x+z for x,z in zip(xx,recalc)]
+        elif source=="index-blend":xx=[x[:7]+e+z for x,e,z in zip(raw_x,existing,recalc)]
+        elif source=="full":xx=[x+e+z for x,e,z in zip(xx,existing,recalc)]
+    probabilities=None
+    if model:
+        w,p=model;x=np.asarray(xx);pw=w.predict_proba(x)[:,1];pp=p.predict_proba(x)[:,1];market=market_proxy(raw_x)
+        probabilities=[pw.tolist(),pp.tolist(),market.tolist()]
+    return {"date":day,"id":race["raceId"],"horses":[int(h["no"]) for h in hs],
+            "rawHistoryRunners":sum(x[6]>0 for x in raw_x),"probabilities":probabilities},xx
+
+
+def walk_forward_index_scores(config,days,read_day,*,target_day=None,pending_days=(),capture_target=None):
     # Only earlier completed days enter the feature history and training.
     history=defaultdict(list);training=[];wins=[];places=[];last_fit=-100;model=None
     source=config.get("source","raw");context=ix.Context() if source in ("recalculated","hybrid","index-blend","full") else None
@@ -113,27 +133,23 @@ def walk_forward_index_scores(config,days,read_day,*,target_day=None,pending_day
             w=HistGradientBoostingClassifier(**kw,random_state=21)
             p=HistGradientBoostingClassifier(**kw,random_state=22)
             w.fit(x,wins[-len(x):]);p.fit(x,places[-len(x):]);model=(w,p);last_fit=i
+        if day==target_day and capture_target is not None:
+            # Capture the fully trained state exactly at the target boundary.
+            # The generator returns before any target outcome/raw is accessed.
+            def score_target(race):
+                hs=(race.get("modelMeta") or {}).get("indexDetail",{}).get("horses",[])
+                if old.excluded(race) or not race.get("prediction") or len(hs)<3:
+                    raise ValueError("Missing target prediction inputs")
+                return hs,score_index_race(config,day,race,hs,history,context,model)[0]
+            capture_target(score_target)
+            return
         pending=[]
         for race in races:
             if old.excluded(race) or not race.get("prediction"):continue
             hs=(race.get("modelMeta") or {}).get("indexDetail",{}).get("horses",[])
             if len(hs)<3:continue
-            raw_x=[features(day,race,h,history) for h in hs]
-            xx=[feature_subset(x,config["featureMode"]) for x in raw_x]
-            if source!="raw":
-                recalc=ix.recalculate(day,race,hs,history,config["index"],raw.name) if context else None
-                existing=[ix.existing(h) for h in hs]
-                if source=="existing":xx=[x[:7]+e for x,e in zip(raw_x,existing)]
-                elif source=="recalculated":xx=[x[:7]+z for x,z in zip(raw_x,recalc)]
-                elif source=="hybrid":xx=[x+z for x,z in zip(xx,recalc)]
-                elif source=="index-blend":xx=[x[:7]+e+z for x,e,z in zip(raw_x,existing,recalc)]
-                elif source=="full":xx=[x+e+z for x,e,z in zip(xx,existing,recalc)]
-            probabilities=None
-            if model:
-                w,p=model;x=np.asarray(xx);pw=w.predict_proba(x)[:,1];pp=p.predict_proba(x)[:,1];market=market_proxy(raw_x)
-                probabilities=[pw.tolist(),pp.tolist(),market.tolist()]
-            yield {"date":day,"id":race["raceId"],"horses":[int(h["no"]) for h in hs],
-                   "rawHistoryRunners":sum(x[6]>0 for x in raw_x),"probabilities":probabilities}
+            entry,xx=score_index_race(config,day,race,hs,history,context,model)
+            yield entry
             # An unfinalized target is scored without consulting its result,
             # nonstarter labels or same-day raw records.
             if day==target_day or day in pending_days:continue

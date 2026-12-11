@@ -184,3 +184,28 @@ with patch.object(raw,"MIN_TRAIN_ROWS",100):
     changed[-2]["races"][1]["result"]={"places":[[5],[4],[3]]}
     assert replay_projection(spec,changed,read_complete)==projected
 print("PASS full chronological projection with partial and pending days excluded from learning")
+
+
+# A prepared live scorer can be reused for every card, with no refit or raw
+# acquisition after the target boundary. Use the actual promotion apply path
+# with a synthetic event, without registering an event in production.
+from index_shadow import prepare_live_scorer
+import promotion_gate as gate
+target=project_days[-1]["date"]
+prior=complete
+with patch.object(raw,"MIN_TRAIN_ROWS",100):
+    expected=predict_day(spec,prior,target,project_days[-1]["races"],read_complete)
+    scorer=prepare_live_scorer(spec,prior,target,read_complete)
+    event={"id":"index-trial","eventId":"e"*16,"codeDigest":"fixture","spec":spec}
+    ctx=(event,gate.LEGACY,{"index":{event["id"]:scorer},"selection":None})
+    for original in project_days[-1]["races"]:
+        race=deepcopy(original)
+        assert scorer(race)==expected[race["raceId"]]
+        gate.apply_live(race,target,ctx)
+        assert race["prediction"]==expected[race["raceId"]]
+        assert race["modelMeta"]["labProduction"]["originalPrediction"]==original["prediction"]
+        assert race["modelMeta"]["labProduction"]["previousPrediction"]==original["prediction"]
+        assert race["winMain"]==race["prediction"]["axes"][0]
+        assert not race.get("result")
+        before=deepcopy(race);gate.apply_live(race,target,ctx);assert before==race
+print("PASS prepared index live scorer and actual live application parity")
