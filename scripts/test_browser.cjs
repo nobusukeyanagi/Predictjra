@@ -1,0 +1,91 @@
+// Exercise the exact static artifact in an actual headless Chrome browser.
+// No third-party browser-testing package is required (Node 24 + CDP).
+const fs=require('node:fs');
+const path=require('node:path');
+const os=require('node:os');
+const http=require('node:http');
+const {spawn}=require('node:child_process');
+const assert=require('node:assert/strict');
+const root=path.resolve(process.argv[2]||'_site');
+const chrome=process.env.CHROME_BIN;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn,limit=20000){
+  const end=Date.now()+limit;
+  do{try{const value=await fn();if(value)return value;}catch(error){}await sleep(50);}while(Date.now()<end);
+  throw Error('Browser condition timed out: '+String(fn).slice(0,180));
+}
+async function main(){
+  if(!chrome)throw Error('CHROME_BIN required');
+  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'predictjra-chrome-'));
+  const server=http.createServer((req,res)=>{
+    let name=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+    if(name===root)name=path.join(root,'index.html');
+    if(!name.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
+    const type={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml'}[path.extname(name)]||'application/octet-stream';
+    fs.readFile(name,(error,bytes)=>{res.writeHead(error?404:200,{'Content-Type':type});res.end(error?'Not found':bytes);});
+  });
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  const base='http://127.0.0.1:'+server.address().port;
+  const child=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+  let socket;
+  try{
+    const port=await until(()=>{try{return Number(fs.readFileSync(path.join(profile,'DevToolsActivePort'),'utf8').split('\n')[0]);}catch{return 0;}});
+    const target=await until(async()=>{const list=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();return list.find(x=>x.type==='page');});
+    socket=new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});
+    const pending=new Map(),errors=[];let seq=0;
+    socket.addEventListener('message',event=>{
+      const msg=JSON.parse(String(event.data));
+      if(msg.id){const task=pending.get(msg.id);if(task){pending.delete(msg.id);msg.error?task.reject(Error(msg.error.message)):task.resolve(msg.result);}}
+      if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.exception?.description||msg.params.exceptionDetails.text);
+    });
+    const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});socket.send(JSON.stringify({id,method,params}));});
+    const evaluate=async expression=>{
+      const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
+      if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
+      return r.result.value;
+    };
+    await send('Runtime.enable');await send('Page.enable');await send('Network.enable');
+    await send('Network.setBlockedURLs',{urls:['https://api.github.com/*']});
+    await send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+    async function load(suffix){
+      await send('Page.navigate',{url:base+suffix});
+      await until(async()=>await evaluate('location.href')===base+suffix);
+    }
+    await load('/index.html');
+    const first=await until(()=>evaluate("document.querySelector('#app .race-table tbody tr')?performance.now():null"));
+    const complete=await until(()=>evaluate("document.querySelector('#app .year-days[data-ready=true]')&&document.querySelectorAll('#app .year-group').length>=2?performance.now():null"));
+    const initial=await evaluate("performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname)");
+    assert.ok(initial.some(x=>x.endsWith('/recent.json')));
+    assert.ok(initial.some(x=>x.endsWith('/catalogue.json')));
+    assert.ok(!initial.some(x=>x.endsWith('/live.json')||x.endsWith('/races.json')||x.includes('/shards/')),'large or monthly payload fetched before user opens date');
+    const year=await evaluate("(()=>{const y=[...document.querySelectorAll('.year-group')].at(-1);y.querySelector('.year-toggle').click();return y.dataset.year;})()");
+    assert.ok(year);
+    await until(()=>evaluate("document.querySelector('#year-days-"+year+"[data-ready=true] .day-card')!==null"));
+    await evaluate("document.querySelector('#year-days-"+year+" .day-toggle').click()");
+    await until(()=>evaluate("document.querySelector('#year-days-"+year+" .race-table tbody tr')!==null"));
+    const shards=await evaluate("performance.getEntriesByType('resource').filter(r=>r.name.includes('/shards/')).length");
+    assert.equal(shards,1,'opening a date should fetch one month');
+    await evaluate("(()=>{const b=document.querySelector('#year-days-"+year+" .day-toggle');b.click();b.click();})()");
+    assert.equal(await evaluate("performance.getEntriesByType('resource').filter(r=>r.name.includes('/shards/')).length"),1);
+    const desktop=await evaluate("document.querySelector('.race-table').getBoundingClientRect().width");
+    assert.equal(desktop,870);
+    await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+    await load('/index.html?mobile=1');
+    const mobile=await until(()=>evaluate("document.querySelector('#app .race-table tbody tr')?performance.now():null"));
+    assert.ok(await evaluate('document.documentElement.scrollWidth<=window.innerWidth+1'),'mobile body overflow');
+    await send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+    await load('/logic-lab.html');
+    await until(()=>evaluate("!document.getElementById('lab-content').hidden&&document.querySelector('#lab-history tr')!==null"));
+    const stable=await evaluate("(()=>{const a=document.querySelector('#lab-candidates tr'),b=document.querySelector('#lab-history tr');render({...data,checkpointAt:new Date().toISOString()});return a===document.querySelector('#lab-candidates tr')&&b===document.querySelector('#lab-history tr');})()");
+    assert.equal(stable,true,'unchanged research sections were replaced');
+    assert.deepEqual(errors,[],'uncaught browser errors');
+    console.log('BROWSER PERFORMANCE',JSON.stringify({desktopFirstTableMs:Math.round(first),desktopCatalogueMs:Math.round(complete),mobileFirstTableMs:Math.round(mobile),initialRequests:initial.length,desktopTableWidth:desktop,monthRequests:shards,unchangedResearchSections:true}));
+  }finally{
+    socket?.close();child.kill();
+    server.close();
+    await sleep(200);
+    fs.rmSync(profile,{recursive:true,force:true,maxRetries:3});
+  }
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});

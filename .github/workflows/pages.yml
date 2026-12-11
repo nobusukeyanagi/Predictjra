@@ -17,6 +17,8 @@ on:
       - 'scripts/build_race_catalogue.cjs'
       - 'scripts/test_prediction_frontend.cjs'
       - 'scripts/test_current_ui.py'
+      - 'scripts/test_browser.cjs'
+      - 'scripts/audit_dependencies.py'
       - 'scripts/jra_grade_catalogue.py'
       - 'scripts/race_grade_backfill.py'
       - 'scripts/production_replay.py'
@@ -133,6 +135,17 @@ jobs:
               page.write_text(html, encoding="utf-8")
           PY
           touch _site/.nojekyll
+
+      - name: Audit source dependencies and browser behavior on source changes
+        if: github.event_name == 'push'
+        run: |
+          python3 scripts/audit_dependencies.py
+          CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [[ -z "$CHROME_BIN" ]]; then
+            echo "::warning::Chrome unavailable on runner; browser check omitted"
+          else
+            CHROME_BIN="$CHROME_BIN" node scripts/test_browser.cjs _site
+          fi
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
