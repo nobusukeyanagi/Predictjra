@@ -136,11 +136,9 @@ function renderCategoryDistribution(d,groups=categoryGroups(d)){
   if(!g.plotted.length)return;
   add('line',{x1:x(g.plotted[0].score),x2:x(g.plotted.at(-1).score),y1:cy,y2:cy,stroke:g.color,'stroke-opacity':.35,'stroke-width':2});
   // All populated categories share a continuous, uniformly spaced vertical grid.
-  // Score controls only the horizontal coordinate; alternate slots to avoid a monotonic diagonal.
-  const points=g.plotted.map((c,j)=>{
-   const n=g.plotted.length,slot=j%2===0?j/2:n-1-Math.floor(j/2);
-   return {c,cx:x(c.score),cy:start+(slot+.5)*step};
-  });
+  // Place theories in ascending theory-number order, independently of their scores.
+  const ordered=[...g.plotted].sort((a,b)=>String(a.theoryNumber||a.id||'').localeCompare(String(b.theoryNumber||b.id||''),'ja',{numeric:true}));
+  const points=ordered.map((c,j)=>({c,cx:x(c.score),cy:start+(j+.5)*step}));
   const median=add('line',{x1:x(g.median),x2:x(g.median),y1:cy-12,y2:cy+12,stroke:g.color,'stroke-width':2.3});
   add('title',{},g.label+' 中央値 '+scoreText(g.median),median);
   for(const p of points){
