@@ -1,4 +1,4 @@
-from race_grade_backfill import grade, parse, known
+from race_grade_backfill import grade, parse, known, verified_grade
 
 assert grade("３歳以上３勝クラス(1600万下)")=="3勝"
 assert grade("ラピスラズリステークス L 3歳以上オープン")=="L"
@@ -7,6 +7,13 @@ assert grade("サラ系3歳上1000万円以下")=="2勝"
 assert grade("メイクデビュー中山")=="新"
 assert grade("南総ステークス") is None
 assert known({"modelMeta":{"indexDetail":{"raceConditions":{"raceClass":"1勝クラス"}}}})=="1勝"
+assert known({"raceGrade":"新","raceName":"メイクデビュー中山"})=="新"
+assert known({"raceGrade":"未","raceName":"競走"})=="未"
+assert known({"raceGrade":"L","raceClass":"オープン"})=="L"
+assert known({"raceClass":"2勝クラス","raceGrade":"3勝"}) is None
+assert verified_grade({"grade":"L","date":"2026-12-06"},"2026-12-06")=="L"
+assert verified_grade({"grade":"L","date":"2026-12-06"},"2026-12-07") is None
+assert verified_grade({"grade":"不明","date":"2026-12-06"},"2026-12-06") is None
 html="""<h2>2026年12月6日（日）</h2><table>
 <tr><td>9R</td><td><a href="/keiba/race/index/2606050209">南総ステークス</a>3歳以上3勝クラス</td></tr>
 <tr><td>10R</td><td><a href="/keiba/race/result/2606050210">市川ステークス</a>3歳以上3勝クラス</td></tr>

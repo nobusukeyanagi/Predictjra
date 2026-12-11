@@ -8,7 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 from jra_grade_catalogue import catalogue, lookup
-from race_grade_backfill import stored, known
+from race_grade_backfill import stored, known, verified_grade
 
 RACE_FIELDS = (
     "raceId", "horseCount", "horseNames", "horseFrames", "venue", "raceNo",
@@ -51,7 +51,7 @@ def compact_payload(data, grades=None, saved=None):
             item = compact_race(race)
             official = lookup(grades, day["date"], race)
             record = saved.get(str(race.get("raceId")), {})
-            verified = record.get("grade") if record.get("date") == day["date"] else None
+            verified = verified_grade(record, day["date"])
             resolved = official or verified or known(race)
             if resolved:
                 item["raceGrade"] = resolved

@@ -41,12 +41,26 @@ def grade(text):
 def known(race):
     detail = (race.get("modelMeta") or {}).get("indexDetail") or {}
     cond = detail.get("raceConditions") or {}
-    # Prefer explicit grade/class. Never infer from the word stakes or race number.
-    return grade(" ".join(str(v) for v in (
-        race.get("raceGrade"),race.get("grade"),race.get("classHint"),
-        race.get("raceClass"),race.get("raceName"),detail.get("title"),
-        cond.get("grade"),cond.get("raceClass"),race.get("predictionDisabledReason")
-    ) if v))
+    # Preserve explicit short codes even when surrounding text has no class.
+    # A specific graded/listed designation takes precedence over generic open class.
+    explicit = [grade(v) for v in (
+        race.get("raceGrade"),race.get("grade"),cond.get("grade"),
+        race.get("raceClass"),cond.get("raceClass"),race.get("classHint"),
+        race.get("predictionDisabledReason")
+    )]
+    named = grade(" ".join(str(v) for v in (race.get("raceName"),detail.get("title")) if v))
+    codes = [c for c in [*explicit, named] if c]
+    specific = {c for c in codes if c.startswith(("G","JG")) or c == "L"}
+    if len(specific) == 1:
+        return next(iter(specific))
+    if len(specific) > 1 or len(set(codes)) > 1:
+        return None
+    return codes[0] if codes else None
+
+def verified_grade(record, day):
+    if isinstance(record,dict) and record.get("date")==day and record.get("grade") in CODES:
+        return record["grade"]
+    return None
 
 def load(path, default):
     try:
@@ -145,7 +159,7 @@ def collect(limit, seconds):
     attempts = load(STORE/"attempts.json",{})
     meetings = defaultdict(list)
     for rid,(day,race) in all_races.items():
-        if rid not in records and not known(race):
+        if not verified_grade(records.get(rid),day) and not known(race):
             meetings[(day,rid[2:10])].append(rid)
     now = time.time()
     queue = [(day,prefix) for day,prefix in meetings if now-float(attempts.get(prefix,0))>=21600]
@@ -158,7 +172,7 @@ def collect(limit, seconds):
         try:
             found,url = fetch(prefix,day)
             for rid,g in found.items():
-                if rid in all_races and all_races[rid][0]==day and rid not in records:
+                if rid in all_races and all_races[rid][0]==day and not verified_grade(records.get(rid),day):
                     records[rid]={"grade":g,"source":url,"date":day}
                     changed.add(rid[:4])
             print("MEETING",day,prefix,len(found),flush=True)
@@ -173,7 +187,7 @@ def collect(limit, seconds):
     years=defaultdict(Counter)
     for rid,(day,race) in all_races.items():
         years[day[:4]]["total"]+=1
-        years[day[:4]]["known"]+=bool(records.get(rid,{}).get("grade") or known(race))
+        years[day[:4]]["known"]+=bool(verified_grade(records.get(rid),day) or known(race))
     coverage={y:{"total":v["total"],"known":v["known"],"missing":v["total"]-v["known"]} for y,v in sorted(years.items())}
     save(STORE/"coverage.json",coverage)
     print("GRADE COVERAGE",json.dumps(coverage,ensure_ascii=False),flush=True)
