@@ -72,7 +72,10 @@ def test_header_has_only_research_link():
     css = (ROOT / "styles.css").read_text(encoding="utf-8")
     assert "logic-info-button" not in html + js
     assert "logic-modal" not in js + css
-    assert "logic-lab.html" in html and "function openIndexDetail" in js
+    assert "logic-lab.html" in html
+    assert "function openIndexDetail" not in js
+    assert "race-detail-trigger" not in js + css
+    assert "index-modal" not in js + css
 
 
 def main():
