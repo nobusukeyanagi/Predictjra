@@ -13,6 +13,7 @@ import hashlib
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -69,7 +70,7 @@ def candidate_status() -> str:
 def selected_tests(profile: str) -> list[Path]:
     if profile == "quick":
         return [SCRIPTS / name for name in QUICK_TESTS]
-    return sorted(SCRIPTS.glob("test_*.py"))
+    return sorted(SCRIPTS.glob("test_*.py")) + [SCRIPTS / "test_prediction_frontend.cjs"]
 
 
 def main() -> int:
@@ -92,7 +93,7 @@ def main() -> int:
 
     if not args.skip_compile:
         print("\n== compileall ==")
-        if not compileall.compile_dir(ROOT, quiet=1):
+        if not (compileall.compile_dir(SCRIPTS, quiet=1) and all(compileall.compile_file(p, quiet=1) for p in ROOT.glob("*.py"))):
             print("Python compile check failed.", file=sys.stderr)
             return 1
 
@@ -105,8 +106,16 @@ def main() -> int:
     for path in tests:
         rel = str(path.relative_to(ROOT))
         print(f"\n== {rel} ==")
-        result = subprocess.run([sys.executable, str(path)], cwd=ROOT, env=env, check=False)
-        if result.returncode != 0:
+        started = time.monotonic()
+        command = ["node" if path.suffix == ".cjs" else sys.executable, str(path)]
+        try:
+            result = subprocess.run(command, cwd=ROOT, env=env, check=False, timeout=300)
+            passed = result.returncode == 0
+        except subprocess.TimeoutExpired:
+            passed = False
+            print("Test timed out", file=sys.stderr)
+        print(f"TEST RESULT {rel}: {'PASS' if passed else 'FAIL'} ({time.monotonic() - started:.2f}s)", flush=True)
+        if not passed:
             failures.append(rel)
             if not args.continue_on_error:
                 break
