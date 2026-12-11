@@ -351,7 +351,7 @@ function render(d){
  $('lab-overall-period').textContent=c?.validationBest&&c.validationBest.sourceCommit!==c?.sourceCommit?'最高理論は記録時点の判定期間の集計結果を表示。':'';
  $('lab-previous-label').textContent="選出"+(c?.champion?.theoryNumber?"（"+c.champion.theoryNumber+"）":"");
  $('lab-best-label').textContent="採用"+(c?.adopted?.theoryNumber?"（"+c.adopted.theoryNumber+"）":"");
- $('lab-selected-heading').textContent='選出理論'+(c?.champion?.theoryNumber?' '+c.champion.theoryNumber:'');
+ $('lab-selected-heading').textContent='選出理論'+(c?.champion?.theoryNumber?'：'+c.champion.theoryNumber:'');
  $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?c.label+' 研究結果':c.label):'研究結果（集計待ち）';
  if(c){
   const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(a)-Number(b));
