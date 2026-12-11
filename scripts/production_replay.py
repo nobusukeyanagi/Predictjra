@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Replay the adopted theory for public display; canonical predictions are immutable."""
 from __future__ import annotations
-import argparse, hashlib, json, re
+import argparse, hashlib, json, re, subprocess
 from copy import deepcopy
 from pathlib import Path
 import settlement_rules as settlement
@@ -52,7 +52,7 @@ def needed():
     if not es:return False
     m=load(MANIFEST,{})
     return (m.get("version")!=VERSION or m.get("eventId")!=es[-1]["eventId"] or
-            m.get("signatures")!=signatures(groups()) or not m.get("predictionDigests") or
+            m.get("signatures")!=signatures(groups()) or not m.get("predictionDigests") or not m.get("snapshotId") or
             (bool(es[-1].get("spec")) and not m.get("researchVerification")))
 
 def excluded(r):
@@ -157,33 +157,69 @@ def read_verified_group(path,signature,expected):
         pass
     return None
 
+def snapshot_group_path(eid,key,signature,digest):
+    if not re.fullmatch(r"[a-f0-9]{16}",eid) or not re.fullmatch(r"(?:live|\d{4})",key):
+        raise ValueError("Invalid snapshot group")
+    if any(not re.fullmatch(r"[a-f0-9]{64}",v) for v in (signature,digest)):
+        raise ValueError("Invalid snapshot digest")
+    return CACHE/"snapshots"/eid/(key+"-"+signature+"-"+digest+".json")
+
+def archive_manifest(manifest):
+    """Keep a content-addressed record of every completed replay snapshot."""
+    identity=prediction_digest(manifest)
+    archived={**manifest,"snapshotId":identity}
+    path=CACHE/"manifests"/(identity+".json")
+    if path.exists() and load(path)!=archived:raise ValueError("Immutable manifest mismatch")
+    if not path.exists():write(path,archived)
+    return archived
+
+def load_snapshot(identity):
+    if not re.fullmatch(r"[a-f0-9]{64}",identity):raise ValueError("Invalid snapshot ID")
+    m=load(CACHE/"manifests"/(identity+".json"))
+    if not m or m.get("snapshotId")!=identity or prediction_digest({k:v for k,v in m.items() if k!="snapshotId"})!=identity:
+        raise ValueError("Missing or corrupt archived manifest")
+    return m
+
+def group_for_manifest(m,key):
+    if m.get("snapshotId"):
+        return snapshot_group_path(m["eventId"],key,m["signatures"][key],m["predictionDigests"][key])
+    return CACHE/m["eventId"]/(key+".json")
+
 def prepare():
     es=events()
     if not es:return
     event=es[-1];eid=event["eventId"]
     if not re.fullmatch(r"[a-f0-9]{16}",eid):raise ValueError("Invalid event ID")
     if event.get("spec"):
-        from promotion_gate import digest
+        from promotion_gate import digest,verify_runtime_manifest
         if event["spec"].get("family")=="expanded" or event.get("codeDigest")!=digest():
             raise ValueError("No validated production inference for event")
+        verify_runtime_manifest(event.get("runtimeManifest"))
     evidence=verify_adoption(event,es)
     source=groups();sigs=signatures(source);seen=set();digests={}
+    previous=load(MANIFEST,{})
     for key,paths in source.items():
         p=CACHE/eid/(key+".json")
         days=[d for path in paths for d in load(path)["days"]]
         expected={r["raceId"] for d in days for r in d["races"] if not excluded(r)}
-        picks=read_verified_group(p,sigs[key],expected)
+        picks=None
+        if previous.get("eventId")==eid and previous.get("signatures",{}).get(key)==sigs[key] and previous.get("predictionDigests",{}).get(key):
+            picks=read_verified_group(group_for_manifest(previous,key),sigs[key],expected)
+        if picks is None:picks=read_verified_group(p,sigs[key],expected)
         if picks is None:
             picks=replay(days,event)
             if set(picks)!=expected:raise ValueError("Incomplete replay")
-            write(p,{"version":VERSION,"signature":sigs[key],"predictions":picks,
-                     "predictionDigest":prediction_digest(picks)})
         if seen.intersection(picks):raise ValueError("Duplicate race across groups")
         digests[key]=prediction_digest(picks)
+        snapshot=snapshot_group_path(eid,key,sigs[key],digests[key])
+        if read_verified_group(snapshot,sigs[key],expected) is None:
+            write(snapshot,{"version":VERSION,"signature":sigs[key],"predictions":picks,
+                            "predictionDigest":digests[key]})
         seen.update(picks);print("REPLAY READY",key,len(picks),flush=True)
     manifest={"version":VERSION,"eventId":eid,"id":event["id"],"theoryNumber":label(event,es),"signatures":sigs,"predictionDigests":digests}
     if evidence:manifest["researchVerification"]=evidence["identity"]
-    write(MANIFEST,manifest)
+    manifest["sourceCommit"]=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
+    write(MANIFEST,archive_manifest(manifest))
 
 def apply_prediction(r,p,m):
     settlement.main_horse(p)
@@ -218,6 +254,7 @@ def publish(output):
     if not es:return
     source=groups();m=load(MANIFEST)
     if m:
+        if m.get("snapshotId") and load_snapshot(m["snapshotId"])!=m:raise ValueError("Active manifest does not match archive")
         if m.get("version")!=VERSION or m["eventId"] not in {e["eventId"] for e in es}:raise ValueError("Invalid replay manifest")
         if m["signatures"]!=signatures(source):raise RuntimeError("Stale replay; retain previous complete deployment")
         registered=next(e for e in es if e["eventId"]==m["eventId"])
@@ -230,7 +267,7 @@ def publish(output):
     for key,paths in source.items():
         picks=None
         if m["eventId"]!="initial":
-            saved=load(CACHE/m["eventId"]/(key+".json"),{})
+            saved=load(group_for_manifest(m,key),{})
             if saved.get("signature")!=m["signatures"][key]:raise ValueError("Replay group mismatch")
             picks=saved["predictions"]
             if m.get("predictionDigests",{}).get(key)!=prediction_digest(picks):
@@ -260,9 +297,11 @@ def publish(output):
 def main():
     p=argparse.ArgumentParser();g=p.add_mutually_exclusive_group(required=True)
     g.add_argument("--needed",action="store_true");g.add_argument("--prepare",action="store_true");g.add_argument("--publish",type=Path)
+    g.add_argument("--snapshot",help="Inspect an immutable replay manifest by ID")
     a=p.parse_args()
     if a.needed:print("true" if needed() else "false")
     elif a.prepare:prepare()
+    elif a.snapshot:print(json.dumps(load_snapshot(a.snapshot),ensure_ascii=False,indent=2))
     else:publish(a.publish)
 
 if __name__=="__main__":main()

@@ -34,6 +34,29 @@ def digest():
         h.update(p.encode());h.update((ROOT/"scripts"/p).read_bytes())
     return h.hexdigest()
 
+def runtime_manifest():
+    """Conservative provenance for new adoptions; capture all local Python inputs."""
+    import sys,subprocess
+    from importlib.metadata import version,PackageNotFoundError
+    paths=[p for p in (ROOT/"scripts").rglob("*.py") if not p.name.startswith("test_")]
+    paths.extend(p for p in ROOT.glob("*.py") if not p.name.startswith("test_"))
+    paths.append(ROOT/"requirements.txt")
+    files={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
+    packages={}
+    for name in ("numpy","scipy","scikit-learn","pandas","joblib","threadpoolctl"):
+        try:packages[name]=version(name)
+        except PackageNotFoundError:packages[name]=None
+    return {"version":1,"commit":subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),
+            "files":files,"python":sys.version.split()[0],"packages":packages}
+
+def verify_runtime_manifest(manifest):
+    if not manifest:return
+    # A changed file cannot silently replace the adopted implementation.
+    for rel,expected in manifest["files"].items():
+        path=ROOT/rel
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()!=expected:
+            raise RuntimeError("Adopted dependency changed: "+rel)
+
 def config():
     d=load(CONFIG,{"version":VERSION,"events":[]})
     if d.get("version")!=VERSION:raise ValueError("Invalid production gate version")
@@ -119,8 +142,10 @@ def live_context(data,day):
     a=active_for(day)
     if not a.get("spec"):return None
     if a.get("codeDigest")!=digest():raise RuntimeError("Promoted theory code changed; manual validation required")
+    verify_runtime_manifest(a.get("runtimeManifest"))
     prev=a.get("previous") or LEGACY
     if prev.get("spec") and prev.get("codeDigest")!=digest():raise RuntimeError("Previous theory code changed")
+    if prev.get("spec"):verify_runtime_manifest(prev.get("runtimeManifest"))
     families={a["spec"]["family"]}
     if prev.get("spec"):families.add(prev["spec"]["family"])
     return (a,prev,fitted_model(data["days"],day,families))
@@ -156,6 +181,8 @@ def new_event(cfg,chosen,previous,days,event,reason):
        "eventId":lab().sha([event,chosen["id"],now()])[:16],
        "effectiveDate":effective_date(days),"createdAt":now(),"event":event,"reason":reason,
        "previous":{"id":previous["id"],"spec":previous.get("spec"),"codeDigest":previous.get("codeDigest")}}
+    if chosen.get("runtimeManifest"):e["runtimeManifest"]=deepcopy(chosen["runtimeManifest"])
+    if previous.get("runtimeManifest"):e["previous"]["runtimeManifest"]=deepcopy(previous["runtimeManifest"])
     cfg["events"].append(e);write(CONFIG,cfg)
     return e
 
@@ -253,7 +280,7 @@ def tick(days):
         status="comparison_pending"
     effective=None
     if status=="qualified":
-        event=new_event(cfg,{**champion,"codeDigest":digest()},current,days,"promote",
+        event=new_event(cfg,{**champion,"codeDigest":digest(),"runtimeManifest":runtime_manifest()},current,days,"promote",
                         {"mode":"historical-only","round":lab().report_number(latest),
                          "sourceCommit":latest["sourceCommit"],"historical":hist})
         effective=event["effectiveDate"];status="promoted"

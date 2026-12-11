@@ -105,3 +105,17 @@ with TemporaryDirectory() as tmp:
         assert gate.active_for("2026-12-12",cfg)["id"]==previous["id"]
         assert gate.load(path)==cfg
 print("PASS idempotent adoption and rollback event persistence")
+
+# Dependency provenance guards file contents without rewriting any production state.
+import hashlib
+with TemporaryDirectory() as tmp:
+    root=Path(tmp)
+    p=root/"dependency.py";p.write_text("original")
+    manifest={"files":{"dependency.py":hashlib.sha256(p.read_bytes()).hexdigest()}}
+    with patch.object(gate,"ROOT",root):
+        gate.verify_runtime_manifest(manifest)
+        p.write_text("changed")
+        try:gate.verify_runtime_manifest(manifest)
+        except RuntimeError:pass
+        else:raise AssertionError("Changed adopted dependency accepted")
+print("PASS adopted dependency content guard")

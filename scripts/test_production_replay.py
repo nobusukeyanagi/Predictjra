@@ -69,3 +69,26 @@ with TemporaryDirectory() as tmp:
     write(p,{**payload,"predictionDigest":"incorrect"})
     assert read_verified_group(p,"sig",set(picks)) is None
 print("PASS incomplete, corrupt and stale reconstruction checkpoint rejection")
+
+# Two replay versions remain independently addressable after newer inputs arrive.
+import production_replay as replay_module
+with TemporaryDirectory() as tmp:
+    with patch.object(replay_module,"CACHE",Path(tmp)):
+        eid="a"*16
+        signature="b"*64
+        first_digest=prediction_digest(picks)
+        first_path=replay_module.snapshot_group_path(eid,"live",signature,first_digest)
+        write(first_path,{"version":VERSION,"signature":signature,"predictions":picks,"predictionDigest":first_digest})
+        first=replay_module.archive_manifest({"eventId":eid,"signatures":{"live":signature},"predictionDigests":{"live":first_digest}})
+        second_picks={before["raceId"]:projected["prediction"]}
+        second_digest=prediction_digest(second_picks)
+        second_path=replay_module.snapshot_group_path(eid,"live",signature,second_digest)
+        write(second_path,{"version":VERSION,"signature":signature,"predictions":second_picks,"predictionDigest":second_digest})
+        second=replay_module.archive_manifest({"eventId":eid,"signatures":{"live":signature},"predictionDigests":{"live":second_digest}})
+        assert first["snapshotId"]!=second["snapshotId"]
+        assert replay_module.load_snapshot(first["snapshotId"])==first
+        assert replay_module.group_for_manifest(first,"live")==first_path
+        assert replay_module.group_for_manifest(second,"live")==second_path
+        assert read_verified_group(first_path,signature,set(picks))==picks
+        assert read_verified_group(second_path,signature,set(second_picks))==second_picks
+print("PASS immutable reconstruction snapshots and historical manifest lookup")
