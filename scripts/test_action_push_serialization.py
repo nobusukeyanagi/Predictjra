@@ -1,44 +1,71 @@
 #!/usr/bin/env python3
-"""Regression contract for Actions that write Predictjra main.
-
-Live updates and manual historical validation share one workflow-level
-concurrency group. Both jobs must safely retry non-conflicting pushes without
-force-pushing; historical validation cannot promote legacy prediction code.
-"""
+"""Validate all writer scopes, shared push contract, and actual Git conflicts."""
+import os
+import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from request_pages import already_queued
 
-ROOT = Path(__file__).resolve().parents[1]
-UPDATE = ROOT / ".github" / "workflows" / "update-races.yml"
-GROUP = "group: predictjra-data-writer"
+ROOT=Path(__file__).resolve().parents[1]
+WORKFLOWS=ROOT/".github/workflows"
+HELPER=ROOT/"scripts/push_checkpoint.sh"
 
+def git(cwd,*args,check=True):
+    return subprocess.run(["git",*args],cwd=cwd,check=check,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
 
-def check(path: Path) -> None:
-    text = path.read_text(encoding="utf-8")
-    assert GROUP in text, f"{path.name}: shared writer concurrency group is missing"
-    assert "cancel-in-progress: false" in text, f"{path.name}: writer must queue, not cancel"
-    assert "git push origin HEAD:main" in text, f"{path.name}: explicit safe push is missing"
-    assert "git fetch origin main" in text, f"{path.name}: push retry fetch is missing"
-    assert "git rebase origin/main" in text, f"{path.name}: push retry rebase is missing"
-    assert "force" not in "\n".join(
-        line.lower() for line in text.splitlines()
-        if line.strip().startswith("git push")
-    ), f"{path.name}: force-push must never be used"
-
-
-def main() -> int:
-    check(UPDATE)
-    text = UPDATE.read_text(encoding="utf-8")
-    assert "inputs.mode != 'rebuild'" in text
-    assert "inputs.mode == 'rebuild'" in text
-    assert text.count("git push origin HEAD:main") == 2
-    assert text.count("git rebase origin/main") == 2
-    assert "cp scripts/prediction_logic_candidate.py scripts/prediction_logic_production.py" not in text
+def main():
+    expected={"update-races":2,"raw-racing":1,"logic-lab":1,"production-replay":1,"research-extension":1,"race-grade":1}
+    for name,count in expected.items():
+        text=(WORKFLOWS/(name+".yml")).read_text()
+        assert text.count("bash scripts/push_checkpoint.sh")==count, name
+        assert "cancel-in-progress: false" in text
+        assert "git push origin HEAD:main" not in text
+    text=(WORKFLOWS/"update-races.yml").read_text()
+    assert "group: predictjra-data-writer" in text
+    assert "inputs.mode != 'rebuild'" in text and "inputs.mode == 'rebuild'" in text
     assert "git add -A -- data/history_cache/manifest.json" in text
-    assert not (UPDATE.parent / "rebuild-history.yml").exists()
-    assert not (UPDATE.parent / "raw-racing-research.yml").exists()
-    print("OK: unified race-data writer, isolated rebuild validation and safe push contract passed")
-    return 0
+    assert "cp scripts/prediction_logic_candidate.py scripts/prediction_logic_production.py" not in text
+    assert not (WORKFLOWS/"rebuild-history.yml").exists()
+    assert not (WORKFLOWS/"raw-racing-research.yml").exists()
+    helper=HELPER.read_text()
+    assert "git push origin HEAD:main" in helper
+    assert "git rebase --no-autostash origin/main" in helper
+    assert "git rebase --abort" in helper
+    assert "--force" not in helper and "git add" not in helper
+    def row(status,event="workflow_dispatch",branch="main"):
+        return {"status":status,"event":event,"head_branch":branch}
+    assert already_queued([row("queued")])
+    assert already_queued([row("pending","push")])
+    assert not already_queued([row("in_progress"),row("completed"),row("queued","workflow_run"),row("queued",branch="other")])
+    assert not already_queued([])
+    # Exercise successful rebase and genuine conflict with an isolated bare repo.
+    with TemporaryDirectory() as tmp:
+        root=Path(tmp);remote=root/"remote.git";left=root/"left";right=root/"right"
+        git(root,"init","--bare","--initial-branch=main",str(remote))
+        git(root,"clone",str(remote),str(left))
+        for folder in (left,):
+            git(folder,"config","user.name","Test")
+            git(folder,"config","user.email","test@example.invalid")
+        (left/"shared").write_text("original\n")
+        git(left,"add","shared");git(left,"commit","-m","initial");git(left,"push","origin","main")
+        git(root,"clone",str(remote),str(right))
+        git(right,"config","user.name","Test");git(right,"config","user.email","test@example.invalid")
+        (right/"right.txt").write_text("right");git(right,"add","right.txt");git(right,"commit","-m","right")
+        (left/"left.txt").write_text("left");git(left,"add","left.txt");git(left,"commit","-m","left");git(left,"push","origin","main")
+        env={**os.environ,"PREDICTJRA_PUSH_TEST":"1"}
+        def push(folder):
+            return subprocess.run(["bash",str(HELPER)],cwd=folder,env=env,capture_output=True,text=True)
+        p=push(right);assert p.returncode==0,p.stdout+p.stderr
+        assert (right/"left.txt").read_text()=="left"
+        git(left,"pull","--ff-only")
+        (right/"shared").write_text("right\n");git(right,"add","shared");git(right,"commit","-m","right conflict")
+        local=git(right,"rev-parse","HEAD").stdout.strip()
+        (left/"shared").write_text("left\n");git(left,"add","shared");git(left,"commit","-m","left conflict");git(left,"push","origin","main")
+        p=push(right);assert p.returncode!=0
+        assert git(right,"rev-parse","HEAD").stdout.strip()==local
+        assert git(remote,"show","main:shared").stdout=="left\n"
+        assert (right/"shared").read_text()=="right\n"
+    print("PASS six writers, queued-publication coalescing, actual concurrent Git rebase and conflict preservation")
 
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+if __name__=="__main__":
+    main()

@@ -58,14 +58,7 @@ jobs:
           git add data/history_cache/research_extension
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Research extension: checkpoint $YEAR"
-          pushed=false
-          for n in 1 2 3 4 5 6; do
-            if git push origin HEAD:main; then pushed=true; break; fi
-            git fetch origin main
-            git rebase origin/main || { git rebase --abort; exit 1; }
-            sleep $((n * 3))
-          done
-          [[ "$pushed" == true ]]
+          bash scripts/push_checkpoint.sh
           echo "activated=$(python3 -c 'import sys;sys.path.insert(0,"scripts");import research_period as p;import os;print(str(int(os.environ["YEAR"]) in p.ready_years()).lower())')" >> "$GITHUB_OUTPUT"
       - name: Refresh raw coverage and publish expanded period
         if: success() && steps.save.outputs.activated == 'true'
@@ -74,4 +67,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh workflow run raw-racing.yml --ref main
-          gh workflow run pages.yml --ref main
+          python3 scripts/request_pages.py

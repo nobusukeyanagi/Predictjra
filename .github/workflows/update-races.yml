@@ -67,6 +67,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -227,29 +230,7 @@ jobs:
           if [[ -f data/result_recovery.json ]]; then git add data/result_recovery.json; fi
           git commit -m "Update JRA race data (${{ steps.args.outputs.mode }} ${{ steps.args.outputs.date }})"
 
-          # The workflow-level concurrency group serializes live updates and rebuilds. If main still advances because of a manual/non-workflow
-          # push, safely rebase and retry without force-pushing.
-          pushed=false
-          for attempt in 1 2 3 4; do
-            if git push origin HEAD:main; then
-              pushed=true
-              break
-            fi
-
-            echo "::warning::main advanced before race-data push (attempt $attempt/4); fetching and rebasing."
-            git fetch origin main
-            if ! git rebase origin/main; then
-              git rebase --abort || true
-              echo "::error::Race-data changes conflict with newer main. No force-push was attempted."
-              exit 1
-            fi
-            sleep $((attempt * 3))
-          done
-
-          if [[ "$pushed" != "true" ]]; then
-            echo "::error::Could not push race-data changes after 4 safe retries."
-            exit 1
-          fi
+          bash scripts/push_checkpoint.sh
 
       - name: Build Discord notification payload
         shell: bash
@@ -734,16 +715,7 @@ jobs:
           git add -A -- data/history_cache/manifest.json ':(glob)data/history_cache/history-source.tar.gz*'
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Update historical JRA facts cache"
-          for attempt in 1 2 3 4; do
-            if git push origin HEAD:main; then exit 0; fi
-            git fetch origin main
-            if ! git rebase origin/main; then
-              git rebase --abort || true
-              exit 1
-            fi
-            sleep $((attempt * 3))
-          done
-          exit 1
+          bash scripts/push_checkpoint.sh
 
       - name: Build disabled Discord notification payload
         if: success()
