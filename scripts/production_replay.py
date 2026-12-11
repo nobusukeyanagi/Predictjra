@@ -6,6 +6,7 @@ from copy import deepcopy
 from pathlib import Path
 from core.json_io import read_json, write_json
 from core.schema_versions import PRODUCTION_REPLAY_VERSION
+from core.prediction_fingerprint import PredictionFingerprint
 import settlement_rules as settlement
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -111,6 +112,17 @@ def verify_research_totals(days,picks,expected):
             raise ValueError(f"Research/replay mismatch: {key}: {value} != {expected.get(key)}")
     return actual
 
+def verify_prediction_fingerprint(days,picks,expected):
+    fingerprint=PredictionFingerprint()
+    for day in sorted(days,key=lambda d:d["date"]):
+        for race in day["races"]:
+            if not excluded(race):
+                fingerprint.add(day["date"],race["raceId"],picks[race["raceId"]])
+    if fingerprint.value()!=expected:
+        raise ValueError("Research/replay per-race prediction fingerprint mismatch")
+    return fingerprint.value()
+
+
 def verify_adoption(event,source_events):
     """Check frozen research inputs before building any new public projection."""
     if not event.get("spec"):return None
@@ -130,16 +142,21 @@ def verify_adoption(event,source_events):
     if not report or report.get("sourceCommit")!=commit:raise ValueError("Adoption research report mismatch")
     candidate=next((r for r in report["ranked"] if r["id"]==event["id"]),None)
     if not candidate or candidate["spec"]!=event["spec"]:raise ValueError("Adoption specification mismatch")
-    key=prediction_digest({"source":commit,"report":candidate["yearly"],"spec":event["spec"],"code":digest()})
+    fingerprints=candidate.get("predictionFingerprints",{})
+    if report.get("researchManifest",{}).get("version",1)>=2 and set(fingerprints)!=set(candidate["yearly"]):
+        raise ValueError("Missing frozen per-race prediction evidence")
+    key=prediction_digest({"source":commit,"report":candidate["yearly"],"spec":event["spec"],"code":digest(),"predictionFingerprints":fingerprints})
     path=CACHE/event["eventId"]/"research-verification.json"
     saved=load(path,{})
     if saved.get("identity")==key:return saved
-    totals={}
+    totals={};verified={}
     for year in sorted(map(int,candidate["yearly"])):
         days=lab.read_year(commit,year)
         picks=replay(days,event)
         totals[str(year)]=verify_research_totals(days,picks,candidate["yearly"][str(year)])
-    evidence={"identity":key,"sourceCommit":commit,"round":number,"years":totals}
+        if str(year) in fingerprints:
+            verified[str(year)]=verify_prediction_fingerprint(days,picks,fingerprints[str(year)])
+    evidence={"identity":key,"sourceCommit":commit,"round":number,"years":totals,"predictionFingerprints":verified}
     write(path,evidence)
     return evidence
 

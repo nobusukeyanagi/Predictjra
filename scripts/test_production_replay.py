@@ -170,3 +170,22 @@ with TemporaryDirectory() as tmp:
         assert restored["prediction"] == fixture["prediction"]
         assert restored["result"] == fixture["result"] and source.read_bytes() == original_bytes
 print("PASS isolated adoption/replay/publication/rollback integration and corruption recovery")
+
+# Identical settlement is insufficient: the exact ordered selection must match.
+from core.prediction_fingerprint import PredictionFingerprint
+from production_replay import verify_prediction_fingerprint
+race=deepcopy(before)
+race["prediction"]={"axes":[1,2],"opponents":[3,4],"excluded":[5]}
+days=[{"date":"2026-01-01","races":[race]}]
+picks={race["raceId"]:race["prediction"]}
+fingerprint=PredictionFingerprint()
+fingerprint.add(days[0]["date"],race["raceId"],picks[race["raceId"]])
+assert verify_prediction_fingerprint(days,picks,fingerprint.value())==fingerprint.value()
+different=deepcopy(picks)
+different[race["raceId"]]["opponents"].reverse()
+from settlement_rules import amounts
+assert amounts(picks[race["raceId"]],race["result"])==amounts(different[race["raceId"]],race["result"])
+try:verify_prediction_fingerprint(days,different,fingerprint.value())
+except ValueError:pass
+else:raise AssertionError("Different prediction with equal payoff accepted")
+print("PASS ordered per-race prediction evidence rejects same-settlement mismatch")

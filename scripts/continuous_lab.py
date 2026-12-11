@@ -15,6 +15,8 @@ from time import perf_counter
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 from core.schema_versions import CONTINUOUS_RESEARCH_VERSION
+from core.research_runtime import identity as runtime_identity, verify_plan as verify_frozen_plan
+from core.prediction_fingerprint import PredictionFingerprint
 import logic_lab as old
 import research_period as extension
 from core.policy import (BASE_RESEARCH_START, BASE_RESEARCH_YEARS, METRICS, MIN_TRAIN_RACES,
@@ -77,8 +79,7 @@ def historical_fingerprint(commit,years):
         ["git","ls-tree",commit,"--",*paths],cwd=ROOT)).hexdigest()
 
 def research_manifest(commit):
-    # Record exact source file identities and library versions at round creation.
-    # This is provenance, not a claim that all future workers use this runtime.
+    # The new runtime contract is verified on every subsequent slice.
     code=subprocess.check_output(["git","ls-tree","-r",commit,"--","scripts","requirements.txt"],cwd=ROOT,text=True)
     entries={}
     for line in code.splitlines():
@@ -89,7 +90,7 @@ def research_manifest(commit):
     for name in ("numpy","scipy","scikit-learn","pandas","joblib","threadpoolctl"):
         try:packages[name]=package_version(name)
         except PackageNotFoundError:packages[name]=None
-    return {"version":1,"codeCommit":commit,"codeFingerprint":sha(entries),
+    return {"version":2,"codeCommit":commit,"codeFingerprint":sha(entries),"runtime":runtime_identity(ROOT),
             "python":sys.version.split()[0],"packages":packages,
             "policy":{"developmentStart":BASE_RESEARCH_START,"minTrain":MIN_TRAIN,
                       "refitDates":REFIT_DATES,"categorySize":CATEGORY_SIZE,
@@ -404,6 +405,7 @@ def evaluate(s,p,year):
     timing=defaultdict(float)
     specs={k:x for k,x in p["specs"].items() if x.get("family")!="expanded"};days=read_year(s["sourceCommit"],year)
     totals={k:old.bucket() for k in ("baseline",*specs)}
+    fingerprints={k:PredictionFingerprint() for k in totals}
     monthly=defaultdict(lambda:{k:old.bucket() for k in totals})
     training=[];model=Model(x["family"] for x in specs.values());last_fit=-REFIT_DATES;count=0
     for i,d in enumerate(days):
@@ -432,6 +434,7 @@ def evaluate(s,p,year):
             t=perf_counter()
             for k,pred in picks.items():
                 old.add(totals[k],pred,result);old.add(monthly[day[:7]][k],pred,result)
+                fingerprints[k].add(day,r["raceId"],pred)
             timing["settlement"]+=perf_counter()-t
             t=perf_counter()
             pending.extend(features(day,r,True))
@@ -441,7 +444,8 @@ def evaluate(s,p,year):
         if i%10==0:print("RESEARCH",s["round"],day,totals["baseline"]["n"],flush=True)
     assert all(t["n"]==totals["baseline"]["n"] and t["winStake"]==totals["baseline"]["winStake"] for t in totals.values())
     out={"version":VERSION,"sourceCommit":s["sourceCommit"],"year":year,
-         "raceCount":sum(len(d["races"]) for d in days),"totals":totals,"monthly":monthly}
+         "raceCount":sum(len(d["races"]) for d in days),"totals":totals,"monthly":monthly,
+         "predictionFingerprints":{k:v.value() for k,v in fingerprints.items()}}
     write(round_dir(s)/f"{year}.json",out)
     print("YEAR DONE",year,totals["baseline"]["n"],flush=True)
     print("RESEARCH PERFORMANCE",json.dumps({"round":s["round"],"year":year,"kind":"selection",
@@ -487,6 +491,12 @@ def summarize(s,p):
         score=mean_roi(a)
         records.append({"id":k,"spec":spec,"category":p.get("categories",{}).get(k),"origin":p.get("origins",{}).get(k),"score":score,"development":a,"check":b,"yearly":yearly,
                         "gate":all(a[m]>=bd[m] and b[m]>=bc[m] for m in METRICS)})
+        if spec.get("family")!="expanded":
+            identities={str(y):reports[y].get("predictionFingerprints",{}).get(k) for y in s["years"]}
+            if all(identities.values()):
+                records[-1]["predictionFingerprints"]=identities
+            elif p.get("researchManifest",{}).get("version",1)>=2:
+                raise RuntimeError("Incomplete per-race prediction evidence: "+k)
     controls={r["id"]:r for r in records if r["id"] in p.get("controls",[])}
     records=[r for r in records if r["id"] not in controls]
     records.sort(key=lambda x:(-x["score"],x["id"]))
@@ -526,11 +536,14 @@ def run():
         print("RESEARCH MAINTENANCE HOLD: next round",s["round"],flush=True)
         return
     days=live_data()
-    s=prepare_round(s,days);write(STATE,s)
+    s=prepare_round(s,days)
+    existing=load(round_dir(s)/"plan.json")
+    if existing:verify_frozen_plan(existing,ROOT)
+    write(STATE,s)
     # Adoption uses completed historical research and validation only.
     from promotion_gate import tick
     tick(days)
-    p=plan(s);directory=round_dir(s)
+    p=plan(s);verify_frozen_plan(p,ROOT);directory=round_dir(s)
     year=next((y for y in s["years"] if not (directory/f"{y}.json").exists()),None)
     if year is not None:evaluate(s,p,year)
     else:
