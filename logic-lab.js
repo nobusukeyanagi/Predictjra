@@ -302,7 +302,6 @@ function render(d){
  const ext=$('lab-extension-status');if(ext)ext.textContent=d.periods?.extensionYear?'研究期間拡張：'+d.periods.extensionYear+'年の取得・検証待ち（完了後、次ラウンドから追加）':'';
  const c=d.comparison,b=$('lab-yearly'),v=$('lab-validation-yearly');b.replaceChildren();v.replaceChildren();
  const end=c?.validationEnd;
- $('lab-comparison-periods').textContent='研究期間 '+(c?.researchYears?.[0]||2022)+'/01/01～2024/12/31';
  const periodNote=$('lab-comparison-period-note');periodNote.hidden=!(c?.adopted&&!c.adopted.sameSnapshot);periodNote.textContent=periodNote.hidden?'':'採用理論は採用時の集計結果（再評価待ち）';
  $('lab-validation-period').textContent='判定期間 2025/01/01～'+(end?end.replaceAll('-','/'):'集計対象末日未確認');
  $('lab-validation-best-label').textContent='選出'+(c?.champion?.theoryNumber?'（'+c.champion.theoryNumber+'）':'');
@@ -312,11 +311,7 @@ function render(d){
  $('lab-overall-period').textContent=c?.validationBest&&c.validationBest.sourceCommit!==c?.sourceCommit?'最高理論は記録時点の判定期間の集計結果を表示。':'';
  $('lab-previous-label').textContent="選出"+(c?.champion?.theoryNumber?"（"+c.champion.theoryNumber+"）":"");
  $('lab-best-label').textContent="採用"+(c?.adopted?.theoryNumber?"（"+c.adopted.theoryNumber+"）":"");
- $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?c.label+' 研究結果':c.label):'年別回収率（集計待ち）';
- const champion=$('lab-champion');champion.replaceChildren();
- if(c?.champion){
-  champion.append(node('div','選出理論 '+(c.champion.theoryNumber||'―')+' ｜ 研究評価 '+scoreText(c.champion.score),'lab-summary-title'),node('div',describe(c.champion)+(c.champion.spec?.family==='expanded'?' ｜ 本番適用準備中':'')));
- }else champion.textContent='研究理論はまだ集計されていません。';
+ $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?c.label+' 研究結果':c.label):'研究結果（集計待ち）';
  if(c){
   const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(a)-Number(b));
   const previous=c.champion,adopted=c.adopted,researchBest=c.researchBest?.champion,validationBest=c.validationBest?.champion;
