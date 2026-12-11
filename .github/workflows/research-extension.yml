@@ -24,6 +24,9 @@ jobs:
       - name: Determine next year from unique adopted theories
         id: target
         run: echo "year=$(python3 scripts/research_period.py)" >> "$GITHUB_OUTPUT"
+      - name: Test extension policy without installing dependencies
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        run: python3 scripts/test_research_period.py
       - uses: actions/setup-python@v7
         if: steps.target.outputs.year != ''
         with:

@@ -61,7 +61,7 @@ assert tuple(lab.DEV)==(2022,2023,2024)
 with TemporaryDirectory() as directory:
     root=Path(directory);store=root/"lab"
     s={"version":lab.VERSION,"round":100,"sourceCommit":"old","fingerprint":"old","years":[2022,2023,2024,2025,2026]}
-    with patch.object(lab,"STORE",store),patch.object(lab,"head",return_value="new"),patch.object(lab,"fingerprint",return_value="new"),patch.object(lab,"live_complete",return_value=[{"date":"2026-12-31"},{"date":"2027-01-02"}]):
+    with patch.object(lab,"STORE",store),patch.object(lab,"head",return_value="new"),patch.object(lab,"fingerprint",return_value="new"),patch.object(lab.extension,"ready_years",return_value=[]) as ready_years,patch.object(lab,"live_complete",return_value=[{"date":"2026-12-31"},{"date":"2027-01-02"}]):
         lab.write(lab.round_dir(s)/"plan.json",{"sourceCommit":"old","specs":{}})
         assert lab.prepare_round(s,[])==s
         s={**s,"round":101}
@@ -69,7 +69,11 @@ with TemporaryDirectory() as directory:
         assert [y for y in next_state["years"] if y in lab.DEV]==[2022,2023,2024]
         assert [y for y in next_state["years"] if y not in lab.DEV]==[2025,2026,2027]
         assert next_state["sourceCommit"]=="new"
-print("PASS fixed research years and expanding validation years at round boundary")
+        ready_years.return_value=[2021]
+        expanded=lab.prepare_round(s,[])
+        assert expanded["years"]==[2021,2022,2023,2024,2025,2026,2027]
+        assert not expanded["sameSnapshot"]
+print("PASS verified historical extension and expanding validation years at round boundary")
 
 with TemporaryDirectory() as directory:
     root=Path(directory);store=root/"lab"

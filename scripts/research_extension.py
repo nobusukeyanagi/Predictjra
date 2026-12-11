@@ -42,6 +42,9 @@ def acquire(year,minutes=20,max_web=100):
         save(folder/"errors.json",errors)
     def success(key):
         if key in errors:errors.pop(key);save(folder/"errors.json",errors)
+    if "calendar-count" in errors:
+        if not due("calendar-count"):return False
+        calendar={};save(calendar_path,calendar);success("calendar-count")
     budget=max_web
     for day in all_dates(year):
         ds=day.isoformat()
@@ -60,11 +63,17 @@ def acquire(year,minutes=20,max_web=100):
             calendar[ds]=sorted(set(ids));save(calendar_path,calendar);success(ds)
         except Exception as exc:fail(ds,exc)
     if len(calendar)!=len(all_dates(year)):return False
-    validate_calendar(calendar,year)
+    try:validate_calendar(calendar,year)
+    except ValueError as exc:
+        fail("calendar-count",exc)
+        print("CALENDAR COVERAGE MISMATCH",exc,flush=True)
+        return False
     for ds,ids in sorted(calendar.items()):
         if not ids:continue
         path=folder/"pairs"/(ds+".json")
         pairs=period.load(path,{})
+        if set(pairs)-set(ids):
+            pairs={rid:pair for rid,pair in pairs.items() if rid in ids};save(path,pairs)
         for rid in ids:
             if rid in pairs or not due(rid):continue
             if budget<=0 or time.monotonic()>=end:return False
@@ -108,8 +117,8 @@ def rebuild(year):
                 csv(source/"data/race_payouts"/(rid+".csv"),payout)
                 csv(source/"data/race_cards"/ds.replace("-","")/(rid+".csv"),card)
                 csv(source/"data/predictions"/ds.replace("-","")/(rid+".csv"),facts.synthesize_runner_snapshot(card,rid))
-        # Include already acquired earlier extension races, if any; no later
-        # result is allowed by the chronological reconstruction filters.
+        # Reconstruct independently using earlier dates in the collected year.
+        # Missing pre-year history is a cold start.
         data=temp/"races.json";save(data,{"days":[]})
         cmd=[sys.executable,str(ROOT/"scripts/rebuild_history.py"),"--source-root",str(source),
              "--source-commit",subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),
