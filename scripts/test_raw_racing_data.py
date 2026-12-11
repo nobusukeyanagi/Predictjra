@@ -72,3 +72,19 @@ for wrong in (header.replace("6回阪神4日","6回阪神3日"),header.replace("
     except ValueError:pass
     else:raise AssertionError("accepted wrong race or course")
 print("PASS targeted track-condition identity and course validation")
+
+# Official corrections are narrowly scoped, identity-checked, and durable.
+fixes=raw.load(raw.ROOT/"scripts/jra/official_raw_corrections.json",[])
+assert len(fixes)==2
+for fix in fixes:
+    n=fix["horseNo"];key=n+":last_3f"
+    rec={"rows":{n:{"race_id":fix["raceId"],"date":fix["date"],"horse_name":fix["horseName"],"time":fix["time"],"last_3f":"40.0"}},"conflicts":[key,n+":time"]}
+    assert not raw.apply_official_correction(rec,fix,fix["raceId"],"2022-01-01")
+    assert raw.apply_official_correction(rec,fix,fix["raceId"],fix["date"])
+    assert rec["conflicts"]==[n+":time"] and rec["rows"][n]["last_3f"]==fix["value"]
+    assert rec["verifiedFields"][key]["previous"]=="40.0"
+    raw.merge(rec,{n:{"last_3f":"40.0"}},"other")
+    assert rec["conflicts"]==[n+":time"] and rec["rows"][n]["last_3f"]==fix["value"]
+    assert raw.apply_official_correction(rec,fix,fix["raceId"],fix["date"])
+    assert rec["verifiedFields"][key]["previous"]=="40.0"
+print("PASS official correction identity, audit evidence, and repeat safety")

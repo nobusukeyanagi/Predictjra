@@ -13,7 +13,7 @@ def source_revision():
     try:
         def tree(*args):
             return subprocess.check_output(["git", "ls-tree", *args], cwd=ROOT, text=True)
-        public = tree("HEAD", "--", "data/history_years", "data/races.json", "data/history_cache/research_extension/index.json")
+        public = tree("HEAD", "--", "data/history_years", "data/races.json", "data/history_cache/research_extension/index.json", "scripts/jra/official_raw_corrections.json")
         cache = tree("HEAD:data/history_cache")
         relevant = [line for line in cache.splitlines() if
                     line.partition("\t")[2] in ("manifest.json", "backfill") or

@@ -123,10 +123,40 @@ def merge(record,rows,source):
             if not v:continue
             if not old.get(k):old[k]=v
             elif k in ("time","last_3f","finish_position","horse_id") and old[k]!=v:
+                verified=record.get("verifiedFields",{}).get(n+":"+k)
+                if verified and verified.get("value")==old[k]:
+                    # An official correction remains authoritative. Preserve the
+                    # original conflicting value and source in the evidence record.
+                    continue
                 try:equal=float(old[k])==float(v)
                 except ValueError:equal=False
                 if not equal:conflicts.add(n+":"+k)
     if conflicts:record["conflicts"]=sorted(conflicts)
+def apply_official_correction(record,correction,race_id,day):
+    """A narrow, audited correction: never replace an unverified horse or time."""
+    n=correction["horseNo"];field=correction["field"];key=n+":"+field
+    if correction["raceId"]!=race_id or correction["date"]!=day or field!="last_3f":
+        return False
+    row=record.get("rows",{}).get(n)
+    if not row or row.get("race_id")!=race_id or row.get("date")!=day:
+        return False
+    if name(row.get("horse_name"))!=name(correction["horseName"]) or clean(row.get("time"))!=correction["time"]:
+        return False
+    if not re.fullmatch(r"\d{2,3}\.\d",correction["value"]) or not correction["source"].startswith("https://app.jra.jp/JRADB/"):
+        return False
+    evidence=record.setdefault("verifiedFields",{})
+    if key in evidence and evidence[key]["value"]!=correction["value"]:
+        raise ValueError("conflicting official correction")
+    if key not in evidence:
+        evidence[key]={"previous":row.get(field),"value":correction["value"],"source":correction["source"]}
+    row[field]=correction["value"]
+    remaining=[v for v in record.get("conflicts",[]) if v!=key]
+    if remaining:record["conflicts"]=remaining
+    else:record.pop("conflicts",None)
+    if correction["source"] not in record.setdefault("sources",[]):
+        record["sources"].append(correction["source"])
+    return True
+
 def archive_rows(wanted):
     manifest=load(CACHE/"manifest.json",{}).get("archive",{})
     path=CACHE/(manifest.get("path") or "history-source.tar.gz")
@@ -208,6 +238,11 @@ def fetch_track_condition(rid,day,record):
         charset=response.headers.get_content_charset() or "utf-8"
     from bs4 import BeautifulSoup
     soup=BeautifulSoup(body.decode(charset,errors="replace"),"lxml")
+    # Condition badges sometimes consist only of an image with an alt label.
+    for img in soup.find_all("img",alt=True):
+        alt=clean(img["alt"])
+        if alt in ("良","稍重","重","不良"):
+            img.replace_with(" "+alt+" ")
     value=parse_track_condition(soup.get_text(" ",strip=True),rid,day,record["rows"])
     current={clean(r.get("track_condition")) for r in record["rows"].values() if clean(r.get("track_condition"))}
     if current and current!={value}:
@@ -240,6 +275,17 @@ def collect(minutes,max_web):
     for rid,rows,source in archive_rows(wanted):
         try:accept(rid,rows,source)
         except ValueError as exc:print("ARCHIVE MISMATCH",rid,str(exc),flush=True)
+    corrected=0
+    for correction in load(ROOT/"scripts/jra/official_raw_corrections.json",[]):
+        rid=correction["raceId"];day=correction["date"]
+        if rid not in race_map or race_map[rid][0]!=day:
+            continue
+        rec=records[day].get(rid,{})
+        if apply_official_correction(rec,correction,rid,day):
+            corrected+=1
+        else:
+            print("OFFICIAL CORRECTION IDENTITY MISMATCH",rid,flush=True)
+    print("OFFICIAL CORRECTIONS VERIFIED",corrected,flush=True)
     propagated=0
     for day,rs in records.items():
         for rec in rs.values():
