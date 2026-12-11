@@ -106,16 +106,20 @@ def advance_expanded(state,plan,read_year,root,directory,max_groups=None):
     pending=[(cfg,items) for cfg,items in groups.items() if not all(k in records and (not capture or k in evidence) for k,_ in items)]
     if not pending:return True
     days={d["date"]:d["races"] for y in state["years"] for d in read_year(plan["sourceCommit"],y)}
-    def raw_day(day):
-        rel=f"data/history_cache/raw_racing/days/{day[:4]}/{day}.json.gz"
-        p=subprocess.run(["git","show",plan["rawCommit"]+":"+rel],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
-        if p.returncode==0:return json.loads(gzip.decompress(p.stdout))
-        if int(day[:4])<2022:
-            import raw_racing_data as facts
-            rel=f"data/history_cache/research_extension/{day[:4]}/pairs/{day}.json"
+    from core.frozen_raw_days import reader
+    raw_day=reader(root,plan["rawCommit"]) if plan.get("researchManifest",{}).get("version",1)>=2 else None
+    if raw_day is None:
+        # Legacy checkpoints keep their original input semantics.
+        def raw_day(day):
+            rel=f"data/history_cache/raw_racing/days/{day[:4]}/{day}.json.gz"
             p=subprocess.run(["git","show",plan["rawCommit"]+":"+rel],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
-            if p.returncode==0:return {rid:{"rows":facts.csv_rows(pair["result"]),"sources":[pair["source"]]} for rid,pair in json.loads(p.stdout).items()}
-        return {}
+            if p.returncode==0:return json.loads(gzip.decompress(p.stdout))
+            if int(day[:4])<2022:
+                import raw_racing_data as facts
+                rel=f"data/history_cache/research_extension/{day[:4]}/pairs/{day}.json"
+                p=subprocess.run(["git","show",plan["rawCommit"]+":"+rel],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+                if p.returncode==0:return {rid:{"rows":facts.csv_rows(pair["result"]),"sources":[pair["source"]]} for rid,pair in json.loads(p.stdout).items()}
+            return {}
     score_cache=None
     runtime=plan.get("researchManifest",{}).get("runtime")
     if runtime:

@@ -40,3 +40,32 @@ def predict_day(spec, prior_days, target_day, races, read_day):
             raise ValueError("Unknown target horse")
         out[race["raceId"]]=deepcopy(pick)
     return out
+
+
+def replay_completed(spec, days, read_day):
+    """Reconstruct the full chronological research period, not each year alone.
+
+    Never publish. Require exact coverage of all non-disabled races and
+    strictly increasing completed dates. Return a new prediction mapping.
+    """
+    if list(days)!=sorted(days):
+        raise ValueError("Replay dates must be chronological")
+    for day,races in days.items():
+        date.fromisoformat(day)
+        if not races or any(not r.get("result") for r in races):
+            raise ValueError("Incomplete replay date: "+day)
+    expected=list(raw.eligible_races(days))
+    if len(expected)!=sum(not raw.old.excluded(r) for races in days.values() for r in races):
+        raise ValueError("Incomplete index coverage")
+    out={}
+    stream=raw.walk_forward_index_scores(spec["config"],days,read_day)
+    for (day,race,hs),entry in zip(expected,stream,strict=True):
+        rid=race["raceId"]
+        if (entry["date"],entry["id"],entry["horses"])!=(day,rid,[int(h["no"]) for h in hs]) or rid in out:
+            raise ValueError("Replay identity mismatch")
+        pick=raw.prediction_from_score(race,hs,entry,spec["policy"])
+        main_horse(pick)
+        if not set(pick["axes"]+pick["opponents"])<={int(h["no"]) for h in hs}:
+            raise ValueError("Unknown replay horse")
+        out[rid]=deepcopy(pick)
+    return out

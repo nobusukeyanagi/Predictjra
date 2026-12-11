@@ -82,3 +82,21 @@ with patch.object(raw,"MIN_TRAIN_ROWS",100):
     except ValueError:pass
     else:raise AssertionError("Same-day training accepted")
 print("PASS fitted index pending-day parity without target results or same-day raw input")
+
+
+# Full-period replay is chronological, preserves source races, and has
+# identical per-race choices to research, including cold-start races.
+from index_shadow import replay_completed
+all_observed={}
+def observe_all(i,day,rid,pick):
+    if i==0:all_observed[rid]=deepcopy(pick)
+with patch.object(raw,"MIN_TRAIN_ROWS",100):
+    raw.evaluate_config(config,policies,days=days,read_day=lambda day:{},prediction_sink=observe_all)
+    unchanged=deepcopy(days)
+    assert replay_completed(spec,days,lambda day:{})==all_observed
+    assert days==unchanged
+    for invalid in (dict(reversed(list(days.items()))),{**days,target:pending}):
+        try:replay_completed(spec,invalid,lambda day:{})
+        except ValueError:pass
+        else:raise AssertionError("Invalid full-period replay accepted")
+print("PASS full-period chronological index reconstruction and complete coverage")

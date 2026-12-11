@@ -23,16 +23,8 @@ def main():
     chosen=[(k,s) for k,s in plan["specs"].items() if s.get("family")=="expanded" and s["config"]==config]
     years=sorted(map(int,records[chosen[0][0]]))
     days={d["date"]:d["races"] for year in years for d in lab.read_year(plan["sourceCommit"],year)}
-    def raw_day(day):
-        commit=plan["rawCommit"]
-        rel=f"data/history_cache/raw_racing/days/{day[:4]}/{day}.json.gz"
-        p=subprocess.run(["git","show",commit+":"+rel],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
-        if p.returncode==0:return json.loads(gzip.decompress(p.stdout))
-        if int(day[:4])<2022:
-            rel=f"data/history_cache/research_extension/{day[:4]}/pairs/{day}.json"
-            p=subprocess.run(["git","show",commit+":"+rel],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
-            if p.returncode==0:return {rid:{"rows":facts.csv_rows(pair["result"]),"sources":[pair["source"]]} for rid,pair in json.loads(p.stdout).items()}
-        return {}
+    from core.frozen_raw_days import reader
+    raw_day=reader(root,plan["rawCommit"])
     policies=[s["policy"] for _,s in chosen]
     with TemporaryDirectory() as tmp,patch.dict("os.environ",{"GITHUB_OUTPUT":""}):
         cache={"directory":Path(tmp),"rawIdentity":raw_snapshot_identity(root,plan["rawCommit"]),"runtime":identity(root)}
