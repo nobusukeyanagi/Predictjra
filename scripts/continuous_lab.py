@@ -400,56 +400,83 @@ def original_pool(r):
     danger=(meta.get("labProduction") or {}).get("originalDanger",r.get("danger") or [])
     return 2+len(base["opponents"]),set(danger)
 
-def evaluate(s,p,year):
-    started=perf_counter()
-    timing=defaultdict(float)
-    specs={k:x for k,x in p["specs"].items() if x.get("family")!="expanded"};days=read_year(s["sourceCommit"],year)
-    totals={k:old.bucket() for k in ("baseline",*specs)}
-    fingerprints={k:PredictionFingerprint() for k in totals}
-    monthly=defaultdict(lambda:{k:old.bucket() for k in totals})
-    training=[];model=Model(x["family"] for x in specs.values());last_fit=-REFIT_DATES;count=0
+def walk_forward_scores(days,families,timing):
+    """Yield prediction-date scores; training labels enter after a whole day."""
+    training=[];model=Model(families);last_fit=-REFIT_DATES;count=0
     for i,d in enumerate(days):
         day=d["date"]
         if count>=MIN_TRAIN and i-last_fit>=REFIT_DATES:
             assert all(r["date"]<day for r in training)
             t=perf_counter()
-            model=Model(x["family"] for x in specs.values()).fit(training)
+            model=Model(families).fit(training)
             timing["fit"]+=perf_counter()-t
             last_fit=i
         pending=[]
         for r in d["races"]:
             if excluded(r):continue
-            result=r["result"];legacy.validate_result_payload(result,r["raceId"])
             t=perf_counter()
             rows=features(day,r)
             timing["features"]+=perf_counter()-t
             t=perf_counter()
             scored=model.score(rows)
             timing["score"]+=perf_counter()-t
-            n,danger=original_pool(r)
-            t=perf_counter()
-            joint_caches=defaultdict(dict)
-            picks={"baseline":(r.get("modelMeta") or {}).get("labProduction",{}).get("originalPrediction") or r["prediction"],**{k:choose(scored[x["family"]],danger,n,x,joint_cache=joint_caches[x["family"]]) for k,x in specs.items()}}
-            timing["selection"]+=perf_counter()-t
-            t=perf_counter()
-            for k,pred in picks.items():
-                old.add(totals[k],pred,result);old.add(monthly[day[:7]][k],pred,result)
-                fingerprints[k].add(day,r["raceId"],pred)
-            timing["settlement"]+=perf_counter()-t
+            yield {"date":day,"id":r["raceId"],"scores":scored}
             t=perf_counter()
             pending.extend(features(day,r,True))
             timing["features"]+=perf_counter()-t
-        # No result from this date is used by predictions for any race this date.
         training.extend(pending);count+=len({r["race_id"] for r in pending})
-        if i%10==0:print("RESEARCH",s["round"],day,totals["baseline"]["n"],flush=True)
+
+
+def evaluate(s,p,year):
+    from core.selection_score_cache import cache_directory, cache_key, load_scores, save_scores
+    started=perf_counter()
+    timing=defaultdict(float)
+    specs={k:x for k,x in p["specs"].items() if x.get("family")!="expanded"}
+    days=read_year(s["sourceCommit"],year)
+    families=tuple(sorted({x["family"] for x in specs.values()}))
+    races=[(d["date"],r) for d in days for r in d["races"] if not excluded(r)]
+    expected=[(day,r["raceId"]) for day,r in races]
+    runtime=p.get("researchManifest",{}).get("runtime")
+    directory=cache_directory(ROOT)
+    key=cache_key(days,year,families,runtime,MIN_TRAIN,REFIT_DATES) if runtime else None
+    t=perf_counter()
+    cached=load_scores(directory,key,expected,families) if key else None
+    timing["cacheRead"]+=perf_counter()-t
+    stream=iter(cached) if cached is not None else walk_forward_scores(days,families,timing)
+    generated=[] if key and cached is None else None
+    totals={k:old.bucket() for k in ("baseline",*specs)}
+    fingerprints={k:PredictionFingerprint() for k in totals}
+    monthly=defaultdict(lambda:{k:old.bucket() for k in totals})
+    for (day,r),entry in zip(races,stream,strict=True):
+        if (entry["date"],entry["id"])!=(day,r["raceId"]):
+            raise ValueError("Score/race order mismatch")
+        if generated is not None:generated.append(entry)
+        result=r["result"];legacy.validate_result_payload(result,r["raceId"])
+        scored=entry["scores"]
+        n,danger=original_pool(r)
+        t=perf_counter()
+        joint_caches=defaultdict(dict)
+        picks={"baseline":(r.get("modelMeta") or {}).get("labProduction",{}).get("originalPrediction") or r["prediction"],**{k:choose(scored[x["family"]],danger,n,x,joint_cache=joint_caches[x["family"]]) for k,x in specs.items()}}
+        timing["selection"]+=perf_counter()-t
+        t=perf_counter()
+        for k,pred in picks.items():
+            old.add(totals[k],pred,result);old.add(monthly[day[:7]][k],pred,result)
+            fingerprints[k].add(day,r["raceId"],pred)
+        timing["settlement"]+=perf_counter()-t
     assert all(t["n"]==totals["baseline"]["n"] and t["winStake"]==totals["baseline"]["winStake"] for t in totals.values())
     out={"version":VERSION,"sourceCommit":s["sourceCommit"],"year":year,
          "raceCount":sum(len(d["races"]) for d in days),"totals":totals,"monthly":monthly,
          "predictionFingerprints":{k:v.value() for k,v in fingerprints.items()}}
     write(round_dir(s)/f"{year}.json",out)
+    stored=False
+    if generated is not None:
+        t=perf_counter()
+        stored=save_scores(directory,key,generated)
+        timing["cacheWrite"]+=perf_counter()-t
     print("YEAR DONE",year,totals["baseline"]["n"],flush=True)
     print("RESEARCH PERFORMANCE",json.dumps({"round":s["round"],"year":year,"kind":"selection",
         "theories":len(specs),"races":totals["baseline"]["n"],"elapsedSeconds":round(perf_counter()-started,3),
+        "scoreCache":"hit" if cached is not None else "stored" if stored else "miss",
         "phaseSeconds":{k:round(v,3) for k,v in timing.items()}},sort_keys=True),flush=True)
 
 def stability_diagnostics(record,baseline_yearly,dev,check):
