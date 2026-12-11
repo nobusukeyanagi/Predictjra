@@ -7,7 +7,7 @@ import json
 import re
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import date, datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -84,11 +84,16 @@ def parse_year(html, year):
 def load_year(year):
     cache = CACHE / f"{year}.json"
     try:
-        existing = json.loads(cache.read_text(encoding="utf-8"))
-        if isinstance(existing, dict) and len(existing) >= 100:
+        cached = json.loads(cache.read_text(encoding="utf-8"))
+        existing = cached.get("entries", {}) if isinstance(cached, dict) and "entries" in cached else cached
+        if not isinstance(existing, dict):
+            existing = {}
+        fetched = cached.get("fetchedAt", "") if isinstance(cached,dict) else ""
+        age = (datetime.now(timezone.utc)-datetime.fromisoformat(fetched)).total_seconds() if fetched else float("inf")
+        if len(existing) >= 100 and (year < date.today().year or age < 86400):
             return existing
-    except (OSError, ValueError):
-        pass
+    except (OSError, ValueError, TypeError):
+        existing = {}
     try:
         url = f"https://www.jra.go.jp/datafile/seiseki/replay/{year}/jyusyo.html"
         with urlopen(Request(url, headers={"User-Agent":"Mozilla/5.0"}),timeout=5) as response:
@@ -98,12 +103,14 @@ def load_year(year):
         entries = parse_year(html,year)
         if len(entries) >= 100:
             CACHE.mkdir(parents=True,exist_ok=True)
-            cache.write_text(json.dumps(entries,ensure_ascii=False),encoding="utf-8")
+            # Keep prior verified entries when a source returns an incomplete year.
+            entries = {**existing, **entries}
+            cache.write_text(json.dumps({"fetchedAt":datetime.now(timezone.utc).isoformat(),"entries":entries},ensure_ascii=False),encoding="utf-8")
         print(f"Official grade catalogue {year}: {len(entries)} matches")
-        return entries
+        return {**existing, **entries}
     except Exception as exc:
         print(f"Official grade catalogue {year} unavailable: {exc}")
-        return {}
+        return existing
 
 def catalogue(years):
     with ThreadPoolExecutor(max_workers=5) as pool:

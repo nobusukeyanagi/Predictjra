@@ -438,12 +438,49 @@ async function recentSnapshot(){
     return typeof d.snapshot==='string'&&Array.isArray(d.days)&&d.days.length&&d.days.every(day=>day.races?.length)?d:null;
   }catch(error){return null;}
 }
+async function fetchWithRetry(url,options={},attempts=2){
+  for(let i=0;i<attempts;i++){
+    try{
+      const response=await fetch(url,{...options,signal:AbortSignal.timeout(10000)});
+      if(response.status<500&&response.status!==429||i===attempts-1)return response;
+    }catch(error){if(i===attempts-1)throw error;}
+    await new Promise(resolve=>setTimeout(resolve,350*(i+1)));
+  }
+}
+const RECOVERY_KEY='predictjra-recover-date';
+async function recoverMissingMonth(file,date){
+  const latest=await readCatalogue();
+  const entry=latest?.years.flatMap(y=>y.days).find(d=>d.date===date);
+  if(!entry||entry.file===file)return false;
+  // Never combine two publication snapshots. Restore the selected date on reload.
+  try{
+    if(sessionStorage.getItem(RECOVERY_KEY)===date)return false;
+    sessionStorage.setItem(RECOVERY_KEY,date);
+  }catch(error){return false;}
+  location.reload();
+  return true;
+}
+async function restoreRecoveredDate(){
+  let date;
+  try{date=sessionStorage.getItem(RECOVERY_KEY);}catch(error){return;}
+  if(!date)return;
+  const year=date.slice(0,4),group=document.querySelector('.year-group[data-year="'+year+'"]');
+  if(group){
+    const panel=group.querySelector('.year-days');
+    if(group.classList.contains('year-collapsed'))group.querySelector('.year-toggle').click();
+    if(panel)await loadYearArchive(year,panel);
+    const card=panel?.querySelector('[data-day-date="'+date+'"]');
+    if(card?.classList.contains('is-collapsed'))card.querySelector('.day-toggle').click();
+    card?.scrollIntoView({block:'start'});
+  }
+  try{sessionStorage.removeItem(RECOVERY_KEY);}catch(error){}
+}
 async function fetchMonth(file){
   if(!/^shards\/\d{4}-\d{2}-[a-f0-9]{24}\.json$/.test(file))throw Error('Invalid month filename');
   if(MONTH_REQUESTS.has(file))return MONTH_REQUESTS.get(file);
   const task=(async()=>{
-    const res=await fetch(LIST_ROOT+file,{cache:'force-cache'});
-    if(!res.ok)throw Error('HTTP '+res.status);
+    const res=await fetchWithRetry(LIST_ROOT+file,{cache:'force-cache'});
+    if(!res.ok){const error=Error('HTTP '+res.status);error.status=res.status;throw error;}
     const d=await res.json();
     if(!Array.isArray(d.days)||d.days.some(day=>day.date.slice(0,7)!==file.slice(7,14)||!Array.isArray(day.races)))throw Error('Invalid month');
     return d.days;
@@ -468,6 +505,7 @@ async function openDayCard(card){
     content.innerHTML=card.classList.contains('is-collapsed')?'':renderRaceTable(day);
   }catch(error){
     console.error(error);
+    if(error.status===404&&await recoverMissingMonth(meta.file,date))return;
     content.innerHTML='<p class="error">読み込みに失敗しました。閉じて開き直すと再取得します。</p>';
   }finally{delete content.dataset.loading;}
 }
@@ -529,7 +567,7 @@ async function boot(){
       await yieldToPage();
     }
     const catalogue=await catalogueRequest;
-    if(catalogue){await renderCatalogue(app,catalogue,preview);return;}
+    if(catalogue){await renderCatalogue(app,catalogue,preview);await restoreRecoveredDate();return;}
     const past=archiveIndex();
     const data=await fetchList(LIST_ROOT+'live.json','./data/races.json','');
     const days=[...(data.days||[])].filter(day=>day.races?.length).sort((a,b)=>b.date.localeCompare(a.date));

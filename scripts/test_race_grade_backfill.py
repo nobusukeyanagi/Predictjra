@@ -23,3 +23,8 @@ html="""<h2>2026年12月6日（日）</h2><table>
 assert parse(html,"26060502","2026-12-06")=={"202606050209":"3勝","202606050210":"3勝","202606050211":"L"}
 assert parse(html,"26060502","2026-12-07")=={}
 print("Grade normalization and exact meeting identity tests: OK")
+
+from race_grade_backfill import grade_revision
+assert grade_revision({"b":{"grade":"L"},"a":{"grade":"GI"}})==grade_revision({"a":{"grade":"GI"},"b":{"grade":"L"}})
+assert grade_revision({})!=grade_revision({"a":{"grade":"GI"}})
+print("PASS deterministic grade publication revision")

@@ -85,7 +85,8 @@ for(const entry of archive.years||[]){
 }
 assert.equal(raceCount,originalCount,'catalogue coverage');
 const recent=read(path.join(lists,'recent.json'));
-const catalogue={version:1,snapshot:live.snapshot,years:[...years.values()].sort((a,b)=>b.year.localeCompare(a.year)),recent:recent.days};
+const gradeRevision=require('node:child_process').execFileSync('python3',[path.join(__dirname,'race_grade_backfill.py'),'--revision'],{encoding:'utf8'}).trim();
+const catalogue={version:1,gradeRevision,snapshot:live.snapshot,years:[...years.values()].sort((a,b)=>b.year.localeCompare(a.year)),recent:recent.days};
 if(live.productionReplay)catalogue.productionReplay=live.productionReplay;
 save(path.join(lists,'catalogue.json'),catalogue);
 console.log('RACE CATALOGUE',JSON.stringify({races:raceCount,years:years.size,monthsBytes:monthBytes,recentBytes:fs.statSync(path.join(lists,'recent.json')).size,catalogueBytes:fs.statSync(path.join(lists,'catalogue.json')).size,liveBytes:fs.statSync(path.join(lists,'live.json')).size,verified:true}));

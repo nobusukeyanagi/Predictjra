@@ -156,6 +156,20 @@ def retry_due(record,at):
         return previous+RETRY_INTERVAL
     except (TypeError,ValueError):return at
 
+def fill_race_track_condition(record):
+    """One race has one recorded surface condition; propagate only unanimous valid facts."""
+    rows=record.get("rows",{})
+    values={clean(r.get("track_condition")) for r in rows.values() if clean(r.get("track_condition"))}
+    if len(values)!=1 or not values.issubset({"良","稍重","重","不良"}):
+        return 0
+    condition=next(iter(values))
+    count=0
+    for row in rows.values():
+        if not clean(row.get("track_condition")):
+            row["track_condition"]=condition
+            count+=1
+    return count
+
 def collect(minutes,max_web):
     started=time.monotonic();deadline=started+60*minutes
     input_revision=source_revision()
@@ -176,8 +190,12 @@ def collect(minutes,max_web):
     for rid,rows,source in archive_rows(wanted):
         try:accept(rid,rows,source)
         except ValueError as exc:print("ARCHIVE MISMATCH",rid,str(exc),flush=True)
+    propagated=0
     for day,rs in records.items():
+        for rec in rs.values():
+            propagated+=fill_race_track_condition(rec)
         if rs:save_day(day,rs)
+    print("RACE CONDITION PROPAGATED",propagated,flush=True)
     queue=[]
     queue_time=datetime.now(timezone.utc)
     for rid,(day,race) in race_map.items():
@@ -197,6 +215,7 @@ def collect(minutes,max_web):
             try:
                 frame,_,url=fetch(rid,date.fromisoformat(day))
                 accept(rid,normalize(frame.to_dict("records")),url)
+                fill_race_track_condition(rec)
                 if not missing(rec.get("rows",{}),race):break
             except Exception as exc:errors.append(str(exc)[:600])
         rec["lastAttempt"]=now()

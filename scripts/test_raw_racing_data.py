@@ -56,3 +56,9 @@ assert raw.retry_due({"lastAttempt":"invalid"},at)==at
 assert raw.retry_due({"lastAttempt":(at-timedelta(hours=6)).isoformat()},at)==at
 assert raw.retry_due({"lastAttempt":(at-timedelta(hours=1)).isoformat()},at)==at+timedelta(hours=5)
 print("PASS per-race retry cooldown")
+
+condition_record={"rows":{"1":{"track_condition":"稍重"},"2":{"track_condition":""},"3":{}}}
+assert raw.fill_race_track_condition(condition_record)==2
+assert all(v["track_condition"]=="稍重" for v in condition_record["rows"].values())
+assert raw.fill_race_track_condition({"rows":{"1":{"track_condition":"良"},"2":{"track_condition":"重"},"3":{}}})==0
+print("PASS race-level condition propagation without guessing")

@@ -1,5 +1,6 @@
 """Bounded race-class enrichment; independent of prediction and research facts."""
 import argparse
+import hashlib
 import json
 import re
 import time
@@ -153,6 +154,20 @@ def races():
                     out[rid] = (day["date"],race)
     return out
 
+def grade_revision(records=None):
+    if records is None:
+        records = stored()
+    return hashlib.sha256(json.dumps(records,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+
+def needs_publication():
+    try:
+        url = "https://nobusukeyanagi.github.io/Predictjra/data/race_lists/catalogue.json"
+        with urlopen(Request(url,headers={"Cache-Control":"no-cache","User-Agent":"Predictjra-Actions"}),timeout=10) as r:
+            return json.load(r).get("gradeRevision") != grade_revision()
+    except Exception as exc:
+        print("Grade publication check failed:",str(exc)[:200],flush=True)
+        return True
+
 def collect(limit, seconds):
     all_races = races()
     records = stored()
@@ -196,5 +211,15 @@ if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--limit",type=int,default=12)
     p.add_argument("--seconds",type=int,default=100)
+    p.add_argument('--publication-check',action='store_true')
+    p.add_argument('--revision',action='store_true')
     a=p.parse_args()
-    collect(a.limit,a.seconds)
+    if a.revision:
+        print(grade_revision())
+    elif a.publication_check:
+        import contextlib,sys
+        with contextlib.redirect_stdout(sys.stderr):
+            needed=needs_publication()
+        print('true' if needed else 'false')
+    else:
+        collect(a.limit,a.seconds)

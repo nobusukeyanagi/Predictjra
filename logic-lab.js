@@ -413,7 +413,7 @@ function render(d){
 }
 let lastDashboardText=null;
 async function refresh(){
- if(busy)return;
+ if(busy||document.hidden)return;
  busy=true;
  try{
   const r=await fetch('./data/logic-lab.json',{cache:'no-cache'});
@@ -435,6 +435,7 @@ async function refresh(){
 }
 $('back-to-top').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
 $('lab-more').addEventListener('click',()=>{showAll=!showAll;renderCandidates();});$('lab-history-more').addEventListener('click',()=>{showAllHistory=!showAllHistory;renderHistory();});refresh();setInterval(refresh,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 
 let chartResizeFrame=0,lastChartWidths='';
 window.addEventListener('resize',()=>{

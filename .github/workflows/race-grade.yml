@@ -47,7 +47,12 @@ jobs:
           done
           exit 1
       - name: Publish verified additions
-        if: steps.save.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run pages.yml --ref main
+        run: |
+          if [[ "$(python3 scripts/race_grade_backfill.py --publication-check)" != "true" ]]; then exit 0; fi
+          for n in 1 2 3; do
+            if gh workflow run pages.yml --ref main; then exit 0; fi
+            sleep $((n * 5))
+          done
+          exit 1
