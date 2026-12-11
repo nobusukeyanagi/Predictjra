@@ -590,13 +590,15 @@ function payoutCellClass({ debut, settled, hit }) {
 }
 
 function renderYearSummary(year, summary, expanded) {
+  const ready=Boolean(summary);
+  summary=summary||{};
   return `<section class="day-card overall-card year-heading" aria-label="${year}年の成績">
     <div class="day-top overall-top">
       <div class="date-wrap"><span class="date-label">${year}年</span></div>
       <div class="day-summary">
-        <div class="summary-item"><span class="summary-label">的中数</span><span class="summary-value">${summary.hits} / ${summary.finishedCount}</span></div>
-        <div class="summary-item"><span class="summary-label">単回収率</span><span class="summary-value${summary.winRecovery > 100 ? ' summary-profit' : ''}">${percent(summary.winRecovery)}</span></div>
-        <div class="summary-item"><span class="summary-label">三回収率</span><span class="summary-value${summary.triRecovery > 100 ? ' summary-profit' : ''}">${percent(summary.triRecovery)}</span></div>
+        <div class="summary-item"><span class="summary-label">的中数</span><span class="summary-value">${ready ? summary.hits+' / '+summary.finishedCount : '—'}</span></div>
+        <div class="summary-item"><span class="summary-label">単回収率</span><span class="summary-value${summary.winRecovery > 100 ? ' summary-profit' : ''}">${ready ? percent(summary.winRecovery) : '—'}</span></div>
+        <div class="summary-item"><span class="summary-label">三回収率</span><span class="summary-value${summary.triRecovery > 100 ? ' summary-profit' : ''}">${ready ? percent(summary.triRecovery) : '—'}</span></div>
       </div>
       <button class="day-toggle year-toggle" type="button" aria-controls="year-days-${year}" aria-label="${year}年を${expanded ? '折りたたむ' : '開く'}" aria-expanded="${expanded}"><span class="day-toggle-icon" aria-hidden="true"></span></button>
     </div>
@@ -632,10 +634,10 @@ function registerYearDays(year, days, merge = false) {
 }
 async function fetchList(compactPath,originalPath,query){
   try{
-    const res=await fetch(compactPath+query,{cache:'no-store'});
+    const res=await fetch(compactPath+query,{cache:'no-cache'});
     if(res.ok){const data=await res.json();if(Array.isArray(data.days))return data;}
   }catch(error){console.warn('Compact race list unavailable:',error);}
-  const res=await fetch(originalPath+query,{cache:'no-store'});
+  const res=await fetch(originalPath+query,{cache:'no-cache'});
   if(!res.ok)throw Error('HTTP '+res.status);
   return res.json();
 }
@@ -899,19 +901,53 @@ function syncDesktopRaceCardWidths() {
 
 async function archiveIndex(){
   try{
-    const res=await fetch(ARCHIVE_ROOT+'index.json?v='+Date.now(),{cache:'no-store'});
+    const res=await fetch(ARCHIVE_ROOT+'index.json',{cache:'no-cache'});
     if(res.ok)return (await res.json()).years||[];
     if(res.status!==404)console.warn('Historical index unavailable:',res.status);
   }catch(error){console.warn('Historical archive unavailable:',error);}
   return [];
 }
+function insertYearGroup(app,year,markup){
+  const next=[...app.querySelectorAll('.year-group')].find(group=>group.dataset.year<year);
+  if(next)next.insertAdjacentHTML('beforebegin',markup);else app.insertAdjacentHTML('beforeend',markup);
+}
+function showReplayNote(app,data){
+  app.querySelector('.index-theory-note')?.remove();
+  if(!data.productionReplay)return;
+  const note=document.createElement('p');note.className='index-theory-note';
+  note.textContent='表示理論 '+data.productionReplay.theoryNumber+' ｜ 過去成績は現行理論による再計算値（当時の公開予想とは異なります）'+(data.productionReplay.pending?' ｜ 新理論反映準備中':'');
+  app.prepend(note);
+}
+async function recentSnapshot(){
+  try{
+    const response=await fetch(LIST_ROOT+'recent.json',{cache:'no-cache',signal:AbortSignal.timeout(5000)});
+    if(!response.ok)return null;
+    const d=await response.json();
+    return typeof d.snapshot==='string'&&Array.isArray(d.days)&&d.days.length&&d.days.every(day=>day.races?.length)?d:null;
+  }catch(error){return null;}
+}
 async function boot(){
   const app=document.getElementById('app');
   const past=archiveIndex();
+  let preview=null;
   try{
-    const data=await fetchList(LIST_ROOT+'live.json','./data/races.json','?v='+Date.now());
-    const days=[...(data.days||[])].filter(day=>day.races?.length).sort((a,b)=>b.date.localeCompare(a.date));
     YEAR_GROUPS.clear();LOADED_YEAR_DAYS.clear();DAY_BY_DATE.clear();ARCHIVE_LOADED_FILES.clear();
+    preview=await recentSnapshot();
+    if(preview){
+      const year=preview.days[0].date.slice(0,4);
+      const days=registerYearDays(year,preview.days);
+      app.innerHTML=renderYearGroup(year,null,true,days);
+      const panel=document.getElementById('year-days-'+year);
+      panel.dataset.loading='true';
+      showReplayNote(app,preview);
+      requestAnimationFrame(syncDesktopRaceCardWidths);
+      // Allow the browser to paint the recent dates before requesting the annual payload.
+      await yieldToPage();
+    }
+    const data=await fetchList(LIST_ROOT+'live.json','./data/races.json','');
+    const days=[...(data.days||[])].filter(day=>day.races?.length).sort((a,b)=>b.date.localeCompare(a.date));
+    const samePreview=Boolean(preview&&data.snapshot===preview.snapshot&&days[0]?.date===preview.days[0]?.date);
+    if(!samePreview){YEAR_GROUPS.clear();LOADED_YEAR_DAYS.clear();DAY_BY_DATE.clear();}
     const grouped=new Map();
     for(const day of days){
       const year=day.date.slice(0,4);
@@ -923,17 +959,22 @@ async function boot(){
       YEAR_GROUPS.set(year,{summary:overallSummary(loaded),days:loaded});
     }
     const years=[...YEAR_GROUPS.keys()].sort((a,b)=>b.localeCompare(a));
-    app.innerHTML=years.map((year,i)=>{
-      const entry=YEAR_GROUPS.get(year);
-      return renderYearGroup(year,entry.summary,i===0,i===0?entry.days.slice(0,2):null);
-    }).join('');
-    if(data.productionReplay){
-      const note=document.createElement('p');note.className='index-theory-note';
-      note.textContent='表示理論 '+data.productionReplay.theoryNumber+' ｜ 過去成績は現行理論による再計算値（当時の公開予想とは異なります）'+(data.productionReplay.pending?' ｜ 新理論反映準備中':'');
-      app.prepend(note);
+    if(!samePreview){
+      app.innerHTML=years.map((year,i)=>{
+        const entry=YEAR_GROUPS.get(year);
+        return renderYearGroup(year,entry.summary,i===0,i===0?entry.days.slice(0,2):null);
+      }).join('');
+      showReplayNote(app,data);
+    }else{
+      const year=years[0],entry=YEAR_GROUPS.get(year);
+      const group=app.querySelector('.year-group');
+      const template=document.createElement('template');
+      template.innerHTML=renderYearSummary(year,entry.summary,true);
+      // Keep toggles and user interaction; only replace the provisional annual totals.
+      group.querySelector('.year-heading .day-summary').replaceWith(template.content.querySelector('.day-summary'));
+      for(const other of years.slice(1))insertYearGroup(app,other,renderYearGroup(other,YEAR_GROUPS.get(other).summary,false));
     }
     requestAnimationFrame(syncDesktopRaceCardWidths);
-    // Latest dates render before the historical index or the remaining day cards.
     const first=years[0],panel=first?document.getElementById('year-days-'+first):null;
     if(panel){
       panel.dataset.loading='true';
@@ -941,14 +982,11 @@ async function boot(){
       await appendDayCards(panel,YEAR_GROUPS.get(first).days.slice(2));
       panel.dataset.ready='true';delete panel.dataset.loading;
     }
-    const entries=await past;
-    for(const entry of entries){
+    for(const entry of await past){
       const year=String(entry.year);
       if(!/^20[0-9]{2}$/.test(year)||YEAR_GROUPS.has(year)||!entry.summary)continue;
       YEAR_GROUPS.set(year,entry);
-      const next=[...app.querySelectorAll('.year-group')].find(group=>group.dataset.year<year);
-      const markup=renderYearGroup(year,entry.summary,false);
-      if(next)next.insertAdjacentHTML('beforebegin',markup);else app.insertAdjacentHTML('beforeend',markup);
+      insertYearGroup(app,year,renderYearGroup(year,entry.summary,false));
     }
     if(!YEAR_GROUPS.size)app.insertAdjacentHTML('beforeend','<div class="empty">表示できるレースがまだありません。</div>');
     requestAnimationFrame(syncDesktopRaceCardWidths);

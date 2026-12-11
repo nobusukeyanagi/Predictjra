@@ -4,6 +4,7 @@ Original race and research data are never modified. Legacy races without saved
 predictions retain index metadata for the browser's existing fallback.
 """
 import argparse
+import hashlib
 import json
 from pathlib import Path
 from jra_grade_catalogue import catalogue, lookup
@@ -76,6 +77,19 @@ def build(root):
     for source, target in sources:
         raw = source.read_bytes()
         compact = compact_payload(json.loads(raw), grades, saved)
+        if target.name == "live.json":
+            # Both files must describe the same deployment; the browser checks this.
+            compact["snapshot"] = hashlib.sha256(
+                json.dumps(compact, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            ).hexdigest()[:24]
+            days = sorted((d for d in compact["days"] if d["races"]),
+                          key=lambda d: d["date"], reverse=True)
+            first = [d for d in days if d["date"][:4] == days[0]["date"][:4]][:2] if days else []
+            recent = {key: value for key, value in compact.items() if key != "days"}
+            recent["days"] = first
+            (dest / "recent.json").write_text(
+                json.dumps(recent, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+            )
         payload = json.dumps(compact, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         target.write_bytes(payload)
         original_size += len(raw)
