@@ -67,3 +67,8 @@ try:raw.evaluate_config({},[],days={"2026-12-07":[],"2026-12-06":[]})
 except ValueError:pass
 else:raise AssertionError("Out-of-order research dates accepted")
 print("PASS raw/index outcome isolation, chronological guards and future history rejection")
+
+assert set(plan["lineage"])==set(plan["specs"])
+assert all(v["parentIds"]==[lab.spec_id(entry["spec"])] for k,v in plan["lineage"].items() if plan["origins"][k]=="inherited")
+assert all(not v["parentIds"] for k,v in plan["lineage"].items() if plan["origins"][k]=="fresh")
+print("PASS expanded model lineage")

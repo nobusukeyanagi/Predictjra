@@ -38,6 +38,7 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None):
     plan["researchMode"]="integrated-v3"
     categories=plan.setdefault("categories",{})
     origins=plan.setdefault("origins",{})
+    lineages=plan.setdefault("lineage",{})
     seen=set(seen or ())|set(plan["specs"])
     parents=parents or {}
     n=state["round"]
@@ -78,6 +79,10 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None):
                 plan["specs"].update(candidates)
                 categories.update({k:category for k in candidates})
                 origins.update({k:("inherited" if parent else "bootstrap") if inherit else "fresh" for k in candidates})
+                for k,spec in candidates.items():
+                    lineages[k]={"parentIds":[lab.spec_id(parent)] if parent else [],
+                                 "generationSeed":seed,
+                                 "changesFromParent":lab.theory.changes_from(parent,spec) if parent else {}}
                 seen.update(candidates);model_keys.add(model_key)
                 break
             else:raise RuntimeError("Unable to generate distinct "+category+" model")

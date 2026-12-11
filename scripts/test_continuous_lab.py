@@ -189,3 +189,26 @@ assert lab.theory.effective_identifier(independent)==lab.theory.effective_identi
 assert lab.choose(rows,set(),4,independent)==lab.choose(rows,set(),4,unused)
 assert lab.theory.effective_identifier(independent)!=lab.theory.effective_identifier({**independent,"second":.79})
 print("PASS equivalent theory detection and race-scoped joint matrix reuse")
+
+# Optional lineage metadata is observational and leaves generation unchanged.
+parents=[lab.theory.genome({"family":"index","main":"balanced"}),lab.theory.genome({"family":"market","main":"direct"})]
+lineage={}
+generated=lab.theory.evolve(200,3,parents,24,lineage=lineage)
+assert generated==lab.theory.evolve(200,3,parents,24)
+assert set(lineage)=={lab.spec_id(s) for s in generated}
+assert all(set(v["parentIds"])<={lab.spec_id(p) for p in parents} for v in lineage.values())
+assert all(len(v["parentIds"])==2 for v in lineage.values())
+fresh={}
+lab.theory.evolve(200,3,[],24,lineage=fresh)
+assert all(not v["parentIds"] for v in fresh.values())
+def roi(win,tri):return {"winROI":win,"triROI":tri}
+record={"yearly":{"2022":roi(100,120),"2023":roi(80,100),"2025":roi(60,80)},
+        "development":roi(90,110),"check":roi(60,80)}
+before=deepcopy(record)
+diag=lab.stability_diagnostics(record,{"2022":roi(90,100),"2023":roi(100,100),"2025":roi(90,90)},[2022,2023],[2025])
+assert diag["development"]["scoreRange"]==20
+assert diag["development"]["yearsBelowBaseline"]==1
+assert diag["check"]["yearsBelowBaseline"]==1
+assert diag["developmentMinusCheck"]==30
+assert record==before and diag["notIndependentHoldout"]
+print("PASS deterministic parent lineage and read-only annual stability diagnostics")

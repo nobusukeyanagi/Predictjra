@@ -248,7 +248,7 @@ def plan(s):
     pools=elite_pools(s)
     effective_seen={theory.effective_identifier(spec) for spec in controls.values() if spec.get("grammar")==theory.VERSION}
     seen=seen_specs(s,effective_seen)|set(controls)
-    unique={};categories={};origins={}
+    unique={};categories={};origins={};lineages={}
     batches=[("selection-evolve","inherited",CATEGORY_SIZE,pools["selection-evolve"]),
              ("selection-explore","inherited",CATEGORY_SIZE//2,pools["selection-explore"]),
              ("selection-explore","fresh",CATEGORY_SIZE//2,[])]
@@ -256,19 +256,21 @@ def plan(s):
         seeds=[e["spec"] for e in parents]
         count=0
         for attempt in range(64):
-            for spec in theory.evolve(s["round"],attempt*3+batch,seeds,CATEGORY_SIZE):
+            generated={}
+            for spec in theory.evolve(s["round"],attempt*3+batch,seeds,CATEGORY_SIZE,lineage=generated):
                 key=spec_id(spec)
                 effective=theory.effective_identifier(spec)
                 if key in seen or key in unique or effective in effective_seen:continue
                 effective_seen.add(effective)
                 unique[key]=spec;categories[key]=category
+                lineages[key]=generated[key]
                 origins[key]=origin if seeds or origin=="fresh" else "bootstrap"
                 count+=1
                 if count==target:break
             if count==target:break
         if count!=target:raise RuntimeError("Unable to generate distinct "+category+" theories")
     result={"version":VERSION,"sourceCommit":s["sourceCommit"],
-            "round":s["round"],"specs":unique,"categories":categories,"origins":origins}
+            "round":s["round"],"specs":unique,"categories":categories,"origins":origins,"lineage":lineages}
     if s["round"]>=109:
         from integrated_research import add_candidates
         add_candidates(result,s,s.get("researchManifest",{}).get("codeCommit") or head(),load,parents=pools,seen=seen)
@@ -445,6 +447,24 @@ def evaluate(s,p,year):
         "theories":len(specs),"races":totals["baseline"]["n"],"elapsedSeconds":round(perf_counter()-started,3),
         "phaseSeconds":{k:round(v,3) for k,v in timing.items()}},sort_keys=True),flush=True)
 
+def stability_diagnostics(record,baseline_yearly,dev,check):
+    """Descriptive annual variation only; no independent-holdout inference."""
+    annual=record["yearly"]
+    def period(years):
+        rows=[annual[str(y)] for y in years]
+        if not rows:return {"years":0}
+        scores=[mean_roi(row) for row in rows]
+        gaps=[mean_roi(annual[str(y)])-mean_roi(baseline_yearly[str(y)]) for y in years]
+        return {"years":len(rows),"scoreMin":min(scores),"scoreMax":max(scores),
+                "scoreRange":max(scores)-min(scores),
+                "winRoiMin":min(row["winROI"] for row in rows),
+                "triRoiMin":min(row["triROI"] for row in rows),
+                "yearsBelowBaseline":sum(g<0 for g in gaps),
+                "minBaselineGap":min(gaps)}
+    return {"method":"annual-descriptive-v1","development":period(dev),"check":period(check),
+            "developmentMinusCheck":mean_roi(record["development"])-mean_roi(record["check"]) if dev and check else None,
+            "notIndependentHoldout":True}
+
 def summarize(s,p):
     reports={y:load(round_dir(s)/f"{y}.json") for y in s["years"]}
     for y,d in reports.items():assert d["version"]==VERSION and d["sourceCommit"]==s["sourceCommit"]
@@ -480,6 +500,15 @@ def summarize(s,p):
             "candidateCount":len(records),"developmentYears":dev,"checkYears":check,
             "baseline":{"development":bd,"check":bc},"champion":champion,
             "ranked":records,"controls":controls,"scorePolicy":"mean-roi-v1","notUnseenHoldout":True,"productionPromoted":False}
+    # Diagnostics are calculated after ranking; no use in selection or adoption.
+    if p.get("lineage"):
+        report["lineage"]=p["lineage"]
+    baseline_yearly={str(y):old.ratios(reports[y]["totals"]["baseline"]) for y in s["years"]}
+    report["diagnostics"]={"version":1,"notIndependentHoldout":True,
+        "baselineYearly":baseline_yearly,
+        "champion":stability_diagnostics(champion,baseline_yearly,dev,check),
+        "candidateCount":len(records),
+        "developmentPositiveCheckNegative":sum(mean_roi(r["development"])>mean_roi(bd) and mean_roi(r["check"])<mean_roi(bc) for r in records)}
     if p.get("researchManifest"):
         report["researchManifest"]=p["researchManifest"]
         if p.get("rawCommit"):report["rawCommit"]=p["rawCommit"]

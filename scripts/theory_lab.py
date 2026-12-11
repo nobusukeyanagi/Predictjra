@@ -32,13 +32,19 @@ def genome(s):
             "other":s.get("other",0.),"delta":s.get("delta",0),
             "danger":bool(s.get("danger",False)),"context":"none","pairMode":"joint"}
 
-def evolve(epoch,round_no,parents,count=12):
+def changes_from(parent,child):
+    """Record parameter differences; metadata never enters the theory ID."""
+    return {k:{"before":parent.get(k),"after":child.get(k)}
+            for k in sorted(set(parent)|set(child)) if parent.get(k)!=child.get(k)}
+
+def evolve(epoch,round_no,parents,count=12,*,lineage=None):
     # Only development-ranked parents, never check-year metrics.
     rng=random.Random(20261209+epoch*1009+round_no*313)
-    seeds=[genome(s) for s in parents[:8]] or [genome({"family":f,"main":"balanced"}) for f in FAMILIES]
+    originals=parents[:8] or [{"family":f,"main":"balanced"} for f in FAMILIES]
+    seeds=[(s,genome(s)) for s in originals]
     result={}
     for i in range(count*4):
-        a=rng.choice(seeds);b=rng.choice(seeds)
+        original_a,a=rng.choice(seeds);original_b,b=rng.choice(seeds)
         c={k:rng.choice((a[k],b[k])) for k in a}
         c["family"]=rng.choice(FAMILIES) if i%4==0 else c["family"]
         c["pairMode"]=rng.choice(("joint","independent","joint"))
@@ -47,7 +53,14 @@ def evolve(epoch,round_no,parents,count=12):
         c["delta"]=rng.choice((-1,0,0,1))
         for k,(lo,hi) in GENES.items():
             if rng.random()<.55:c[k]=round(min(hi,max(lo,c[k]+rng.uniform(-.25,.25))),2)
-        result[identifier(c)]=c
+        key=identifier(c)
+        result[key]=c
+        if lineage is not None:
+            lineage[key]={"parentIds":[identifier(original_a),identifier(original_b)] if parents else [],
+                          "seedFamilies":[a["family"],b["family"]],
+                          "generationSeed":20261209+epoch*1009+round_no*313,
+                          "generationIndex":i,
+                          "changesFromFirstSeed":changes_from(a,c)}
         if len(result)>=count:break
     return list(result.values())
 
