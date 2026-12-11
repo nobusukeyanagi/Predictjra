@@ -91,19 +91,86 @@ function theoryCell(c){
 let data=null,showAll=false,showAllHistory=false,busy=false;
 function kpi(label,value){const div=node('div',null,'lab-kpi');div.append(node('span',label),node('strong',value));return div;}
 function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[],years=Object.keys(data?.comparison?.baseline||{}).filter(y=>Number(y)<=2024);if(!list.length)empty(b,6,'理論の全期間検証を待っています');else list.slice(0,showAll?list.length:3).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',{content:theoryCell(c),c:'lab-left'},pct(overallROI(years,c.yearly,'win')),pct(overallROI(years,c.yearly,'tri')),scoreText(c.score)]));$('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'上位3件のみ表示':'すべて表示（'+list.length+'件）';}
+const RESEARCH_GROUPS=[['selection-evolve','選馬理論進化','#26734d'],['selection-explore','選馬理論探索','#54a77b'],['index-evolve','指数理論進化','#46769d'],['index-explore','指数理論探索','#82a8c8']];
+function categoryGroups(d){
+ const candidates=d.comparison?.candidates||[];
+ return RESEARCH_GROUPS.map(([key,label,color])=>{
+  const items=candidates.filter(c=>c.category===key);
+  const plotted=items.filter(c=>Number.isFinite(c.score)).sort((a,b)=>a.score-b.score);
+  const len=plotted.length,mid=Math.floor(len/2);
+  const median=len?(len%2?plotted[mid].score:(plotted[mid-1].score+plotted[mid].score)/2):null;
+  return {key,label,color,items,plotted,median};
+ });
+}
+function renderCategoryDistribution(d,groups=categoryGroups(d)){
+ const host=$('lab-category-distribution');host.replaceChildren();
+ const values=groups.flatMap(g=>g.plotted.map(c=>c.score));
+ if(!values.length){host.append(node('p','研究評価の集計待ち','lab-note'));return;}
+ const comparison=d.comparison||{},years=(comparison.researchYears?.length?comparison.researchYears:Object.keys(comparison.baseline||{}).filter(y=>Number(y)<=2024)).map(String);
+ const adopted=periodScore(years,comparison.adopted?.yearly);
+ const selectedId=comparison.champion?.id;
+ if(Number.isFinite(adopted))values.push(adopted);
+ // Keep 40–100 as the usual scale, extending rather than clipping exceptional results.
+ const min=Math.min(40,Math.floor(Math.min(...values)/10)*10),max=Math.max(100,Math.ceil(Math.max(...values)/10)*10);
+ const width=Math.max(300,Math.round(host.clientWidth||640)),left=width<450?92:120,right=width-16;
+ const top=15,rowHeight=48,axisY=top+groups.length*rowHeight+4,height=axisY+37;
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox','0 0 '+width+' '+height);svg.setAttribute('role','img');
+ svg.setAttribute('aria-label','4研究区分の研究評価分布。点は各理論、実線は中央値、破線は採用理論、金色の輪は選出理論。');
+ const add=(tag,attrs,t,parent=svg)=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(t!=null)e.textContent=t;parent.append(e);return e;};
+ const x=v=>left+(v-min)/(max-min)*(right-left);
+ const tickStep=Math.max(10,Math.ceil((max-min)/(width<450?6:12)/10)*10);
+ const ticks=[];for(let v=min;v<=max;v+=tickStep)ticks.push(v);if(ticks.at(-1)!==max)ticks.push(max);
+ for(const v of ticks){
+  add('line',{x1:x(v),x2:x(v),y1:top-4,y2:axisY,stroke:'var(--line)'});
+  add('text',{x:x(v),y:axisY+15,'text-anchor':'middle',fill:'var(--muted)','font-size':10},v);
+ }
+ if(Number.isFinite(adopted)){
+  const marker=add('line',{x1:x(adopted),x2:x(adopted),y1:top-4,y2:axisY,stroke:'var(--muted)','stroke-width':1.5,'stroke-dasharray':'4 3'});
+  add('title',{},'採用理論 '+scoreText(adopted),marker);
+ }
+ groups.forEach((g,i)=>{
+  const cy=top+i*rowHeight+rowHeight/2;
+  add('text',{x:left-8,y:cy+4,'text-anchor':'end',fill:'var(--ink)','font-size':width<450?11:12},g.label);
+  if(!g.plotted.length)return;
+  add('line',{x1:x(g.plotted[0].score),x2:x(g.plotted.at(-1).score),y1:cy,y2:cy,stroke:g.color,'stroke-opacity':.35,'stroke-width':2});
+  // Place nearby points in separate lanes where possible, preserving exact score on x.
+  const offsets=[0,-7,7,-14,14,-21,21],last=offsets.map(()=>-Infinity);
+  const points=g.plotted.map(c=>{
+   const cx=x(c.score);let lane=last.findIndex(v=>cx-v>=7);
+   if(lane<0)lane=last.indexOf(Math.min(...last));
+   last[lane]=cx;return {c,cx,cy:cy+offsets[lane]};
+  });
+  const median=add('line',{x1:x(g.median),x2:x(g.median),y1:cy-17,y2:cy+17,stroke:g.color,'stroke-width':2.3});
+  add('title',{},g.label+' 中央値 '+scoreText(g.median),median);
+  for(const p of points){
+   const dot=add('circle',{cx:p.cx,cy:p.cy,r:3,fill:g.color,'fill-opacity':.85});
+   add('title',{},(p.c.theoryNumber||p.c.id||'研究理論')+' ｜ 研究評価 '+scoreText(p.c.score),dot);
+  }
+  for(const p of points.filter(p=>p.c.id===selectedId)){
+   const ring=add('circle',{cx:p.cx,cy:p.cy,r:5.7,fill:'none',stroke:'#b27b20','stroke-width':2});
+   add('title',{},'選出理論 '+(p.c.theoryNumber||'')+' ｜ 研究評価 '+scoreText(p.c.score),ring);
+  }
+ });
+ add('text',{x:(left+right)/2,y:height-3,'text-anchor':'middle',fill:'var(--muted)','font-size':11},'研究評価');
+ host.append(svg);
+ const legend=node('div',null,'lab-chart-legend lab-distribution-legend');
+ for(const [symbol,label,cls] of [['●','研究理論','lab-dist-dot'],['┃','中央値','lab-dist-median'],['┊','採用理論','lab-dist-adopted'],['◎','選出理論','lab-dist-selected']]){
+  if(label==='採用理論'&&!Number.isFinite(adopted))continue;
+  const item=node('span');item.append(node('span',symbol,cls),document.createTextNode(' '+label));legend.append(item);
+ }
+ host.append(legend);
+}
 function renderCategoryResults(d){
  const body=$('lab-category-results');body.replaceChildren();
- const candidates=d.comparison?.candidates||[];
- const categories=[['selection-evolve','選馬理論進化'],['selection-explore','選馬理論探索'],['index-evolve','指数理論進化'],['index-explore','指数理論探索']];
- for(const [key,label] of categories){
-  const items=candidates.filter(c=>c.category===key);
-  const scores=items.map(c=>c.score).filter(Number.isFinite).sort((a,b)=>a-b);
-  const len=scores.length,mid=Math.floor(len/2);
-  const median=len?(len%2?scores[mid]:(scores[mid-1]+scores[mid])/2):null;
-  row(body,[label,fmt(items.length),scoreText(len?scores[len-1]:null),scoreText(median),scoreText(len?scores[0]:null)]);
+ const groups=categoryGroups(d);
+ for(const g of groups){
+  const len=g.plotted.length;
+  row(body,[g.label,fmt(g.items.length),scoreText(len?g.plotted[len-1].score:null),scoreText(g.median),scoreText(len?g.plotted[0].score:null)]);
  }
- const unclassified=candidates.filter(c=>!categories.some(([key])=>key===c.category)).length;
+ const unclassified=(d.comparison?.candidates||[]).filter(c=>!RESEARCH_GROUPS.some(([key])=>key===c.category)).length;
  const note=$('lab-category-note');note.hidden=!unclassified;note.textContent=unclassified?'区分記録なし：'+fmt(unclassified)+'件（集計対象外）。':'';
+ renderCategoryDistribution(d,groups);
 }
 function chart(history){
  const host=$('lab-chart');host.replaceChildren();
@@ -327,4 +394,4 @@ async function refresh(){if(busy)return;busy=true;try{const r=await fetch('./dat
 $('back-to-top').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
 $('lab-more').addEventListener('click',()=>{showAll=!showAll;renderCandidates();});$('lab-history-more').addEventListener('click',()=>{showAllHistory=!showAllHistory;renderHistory();});refresh();setInterval(refresh,60000);
 
-window.addEventListener('resize',()=>{if(data)chart([...(data.history||[])].sort((a,b)=>a.round-b.round));});
+window.addEventListener('resize',()=>{if(data){chart([...(data.history||[])].sort((a,b)=>a.round-b.round));renderCategoryDistribution(data);}});

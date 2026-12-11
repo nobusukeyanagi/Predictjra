@@ -101,3 +101,11 @@
 .lab-policy-gate td{width:76%}
 .lab-policy-formula{padding:8px 10px;background:#f4f6f5;border-left:3px solid var(--green);line-height:1.8}
 @media(max-width:480px){.lab-policy-periods{grid-template-columns:1fr}.lab-policy-flow{padding:7px}.lab-policy-branches{gap:6px}.lab-policy-block{padding:7px 5px}.lab-policy-block span{font-size:11px}}
+
+/* Research-category score distribution: one point per evaluated theory. */
+.lab-category-distribution{margin:0 0 12px;min-width:0}
+.lab-category-distribution svg{display:block;width:100%;height:auto;overflow:visible}
+.lab-distribution-legend{flex-wrap:wrap;gap:5px 18px}
+.lab-dist-dot,.lab-dist-median{color:var(--green)}
+.lab-dist-adopted{color:var(--muted)}
+.lab-dist-selected{color:#b27b20;font-weight:700}
