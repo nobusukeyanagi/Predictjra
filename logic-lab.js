@@ -161,12 +161,7 @@ function renderCategoryDistribution(d,groups=categoryGroups(d)){
  host.append(legend);
 }
 function renderCategoryResults(d){
- const body=$('lab-category-results');body.replaceChildren();
  const groups=categoryGroups(d);
- for(const g of groups){
-  const len=g.plotted.length;
-  row(body,[g.label,fmt(g.items.length),scoreText(len?g.plotted[len-1].score:null),scoreText(g.median),scoreText(len?g.plotted[0].score:null)]);
- }
  const unclassified=(d.comparison?.candidates||[]).filter(c=>!RESEARCH_GROUPS.some(([key])=>key===c.category)).length;
  const note=$('lab-category-note');note.hidden=!unclassified;note.textContent=unclassified?'区分記録なし：'+fmt(unclassified)+'件（集計対象外）。':'';
  renderCategoryDistribution(d,groups);
