@@ -132,15 +132,15 @@ function payoutCellClass({ debut, settled, hit }) {
 function renderYearSummary(year, summary, expanded) {
   const ready=Boolean(summary);
   summary=summary||{};
-  return `<section class="day-card overall-card year-heading" aria-label="${year}年の成績">
+  return `<section class="day-card overall-card year-heading" aria-label="${escapeHtml(year)}年の成績">
     <div class="day-top overall-top">
-      <div class="date-wrap"><span class="date-label">${year}年</span></div>
+      <div class="date-wrap"><span class="date-label">${escapeHtml(year)}年</span></div>
       <div class="day-summary">
-        <div class="summary-item"><span class="summary-label">的中数</span><span class="summary-value">${ready ? summary.hits+' / '+summary.finishedCount : '—'}</span></div>
+        <div class="summary-item"><span class="summary-label">的中数</span><span class="summary-value">${ready ? escapeHtml(summary.hits)+' / '+escapeHtml(summary.finishedCount) : '—'}</span></div>
         <div class="summary-item"><span class="summary-label">単回収率</span><span class="summary-value${summary.winRecovery > 100 ? ' summary-profit' : ''}">${ready ? percent(summary.winRecovery) : '—'}</span></div>
         <div class="summary-item"><span class="summary-label">三回収率</span><span class="summary-value${summary.triRecovery > 100 ? ' summary-profit' : ''}">${ready ? percent(summary.triRecovery) : '—'}</span></div>
       </div>
-      <button class="day-toggle year-toggle" type="button" aria-controls="year-days-${year}" aria-label="${year}年を${expanded ? '折りたたむ' : '開く'}" aria-expanded="${expanded}"><span class="day-toggle-icon" aria-hidden="true"></span></button>
+      <button class="day-toggle year-toggle" type="button" aria-controls="year-days-${escapeHtml(year)}" aria-label="${escapeHtml(year)}年を${expanded ? '折りたたむ' : '開く'}" aria-expanded="${expanded}"><span class="day-toggle-icon" aria-hidden="true"></span></button>
     </div>
   </section>`;
 }
@@ -157,9 +157,9 @@ const yieldToPage = () => new Promise(resolve => setTimeout(resolve, 0));
 
 function renderYearGroup(year, summary, expanded, days = null) {
   const rows = days ? days.map((day, i) => renderDay(day, expanded && i < 2)).join('') : '';
-  return `<section class="year-group${expanded ? '' : ' year-collapsed'}" data-year="${year}">
+  return `<section class="year-group${expanded ? '' : ' year-collapsed'}" data-year="${escapeHtml(year)}">
     ${renderYearSummary(year, summary, expanded)}
-    <div class="year-days" id="year-days-${year}"${expanded ? '' : ' hidden'}>${rows}</div>
+    <div class="year-days" id="year-days-${escapeHtml(year)}"${expanded ? '' : ' hidden'}>${rows}</div>
   </section>`;
 }
 function registerYearDays(year, days, merge = false) {
@@ -288,11 +288,11 @@ function renderDay(day, initiallyExpanded = true) {
   const summary=day.summary||daySummary(day);
   const dl=dateLabel(day.date);
   const collapsedClass = initiallyExpanded ? '' : ' is-collapsed';
-  return `<section class="day-card${collapsedClass}" data-day-date="${day.date}">
+  return `<section class="day-card${collapsedClass}" data-day-date="${escapeHtml(day.date)}">
     <div class="day-top">
-      <div class="date-wrap"><span class="date-label">${dl}</span></div>
+      <div class="date-wrap"><span class="date-label">${escapeHtml(dl)}</span></div>
       <div class="day-summary">
-        <div class="summary-item"><span class="summary-label">的中数</span><span class="summary-value">${summary.hits} / ${summary.predictedCount}</span></div>
+        <div class="summary-item"><span class="summary-label">的中数</span><span class="summary-value">${escapeHtml(summary.hits)} / ${escapeHtml(summary.predictedCount)}</span></div>
         <div class="summary-item"><span class="summary-label">単回収率</span><span class="summary-value${summary.winRecovery > 100 ? ' summary-profit' : ''}">${percent(summary.winRecovery)}</span></div>
         <div class="summary-item"><span class="summary-label">三回収率</span><span class="summary-value${summary.triRecovery > 100 ? ' summary-profit' : ''}">${percent(summary.triRecovery)}</span></div>
       </div>

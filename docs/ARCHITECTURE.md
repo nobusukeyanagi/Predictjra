@@ -68,3 +68,7 @@
 全回帰専用実行は通常研究と別のconcurrencyグループを使い、研究ジョブと自動継続を起動しない。手動full_regressionまたは[full-regression]を含む明示的な保守コミットで実行する。
 
 公開成果物は明示許可されたUI・予想データ・画像だけを配置する。内部採用コード指紋・過去設定・再構築グループ署名は公開dashboardに含めない。公開前にaudit_public_artifact.pyで全ファイルと公開イベントのキーを検査し容量も計測する。既存ブラウザ互換の元レースJSONは残す。
+
+## データ復元
+
+`python scripts/restore_data_snapshot.py <commit> <repository外の新規ディレクトリ>` でコミット済みdata/を検証付き復元する。元リポジトリ・作業ツリーは変更しない。Git blob指紋とファイルSHA256を検証し、snapshot-manifest.jsonに記録する。コミット前データ・Gitリポジトリ自体の消失は保護できないため、外部保管は別途必要。公開用HTMLの日付・年度・件数はエスケープする。

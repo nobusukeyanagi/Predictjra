@@ -64,3 +64,20 @@ assert.equal(core.effectivePrediction(old).axes.length,2);
 assert.ok(core.effectivePrediction(old).opponents.length);
 assert.doesNotMatch(model,/RACE_INDEX_DETAILS|finalizeIndexDetail|assignExpectedPopularities/);
 console.log('PASS saved prediction precedence and real-metadata legacy fallback without static sample');
+
+
+// Every external date/year/summary field inserted into HTML is escaped,
+// including the compatibility path that reads the original JSON files.
+const hostile='"><img src=x onerror=alert(1)>';
+ctx.hostile=hostile;
+for(const expression of [
+  "renderDay({date:hostile,summary:{hits:hostile,predictedCount:hostile}},false)",
+  "renderYearGroup(hostile,{hits:hostile,finishedCount:hostile},false)",
+  "raceNameCell({venue:hostile,raceNo:hostile})",
+  "horseBox(hostile,{horseCount:12})"
+]){
+  const html=vm.runInContext(expression,ctx);
+  assert.doesNotMatch(html,/<img\b/i);
+  assert.match(html,/&lt;img/);
+}
+console.log('PASS escaped dates, years, counts, race labels and horse labels');
