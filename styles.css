@@ -785,7 +785,7 @@ body.index-modal-open { overflow: hidden; }
   }
 }
 
-/* v36: title logic help */
+/* Shared site title and page navigation */
 .site-title-wrap {
   position: relative;
   display: inline-flex;
@@ -953,7 +953,7 @@ body.index-modal-open { overflow: hidden; }
   }
 }
 
-/* SP: タイトル＋！を必ずブラウザ幅内に収める */
+/* SP: タイトルとページ遷移ボタンをブラウザ幅内に収める */
 @media (max-width: 760px) {
   .site-title-wrap {
     position: static;
@@ -1178,7 +1178,8 @@ body.index-modal-open { overflow: hidden; }
 .year-heading .day-toggle { color: var(--ink); }
 
 
-/* Research page link uses the shared header-button appearance. */
-.site-lab-button { text-decoration: none; }
+/* Shared icon navigation on prediction and research pages. */
+.site-info-button { text-decoration: none; }
+.site-info-button svg { display: block; width: 17px; height: 17px; flex: none; pointer-events: none; }
 
 .index-theory-note { margin:0; padding:6px 12px; font-size:12px; color:var(--muted); border-bottom:1px solid var(--line); }

@@ -8,14 +8,19 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-<title>予想理論研究 | YANAGI SYSTEM FOR JRA</title>
+<title>YANAGI SYSTEM FOR JRA</title>
 <link rel="stylesheet" href="./styles.css?v=20261210-1335">
 <link rel="stylesheet" href="./logic-lab.css?v=20261210-1335">
 <script src="./logic-lab.js?v=20261210-1335" defer></script>
 </head>
 <body>
 <main class="page-shell lab-shell">
-<header class="site-header"><div class="lab-header"><a class="lab-back" href="./">‹ 予想ページ</a><h1>予想理論研究</h1><a class="lab-actions" href="https://github.com/nobusukeyanagi/Predictjra/actions/workflows/logic-lab.yml" target="_blank" rel="noopener">Actions ↗</a></div></header>
+<header class="site-header">
+  <div class="site-title-wrap">
+    <button class="site-title" id="back-to-top" type="button" aria-label="ページ先頭へ戻る">YANAGI SYSTEM FOR JRA</button>
+    <a class="site-info-button" href="./" aria-label="予想ページに戻る" title="予想ページ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4"/><path d="m11 13 9-9m-5 0h5v5"/></svg></a>
+  </div>
+</header>
 <p id="lab-load-status" class="lab-status" role="status">研究データを読み込んでいます…</p>
 <div id="lab-content" hidden>
 <section class="lab-panel"><div class="lab-panel-heading"><h2>研究進捗</h2><p id="lab-status" class="lab-status" role="status"></p></div><div id="lab-kpis" class="lab-kpis"></div><div class="lab-scroll"><table class="lab-progress-table"><colgroup><col class="lab-stage-wide"><col class="lab-stage-unit" span="12"><col class="lab-stage-wide" span="2"></colgroup><thead><tr><th>理論生成</th><th colspan="3">選馬理論進化</th><th colspan="3">選馬理論探索</th><th colspan="3">指数理論進化</th><th colspan="3">指数理論探索</th><th>採用判定</th><th>本番反映</th></tr></thead><tbody id="lab-rounds"></tbody></table></div></section>

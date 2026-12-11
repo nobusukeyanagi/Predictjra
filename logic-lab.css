@@ -1,14 +1,10 @@
 .lab-shell{max-width:980px;padding-bottom:30px}
-.lab-header{width:min(980px,100%);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:0 8px}
-.lab-header h1{font-size:clamp(22px,3vw,30px);margin:0;line-height:1.2;color:var(--ink)}
-.lab-header a{font-size:12px;color:var(--green);font-weight:750;text-decoration:none;white-space:nowrap}
-.lab-actions{text-align:right}
 .lab-panel-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .lab-panel .lab-panel-heading h2{margin:0;flex-shrink:0}
 .lab-panel .lab-panel-heading .lab-status{margin:0 0 0 auto;text-align:right;flex:0 1 auto}
 #lab-load-status{padding:4px}
-.lab-shell button{font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:6px;padding:6px 12px;color:var(--green);background:var(--surface);cursor:pointer}
-.lab-shell button:hover{background:#e8f5e9}
+.lab-shell button:not(.site-title){font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:6px;padding:6px 12px;color:var(--green);background:var(--surface);cursor:pointer}
+.lab-shell button:not(.site-title):hover{background:#e8f5e9}
 .lab-status{color:var(--muted);font-size:12px;margin:0;line-height:1.6;min-width:0;flex:1}
 .lab-panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:12px;box-shadow:none;min-width:0}
 .lab-panel h2{font-size:16px;margin:0 0 10px;color:var(--green)}
@@ -34,7 +30,7 @@
 .lab-progress-candidates{margin-top:24px}
 .lab-adoption-part{margin-top:24px}
 .lab-panel-heading #lab-more,.lab-panel-heading #lab-history-more{margin:0 0 0 auto}
-@media(max-width:600px){.lab-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.lab-kpi strong{font-size:20px}.lab-panel{padding:9px}.lab-scroll td,.lab-scroll th{padding:6px}.lab-header{padding:0 2px}}
+@media(max-width:600px){.lab-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.lab-kpi strong{font-size:20px}.lab-panel{padding:9px}.lab-scroll td,.lab-scroll th{padding:6px}}
 
 .lab-scroll .lab-historical-table th:nth-child(-n+2),.lab-scroll .lab-historical-table td:nth-child(-n+2){text-align:left;white-space:normal}
 .lab-scroll .lab-historical-table th:nth-child(3),.lab-scroll .lab-historical-table td:nth-child(3){text-align:left}
