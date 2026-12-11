@@ -460,7 +460,7 @@ def evaluate(s,p,year):
         timing["selection"]+=perf_counter()-t
         t=perf_counter()
         for k,pred in picks.items():
-            old.add(totals[k],pred,result);old.add(monthly[day[:7]][k],pred,result)
+            old.add_many(pred,result,totals[k],monthly[day[:7]][k])
             fingerprints[k].add(day,r["raceId"],pred)
         timing["settlement"]+=perf_counter()-t
     assert all(t["n"]==totals["baseline"]["n"] and t["winStake"]==totals["baseline"]["winStake"] for t in totals.values())

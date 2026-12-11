@@ -25,3 +25,24 @@ dead = {"places": [[1, 2], [3]], "winPayouts": [{"horses": [1], "payout": 280}, 
 assert s.amounts(p, dead) == (1, 280, 2650)
 assert s.fields(p)["status"] == "pending"
 print("PASS first-axis single win, six permutations, uncovered combos, dead heats, idempotency")
+
+
+# Shared settlement for identical selections must preserve the exact historical
+# bucket contract, including dead heats, misses, and capped returns.
+from unittest.mock import patch
+import logic_lab as old
+import settlement_rules as rules
+fixture={"places":[[1,2],[3]],"winPayouts":[{"horses":[1],"payout":1500},{"horses":[2],"payout":200}],
+         "trifectas":[{"horses":[1,2,3],"payout":50000},{"horses":[2,1,3],"payout":1000},{"horses":[1,2,5],"payout":2000}]}
+for picks in ({"axes":[1,2],"opponents":[3,4]},{"axes":[2,1],"opponents":[5]},{"axes":[6,7],"opponents":[8]}):
+    _,w,v=rules.amounts(picks,fixture)
+    ws,ts=100,600*len(picks["opponents"])
+    expected=dict(n=1,win=w,tri=v,winStake=ws,triStake=ts,winHits=int(w>0),triHits=int(v>0),winCapped=min(w,10*ws),triCapped=min(v,30*ts))
+    targets=[old.bucket() for _ in range(9)]
+    with patch.object(rules,"amounts",wraps=rules.amounts) as calculate:
+        old.add_many(picks,fixture,*targets)
+        assert calculate.call_count==1
+    assert targets==[expected]*9
+    old.add_many(picks,fixture,*targets)
+    assert targets==[{k:2*v for k,v in expected.items()}]*9
+print("PASS shared settlement preserves all nine accounting fields and avoids repeated payout calculation")

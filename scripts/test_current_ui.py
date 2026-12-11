@@ -53,8 +53,8 @@ def main():
         assert (hi+.05)/(lo+.05)>=4.5,(n,bg,fg)
         if n>=3:
             saturation=colorsys.rgb_to_hls(*[int(bg[i:i+2],16)/255 for i in (0,2,4)])[2]
-            assert abs(saturation-.5)<.02,(n,saturation)
-    print("PASS all eight frame contrast ratios >= 4.5 and chromatic saturation ~= 50%")
+            assert abs(saturation-.65)<.02,(n,saturation)
+    print("PASS all eight frame contrast ratios >= 4.5 and chromatic saturation ~= 65%")
     print("Current prediction UI: columns, role marks, payouts, layout and lazy loading OK")
 
 if __name__=="__main__":

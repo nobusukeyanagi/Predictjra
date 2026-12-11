@@ -132,12 +132,19 @@ def choose(scored,danger,n,spec):
 def bucket():
     return dict(n=0,win=0,tri=0,winStake=0,triStake=0,winHits=0,triHits=0,winCapped=0,triCapped=0)
 
-def add(t,p,result):
+def add_many(p,result,*buckets):
+    """Calculate a prediction's settlement once, then update every target."""
     _,w,v=settlement.amounts(p,result)
     ws,ts=100,600*len(p["opponents"])
-    t["n"]+=1;t["win"]+=w;t["tri"]+=v;t["winStake"]+=ws;t["triStake"]+=ts
-    t["winHits"]+=int(w>0);t["triHits"]+=int(v>0)
-    t["winCapped"]+=min(w,10*ws);t["triCapped"]+=min(v,30*ts)
+    wh,th=int(w>0),int(v>0)
+    wc,tc=min(w,10*ws),min(v,30*ts)
+    for t in buckets:
+        t["n"]+=1;t["win"]+=w;t["tri"]+=v;t["winStake"]+=ws;t["triStake"]+=ts
+        t["winHits"]+=wh;t["triHits"]+=th
+        t["winCapped"]+=wc;t["triCapped"]+=tc
+
+def add(t,p,result):
+    add_many(p,result,t)
 
 def ratios(t):
     return dict(winROI=100*t["win"]/max(1,t["winStake"]),triROI=100*t["tri"]/max(1,t["triStake"]),
@@ -174,7 +181,7 @@ def evaluate(commit,year):
             for spec in GRID:
                 picks[key(spec)]=choose(base if spec["family"]=="index" else independent,danger,n,spec)
             for k,p in picks.items():
-                add(totals[k],p,result);add(monthly[day[:7]][k],p,result)
+                add_many(p,result,totals[k],monthly[day[:7]][k])
             pending.extend(features(day,r,training=True))
         # The full target date is scored before its labels enter training.
         training.extend(pending)

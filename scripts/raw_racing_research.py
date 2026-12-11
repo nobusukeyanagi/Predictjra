@@ -168,17 +168,17 @@ def evaluate_config(config,policies,days=None,read_day=None,score_cache=None):
             raise ValueError("Index score/race order mismatch")
         if generated is not None:generated.append(entry)
         year=day[:4]
-        bucket=totals.setdefault(year,{"baseline":old.bucket(),**{str(k):old.bucket() for k in range(len(policies))}})
+        bucket=totals[year]
         result=race["result"]
         pred=(race.get("modelMeta") or {}).get("labProduction",{}).get("originalPrediction") or race["prediction"]
-        old.add(bucket["baseline"],pred,result)
         probabilities=entry["probabilities"]
         if probabilities is not None:
+            old.add(bucket["baseline"],pred,result)
             pw,pp,market=map(np.asarray,probabilities)
             for k,policy in enumerate(policies):old.add(bucket[str(k)],select(hs,pw,pp,market,pred,policy),result)
         else:
             counts[year]["coldStartRaces"]+=1
-            for k in range(len(policies)):old.add(bucket[str(k)],pred,result)
+            old.add_many(pred,result,bucket["baseline"],*(bucket[str(k)] for k in range(len(policies))))
         counts[year]["races"]+=1;counts[year]["runners"]+=len(hs)
         counts[year]["rawHistoryRunners"]+=entry["rawHistoryRunners"]
     stored=save_scores(score_cache["directory"],key,generated,expected) if generated is not None else False
