@@ -387,7 +387,28 @@ function render(d){
  renderRawRacing(d);
  const prod=$('lab-production');prod.replaceChildren();const events=d.production?.events||[];prod.append(node('p',events.length?'直近の変更：'+(events.at(-1).event==='promote'?'本番採用':'旧理論へ復帰')+' / '+(events.at(-1).theoryNumber||events.at(-1).id)+' / 適用開始 '+events.at(-1).effectiveDate:'現行：unified-d3-main-v1（新理論採用待ち）'));if(events.length)for(const e of [...events].reverse())prod.append(node('p',e.effectiveDate+' ｜ '+(e.event==='promote'?'本番採用':'旧理論へ復帰')+' ｜ '+(e.theoryNumber||e.id),'lab-note'));
 }
-async function refresh(){if(busy)return;busy=true;try{const r=await fetch('./data/logic-lab.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(d.version!==1)throw Error('schema');render(d);}catch(e){if(!data){$('lab-load-status').hidden=false;$('lab-load-status').textContent='研究データを取得できませんでした。自動で再取得します。';}else{$('lab-status').title='最新データの取得に失敗しました。直前の取得内容を表示中です。';}}finally{busy=false;}}
+let lastDashboardText=null;
+async function refresh(){
+ if(busy)return;
+ busy=true;
+ try{
+  const r=await fetch('./data/logic-lab.json',{cache:'no-cache'});
+  if(!r.ok)throw Error('HTTP '+r.status);
+  const raw=await r.text();
+  if(raw!==lastDashboardText){
+   const d=JSON.parse(raw);
+   if(d.version!==1)throw Error('schema');
+   render(d);
+   lastDashboardText=raw;
+  }else{
+   $('lab-status').removeAttribute('title');
+   if(data)paintResearchState(data);
+  }
+ }catch(e){
+  if(!data){$('lab-load-status').hidden=false;$('lab-load-status').textContent='研究データを取得できませんでした。自動で再取得します。';}
+  else $('lab-status').title='最新データの取得に失敗しました。直前の取得内容を表示中です。';
+ }finally{busy=false;refreshActionsState();}
+}
 $('back-to-top').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
 $('lab-more').addEventListener('click',()=>{showAll=!showAll;renderCandidates();});$('lab-history-more').addEventListener('click',()=>{showAllHistory=!showAllHistory;renderHistory();});refresh();setInterval(refresh,60000);
 

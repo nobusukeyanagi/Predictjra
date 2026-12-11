@@ -112,15 +112,19 @@ jobs:
           from pathlib import Path
           import hashlib, re
           root = Path("_site")
-          page = root / "logic-lab.html"
-          html = page.read_text(encoding="utf-8")
-          for name in ("styles.css", "logic-lab.css", "logic-lab.js"):
-              digest = hashlib.sha256((root / name).read_bytes()).hexdigest()[:16]
-              pattern = r'(?<=\="./)' + re.escape(name) + r'(?:\?v=[^"]*)?(?=")'
-              html, count = re.subn(pattern, name + "?v=" + digest, html)
-              if count != 1:
-                  raise RuntimeError(f"Unexpected asset reference count: {name}: {count}")
-          page.write_text(html, encoding="utf-8")
+          for filename, names in (
+              ("index.html", ("styles.css", "app.js")),
+              ("logic-lab.html", ("styles.css", "logic-lab.css", "logic-lab.js")),
+          ):
+              page = root / filename
+              html = page.read_text(encoding="utf-8")
+              for name in names:
+                  digest = hashlib.sha256((root / name).read_bytes()).hexdigest()[:16]
+                  pattern = r'(?<=\="./)' + re.escape(name) + r'(?:\?v=[^"]*)?(?=")'
+                  html, count = re.subn(pattern, name + "?v=" + digest, html)
+                  if count != 1:
+                      raise RuntimeError(f"Unexpected asset reference count: {filename}: {name}: {count}")
+              page.write_text(html, encoding="utf-8")
           PY
           touch _site/.nojekyll
 
