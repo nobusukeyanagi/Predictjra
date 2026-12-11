@@ -308,11 +308,16 @@ async function refreshActionsState(){
  }catch(e){actionsStatus=null;}
  finally{actionsCheckBusy=false;if(data)paintResearchState(data);}
 }
-function render(d){
- data=d;$('lab-content').hidden=false;
- $('lab-load-status').hidden=true;
- $('lab-status').removeAttribute('title');
- $('lab-status').textContent='最終更新 '+dt(d.checkpointAt);
+// Each section depends only on its own data; progress checkpoints need not
+// rebuild unchanged comparison tables, historical charts, or long histories.
+const sectionKeys=new Map();
+function updateSection(name,value,draw){
+ const key=JSON.stringify(value);
+ if(sectionKeys.has(name)&&sectionKeys.get(name)===key)return;
+ draw();
+ sectionKeys.set(name,key);
+}
+function renderProgress(d){
  const r=d.rounds.find(x=>x.round===d.round);
  const progressStatus=researchAlive(d)?'研究中':'停止中';
  replace('lab-kpis',kpi('状態',progressStatus),kpi('当回ラウンド',fmt(d.round)),kpi('累計研究理論数',fmt(d.candidateEvaluations)),kpi('採用研究理論数',fmt(new Set((d.production?.events||[]).filter(e=>e.event==='promote').map(e=>e.id)).size)));
@@ -342,10 +347,13 @@ function render(d){
   });
  }
  paintResearchState(d);
- refreshActionsState();
+}
+function renderPolicy(d){
  const activeYears=d.periods?.researchYears||[2022,2023,2024];
  const policy=$('lab-policy-research-years');if(policy)policy.textContent='研究期間｜'+Math.min(...activeYears)+'～2024年';
  const ext=$('lab-extension-status');if(ext)ext.textContent=d.periods?.extensionYear?'研究期間拡張：'+d.periods.extensionYear+'年の取得・検証待ち（完了後、次ラウンドから追加）':'';
+}
+function renderComparison(d){
  const c=d.comparison,b=$('lab-yearly'),v=$('lab-validation-yearly');b.replaceChildren();v.replaceChildren();
  const periodNote=$('lab-comparison-period-note');periodNote.hidden=!(c?.adopted&&!c.adopted.sameSnapshot);periodNote.textContent=periodNote.hidden?'':'採用理論は採用時の集計結果（再評価待ち）';
  $('lab-validation-best-label').textContent='選出'+(c?.champion?.theoryNumber?'（'+c.champion.theoryNumber+'）':'');
@@ -382,10 +390,26 @@ function render(d){
   if(!v.children.length)empty(v,10,'集計待ち');
  }else{empty(b,10,'集計待ち');empty(v,10,'集計待ち');}
  renderCandidates();renderCategoryResults(d);
- renderHistory();chart([...(d.history||[])].sort((a,b)=>a.round-b.round));
- renderAdoption(d);
- renderRawRacing(d);
+}
+function renderProduction(d){
  const prod=$('lab-production');prod.replaceChildren();const events=d.production?.events||[];prod.append(node('p',events.length?'直近の変更：'+(events.at(-1).event==='promote'?'本番採用':'旧理論へ復帰')+' / '+(events.at(-1).theoryNumber||events.at(-1).id)+' / 適用開始 '+events.at(-1).effectiveDate:'現行：unified-d3-main-v1（新理論採用待ち）'));if(events.length)for(const e of [...events].reverse())prod.append(node('p',e.effectiveDate+' ｜ '+(e.event==='promote'?'本番採用':'旧理論へ復帰')+' ｜ '+(e.theoryNumber||e.id),'lab-note'));
+}
+function render(d){
+ data=d;$('lab-content').hidden=false;
+ $('lab-load-status').hidden=true;
+ $('lab-status').removeAttribute('title');
+ $('lab-status').textContent='最終更新 '+dt(d.checkpointAt);
+ updateSection('progress',[d.round,d.rounds.find(x=>x.round===d.round),d.years,d.candidateEvaluations,d.production],()=>renderProgress(d));
+ paintResearchState(d);
+ updateSection('policy',d.periods,()=>renderPolicy(d));
+ updateSection('comparison',d.comparison,()=>renderComparison(d));
+ updateSection('history',[d.history,d.production?.events],()=>{
+  renderHistory();chart([...(d.history||[])].sort((a,b)=>a.round-b.round));
+ });
+ updateSection('adoption',[d.shadow,d.comparison?.champion?.id,d.production?.events],()=>renderAdoption(d));
+ updateSection('raw',[d.rawRacing,d.round<109],()=>renderRawRacing(d));
+ updateSection('production',d.production?.events,()=>renderProduction(d));
+ refreshActionsState();
 }
 let lastDashboardText=null;
 async function refresh(){
@@ -412,4 +436,14 @@ async function refresh(){
 $('back-to-top').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
 $('lab-more').addEventListener('click',()=>{showAll=!showAll;renderCandidates();});$('lab-history-more').addEventListener('click',()=>{showAllHistory=!showAllHistory;renderHistory();});refresh();setInterval(refresh,60000);
 
-window.addEventListener('resize',()=>{if(data){chart([...(data.history||[])].sort((a,b)=>a.round-b.round));renderCategoryDistribution(data);}});
+let chartResizeFrame=0,lastChartWidths='';
+window.addEventListener('resize',()=>{
+ if(chartResizeFrame)return;
+ chartResizeFrame=requestAnimationFrame(()=>{
+  chartResizeFrame=0;
+  const widths=[$('lab-chart').clientWidth,$('lab-category-distribution').clientWidth].join(':');
+  if(!data||widths===lastChartWidths)return;
+  lastChartWidths=widths;
+  chart([...(data.history||[])].sort((a,b)=>a.round-b.round));renderCategoryDistribution(data);
+ });
+},{passive:true});
