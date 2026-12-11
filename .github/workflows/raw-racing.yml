@@ -1,4 +1,4 @@
-name: 02 生データ取得
+name: 02 競走データ補完
 on:
   push:
     branches: [main]
@@ -13,7 +13,7 @@ on:
   schedule:
     - cron: '17 */6 * * *'
   workflow_run:
-    workflows: ['01 レースデータ更新']
+    workflows: ['01 最新データ取得']
     types: [completed]
 permissions:
   contents: write

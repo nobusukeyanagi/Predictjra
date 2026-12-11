@@ -1,8 +1,8 @@
-name: 04 本番反映
+name: 04 予想再構築
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ['01 レースデータ更新']
+    workflows: ['01 最新データ取得']
     types: [completed]
 permissions:
   contents: write

@@ -27,7 +27,7 @@ on:
   # 通常の自動レース更新完了後に再公開
   workflow_run:
     workflows:
-      - '01 レースデータ更新'
+      - '01 最新データ取得'
     types: [completed]
 
 permissions:
@@ -127,7 +127,7 @@ jobs:
     # デザイン変更・手動公開・過去データ再構築では通知しない（01がsend=falseを出力）。
     if: >-
       github.event_name == 'workflow_run' &&
-      github.event.workflow_run.name == '01 レースデータ更新' &&
+      github.event.workflow_run.name == '01 最新データ取得' &&
       github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     needs: deploy
