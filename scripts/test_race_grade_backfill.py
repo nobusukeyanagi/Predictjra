@@ -1,0 +1,18 @@
+from race_grade_backfill import grade, parse, known
+
+assert grade("３歳以上３勝クラス(1600万下)")=="3勝"
+assert grade("ラピスラズリステークス L 3歳以上オープン")=="L"
+assert grade("J・GⅢ 障害オープン")=="JGIII"
+assert grade("サラ系3歳上1000万円以下")=="2勝"
+assert grade("メイクデビュー中山")=="新"
+assert grade("南総ステークス") is None
+assert known({"modelMeta":{"indexDetail":{"raceConditions":{"raceClass":"1勝クラス"}}}})=="1勝"
+html="""<h2>2026年12月6日（日）</h2><table>
+<tr><td>9R</td><td><a href="/keiba/race/index/2606050209">南総ステークス</a>3歳以上3勝クラス</td></tr>
+<tr><td>10R</td><td><a href="/keiba/race/result/2606050210">市川ステークス</a>3歳以上3勝クラス</td></tr>
+<tr><td>11R</td><td><a href="/keiba/race/index/2606050211">ラピスラズリステークス<img alt="L"></a>3歳以上オープン</td></tr>
+<tr><td><a href="/keiba/race/index/2608050211">別開催 GIII</a></td></tr>
+</table>"""
+assert parse(html,"26060502","2026-12-06")=={"202606050209":"3勝","202606050210":"3勝","202606050211":"L"}
+assert parse(html,"26060502","2026-12-07")=={}
+print("Grade normalization and exact meeting identity tests: OK")

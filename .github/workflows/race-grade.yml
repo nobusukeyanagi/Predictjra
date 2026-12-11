@@ -1,0 +1,53 @@
+name: 07 競走格補完
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/race-grade.yml'
+      - 'scripts/race_grade_backfill.py'
+      - 'scripts/test_race_grade_backfill.py'
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: predictjra-race-grade
+  cancel-in-progress: false
+jobs:
+  grades:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Test grade normalization and exact meeting parsing
+        run: python3 scripts/test_race_grade_backfill.py
+      - name: Acquire a bounded batch
+        run: python3 -u scripts/race_grade_backfill.py --limit 12 --seconds 100
+      - name: Save verified grade facts
+        id: save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history_cache/race_grades
+          if git diff --cached --quiet; then exit 0; fi
+          changed=false
+          if git diff --cached --name-only | grep -Eq 'race_grades/20[0-9]{2}\.json$'; then changed=true; fi
+          git commit -m "Race grades: save bounded class enrichment"
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              echo "changed=$changed" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            sleep 3
+          done
+          exit 1
+      - name: Publish verified additions
+        if: steps.save.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run pages.yml --ref main

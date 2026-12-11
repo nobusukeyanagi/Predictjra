@@ -562,6 +562,7 @@ function trifectaPayoutMarkup(items, rateText = '') {
 }
 
 function raceGrade(race) {
+  if(['新','未','1勝','2勝','3勝','OP','L','GI','GII','GIII','JGI','JGII','JGIII'].includes(race?.raceGrade))return race.raceGrade;
   const detail=race?.modelMeta?.indexDetail;
   const text=[race?.raceGrade,race?.grade,race?.classHint,race?.raceClass,race?.raceName,detail?.title,detail?.raceConditions?.raceClass,detail?.raceConditions?.grade].filter(Boolean).join(' ').normalize('NFKC').toUpperCase();
   const graded=text.match(/(?:J[・.\s-]*)?G(?:III|II|I|[123])(?![I123A-Z])/);
