@@ -280,13 +280,13 @@ function paintResearchState(d){
   tile.querySelector('strong').textContent=alive?'研究中':'停止中';
   tile.title=d?.state==='paused'||d?.maintenance?.paused===true?'ラウンド境界で保守のため研究を停止しています。':actionsStatus===null?'Actionsの状態を直接取得できないため、直近の保存時刻から推定しています。':'GitHub Actionsの稼働状況に基づく表示です。';
  }
- // Selection is displayed as one shared stage; index stages are processed in order.
+ // Selection shares one bar. The final index exploration action also performs adoption.
  const cells=Array.from($('lab-rounds')?.children||[]);
  const unfinished=cells.find(cell=>cell.dataset.done!=='true');
  const phase=unfinished?.dataset.phase;
  for(const cell of cells){
   const done=cell.dataset.done==='true';
-  const active=alive&&!done&&(phase==='selection'?cell.dataset.phase===phase:cell===unfinished);
+  const active=alive&&!done&&(cell===unfinished||(cell.dataset.phase==='adoption'&&unfinished?.dataset.withAdoption==='true'));
   cell.classList.toggle('lab-stage-done',done);
   cell.classList.toggle('lab-stage-active',active);
   const label=cell.dataset.label;
@@ -354,7 +354,12 @@ function renderProgress(d){
   }
   const fraction=r?.complete?1:total?Math.max(0,Math.min(1,completed/total)):0;
   const doneCount=r?.complete?total:Math.max(0,Math.min(total,completed));
-  stages.push({label,phase,done:fraction===1,fraction,completed:doneCount,total,info:'（'+doneCount+'/'+total+' 理論年検証）'});
+  // One index action evaluates a model (normally eight theories) across all years.
+  // Its last exploration model also summarizes the round and runs the adoption gate.
+  const withAdoption=key==='index-explore'&&fraction<1&&(checkpoints.length?
+   checkpoints.slice(0,-1).every(x=>Number(x.total)>0&&Number(x.done)>=Number(x.total)):
+   doneCount>=Math.max(0,categorySize-groupSize)*years.length);
+  stages.push({label,phase,done:fraction===1,fraction,completed:doneCount,total,withAdoption,info:'（'+doneCount+'/'+total+' 理論年検証）'});
  });
  stages.push({label:'採用判定',phase:'adoption',done:Boolean(r?.adoptionComplete),fraction:r?.adoptionComplete?1:0});
  const selection=stages.filter(stage=>stage.phase==='selection');
@@ -376,6 +381,7 @@ function renderProgress(d){
    }
   }else cell.append(node('span',stage.label));
   cell.dataset.phase=stage.phase;cell.dataset.done=String(stage.done);
+  if(stage.withAdoption)cell.dataset.withAdoption='true';
   cell.dataset.label=stage.label;cell.dataset.info=stage.info||'';
   const percent=Math.round(stage.fraction*10000)/100;
   cell.style.setProperty('--stage-progress',percent+'%');

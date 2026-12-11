@@ -175,6 +175,14 @@ async function main(){
     assert.ok(parseFloat(progress.pairDivider)>0,'selection cell divider must remain visible');
     assert.equal(progress.paused,0);
     assert.equal(progress.separate,true);
+    const adoptionProgress=await evaluate("(()=>{const saved=actionsStatus;actionsStatus=true;const full=()=>Array.from({length:3},()=>({done:16,total:16}));const fixture={...data,state:'research',maintenance:{paused:false},round:999,years:[2022,2023],rounds:[{round:999,groupProgress:{'selection-evolve':full(),'selection-explore':full(),'index-evolve':full(),'index-explore':full()}}]};const r=fixture.rounds[0],g=r.groupProgress;const active=()=>[...document.querySelectorAll('#lab-rounds .lab-stage-active')].map(x=>x.dataset.label);const check=()=>{renderProgress(fixture);return active()};g['index-explore'][1].done=0;g['index-explore'][2].done=0;const middle=check();g['index-explore'][1].done=16;const last=check();const adoption=document.querySelector('#lab-rounds [data-phase=adoption]');const pendingValue=adoption.getAttribute('aria-valuenow');renderProgress({...fixture,state:'paused',maintenance:{paused:true}});const paused=active();g['index-explore'][2].done=16;const decision=check();r.adoptionComplete=true;const complete=check();const completedValue=document.querySelector('#lab-rounds [data-phase=adoption]').getAttribute('aria-valuenow');actionsStatus=saved;renderProgress(data);return {middle,last,pendingValue,paused,decision,complete,completedValue}})()");
+    assert.deepEqual(adoptionProgress.middle,['指数理論探索']);
+    assert.deepEqual(adoptionProgress.last,['指数理論探索','採用判定']);
+    assert.equal(adoptionProgress.pendingValue,'0','adoption must not be marked completed before the actual decision');
+    assert.deepEqual(adoptionProgress.paused,[]);
+    assert.deepEqual(adoptionProgress.decision,['採用判定']);
+    assert.deepEqual(adoptionProgress.complete,[]);
+    assert.equal(adoptionProgress.completedValue,'100');
     const decisionStyles=await evaluate("(()=>{renderAdoption({...data,shadow:{historical:{incumbentResearchScore:80,researchScore:90,incumbentCheckScore:90,checkScore:80,checks:{researchImprovement:true,checkImprovement:false}}}});const rows=[...document.querySelectorAll('#lab-adoption-historical tbody tr')];const result=rows.map(r=>({weights:[1,2].map(i=>Number(getComputedStyle(r.cells[i]).fontWeight)),resultColor:getComputedStyle(r.cells[2]).color,decisionColor:getComputedStyle(r.cells[3]).color,correctClass:r.cells[2].classList.contains(r.cells[3].className)}));renderAdoption(data);return result;})()");
     assert.equal(decisionStyles.length,2);
     assert.ok(decisionStyles.every(r=>r.weights.every(w=>w>=700)&&r.resultColor===r.decisionColor&&r.correctClass),'adoption score styling');
