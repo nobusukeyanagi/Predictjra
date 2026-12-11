@@ -54,6 +54,10 @@ jobs:
       - name: Static source audit
         if: always()
         run: python3 scripts/audit_dependencies.py
+      - name: Real historical research benchmark (isolated)
+        if: success() && github.event_name == 'push' && contains(github.event.head_commit.message, '[benchmark]')
+        timeout-minutes: 20
+        run: python -u scripts/benchmark_research_cache.py --year 2022
   research:
     if: ${{ !((github.event_name == 'workflow_dispatch' && inputs.full_regression == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-regression]'))) && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
     runs-on: ubuntu-latest

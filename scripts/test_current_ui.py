@@ -40,6 +40,21 @@ def main():
     assert "width:calc(var(--race-table-width) + 2px)" in CSS
     assert ".year-days[hidden]" in CSS
     assert "DAY_METADATA" in APP and "fetchMonth" in APP
+    # WCAG normal text contrast and consistent HSL saturation for chromatic frames.
+    import colorsys
+    def luminance(hex_color):
+        rgb=[int(hex_color[i:i+2],16)/255 for i in (0,2,4)]
+        return sum(w*(c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4) for w,c in zip((.2126,.7152,.0722),rgb))
+    for n in range(1,9):
+        match=re.search(rf"\.frame-{n}\s*\{{\s*background:\s*#([0-9a-f]{{6}});\s*color:\s*#([0-9a-f]{{6}});",CSS)
+        assert match,n
+        bg,fg=match.groups()
+        lo,hi=sorted((luminance(bg),luminance(fg)))
+        assert (hi+.05)/(lo+.05)>=4.5,(n,bg,fg)
+        if n>=3:
+            saturation=colorsys.rgb_to_hls(*[int(bg[i:i+2],16)/255 for i in (0,2,4)])[2]
+            assert abs(saturation-.5)<.02,(n,saturation)
+    print("PASS all eight frame contrast ratios >= 4.5 and chromatic saturation ~= 50%")
     print("Current prediction UI: columns, role marks, payouts, layout and lazy loading OK")
 
 if __name__=="__main__":
