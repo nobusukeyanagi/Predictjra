@@ -8,7 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 from jra_grade_catalogue import catalogue, lookup
-from race_grade_backfill import stored, known, verified_grade
+from race_grade_backfill import stored, known, verified_grade, compare_grade
 
 RACE_FIELDS = (
     "raceId", "horseCount", "horseNames", "horseFrames", "venue", "raceNo",
@@ -51,7 +51,7 @@ def compact_race(race):
     }}
     return out
 
-def compact_payload(data, grades=None, saved=None):
+def compact_payload(data, grades=None, saved=None, audit=None):
     grades = grades or {}
     saved = saved or {}
     days = []
@@ -62,7 +62,16 @@ def compact_payload(data, grades=None, saved=None):
             official = lookup(grades, day["date"], race)
             record = saved.get(str(race.get("raceId")), {})
             verified = verified_grade(record, day["date"])
-            resolved = official or verified or known(race)
+            resolved, disagreements = compare_grade(official, verified, known(race))
+            if audit is not None:
+                year=day["date"][:4]
+                stats=audit["years"].setdefault(year,{"total":0,"known":0,"official":0,"verified":0,"existing":0,"missing":0,"disagreements":0})
+                stats["total"]+=1
+                stats["known"]+=bool(resolved)
+                stats["official" if official else "verified" if verified else "existing" if resolved else "missing"]+=1
+                if disagreements:
+                    stats["disagreements"]+=1
+                    audit["disagreements"].append({"raceId":race.get("raceId"),"date":day["date"],"resolved":resolved,"alternatives":disagreements})
             if resolved:
                 item["raceGrade"] = resolved
             races.append(item)
@@ -84,9 +93,10 @@ def build(root):
     grades = catalogue(years)
     saved = stored()
     original_size = compact_size = 0
+    audit={"version":1,"years":{},"disagreements":[]}
     for source, target in sources:
         raw = source.read_bytes()
-        compact = compact_payload(json.loads(raw), grades, saved)
+        compact = compact_payload(json.loads(raw), grades, saved, audit)
         if target.name == "live.json":
             # Both files must describe the same deployment; the browser checks this.
             compact["snapshot"] = hashlib.sha256(
@@ -104,6 +114,10 @@ def build(root):
         target.write_bytes(payload)
         original_size += len(raw)
         compact_size += len(payload)
+    # Detailed source conflicts are diagnostics only; do not alter raw research facts.
+    print("GRADE SOURCE AUDIT",json.dumps(audit["years"],ensure_ascii=False))
+    if audit["disagreements"]:
+        print("GRADE DISAGREEMENTS",json.dumps(audit["disagreements"][:30],ensure_ascii=False))
     print(f"Prediction lists: {len(sources)} files, {original_size:,} -> {compact_size:,} bytes")
 
 if __name__ == "__main__":

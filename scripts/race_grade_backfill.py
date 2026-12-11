@@ -168,10 +168,34 @@ def needs_publication():
         print("Grade publication check failed:",str(exc)[:200],flush=True)
         return True
 
+def meeting_outcome(wanted,found,error=None):
+    if error:
+        return "fetch_error"
+    matched=set(wanted)&set(found)
+    if not found:
+        return "parse_empty"
+    if not matched:
+        return "no_missing_match"
+    return "complete" if matched==set(wanted) else "partial"
+
+def compare_grade(official,verified,existing):
+    """Specific official evidence outranks generic class; report disagreements."""
+    resolved=official or verified or existing
+    disagreements=[]
+    for source,value in (("official",official),("verified",verified),("existing",existing)):
+        if value and value!=resolved:
+            if value=="OP" and resolved in {"L","GI","GII","GIII","JGI","JGII","JGIII"}:
+                continue
+            disagreements.append({"source":source,"grade":value})
+    return resolved,disagreements
+
 def collect(limit, seconds):
     all_races = races()
     records = stored()
     attempts = load(STORE/"attempts.json",{})
+    diagnostics = load(STORE/"diagnostics.json",{"version":1,"totals":{},"meetings":{}})
+    totals = Counter(diagnostics.get("totals",{}))
+    detail = diagnostics.setdefault("meetings",{})
     meetings = defaultdict(list)
     for rid,(day,race) in all_races.items():
         if not verified_grade(records.get(rid),day) and not known(race):
@@ -184,6 +208,7 @@ def collect(limit, seconds):
     for day,prefix in queue[:limit]:
         if time.monotonic()>=deadline:
             break
+        found={};error=None
         try:
             found,url = fetch(prefix,day)
             for rid,g in found.items():
@@ -192,13 +217,23 @@ def collect(limit, seconds):
                     changed.add(rid[:4])
             print("MEETING",day,prefix,len(found),flush=True)
         except Exception as exc:
-            print("RETRY",day,prefix,str(exc)[:200],flush=True)
+            error=str(exc)[:200]
+            print("RETRY",day,prefix,error,flush=True)
+        status=meeting_outcome(meetings[(day,prefix)],found,error)
+        totals[status]+=1
+        totals["requests"]+=1
+        totals["resolvedMissing"]+=len(set(meetings[(day,prefix)])&set(found))
+        detail[prefix]={"date":day,"status":status,"wanted":len(meetings[(day,prefix)]),"parsed":len(found),"resolved":len(set(meetings[(day,prefix)])&set(found)),**({"error":error} if error else {})}
+        if status=="parse_empty":
+            print("::warning::Grade source returned no identifiable races: "+prefix,flush=True)
         attempts[prefix]=int(time.time())
         time.sleep(.6)
     for year in changed:
         save(STORE/(year+".json"),{rid:v for rid,v in records.items() if rid.startswith(year)})
     if queue:
         save(STORE/"attempts.json",attempts)
+        diagnostics["totals"]=dict(totals)
+        save(STORE/"diagnostics.json",diagnostics)
     years=defaultdict(Counter)
     for rid,(day,race) in all_races.items():
         years[day[:4]]["total"]+=1

@@ -28,3 +28,14 @@ from race_grade_backfill import grade_revision
 assert grade_revision({"b":{"grade":"L"},"a":{"grade":"GI"}})==grade_revision({"a":{"grade":"GI"},"b":{"grade":"L"}})
 assert grade_revision({})!=grade_revision({"a":{"grade":"GI"}})
 print("PASS deterministic grade publication revision")
+
+from race_grade_backfill import meeting_outcome, compare_grade
+assert meeting_outcome(["a","b"],{"a":"L"})=="partial"
+assert meeting_outcome(["a"],{"a":"GI"})=="complete"
+assert meeting_outcome(["a"],{})=="parse_empty"
+assert meeting_outcome(["a"],{"b":"GI"})=="no_missing_match"
+assert meeting_outcome(["a"],{},"timeout")=="fetch_error"
+assert compare_grade("GI","OP","OP")==("GI",[])
+assert compare_grade("GI","GII","OP")==("GI",[{"source":"verified","grade":"GII"}])
+assert compare_grade(None,"3勝","2勝")==("3勝",[{"source":"existing","grade":"2勝"}])
+print("PASS grade source outcome classification and disagreement audit")
