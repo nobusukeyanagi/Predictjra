@@ -81,3 +81,20 @@ for(const expression of [
   assert.match(html,/&lt;img/);
 }
 console.log('PASS escaped dates, years, counts, race labels and horse labels');
+
+
+// Compact payloads can derive frames from a reliable field size. Uncertain
+// and legacy incomplete rows must preserve their saved frame data.
+const compactFixture=JSON.parse(execFileSync('python3',['-c',`
+import sys,json
+sys.path.insert(0,'scripts')
+from build_prediction_lists import compact_race
+r={"raceId":"frame-fixture","horseCount":12,"prediction":{"axes":[1,12],"opponents":[4,7]},"horseFrames":{"1":1,"12":8}}
+bad={**r,"horseCount":8}
+print(json.dumps({"original":r,"compact":compact_race(r),"uncertain":compact_race(bad)}))
+`],{cwd:root,encoding:'utf8'}));
+assert.equal(Object.hasOwn(compactFixture.compact,'horseFrames'),false);
+assert.deepEqual(compactFixture.uncertain.horseFrames,compactFixture.original.horseFrames);
+ctx.compactFixture=compactFixture;
+assert.equal(vm.runInContext("renderRaceTable({races:[compactFixture.original]})===renderRaceTable({races:[compactFixture.compact]})",ctx),true);
+console.log('PASS redundant frame removal and uncertain-frame preservation');

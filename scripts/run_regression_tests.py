@@ -37,10 +37,11 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--profile",
-        choices=("quick", "full"),
+        choices=("quick", "full", "changed"),
         default="quick",
-        help="quick = prediction-focused checks, full = every scripts/test_*.py",
+        help="quick = prediction-focused checks, full = all regression scripts, changed = conservative commit-diff selection",
     )
+    parser.add_argument("--changed-from", help="Base revision for changed profile (compares committed tree to HEAD)")
     parser.add_argument("--list", action="store_true", help="list tests without running them")
     parser.add_argument(
         "--continue-on-error",
@@ -73,9 +74,34 @@ def selected_tests(profile: str) -> list[Path]:
     return sorted(SCRIPTS.glob("test_*.py")) + [SCRIPTS / "test_prediction_frontend.cjs"]
 
 
+def changed_tests(paths):
+    """Reduce scope only for a narrow, explicitly safe set of changes."""
+    ui = {"index.html", "logic-lab.html", "styles.css", "logic-lab.css"}
+    docs = lambda p: p.startswith("docs/") and p.endswith(".md") or p == "README.md"
+    relevant = {p for p in paths if not docs(p)}
+    if not relevant:
+        return []
+    if relevant <= ui:
+        return [SCRIPTS/"test_current_ui.py", SCRIPTS/"test_prediction_frontend.cjs"]
+    # Python, JS, workflow, schema, data and unknown changes can cross boundaries.
+    return selected_tests("full")
+
+
 def main() -> int:
     args = parse_args()
-    tests = selected_tests(args.profile)
+    if args.profile == "changed":
+        if not args.changed_from:
+            print("--changed-from is required for changed profile", file=sys.stderr)
+            return 2
+        try:
+            base = subprocess.check_output(["git","rev-parse","--verify",args.changed_from+"^{commit}"],cwd=ROOT,text=True).strip()
+            changes = subprocess.check_output(["git","diff","--name-only","--no-renames","-z",base,"HEAD"],cwd=ROOT).decode().split("\0")
+            tests = changed_tests([p for p in changes if p])
+        except (subprocess.CalledProcessError, UnicodeError):
+            print("Cannot verify diff; run full regression instead", file=sys.stderr)
+            tests = selected_tests("full")
+    else:
+        tests = selected_tests(args.profile)
 
     missing = [str(path.relative_to(ROOT)) for path in tests if not path.is_file()]
     if missing:

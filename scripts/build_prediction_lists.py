@@ -16,6 +16,25 @@ RACE_FIELDS = (
     "predictionDisabled", "status",
 )
 
+def omit_redundant_frames(race, detail=None):
+    """Only omit stored frame numbers when every displayed number is covered."""
+    try:
+        count = int((detail or {}).get("horseCount") or race.get("horseCount") or 0)
+        if not 1 <= count <= 18:
+            return False
+        prediction = race.get("prediction") or {}
+        result = race.get("result") or {}
+        numbers = list(prediction.get("axes") or []) + list(prediction.get("opponents") or [])
+        for group in result.get("places") or []:
+            numbers.extend(group)
+        for item in result.get("trifectas") or []:
+            numbers.extend(item.get("horses") or [])
+        numbers.extend((race.get("horseFrames") or {}).keys())
+        return all(1 <= int(n) <= count and float(n) == int(n) for n in numbers)
+    except (TypeError, ValueError, OverflowError, AttributeError):
+        return False
+
+
 def compact_race(race):
     out = {key: race[key] for key in RACE_FIELDS if key in race}
     # The list uses only these official outcome groups. Keep all original facts
@@ -26,9 +45,13 @@ def compact_race(race):
         out["prediction"] = {key: out["prediction"][key] for key in ("axes", "opponents", "excluded") if key in out["prediction"]}
     meta = race.get("modelMeta")
     if not isinstance(meta, dict):
+        if omit_redundant_frames(race):
+            out.pop("horseFrames", None)
         return out
     detail = meta.get("indexDetail")
     if not isinstance(detail, dict):
+        if omit_redundant_frames(race):
+            out.pop("horseFrames", None)
         return out
     # A missing saved prediction may still require the legacy fallback model.
     if not race.get("prediction") and not (
@@ -39,6 +62,8 @@ def compact_race(race):
     ):
         out["modelMeta"] = meta
         return out
+    if omit_redundant_frames(race, detail):
+        out.pop("horseFrames", None)
     # Horse names are not displayed after the index modal was retired.
     # Keep them for legacy/debut rows whose field size has to be inferred.
     if race.get("horseCount"):

@@ -37,7 +37,13 @@ def audit(root):
     if set(production.get("replay") or {}) - REPLAY_FIELDS:
         raise ValueError("Internal replay manifest fields in public dashboard")
     size = sum(p.stat().st_size for p in files)
-    print("PUBLIC ARTIFACT AUDIT", json.dumps({"files":len(files),"bytes":size,"verified":True}))
+    initial = sum((root/"data/race_lists"/name).stat().st_size for name in ("recent.json","catalogue.json"))
+    legacy = sum(p.stat().st_size for p in files if p.relative_to(root).as_posix()=="data/races.json" or p.relative_to(root).as_posix().startswith("data/history_years/"))
+    print("PUBLIC ARTIFACT AUDIT", json.dumps({"files":len(files),"bytes":size,"initialRaceListBytes":initial,"legacyOriginalBytes":legacy,"verified":True}))
+    if size >= 200*1024*1024:
+        print("::warning::Public artifact exceeds provisional 200 MiB budget")
+    if initial >= 256*1024:
+        print("::warning::Initial race lists exceed provisional 256 KiB budget")
 
 
 if __name__ == "__main__":
