@@ -5,6 +5,7 @@ import argparse, hashlib, json, re, subprocess
 from copy import deepcopy
 from pathlib import Path
 from core.json_io import read_json, write_json
+from core.schema_versions import PRODUCTION_REPLAY_VERSION
 import settlement_rules as settlement
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -12,7 +13,7 @@ CACHE=ROOT/"data/history_cache/production_replay"
 CONFIG=ROOT/"data/history_cache/continuous_lab/promotion/production.json"
 MANIFEST=CACHE/"manifest.json"
 R0="unified-d3-main-v1"
-VERSION="public-replay-v1"
+VERSION=PRODUCTION_REPLAY_VERSION
 
 def load(p,default=None):
     return read_json(p,default)

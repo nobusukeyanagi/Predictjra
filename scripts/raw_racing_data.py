@@ -9,7 +9,9 @@ from collections import Counter,defaultdict
 from datetime import date,datetime,timezone,timedelta
 from pathlib import Path
 from urllib.parse import urlparse
-from urllib.request import Request,urlopen
+from urllib.request import urlopen
+from core.http_io import fetch_html
+from core.schema_versions import RAW_RACING_VERSION, RAW_ARCHIVE_SCAN_VERSION
 import build_history_cache as facts
 from raw_acquisition_gate import source_revision
 from core.policy import BASE_RESEARCH_START, RETRY_INTERVAL
@@ -18,8 +20,8 @@ from core.json_io import read_json, write_json, atomic_write_bytes
 ROOT=Path(__file__).resolve().parents[1]
 CACHE=ROOT/"data/history_cache"
 STORE=CACHE/"raw_racing"
-VERSION=1
-ARCHIVE_SCAN_VERSION=1
+VERSION=RAW_RACING_VERSION
+ARCHIVE_SCAN_VERSION=RAW_ARCHIVE_SCAN_VERSION
 FIELDS=("race_id","date","race_name","surface","distance_m","direction","weather","track_condition",
         "finish_position","waku","horse_number","horse_name","horse_id","sex_age","weight_carried",
         "jockey","jockey_id","trainer","trainer_id","time","margin","popularity","win_odds",
@@ -234,10 +236,7 @@ def parse_track_condition(text,rid,day,rows):
 
 def sportsnavi_html(rid):
     url=f"{facts.SPORTSNAVI_BASE}/race/result/{rid[2:]}"
-    with urlopen(Request(url,headers={"User-Agent":"Mozilla/5.0"}),timeout=8) as response:
-        body=response.read(3_000_000)
-        charset=response.headers.get_content_charset() or "utf-8"
-    return body.decode(charset,errors="replace"),url
+    return fetch_html(url,timeout=8,limit=3_000_000,opener=urlopen),url
 
 def apply_track_header(html,url,rid,day,record):
     from bs4 import BeautifulSoup

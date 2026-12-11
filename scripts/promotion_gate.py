@@ -9,6 +9,7 @@ from copy import deepcopy
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
 import numpy as np
+from core.schema_versions import PROMOTION_VERSION
 import settlement_rules as settlement
 from core.policy import METRICS, REFIT_DATES, MONITOR_DATES, MONITOR_MIN_RACES, MONITOR_MIN_DROP
 
@@ -16,7 +17,7 @@ ROOT=Path(__file__).resolve().parents[1]
 STORE=ROOT/"data/history_cache/continuous_lab"
 GATE=STORE/"promotion"
 CONFIG=GATE/"production.json"
-VERSION="promotion-v1"
+VERSION=PROMOTION_VERSION
 JST=timezone(timedelta(hours=9))
 LEGACY={"id":"unified-d3-main-v1","spec":None}
 MIN_GAIN=MONITOR_MIN_DROP

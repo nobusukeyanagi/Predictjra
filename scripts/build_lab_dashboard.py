@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 import argparse, json, subprocess, math
 from core.policy import BASE_RESEARCH_YEARS, VALIDATION_START, GROUP_SIZE, CATEGORY_SIZE, RESEARCH_CATEGORIES, research_year, validation_year
 from core.json_io import read_json
+from core.schema_versions import DASHBOARD_VERSION
 # Keep former dashboard imports available to existing callers and tests.
 from core.research_metrics import ratio, totals, mean_roi, research_score, ranked_for_research, best_for_research, total_score
 
@@ -242,7 +243,7 @@ def build():
         comparison["adopted"]=adopted
     current_round=next((x for x in rounds if x["round"]==current),None)
     tasks=len(current_round["years"]) if current_round else 0
-    return {"version":1,"publishedAt":datetime.now(timezone.utc).isoformat(),"checkpointAt":updated,
+    return {"version":DASHBOARD_VERSION,"publishedAt":datetime.now(timezone.utc).isoformat(),"checkpointAt":updated,
             "round":current,"completedRounds":completed,
             "years":years,"completedTasks":tasks,"totalTasks":len(years)+1,
             "periods":{"researchYears":[y for y in years if research_year(y)] or research_years,

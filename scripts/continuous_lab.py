@@ -14,6 +14,7 @@ from pathlib import Path
 from time import perf_counter
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
+from core.schema_versions import CONTINUOUS_RESEARCH_VERSION
 import logic_lab as old
 import research_period as extension
 from core.policy import (BASE_RESEARCH_START, BASE_RESEARCH_YEARS, METRICS, MIN_TRAIN_RACES,
@@ -29,7 +30,7 @@ import update_races as legacy
 ROOT=old.ROOT
 STORE=ROOT/"data/history_cache/continuous_lab"
 STATE=STORE/"state.json"
-VERSION="continuous-v1"
+VERSION=CONTINUOUS_RESEARCH_VERSION
 LEGACY_ROUNDS=8
 GRID_COUNT=8
 MIN_TRAIN=MIN_TRAIN_RACES

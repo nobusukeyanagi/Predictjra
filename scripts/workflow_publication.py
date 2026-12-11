@@ -7,7 +7,8 @@ dispatch or deployment cannot permanently suppress a later retry.
 import copy
 import json
 import sys
-from urllib.request import Request, urlopen
+from urllib.request import urlopen
+from core.http_io import fetch_public_json
 from build_lab_dashboard import build
 
 PUBLIC = "https://nobusukeyanagi.github.io/Predictjra/data/logic-lab.json"
@@ -35,9 +36,7 @@ def changed(local, public):
 def needs_publication():
     try:
         local = build()
-        request = Request(PUBLIC, headers={"Cache-Control": "no-cache", "User-Agent": "Predictjra-Actions"})
-        with urlopen(request, timeout=20) as response:
-            public = json.load(response)
+        public = fetch_public_json(PUBLIC,timeout=20,opener=urlopen)
         return changed(local, public)
     except Exception as exc:
         print("Publication comparison unavailable; publish to recover:", exc, file=sys.stderr)

@@ -9,7 +9,9 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.request import Request, urlopen
+from urllib.request import urlopen
+from core.http_io import fetch_html, fetch_public_json
+from core.json_io import read_json
 
 ROOT = Path(__file__).resolve().parents[1]
 STORE = ROOT / "data/history_cache/race_grades"
@@ -64,10 +66,7 @@ def verified_grade(record, day):
     return None
 
 def load(path, default):
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return default
+    return read_json(path,default)
 
 def save(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -138,10 +137,7 @@ def parse(html, prefix, expected_date):
 
 def fetch(prefix, day):
     url = URL+prefix
-    with urlopen(Request(url,headers={"User-Agent":"Mozilla/5.0"}),timeout=8) as r:
-        raw = r.read(3_000_000)
-        charset = r.headers.get_content_charset() or "utf-8"
-    return parse(raw.decode(charset,errors="replace"),prefix,day),url
+    return parse(fetch_html(url,timeout=8,limit=3_000_000,opener=urlopen),prefix,day),url
 
 def races():
     files = [ROOT/"data/races.json",*sorted((ROOT/"data/history_years").glob("????-??.json"))]
@@ -162,8 +158,7 @@ def grade_revision(records=None):
 def needs_publication():
     try:
         url = "https://nobusukeyanagi.github.io/Predictjra/data/race_lists/catalogue.json"
-        with urlopen(Request(url,headers={"Cache-Control":"no-cache","User-Agent":"Predictjra-Actions"}),timeout=10) as r:
-            return json.load(r).get("gradeRevision") != grade_revision()
+        return fetch_public_json(url,timeout=10,opener=urlopen).get("gradeRevision") != grade_revision()
     except Exception as exc:
         print("Grade publication check failed:",str(exc)[:200],flush=True)
         return True

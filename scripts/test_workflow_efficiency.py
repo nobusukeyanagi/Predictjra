@@ -59,3 +59,34 @@ new["rawRacing"]["coverage"]["archiveScanRevision"]="a"
 new["rawRacing"]["coverage"]["archiveScanVersion"]=1
 assert not changed(old,new)
 print("PASS acquisition scan metadata does not trigger publication")
+
+
+# Shared HTTP transport preserves the original source-specific request contract.
+from core.http_io import fetch_bytes, fetch_html, fetch_public_json
+from core.schema_versions import DASHBOARD_VERSION, PRODUCTION_REPLAY_VERSION
+from unittest.mock import Mock
+from io import BytesIO
+from email.message import Message
+class Response(BytesIO):
+    def __init__(self, body, charset=None):
+        super().__init__(body)
+        self.headers=Message()
+        if charset:self.headers["Content-Type"]="text/html; charset="+charset
+
+url="https://example.invalid/fixture"
+opener=Mock(return_value=Response("競馬".encode("cp932"),"cp932"))
+assert fetch_html(url,timeout=8,limit=3_000_000,opener=opener)=="競馬"
+req=opener.call_args.args[0]
+assert req.full_url==url and req.get_header("User-agent")=="Mozilla/5.0"
+assert opener.call_args.kwargs["timeout"]==8
+opener=Mock(return_value=Response(b"abcdef"))
+assert fetch_bytes(url,timeout=5,limit=3,opener=opener)==(b"abc",None)
+opener=Mock(return_value=Response(b'{"version":1}'))
+assert fetch_public_json(url,timeout=20,opener=opener)=={"version":DASHBOARD_VERSION}
+assert opener.call_args.args[0].get_header("Cache-control")=="no-cache"
+assert opener.call_args.args[0].get_header("User-agent")=="Predictjra-Actions"
+try:fetch_html(url,timeout=8,limit=10,opener=Mock(side_effect=TimeoutError("fixture")))
+except TimeoutError:pass
+else:raise AssertionError("Transport failure swallowed")
+assert PRODUCTION_REPLAY_VERSION=="public-replay-v1"
+print("PASS shared HTTP transport, charset, bounded read and failure propagation")

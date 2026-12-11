@@ -10,7 +10,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.request import Request, urlopen
+from urllib.request import urlopen
+from core.http_io import fetch_bytes
 
 CACHE = Path(".ci-grade-cache")
 VENUES = {"札幌","函館","福島","新潟","東京","中山","中京","京都","阪神","小倉"}
@@ -96,9 +97,7 @@ def load_year(year):
         existing = {}
     try:
         url = f"https://www.jra.go.jp/datafile/seiseki/replay/{year}/jyusyo.html"
-        with urlopen(Request(url, headers={"User-Agent":"Mozilla/5.0"}),timeout=5) as response:
-            raw = response.read(2_000_000)
-            charset = response.headers.get_content_charset()
+        raw, charset = fetch_bytes(url,timeout=5,limit=2_000_000,opener=urlopen)
         html = raw.decode(charset or ("utf-8" if b"utf-8" in raw[:2000].lower() else "cp932"),errors="replace")
         entries = parse_year(html,year)
         if len(entries) >= 100:
