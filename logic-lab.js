@@ -110,8 +110,8 @@ function renderCategoryDistribution(d,groups=categoryGroups(d)){
  const adopted=periodScore(years,comparison.adopted?.yearly);
  const selectedId=comparison.champion?.id;
  if(Number.isFinite(adopted))values.push(adopted);
- // Keep 40–100 as the usual scale, extending rather than clipping exceptional results.
- const min=Math.min(40,Math.floor(Math.min(...values)/10)*10),max=Math.max(100,Math.ceil(Math.max(...values)/10)*10);
+ // Keep 50–110 as the usual scale, extending rather than clipping exceptional results.
+ const min=Math.min(50,Math.floor(Math.min(...values)/10)*10),max=Math.max(110,Math.ceil(Math.max(...values)/10)*10);
  const width=Math.max(300,Math.round(host.clientWidth||640)),left=width<450?92:120,right=width-16;
  const top=5,rowHeight=32,axisY=top+groups.length*rowHeight+2,height=axisY+19;
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
