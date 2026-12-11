@@ -25,7 +25,7 @@
 .lab-scroll td.lab-left{text-align:left;white-space:normal;min-width:180px}
 .lab-up{color:#176d3c;font-weight:750}.lab-down{color:var(--hit);font-weight:750}
 .lab-chart svg{width:100%;height:auto;display:block}
-.lab-chart-legend{display:flex;justify-content:center;gap:18px;font-size:12px;color:var(--muted);margin:4px 0 8px}
+.lab-chart-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;font-size:12px;color:var(--muted);margin:2px 0 5px}
 .lab-progress-candidates{margin-top:24px}
 .lab-adoption-part{margin-top:24px}
 .lab-panel-heading #lab-more,.lab-panel-heading #lab-history-more{margin:0 0 0 auto}
@@ -102,7 +102,6 @@
 /* Research-category score distribution: one point per evaluated theory. */
 .lab-category-distribution{margin:0 0 8px;min-width:0}
 .lab-category-distribution svg{display:block;width:100%;height:auto;overflow:visible}
-.lab-distribution-legend{flex-wrap:wrap;gap:4px 18px;margin:2px 0 5px}
 .lab-dist-dot,.lab-dist-median{color:var(--green)}
 .lab-dist-adopted{color:var(--muted)}
 .lab-dist-selected{color:#b27b20;font-weight:700}

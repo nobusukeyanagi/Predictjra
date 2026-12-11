@@ -153,7 +153,7 @@ function renderCategoryDistribution(d,groups=categoryGroups(d)){
   }
  });
  host.append(svg);
- const legend=node('div',null,'lab-chart-legend lab-distribution-legend');
+ const legend=node('div',null,'lab-chart-legend');
  for(const [symbol,label,cls] of [['●','研究理論','lab-dist-dot'],['┃','中央値','lab-dist-median'],['┊','採用理論','lab-dist-adopted'],['◎','選出理論','lab-dist-selected']]){
   if(label==='採用理論'&&!Number.isFinite(adopted))continue;
   const item=node('span');item.append(node('span',symbol,cls),document.createTextNode(' '+label));legend.append(item);
@@ -171,7 +171,7 @@ function chart(history){
  if(!history.length){host.append(node('p','継続研究のラウンド1集計後に表示します。','lab-note'));return;}
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  const width=Math.max(280,Math.round(host.clientWidth||640)),left=42,right=width-22;
- svg.setAttribute('viewBox',`0 0 ${width} 210`);svg.setAttribute('role','img');svg.setAttribute('aria-label','研究評価・判定評価・総合評価の推移。星印は新理論採用決定。');
+ svg.setAttribute('viewBox',`0 0 ${width} 196`);svg.setAttribute('role','img');svg.setAttribute('aria-label','研究評価・判定評価・総合評価の推移。星印は新理論採用決定。');
  const add=(tag,attrs,t)=>{let e=document.createElementNS(ns,tag);for(let [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(t!=null)e.textContent=t;svg.append(e);return e;};
  const validationScore=h=>periodScore(Object.keys(h.champion?.yearly||{}).filter(y=>Number(y)>=2025),h.champion?.yearly);
  const scoreColor='#315fba',checkColor='#b27b20',totalColor='#9357a5';
