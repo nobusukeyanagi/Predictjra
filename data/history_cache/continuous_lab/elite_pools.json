@@ -1,5 +1,10 @@
 {
   "version": 2,
+  "developmentYears": [
+    2022,
+    2023,
+    2024
+  ],
   "pools": {
     "selection-evolve": [
       {
@@ -198,6 +203,27 @@
           "grammar": "theory-grammar-v1",
           "family": "index",
           "main": "formula",
+          "winPower": 1.1,
+          "placePower": 0.02,
+          "edgePower": 0.94,
+          "directPower": 0.17,
+          "minWinRatio": 0.84,
+          "jointPower": 0.71,
+          "marketPower": 0.21,
+          "second": 0.77,
+          "other": 0.27,
+          "delta": 0,
+          "danger": true,
+          "context": "none",
+          "pairMode": "joint"
+        },
+        "score": 92.51760682901548
+      },
+      {
+        "spec": {
+          "grammar": "theory-grammar-v1",
+          "family": "index",
+          "main": "formula",
           "winPower": 1.03,
           "placePower": 0.0,
           "edgePower": 0.75,
@@ -318,27 +344,6 @@
           "pairMode": "independent"
         },
         "score": 90.84823769019046
-      },
-      {
-        "spec": {
-          "grammar": "theory-grammar-v1",
-          "family": "index",
-          "main": "formula",
-          "winPower": 0.66,
-          "placePower": 0.0,
-          "edgePower": 0.94,
-          "directPower": 0.22,
-          "minWinRatio": 0.81,
-          "jointPower": 0.74,
-          "marketPower": 0.35,
-          "second": 0.52,
-          "other": -0.08,
-          "delta": -1,
-          "danger": false,
-          "context": "field",
-          "pairMode": "joint"
-        },
-        "score": 90.79225358688427
       }
     ],
     "index-evolve": [
