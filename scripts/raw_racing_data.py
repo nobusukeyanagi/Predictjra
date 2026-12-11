@@ -11,12 +11,12 @@ from pathlib import Path
 from urllib.parse import urlparse
 import build_history_cache as facts
 from raw_acquisition_gate import source_revision
+from core.policy import BASE_RESEARCH_START, RETRY_INTERVAL
 
 ROOT=Path(__file__).resolve().parents[1]
 CACHE=ROOT/"data/history_cache"
 STORE=CACHE/"raw_racing"
 VERSION=1
-RETRY_INTERVAL=timedelta(hours=6)
 FIELDS=("race_id","date","race_name","surface","distance_m","direction","weather","track_condition",
         "finish_position","waku","horse_number","horse_name","horse_id","sex_age","weight_carried",
         "jockey","jockey_id","trainer","trainer_id","time","margin","popularity","win_odds",
@@ -72,7 +72,7 @@ def expected_days():
     for year in extension.verified_years(index):
         for path in index["years"][str(year)]["files"]:
             for d in load(ROOT/path,{}).get("days",[]):days[d["date"]]=d
-    return {day:d["races"] for day,d in sorted(days.items()) if day>=f"{min([2022,*extension.verified_years(index)])}-01-01"}
+    return {day:d["races"] for day,d in sorted(days.items()) if day>=f"{min([BASE_RESEARCH_START,*extension.verified_years(index)])}-01-01"}
 def validate(rows,race,day):
     rid=race["raceId"]
     if any(r["race_id"]!=rid or r["date"]!=day for r in rows.values()):raise ValueError("race ID/date mismatch")
@@ -141,7 +141,7 @@ def archive_rows(wanted):
 def backfill_rows(day):
     d=load(CACHE/"backfill"/day[:4]/(day+".json"),{})
     pairs=d.get("pairs") or {}
-    if int(day[:4])<2022:
+    if int(day[:4])<BASE_RESEARCH_START:
         pairs=load(CACHE/"research_extension"/day[:4]/"pairs"/(day+".json"),{})
     for rid,pair in pairs.items():
         try:yield rid,csv_rows(pair["result"]),pair.get("source") or "validated-backfill"

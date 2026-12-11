@@ -5,6 +5,7 @@ import argparse, json, subprocess, sys, tempfile, time, gzip, io
 from datetime import date,timedelta,datetime,timezone
 from pathlib import Path
 import research_period as period
+from core.policy import RETRY_INTERVAL
 
 ROOT=period.ROOT
 BASE=ROOT/period.REL
@@ -35,7 +36,7 @@ def acquire(year,minutes=20,max_web=100):
     end=time.monotonic()+minutes*60
     now=datetime.now(timezone.utc)
     def due(key):
-        try:return datetime.fromisoformat(errors[key]["at"])+timedelta(hours=6)<=now
+        try:return datetime.fromisoformat(errors[key]["at"])+RETRY_INTERVAL<=now
         except (KeyError,ValueError,TypeError):return True
     def fail(key,exc):
         errors[key]={"at":datetime.now(timezone.utc).isoformat(),"error":str(exc)[:600]}

@@ -14,6 +14,8 @@ import numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 import logic_lab as old
 import research_period as extension
+from core.policy import (BASE_RESEARCH_START, BASE_RESEARCH_YEARS, METRICS, MIN_TRAIN_RACES,
+                         REFIT_DATES, CATEGORY_SIZE, ELITE_LIMIT, research_year, validation_year)
 from build_lab_dashboard import mean_roi, research_score, ranked_for_research, best_for_research
 import theory_lab as theory
 import unified_main as unified
@@ -28,11 +30,10 @@ STATE=STORE/"state.json"
 VERSION="continuous-v1"
 LEGACY_ROUNDS=8
 GRID_COUNT=8
-MIN_TRAIN=180
+MIN_TRAIN=MIN_TRAIN_RACES
 JST=timezone(timedelta(hours=9))
-DEV=(2022,2023,2024)
+DEV=BASE_RESEARCH_YEARS
 OLD_COUNTS={2022:3456,2023:3456,2024:3454,2025:3455}
-METRICS=("winROI","triROI","winCappedROI","triCappedROI")
 
 def load(p,default=None):
     return old.load(p) if p.exists() else default
@@ -62,7 +63,7 @@ def fingerprint(days):
 def read_year(commit,year):
     if year>=2026:
         days=[d for d in live_complete(old.source(commit,"data/races.json")["days"]) if int(d["date"][:4])==year]
-    elif year<2022:
+    elif year<BASE_RESEARCH_START:
         e=old.source(commit,extension.INDEX)["years"][str(year)]
         assert e["raceCount"]==extension.COUNTS[year]
         days=[d for path in e["files"] for d in old.source(commit,path)["days"]]
@@ -71,7 +72,7 @@ def read_year(commit,year):
         days=[d for n in e["files"] for d in old.source(commit,"data/history_years/"+n)["days"]]
     ids=[r["raceId"] for d in days for r in d["races"]]
     assert len(ids)==len(set(ids)) and len(days)==len({d["date"] for d in days})
-    if year<2026: assert len(ids)==(extension.COUNTS[year] if year<2022 else OLD_COUNTS[year])
+    if year<2026: assert len(ids)==(extension.COUNTS[year] if year<BASE_RESEARCH_START else OLD_COUNTS[year])
     if year==2026: assert len(ids)>=3270
     assert all(complete_day(d) for d in days)
     return sorted(days,key=lambda d:d["date"])
@@ -153,7 +154,7 @@ def elite_pools(s):
     paths=[ROOT/r for r in prior_reports(s)]
     if saved.get("version")!=2:
         paths+=list((STORE/"rounds").glob("*/report.json"))+list((STORE/"epochs").glob("*/*/report.json"))
-    period_years=[y for y in s.get("years",[]) if y<=2024] or list(DEV)
+    period_years=[y for y in s.get("years",[]) if research_year(y)] or list(DEV)
     same_period=saved.get("developmentYears",list(DEV))==period_years
     comparable=[path for path in paths if (load(path,{}) or {}).get("developmentYears",list(DEV))==period_years]
     # Old-period parents are seeds only until the first new-period report is available.
@@ -184,7 +185,7 @@ def elite_pools(s):
             distinct={}
             for e in ranked:distinct.setdefault(sha(e["spec"]["config"]),e)
             ranked=list(distinct.values())
-        result[category]=ranked[:8]
+        result[category]=ranked[:ELITE_LIMIT]
     write(STORE/"elite_pools.json",{"version":2,"developmentYears":period_years if same_period or comparable else saved.get("developmentYears",list(DEV)),"pools":result})
     return result
 
@@ -224,8 +225,8 @@ def plan(s):
     if s["round"]>=109:
         from integrated_research import add_candidates
         add_candidates(result,s,head(),load,parents=pools,seen=seen)
-        assert len(result["specs"])==96
-        assert all(list(categories.values()).count(k)==24 for k in RESEARCH_CATEGORIES)
+        assert len(result["specs"])==len(RESEARCH_CATEGORIES)*CATEGORY_SIZE
+        assert all(list(categories.values()).count(k)==CATEGORY_SIZE for k in RESEARCH_CATEGORIES)
     # The production comparator remains separate from the research count.
     if controls:
         result["controls"]=list(controls)
@@ -348,10 +349,10 @@ def evaluate(s,p,year):
     specs={k:x for k,x in p["specs"].items() if x.get("family")!="expanded"};days=read_year(s["sourceCommit"],year)
     totals={k:old.bucket() for k in ("baseline",*specs)}
     monthly=defaultdict(lambda:{k:old.bucket() for k in totals})
-    training=[];model=Model(x["family"] for x in specs.values());last_fit=-12;count=0
+    training=[];model=Model(x["family"] for x in specs.values());last_fit=-REFIT_DATES;count=0
     for i,d in enumerate(days):
         day=d["date"]
-        if count>=MIN_TRAIN and i-last_fit>=12:
+        if count>=MIN_TRAIN and i-last_fit>=REFIT_DATES:
             assert all(r["date"]<day for r in training)
             model=Model(x["family"] for x in specs.values()).fit(training)
             last_fit=i
@@ -385,7 +386,7 @@ def summarize(s,p):
         for y in years:
             for a,v in reports[y]["totals"][k].items():t[a]+=v
         return {**t,**old.ratios(t)}
-    dev=[y for y in s["years"] if y<=2024];check=[y for y in s["years"] if y>=2025]
+    dev=[y for y in s["years"] if research_year(y)];check=[y for y in s["years"] if validation_year(y)]
     bd=agg("baseline",dev);bc=agg("baseline",check)
     records=[]
     for k,spec in p["specs"].items():

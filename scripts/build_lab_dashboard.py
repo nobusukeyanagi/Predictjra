@@ -7,6 +7,7 @@ The dashboard never edits the research or production data.
 from pathlib import Path
 from datetime import datetime, timezone
 import argparse, json, subprocess, math
+from core.policy import BASE_RESEARCH_YEARS, VALIDATION_START, GROUP_SIZE, research_year, validation_year
 
 ROOT=Path(__file__).resolve().parents[1]
 STORE=ROOT/"data/history_cache/continuous_lab"
@@ -114,8 +115,8 @@ def group_progress(plan,year_totals,expanded_records,years,complete=False):
     for category in categories:
         keys=[k for k in plan.get("specs",{}) if k not in controls and plan.get("categories",{}).get(k)==category]
         entries=[]
-        for offset in range(0,len(keys),8):
-            chunk=keys[offset:offset+8]
+        for offset in range(0,len(keys),GROUP_SIZE):
+            chunk=keys[offset:offset+GROUP_SIZE]
             checks=sum(1 for k in chunk for y in years if complete or
                        (str(y) in expanded_records.get(k,{}) if category.startswith("index") else k in year_totals.get(y,{})))
             total=len(chunk)*len(years)
@@ -136,7 +137,7 @@ def build():
     gate_root=STORE/"promotion"
     latest=load(STORE/"latest.json")
     latest_number=round_number(latest) if latest else None
-    research_years=latest.get("developmentYears",[2022,2023,2024]) if latest else [2022,2023,2024]
+    research_years=latest.get("developmentYears",list(BASE_RESEARCH_YEARS)) if latest else list(BASE_RESEARCH_YEARS)
     import research_period as extension
     for number,rp in sorted(paths):
         plan=load(rp/"plan.json",{})
@@ -179,9 +180,9 @@ def build():
                 if candidate["checkScore"] is not None and (validation_best is None or candidate["checkScore"]>validation_best["champion"]["checkScore"]):
                     validation_best=entry
                 if idx==0:first_compact=candidate
-                if report.get("developmentYears",[2022,2023,2024])==research_years and candidate["score"] is not None and (research_best is None or candidate["score"]>research_best["champion"]["score"]):
+                if report.get("developmentYears",list(BASE_RESEARCH_YEARS))==research_years and candidate["score"] is not None and (research_best is None or candidate["score"]>research_best["champion"]["score"]):
                     research_best=entry
-                if report.get("developmentYears",[2022,2023,2024])==research_years and candidate["totalScore"] is not None and (overall_best is None or candidate["totalScore"]>overall_best["champion"]["totalScore"]):
+                if report.get("developmentYears",list(BASE_RESEARCH_YEARS))==research_years and candidate["totalScore"] is not None and (overall_best is None or candidate["totalScore"]>overall_best["champion"]["totalScore"]):
                     overall_best=entry
             decision=load(gate_root/"decisions"/f"{number}.json",{})
             if number!=latest_number and decision.get("historical",{}).get("policy") in ("mean-roi-v1","annual-majority-v2","score-majority-v3","score-majority-v4","score-majority-v5","score-majority-v6","period-score-v7"):
@@ -286,9 +287,9 @@ def build():
     return {"version":1,"publishedAt":datetime.now(timezone.utc).isoformat(),"checkpointAt":updated,
             "round":current,"completedRounds":completed,
             "years":years,"completedTasks":tasks,"totalTasks":len(years)+1,
-            "periods":{"researchYears":[y for y in years if y<=2024] or research_years,
-                       "validationYears":[y for y in years if y>=2025],
-                       "validationStartYear":2025,"researchFixed":False,
+            "periods":{"researchYears":[y for y in years if research_year(y)] or research_years,
+                       "validationYears":[y for y in years if validation_year(y)],
+                       "validationStartYear":VALIDATION_START,"researchFixed":False,
                        "targetStartYear":extension.target_start(prod),
                        "extensionYear":extension.next_year(prod,extension.registry(ROOT)),
                        "verifiedYears":extension.ready_years(ROOT)},

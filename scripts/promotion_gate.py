@@ -10,6 +10,7 @@ from datetime import datetime,timedelta,timezone
 from pathlib import Path
 import numpy as np
 import settlement_rules as settlement
+from core.policy import METRICS, REFIT_DATES, MONITOR_DATES, MONITOR_MIN_RACES, MONITOR_MIN_DROP
 
 ROOT=Path(__file__).resolve().parents[1]
 STORE=ROOT/"data/history_cache/continuous_lab"
@@ -18,9 +19,7 @@ CONFIG=GATE/"production.json"
 VERSION="promotion-v1"
 JST=timezone(timedelta(hours=9))
 LEGACY={"id":"unified-d3-main-v1","spec":None}
-METRICS=("winROI","triROI","winCappedROI","triCappedROI")
-MAX_ANNUAL_DROP=10.
-MIN_GAIN=5.
+MIN_GAIN=MONITOR_MIN_DROP
 
 def lab():
     import continuous_lab
@@ -31,7 +30,7 @@ def now():return datetime.now(timezone.utc).isoformat()
 def today():return datetime.now(JST).date().isoformat()
 def digest():
     h=hashlib.sha256()
-    for p in ("continuous_lab.py","theory_lab.py","single_win_d3.py","single_win_d2.py","logic_lab.py","promotion_gate.py"):
+    for p in ("continuous_lab.py","theory_lab.py","single_win_d3.py","single_win_d2.py","logic_lab.py","promotion_gate.py","core/policy.py","jra/baseline_v68.py"):
         h.update(p.encode());h.update((ROOT/"scripts"/p).read_bytes())
     return h.hexdigest()
 
@@ -96,14 +95,14 @@ def paired(rows,seed=47,alpha=.01):
 
 def fitted_model(days,day,families):
     """Match annual 12-date refit schedule used by historical research."""
-    mod=lab().Model(families);training=[];count=0;last=-12;fit_rows=None
+    mod=lab().Model(families);training=[];count=0;last=-REFIT_DATES;fit_rows=None
     prior=[d for d in lab().live_complete(days) if d["date"]<day and d["date"][:4]==day[:4]]
     for i,d in enumerate(prior):
-        if count>=lab().MIN_TRAIN and i-last>=12:fit_rows=list(training);last=i
+        if count>=lab().MIN_TRAIN and i-last>=REFIT_DATES:fit_rows=list(training);last=i
         for r in d["races"]:
             if lab().excluded(r):continue
             training.extend(lab().features(d["date"],r,True));count+=1
-    if count>=lab().MIN_TRAIN and len(prior)-last>=12:fit_rows=training
+    if count>=lab().MIN_TRAIN and len(prior)-last>=REFIT_DATES:fit_rows=training
     if fit_rows:mod.fit(fit_rows)
     return mod
 
@@ -168,15 +167,15 @@ def monitor(cfg,days):
             lab().old.add(x,m["previousPrediction"],r["result"]);lab().old.add(y,r["prediction"],r["result"])
         if complete and x["n"]:rows.append({"baseline":x,"candidate":y})
     # Fixed 15-day blocks rather than repeatedly checking the same sample.
-    blocks=len(rows)//15
+    blocks=len(rows)//MONITOR_DATES
     if not blocks:return {"dates":len(rows),"races":sum(x["baseline"]["n"] for x in rows)}
     # Evaluate completed blocks cumulatively; use stringent bound and only new block.
-    rows=rows[:blocks*15];summary=paired(rows,seed=blocks+79,alpha=.005/(blocks*(blocks+1)))
+    rows=rows[:blocks*MONITOR_DATES];summary=paired(rows,seed=blocks+79,alpha=.005/(blocks*(blocks+1)))
     summary["blocks"]=blocks
     already=load(GATE/"monitor.json",{})
     if already.get("eventId")==a["eventId"] and already.get("blocks",0)>=blocks:return already
     summary["eventId"]=a["eventId"]
-    if summary["races"]>=500 and any(v["delta"]<=-MIN_GAIN and v["upper"]<0 for v in summary["intervals"].values()):
+    if summary["races"]>=MONITOR_MIN_RACES and any(v["delta"]<=-MIN_GAIN and v["upper"]<0 for v in summary["intervals"].values()):
         if not any(e["event"]=="rollback" and e.get("reason",{}).get("eventId")==a["eventId"] for e in cfg["events"]):
             new_event(cfg,a["previous"],a,days,"rollback",{"eventId":a["eventId"],"evidence":summary})
             summary["rolledBack"]=True

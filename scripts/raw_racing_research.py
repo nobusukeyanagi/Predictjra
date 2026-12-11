@@ -11,6 +11,7 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 import raw_racing_data as raw
 import logic_lab as old
 import index_research as ix
+from core.policy import BASE_RESEARCH_YEARS, METRICS, research_year, validation_year
 
 def num(v):
     try:
@@ -46,8 +47,7 @@ def features(day,race,h,history):
 # when the facts snapshot changes. Each model scores many policies in one pass.
 # Validation-year metrics are never used to select a policy or model.
 import random
-DEV=("2022","2023","2024")
-METRICS=("winROI","triROI","winCappedROI","triCappedROI")
+DEV=tuple(map(str,BASE_RESEARCH_YEARS))
 def configuration(round_no):
     rng=random.Random(9281+round_no)
     return {"window":rng.choice((22000,40000,60000,90000)),
@@ -143,7 +143,7 @@ def evaluate_config(config,policies,days=None,read_day=None):
                     history[raw.name(r["horse_name"])].append(r)
         if context:context.update(completed)
         if i%50==0:print("RAW RESEARCH",day,flush=True)
-    dev=[y for y in totals if int(y)<=2024];check=[y for y in totals if int(y)>=2025]
+    dev=[y for y in totals if research_year(y)];check=[y for y in totals if validation_year(y)]
     base=aggregate(dev,totals,"baseline")
     candidates=[]
     for k,policy in enumerate(policies):
