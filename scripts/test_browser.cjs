@@ -29,7 +29,11 @@ async function until(fn,limit=20000){
 async function main(){
   if(!chrome)throw Error('CHROME_BIN required');
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'predictjra-chrome-'));
+  let failRecent=false;
   const server=http.createServer((req,res)=>{
+    if(failRecent&&new URL(req.url,'http://localhost').pathname.endsWith('/recent.json')){
+      res.writeHead(503);res.end('Temporary recent outage');return;
+    }
     let name=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
     if(name===root)name=path.join(root,'index.html');
     if(!name.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
@@ -73,7 +77,9 @@ async function main(){
     assert.ok(!initial.some(x=>x.endsWith('/live.json')||x.endsWith('/races.json')||x.includes('/shards/')),'large or monthly payload fetched before user opens date');
     const actualYears=await evaluate("Array.from(document.querySelectorAll('.year-group'),g=>({year:g.dataset.year,summary:Array.from(g.querySelectorAll('.year-heading .summary-value'),v=>v.textContent.trim())}))");
     assert.deepEqual(actualYears,catalogue.years.map(y=>({year:String(y.year),summary:expectedSummary(y.summary,true)})),'annual order or summary mismatch');
-    const firstDate=catalogue.recent[0].date;
+    assert.equal(catalogue.version,2);
+    assert.equal(Object.hasOwn(catalogue,'recent'),false,'catalogue must not duplicate recent race data');
+    const firstDate=catalogue.recentDates[0];
     const initialCard=await evaluate("document.querySelector("+JSON.stringify('[data-day-date="'+firstDate+'"]')+")!==null");
     assert.ok(initialCard,'latest date absent');
     const initialBytes=await evaluate("performance.getEntriesByType('resource').filter(r=>r.name.includes('/race_lists/')).reduce((n,r)=>n+r.encodedBodySize,0)");
@@ -132,12 +138,19 @@ async function main(){
     const mobile=await until(()=>evaluate("document.querySelector('#app .race-table tbody tr')?performance.now():null"));
     assert.ok(await evaluate('document.documentElement.scrollWidth<=window.innerWidth+1'),'mobile body overflow');
     await send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+    failRecent=true;
+    await load('/index.html?recent-outage=1');
+    const recentSelector='[data-day-date="'+firstDate+'"] .race-table tbody tr';
+    await until(()=>evaluate("document.querySelector("+JSON.stringify(recentSelector)+")!==null"));
+    assert.equal(await evaluate("document.querySelectorAll("+JSON.stringify(recentSelector)+").length"),expectedRows(catalogue.years[0].days.find(d=>d.date===firstDate)),'recent outage recovery rows');
+    assert.ok(await evaluate("performance.getEntriesByType('resource').some(r=>r.name.includes('/shards/'))"),'missing recent should recover via a shard');
+    failRecent=false;
     await load('/logic-lab.html');
     await until(()=>evaluate("!document.getElementById('lab-content').hidden&&document.querySelector('#lab-history tr')!==null"));
     const stable=await evaluate("(()=>{const a=document.querySelector('#lab-candidates tr'),b=document.querySelector('#lab-history tr');render({...data,checkpointAt:new Date().toISOString()});return a===document.querySelector('#lab-candidates tr')&&b===document.querySelector('#lab-history tr');})()");
     assert.equal(stable,true,'unchanged research sections were replaced');
     assert.deepEqual(errors,[],'uncaught browser errors');
-    console.log('BROWSER PERFORMANCE',JSON.stringify({desktopFirstTableMs:Math.round(first),desktopCatalogueMs:Math.round(complete),mobileFirstTableMs:Math.round(mobile),initialRequests:initial.length,desktopTableWidth:desktop,monthRequests:shards,initialRaceListBytes:initialBytes,annualSummariesVerified:actualYears.length,sameMonthReuseVerified:Boolean(secondDay),differentMonthVerified:Boolean(otherMonth),keyboardVerified:Boolean(secondDay||otherMonth),unchangedResearchSections:true}));
+    console.log('BROWSER PERFORMANCE',JSON.stringify({desktopFirstTableMs:Math.round(first),desktopCatalogueMs:Math.round(complete),mobileFirstTableMs:Math.round(mobile),initialRequests:initial.length,desktopTableWidth:desktop,monthRequests:shards,initialRaceListBytes:initialBytes,annualSummariesVerified:actualYears.length,sameMonthReuseVerified:Boolean(secondDay),differentMonthVerified:Boolean(otherMonth),keyboardVerified:Boolean(secondDay||otherMonth),recentOutageRecoveryVerified:true,unchangedResearchSections:true}));
   }finally{
     socket?.close();child.kill();
     server.close();

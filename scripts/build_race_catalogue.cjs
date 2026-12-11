@@ -86,7 +86,12 @@ for(const entry of archive.years||[]){
 assert.equal(raceCount,originalCount,'catalogue coverage');
 const recent=read(path.join(lists,'recent.json'));
 const gradeRevision=require('node:child_process').execFileSync('python3',[path.join(__dirname,'race_grade_backfill.py'),'--revision'],{encoding:'utf8'}).trim();
-const catalogue={version:1,gradeRevision,snapshot:live.snapshot,years:[...years.values()].sort((a,b)=>b.year.localeCompare(a.year)),recent:recent.days};
+assert.equal(recent.snapshot,live.snapshot,'recent snapshot mismatch');
+const newest=[...liveYears.values()].flat().sort((a,b)=>b.date.localeCompare(a.date));
+const expectedRecent=newest.filter(d=>d.date.slice(0,4)===newest[0]?.date.slice(0,4)).slice(0,2);
+assert.deepEqual(recent.days,expectedRecent,'recent payload differs from live snapshot');
+// Version 2 references recent dates rather than transferring their races twice.
+const catalogue={version:2,gradeRevision,snapshot:live.snapshot,years:[...years.values()].sort((a,b)=>b.year.localeCompare(a.year)),recentDates:recent.days.map(day=>day.date)};
 if(live.productionReplay)catalogue.productionReplay=live.productionReplay;
 save(path.join(lists,'catalogue.json'),catalogue);
 console.log('RACE CATALOGUE',JSON.stringify({races:raceCount,years:years.size,monthsBytes:monthBytes,recentBytes:fs.statSync(path.join(lists,'recent.json')).size,catalogueBytes:fs.statSync(path.join(lists,'catalogue.json')).size,liveBytes:fs.statSync(path.join(lists,'live.json')).size,verified:true}));

@@ -29,7 +29,7 @@
 ## 公開データ契約
 
 - data/race_lists/recent.json：直近2開催日の先行表示。
-- data/race_lists/catalogue.json：全公開年度の成績、日別成績、対応月ファイルの一覧。
+- data/race_lists/catalogue.json：全公開年度の成績、日別成績、対応月ファイルの一覧。v2は直近日付のみを収録し、詳細は同じ版のrecent.jsonから再利用する。先行取得が失敗・版違いの場合はカタログ指定の月別ファイルから復旧する。
 - data/race_lists/shards/YYYY-MM-HASH.json：内容ハッシュ付き月別詳細。開催日を開く場合のみ取得し、同一ファイルは再利用。
 - 先行表示と一覧の公開版が一致することを確認する。旧公開版との混在を避ける。
 - 従来のlive.json・月別JSON・元の公開レースファイルは移行・障害時の互換性のため保持する。

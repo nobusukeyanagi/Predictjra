@@ -523,17 +523,39 @@ async function readCatalogue(){
     const res=await fetch(LIST_ROOT+'catalogue.json',{cache:'no-cache',signal:AbortSignal.timeout(8000)});
     if(!res.ok)return null;
     const d=await res.json();
-    if(d.version!==1||typeof d.snapshot!=='string'||!Array.isArray(d.years)||!Array.isArray(d.recent))return null;
+    if(![1,2].includes(d.version)||typeof d.snapshot!=='string'||!Array.isArray(d.years))return null;
+    if(d.version===1&&!Array.isArray(d.recent))return null;
+    if(d.version===2&&(!Array.isArray(d.recentDates)||d.recentDates.length>2||d.recentDates.some(date=>typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date))))return null;
     if(d.years.some(y=>!/^\d{4}$/.test(String(y.year))||!y.summary||!Array.isArray(y.days)||y.days.some(day=>!day.summary||!day.date.startsWith(y.year+'-')||!/^shards\/\d{4}-\d{2}-[a-f0-9]{24}\.json$/.test(day.file))))return null;
     return d;
   }catch(error){console.warn('Race catalogue unavailable:',error);return null;}
 }
-async function renderCatalogue(app,d,preview){
+function matchingRecent(preview,catalogue){
+  const dates=catalogue.version===2?catalogue.recentDates:catalogue.recent.map(day=>day.date);
+  return Boolean(preview&&preview.snapshot===catalogue.snapshot&&preview.days.length===dates.length&&preview.days.every((day,i)=>day.date===dates[i]));
+}
+async function resolveCatalogueRecent(d,preview){
+  if(d.version===1)return d.recent;
+  if(matchingRecent(preview,d))return preview.days;
+  // If deployment changes during initial requests, use only the catalogue's
+  // content-addressed shards. Never mix an outdated preview with new totals.
+  const meta=new Map(d.years.flatMap(y=>y.days).map(day=>[day.date,day]));
+  const files=new Map();
+  return Promise.all(d.recentDates.map(async date=>{
+    const file=meta.get(date)?.file;
+    if(!file)throw Error('Missing recent date metadata: '+date);
+    if(!files.has(file))files.set(file,fetchMonth(file));
+    const day=(await files.get(file)).find(day=>day.date===date);
+    if(!day)throw Error('Missing recent date in shard: '+date);
+    return day;
+  }));
+}
+async function renderCatalogue(app,d,preview,recentDays){
   const years=d.years.slice().sort((a,b)=>String(b.year).localeCompare(String(a.year)));
   const first=String(years[0]?.year||'');
-  const recent=d.recent.filter(day=>day.date.startsWith(first+'-'));
-  const same=Boolean(preview&&preview.snapshot===d.snapshot&&recent[0]?.date===preview.days[0]?.date);
-  YEAR_GROUPS.clear();LOADED_YEAR_DAYS.clear();DAY_BY_DATE.clear();DAY_METADATA.clear();MONTH_REQUESTS.clear();clearRaceDetails();
+  const recent=recentDays.filter(day=>day.date.startsWith(first+'-'));
+  const same=matchingRecent(preview,d);
+  YEAR_GROUPS.clear();LOADED_YEAR_DAYS.clear();DAY_BY_DATE.clear();DAY_METADATA.clear();clearRaceDetails();
   for(const y of years){
     const year=String(y.year);
     YEAR_GROUPS.set(year,{summary:y.summary,catalogueDays:y.days});
@@ -576,7 +598,12 @@ async function boot(){
       await yieldToPage();
     }
     const catalogue=await catalogueRequest;
-    if(catalogue){await renderCatalogue(app,catalogue,preview);await restoreRecoveredDate();return;}
+    if(catalogue){
+      let recent;
+      try{recent=await resolveCatalogueRecent(catalogue,preview);}
+      catch(error){console.warn('Catalogue recent recovery unavailable:',error);}
+      if(recent){await renderCatalogue(app,catalogue,preview,recent);await restoreRecoveredDate();return;}
+    }
     const past=archiveIndex();
     const data=await fetchList(LIST_ROOT+'live.json','./data/races.json','');
     const days=[...(data.days||[])].filter(day=>day.races?.length).sort((a,b)=>b.date.localeCompare(a.date));
