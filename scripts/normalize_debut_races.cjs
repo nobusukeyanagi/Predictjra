@@ -22,7 +22,7 @@ function rawDay(root,date){
 function rawDebut(record,id,date){
   const rows=Object.values(record?.rows||{});
   if(!rows.length||!record?.sources?.length||rows.some(r=>String(r.race_id)!==String(id)||r.date!==date))return false;
-  const labels=rows.map(r=>String(r.race_name||'').trim()).filter(Boolean);
+  const labels=rows.map(r=>String(r.race_name||'').trim());
   return labels.length>0&&labels.every(core.isDebutClass);
 }
 function evidence(r,date,grades,raw){

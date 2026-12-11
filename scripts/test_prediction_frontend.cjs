@@ -127,6 +127,7 @@ assert.equal(evidence(hidden,'2026-12-06',verified,{}),null);
 const raw={rows:{1:{race_id:hidden.raceId,date:'2026-12-05',race_name:'2歳新馬'}},sources:['fixture']};
 assert.ok(rawDebut(raw,hidden.raceId,'2026-12-05'));
 assert.ok(!rawDebut(raw,hidden.raceId,'2026-12-06'));
+assert.ok(!rawDebut({...raw,rows:{...raw.rows,2:{...raw.rows[1],race_name:'未勝利'}}},hidden.raceId,'2026-12-05'));
 const officialResult=JSON.stringify(hidden.result);
 assert.ok(disable(hidden));
 assert.equal(hidden.prediction,null);assert.equal(hidden.status,'result-only');

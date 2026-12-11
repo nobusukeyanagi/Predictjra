@@ -14,7 +14,7 @@ def git(cwd,*args,check=True):
     return subprocess.run(["git",*args],cwd=cwd,check=check,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
 
 def main():
-    expected={"update-races":2,"raw-racing":1,"logic-lab":1,"production-replay":1,"research-extension":1,"race-grade":1}
+    expected={"update-races":2,"raw-racing":1,"logic-lab":1,"production-replay":1,"research-extension":1,"race-grade":2}
     for name,count in expected.items():
         text=(WORKFLOWS/(name+".yml")).read_text()
         assert text.count("bash scripts/push_checkpoint.sh")==count, name
@@ -27,6 +27,9 @@ def main():
     assert "cp scripts/prediction_logic_candidate.py scripts/prediction_logic_production.py" not in text
     assert not (WORKFLOWS/"rebuild-history.yml").exists()
     assert not (WORKFLOWS/"raw-racing-research.yml").exists()
+    grade=(WORKFLOWS/"race-grade.yml").read_text()
+    assert "exclude-debut:" in grade and "group: predictjra-data-writer" in grade
+    assert "node scripts/normalize_debut_races.cjs . ." in grade
     helper=HELPER.read_text()
     assert "git push origin HEAD:main" in helper
     assert "git rebase --no-autostash origin/main" in helper

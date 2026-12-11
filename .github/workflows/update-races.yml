@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/update-races.yml'
+      - 'scripts/test_action_push_serialization.py'
   workflow_dispatch:
     inputs:
       mode:
