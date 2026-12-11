@@ -9,6 +9,8 @@ on:
       - '.github/workflows/race-grade.yml'
       - 'scripts/race_grade_backfill.py'
       - 'scripts/test_race_grade_backfill.py'
+      - 'scripts/workflow_health.py'
+      - 'scripts/test_workflow_health.py'
 permissions:
   contents: write
   actions: write
@@ -56,3 +58,73 @@ jobs:
             sleep $((n * 5))
           done
           exit 1
+
+  health:
+    # Use the existing half-hour schedule; no eighth workflow is needed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Test monitoring decisions
+        run: python3 scripts/test_workflow_health.py
+      - name: Inspect all seven workflows
+        id: health
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/workflow_health.py
+      - name: Deduplicate recovery of a failed deployment
+        if: steps.health.outputs.recover == 'true'
+        id: recovery-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: .ci-health/recovery
+          key: pages-recovery-v1-${{ steps.health.outputs.recovery_key }}
+      - name: Retry failed publication once per failed run
+        if: steps.health.outputs.recover == 'true' && steps.recovery-cache.outputs.cache-hit != 'true'
+        id: recovery
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run pages.yml --ref main
+          mkdir -p .ci-health
+          printf 'requested\n' > .ci-health/recovery
+      - name: Remember successful recovery request
+        if: steps.recovery.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          path: .ci-health/recovery
+          key: pages-recovery-v1-${{ steps.health.outputs.recovery_key }}
+      - name: Deduplicate daily operational alerts
+        if: always() && steps.health.outputs.alert == 'true'
+        id: alert-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: .ci-health/alert
+          key: health-alert-v1-${{ steps.health.outputs.alert_key }}
+      - name: Notify operational alerts on Discord
+        if: always() && steps.health.outputs.alert == 'true' && steps.alert-cache.outputs.cache-hit != 'true'
+        id: alert
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          if [[ -z "$DISCORD_WEBHOOK_URL" ]]; then
+            echo "::warning::Discord webhook not configured"
+            exit 0
+          fi
+          jq -n --arg content "$(jq -r '"⚠️ Predictjra 稼働監視\n" + ([.alerts[].message] | join("\n"))' "$RUNNER_TEMP/predictjra-health.json")"$'\n'"https://github.com/${GITHUB_REPOSITORY}/actions" '{content:$content}' > "$RUNNER_TEMP/health-discord.json"
+          curl --fail --silent --show-error --max-time 15 -H 'Content-Type: application/json' --data-binary @"$RUNNER_TEMP/health-discord.json" "$DISCORD_WEBHOOK_URL"
+          mkdir -p .ci-health
+          printf 'sent\n' > .ci-health/alert
+          echo "sent=true" >> "$GITHUB_OUTPUT"
+      - name: Remember successful alert
+        if: always() && steps.alert.outputs.sent == 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: .ci-health/alert
+          key: health-alert-v1-${{ steps.health.outputs.alert_key }}

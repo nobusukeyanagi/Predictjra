@@ -19,6 +19,8 @@ on:
       - 'scripts/test_current_ui.py'
       - 'scripts/test_browser.cjs'
       - 'scripts/audit_dependencies.py'
+      - 'scripts/audit_race_integrity.py'
+      - 'scripts/test_race_integrity.py'
       - 'scripts/jra_grade_catalogue.py'
       - 'scripts/race_grade_backfill.py'
       - 'scripts/production_replay.py'
@@ -116,6 +118,8 @@ jobs:
           python3 scripts/test_current_ui.py
           node scripts/test_prediction_frontend.cjs
           node scripts/build_race_catalogue.cjs _site
+          python3 scripts/test_race_integrity.py
+          python3 scripts/audit_race_integrity.py _site
           python3 scripts/build_lab_dashboard.py --output _site/data/logic-lab.json
           # Keep HTML and its exact JS/CSS versions in sync across deployments.
           python3 - <<'PY'
