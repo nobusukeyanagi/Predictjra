@@ -8,6 +8,18 @@ const {spawn}=require('node:child_process');
 const assert=require('node:assert/strict');
 const root=path.resolve(process.argv[2]||'_site');
 const chrome=process.env.CHROME_BIN;
+const catalogue=JSON.parse(fs.readFileSync(path.join(root,'data/race_lists/catalogue.json'),'utf8'));
+const pct=value=>Number(value||0).toFixed(1)+'%';
+const expectedSummary=(summary,annual)=>[
+  summary.hits+' / '+(annual?summary.finishedCount:summary.predictedCount),
+  pct(summary.winRecovery),pct(summary.triRecovery)
+];
+const expectedRows=day=>{
+  const shard=JSON.parse(fs.readFileSync(path.join(root,'data/race_lists',day.file),'utf8'));
+  const entry=shard.days.find(d=>d.date===day.date);
+  assert.ok(entry,'catalogue day missing from shard: '+day.date);
+  return entry.races.length;
+};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,limit=20000){
   const end=Date.now()+limit;
@@ -59,6 +71,12 @@ async function main(){
     assert.ok(initial.some(x=>x.endsWith('/recent.json')));
     assert.ok(initial.some(x=>x.endsWith('/catalogue.json')));
     assert.ok(!initial.some(x=>x.endsWith('/live.json')||x.endsWith('/races.json')||x.includes('/shards/')),'large or monthly payload fetched before user opens date');
+    const actualYears=await evaluate("Array.from(document.querySelectorAll('.year-group'),g=>({year:g.dataset.year,summary:Array.from(g.querySelectorAll('.year-heading .summary-value'),v=>v.textContent.trim())}))");
+    assert.deepEqual(actualYears,catalogue.years.map(y=>({year:String(y.year),summary:expectedSummary(y.summary,true)})),'annual order or summary mismatch');
+    const firstDate=catalogue.recent[0].date;
+    const initialCard=await evaluate("document.querySelector("+JSON.stringify('[data-day-date="'+firstDate+'"]')+")!==null");
+    assert.ok(initialCard,'latest date absent');
+    const initialBytes=await evaluate("performance.getEntriesByType('resource').filter(r=>r.name.includes('/race_lists/')).reduce((n,r)=>n+r.encodedBodySize,0)");
     const year=await evaluate("(()=>{const y=[...document.querySelectorAll('.year-group')].at(-1);y.querySelector('.year-toggle').click();return y.dataset.year;})()");
     assert.ok(year);
     await until(()=>evaluate("document.querySelector('#year-days-"+year+"[data-ready=true] .day-card')!==null"));
@@ -68,6 +86,38 @@ async function main(){
     assert.equal(shards,1,'opening a date should fetch one month');
     await evaluate("(()=>{const b=document.querySelector('#year-days-"+year+" .day-toggle');b.click();b.click();})()");
     assert.equal(await evaluate("performance.getEntriesByType('resource').filter(r=>r.name.includes('/shards/')).length"),1);
+    const oldest=catalogue.years.find(y=>String(y.year)===year);
+    assert.ok(oldest?.days.length,'oldest year missing dates');
+    const firstDay=oldest.days[0];
+    const daySelector='#year-days-'+year+' [data-day-date="'+firstDay.date+'"]';
+    assert.deepEqual(await evaluate("Array.from(document.querySelector("+JSON.stringify(daySelector)+").querySelectorAll('.summary-value'),v=>v.textContent.trim())"),expectedSummary(firstDay.summary,false),'daily summary mismatch');
+    assert.equal(await evaluate("document.querySelectorAll("+JSON.stringify(daySelector+' .race-table tbody tr')+").length"),expectedRows(firstDay),'daily race count mismatch');
+    const secondDay=oldest.days.find(d=>d.date!==firstDay.date&&d.file===firstDay.file);
+    const otherMonth=oldest.days.find(d=>d.file!==firstDay.file);
+    const openAndVerify=async day=>{
+      const selector='#year-days-'+year+' [data-day-date="'+day.date+'"]';
+      await evaluate("document.querySelector("+JSON.stringify(selector+' .day-toggle')+").focus()");
+      // Native keyboard activation, not a synthetic click event.
+      await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+      await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+      await until(()=>evaluate("document.querySelector("+JSON.stringify(selector+' .race-table tbody tr')+")!==null"));
+      assert.equal(await evaluate("document.querySelector("+JSON.stringify(selector+' .day-toggle')+").getAttribute('aria-expanded')"),'true');
+      assert.equal(await evaluate("document.querySelectorAll("+JSON.stringify(selector+' .race-table tbody tr')+").length"),expectedRows(day));
+      assert.deepEqual(await evaluate("Array.from(document.querySelector("+JSON.stringify(selector)+").querySelectorAll('.summary-value'),v=>v.textContent.trim())"),expectedSummary(day.summary,false));
+    };
+    if(secondDay){
+      await openAndVerify(secondDay);
+      assert.equal(await evaluate("performance.getEntriesByType('resource').filter(r=>r.name.includes('/shards/')).length"),1,'same month should reuse one request');
+    }
+    if(otherMonth){
+      await openAndVerify(otherMonth);
+      assert.equal(await evaluate("performance.getEntriesByType('resource').filter(r=>r.name.includes('/shards/')).length"),2,'different month should fetch exactly one additional shard');
+    }
+    await evaluate("document.querySelector("+JSON.stringify('.year-group[data-year="'+year+'"] .year-toggle')+").click()");
+    assert.equal(await evaluate("document.getElementById('year-days-"+year+"').hidden"),true);
+    await evaluate("document.querySelector("+JSON.stringify('.year-group[data-year="'+year+'"] .year-toggle')+").click()");
+    assert.equal(await evaluate("document.getElementById('year-days-"+year+"').hidden"),false);
+    assert.equal(await evaluate("document.querySelectorAll("+JSON.stringify(daySelector+' .race-table tbody tr')+").length"),expectedRows(firstDay),'year reopen lost day table');
     const desktop=await evaluate("document.querySelector('.race-table').getBoundingClientRect().width");
     // Collapsed table borders can contribute a fractional CSS pixel.
     // Keep the declared width contract exact; allow only subpixel rounding in layout.
@@ -84,7 +134,7 @@ async function main(){
     const stable=await evaluate("(()=>{const a=document.querySelector('#lab-candidates tr'),b=document.querySelector('#lab-history tr');render({...data,checkpointAt:new Date().toISOString()});return a===document.querySelector('#lab-candidates tr')&&b===document.querySelector('#lab-history tr');})()");
     assert.equal(stable,true,'unchanged research sections were replaced');
     assert.deepEqual(errors,[],'uncaught browser errors');
-    console.log('BROWSER PERFORMANCE',JSON.stringify({desktopFirstTableMs:Math.round(first),desktopCatalogueMs:Math.round(complete),mobileFirstTableMs:Math.round(mobile),initialRequests:initial.length,desktopTableWidth:desktop,monthRequests:shards,unchangedResearchSections:true}));
+    console.log('BROWSER PERFORMANCE',JSON.stringify({desktopFirstTableMs:Math.round(first),desktopCatalogueMs:Math.round(complete),mobileFirstTableMs:Math.round(mobile),initialRequests:initial.length,desktopTableWidth:desktop,monthRequests:shards,initialRaceListBytes:initialBytes,annualSummariesVerified:actualYears.length,sameMonthReuseVerified:Boolean(secondDay),differentMonthVerified:Boolean(otherMonth),keyboardVerified:Boolean(secondDay||otherMonth),unchangedResearchSections:true}));
   }finally{
     socket?.close();child.kill();
     server.close();
