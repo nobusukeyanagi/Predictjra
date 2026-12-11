@@ -17,14 +17,15 @@ plan=json.loads(path.read_text()) if path.exists() else {}
 manifest=plan.get("researchManifest") or {}
 frozen=manifest.get("codeCommit") if manifest.get("version",1)>=2 else None
 head=subprocess.check_output(["git","rev-parse","HEAD"],cwd=root,text=True).strip()
-def run(where):
+def run(where, args=()):
     env=os.environ.copy()
     env.pop("PYTHONPATH",None)
     env["PYTHONDONTWRITEBYTECODE"]="1"
-    subprocess.run([sys.executable,"-u","scripts/continuous_lab.py"],cwd=where,env=env,check=True)
-if not frozen or frozen==head:
-    run(root)
-else:
+    subprocess.run([sys.executable,"-u","scripts/continuous_lab.py",*args],cwd=where,env=env,check=True)
+def frozen_run(frozen,args=()):
+    if frozen==head:
+        run(root,args)
+        return
     if not re.fullmatch(r"[a-f0-9]{40}",str(frozen)):
         raise RuntimeError("Invalid frozen round source")
     print("FROZEN ROUND HANDOFF",round_no,frozen,"main",head,flush=True)
@@ -44,7 +45,21 @@ else:
                 source=root/name
                 source.mkdir(exist_ok=True)
                 (work/name).symlink_to(source,target_is_directory=True)
-            run(work)
+            run(work,args)
         finally:
             subprocess.run(["git","worktree","remove","--force",str(work)],cwd=root,check=True)
+if frozen:
+    frozen_run(frozen)
+else:
+    # If a prior round advanced its state before its final gate succeeded,
+    # finish that gate under the report's own runtime before making a new plan.
+    latest_path=store/"latest.json"
+    if latest_path.exists():
+        latest=json.loads(latest_path.read_text())
+        previous=(latest.get("researchManifest") or {}).get("codeCommit")
+        decision_path=store/"promotion"/"decisions"/(str(latest.get("round"))+".json")
+        decision=json.loads(decision_path.read_text()) if decision_path.exists() else {}
+        if previous and previous!=head and decision.get("status") in (None,"pending","comparison_pending","implementation_pending"):
+            frozen_run(previous,("--adoption-only",))
+    run(root)
 PY

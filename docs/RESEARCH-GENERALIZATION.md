@@ -22,5 +22,10 @@ main checkout is never replaced, and the strict runtime guard stays active.
 The next unplanned round starts with main.
 
 Forward observations of canonical production predictions remain observational.
-Independent prospective comparisons of unadopted candidates are a separate
-validation step, not a new adoption condition.
+Workflow 07 independently freezes one research-ranked candidate per lineage
+from a generalized round and records forecasts before the racing date using
+its exact frozen runtime. All four candidates and the canonical baseline must
+forecast the same races. No historical backfill counts. Cohorts remain fixed
+until at least 15 settled dates and 500 settled races. This ledger is isolated
+from research generation, promotion and public predictions; it is evidence for
+review, not a new adoption condition.
