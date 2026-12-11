@@ -126,6 +126,8 @@ jobs:
           print("next_retry="+str(retry.get("nextRetryAt") or ""))
           PY
   continue:
+    permissions:
+      actions: write
     needs: raw
     if: always() && (needs.raw.result == 'failure' || (needs.raw.result == 'success' && needs.raw.outputs.pending == 'true'))
     runs-on: ubuntu-latest

@@ -157,6 +157,8 @@ jobs:
         id: finish
         run: echo "active=$(python scripts/continuous_lab.py --active)" >> "$GITHUB_OUTPUT"
   continue:
+    permissions:
+      actions: write
     needs: research
     if: always() && (needs.research.result == 'failure' || (needs.research.result == 'success' && needs.research.outputs.active == 'true'))
     runs-on: ubuntu-latest

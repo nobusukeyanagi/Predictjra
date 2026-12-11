@@ -43,9 +43,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-  actions: read
 
 concurrency:
   group: pages
@@ -53,6 +50,9 @@ concurrency:
 
 jobs:
   build:
+    permissions:
+      contents: read
+      pages: read
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
@@ -155,6 +155,9 @@ jobs:
           path: _site
 
   deploy:
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -166,6 +169,8 @@ jobs:
         uses: actions/deploy-pages@v5
 
   notify-discord:
+    permissions:
+      actions: read
     # Discord通知は通常のレースデータ更新を受けた公開時だけ。
     # デザイン変更・手動公開・過去データ再構築では通知しない（01がsend=falseを出力）。
     if: >-
