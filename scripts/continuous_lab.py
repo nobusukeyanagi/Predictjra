@@ -11,6 +11,7 @@ from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 from itertools import product
 from pathlib import Path
+from time import perf_counter
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 import logic_lab as old
@@ -175,7 +176,7 @@ def fixed_grid(round_no):
 def prior_reports(s):
     return s.get("priorReports",[])+s.get("reports",[])
 
-def seen_specs(s):
+def seen_specs(s,effective=None):
     # Plans, including interrupted ones, are durable. Only the same immutable
     # data snapshot is deduplicated; changed data merits fresh validation.
     seen=set()
@@ -183,6 +184,8 @@ def seen_specs(s):
         p=load(path,{})
         if p.get("sourceCommit")==s["sourceCommit"]:
             seen.update(p.get("specs",{}))
+            if effective is not None:
+                effective.update(theory.effective_identifier(spec) for spec in p.get("specs",{}).values() if spec.get("grammar")==theory.VERSION)
     return seen
 
 def elite_pools(s):
@@ -243,7 +246,8 @@ def plan(s):
         spec=event.get("spec")
         if spec:controls[event["id"]]=spec
     pools=elite_pools(s)
-    seen=seen_specs(s)|set(controls)
+    effective_seen={theory.effective_identifier(spec) for spec in controls.values() if spec.get("grammar")==theory.VERSION}
+    seen=seen_specs(s,effective_seen)|set(controls)
     unique={};categories={};origins={}
     batches=[("selection-evolve","inherited",CATEGORY_SIZE,pools["selection-evolve"]),
              ("selection-explore","inherited",CATEGORY_SIZE//2,pools["selection-explore"]),
@@ -254,7 +258,9 @@ def plan(s):
         for attempt in range(64):
             for spec in theory.evolve(s["round"],attempt*3+batch,seeds,CATEGORY_SIZE):
                 key=spec_id(spec)
-                if key in seen or key in unique:continue
+                effective=theory.effective_identifier(spec)
+                if key in seen or key in unique or effective in effective_seen:continue
+                effective_seen.add(effective)
                 unique[key]=spec;categories[key]=category
                 origins[key]=origin if seeds or origin=="fresh" else "bootstrap"
                 count+=1
@@ -356,8 +362,8 @@ class Model:
         if self.ensemble:result["ensemble"]=theory.blend(result)
         return result
 
-def choose(scored,danger,n,spec):
-    if spec.get("grammar"):return theory.choose(scored,danger,n,spec)
+def choose(scored,danger,n,spec,*,joint_cache=None):
+    if spec.get("grammar"):return theory.choose(scored,danger,n,spec,joint_cache=joint_cache)
     pool=[r for r in scored if not spec["danger"] or int(r["horse_number"]) not in danger]
     n=min(len(pool),max(3,n+spec["delta"]))
     if n<3: raise ValueError("Insufficient pool")
@@ -391,6 +397,8 @@ def original_pool(r):
     return 2+len(base["opponents"]),set(danger)
 
 def evaluate(s,p,year):
+    started=perf_counter()
+    timing=defaultdict(float)
     specs={k:x for k,x in p["specs"].items() if x.get("family")!="expanded"};days=read_year(s["sourceCommit"],year)
     totals={k:old.bucket() for k in ("baseline",*specs)}
     monthly=defaultdict(lambda:{k:old.bucket() for k in totals})
@@ -399,18 +407,32 @@ def evaluate(s,p,year):
         day=d["date"]
         if count>=MIN_TRAIN and i-last_fit>=REFIT_DATES:
             assert all(r["date"]<day for r in training)
+            t=perf_counter()
             model=Model(x["family"] for x in specs.values()).fit(training)
+            timing["fit"]+=perf_counter()-t
             last_fit=i
         pending=[]
         for r in d["races"]:
             if excluded(r):continue
             result=r["result"];legacy.validate_result_payload(result,r["raceId"])
-            rows=features(day,r);scored=model.score(rows)
+            t=perf_counter()
+            rows=features(day,r)
+            timing["features"]+=perf_counter()-t
+            t=perf_counter()
+            scored=model.score(rows)
+            timing["score"]+=perf_counter()-t
             n,danger=original_pool(r)
-            picks={"baseline":(r.get("modelMeta") or {}).get("labProduction",{}).get("originalPrediction") or r["prediction"],**{k:choose(scored[x["family"]],danger,n,x) for k,x in specs.items()}}
+            t=perf_counter()
+            joint_caches=defaultdict(dict)
+            picks={"baseline":(r.get("modelMeta") or {}).get("labProduction",{}).get("originalPrediction") or r["prediction"],**{k:choose(scored[x["family"]],danger,n,x,joint_cache=joint_caches[x["family"]]) for k,x in specs.items()}}
+            timing["selection"]+=perf_counter()-t
+            t=perf_counter()
             for k,pred in picks.items():
                 old.add(totals[k],pred,result);old.add(monthly[day[:7]][k],pred,result)
+            timing["settlement"]+=perf_counter()-t
+            t=perf_counter()
             pending.extend(features(day,r,True))
+            timing["features"]+=perf_counter()-t
         # No result from this date is used by predictions for any race this date.
         training.extend(pending);count+=len({r["race_id"] for r in pending})
         if i%10==0:print("RESEARCH",s["round"],day,totals["baseline"]["n"],flush=True)
@@ -419,6 +441,9 @@ def evaluate(s,p,year):
          "raceCount":sum(len(d["races"]) for d in days),"totals":totals,"monthly":monthly}
     write(round_dir(s)/f"{year}.json",out)
     print("YEAR DONE",year,totals["baseline"]["n"],flush=True)
+    print("RESEARCH PERFORMANCE",json.dumps({"round":s["round"],"year":year,"kind":"selection",
+        "theories":len(specs),"races":totals["baseline"]["n"],"elapsedSeconds":round(perf_counter()-started,3),
+        "phaseSeconds":{k:round(v,3) for k,v in timing.items()}},sort_keys=True),flush=True)
 
 def summarize(s,p):
     reports={y:load(round_dir(s)/f"{y}.json") for y in s["years"]}

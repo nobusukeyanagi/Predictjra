@@ -12,6 +12,15 @@ GENES={"winPower":(.2,1.8),"placePower":(0.,1.4),"edgePower":(-.2,1.5),
 def identifier(s):
     return hashlib.sha256(json.dumps(s,sort_keys=True,separators=(",",":")).encode()).hexdigest()[:16]
 
+def effective_identifier(s):
+    """Conservative equivalence: omit only genes provably unused by choose."""
+    if s.get("grammar")!=VERSION:return identifier(s)
+    effective=dict(s)
+    if effective.get("pairMode")=="independent":
+        for key in ("jointPower","marketPower"):effective.pop(key,None)
+    if effective.get("edgePower")==0:effective.pop("context",None)
+    return identifier(effective)
+
 def genome(s):
     if s.get("grammar")==VERSION:return dict(s)
     m=s.get("main","balanced")
@@ -71,7 +80,7 @@ def joint_matrix(rows,main):
         return v
     return calc(p),calc(m)
 
-def choose(scored,danger,n,s):
+def choose(scored,danger,n,s,*,joint_cache=None):
     assert s["grammar"]==VERSION
     # Do not renormalize over excluded horses: they still run in the race.
     allowed=[i for i,r in enumerate(scored) if not s["danger"] or int(r["horse_number"]) not in danger]
@@ -93,7 +102,12 @@ def choose(scored,danger,n,s):
         r=scored[i]
         return r["d3_top3_prob"]/max(.005,r["d3_market_prob"])**alpha
     if s["pairMode"]=="joint":
-        joint,market=joint_matrix(scored,main)
+        # Cache is scoped to one race and one score family by the caller.
+        if joint_cache is None:
+            joint,market=joint_matrix(scored,main)
+        else:
+            if main not in joint_cache:joint_cache[main]=joint_matrix(scored,main)
+            joint,market=joint_cache[main]
         matrix=np.maximum(joint,1e-12)**max(.05,s["jointPower"])/np.maximum(market,1e-8)**s["marketPower"]
         best_pair=None
         for b in other:

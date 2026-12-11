@@ -2,6 +2,7 @@
 from collections import defaultdict
 import gzip,json,subprocess
 from pathlib import Path
+from time import perf_counter
 from core.policy import CATEGORY_SIZE, GROUP_SIZE
 
 def evolve_config(parent,seed):
@@ -108,11 +109,16 @@ def advance_expanded(state,plan,read_year,root,directory,max_groups=None):
             if p.returncode==0:return {rid:{"rows":facts.csv_rows(pair["result"]),"sources":[pair["source"]]} for rid,pair in json.loads(p.stdout).items()}
         return {}
     for cfg,items in pending[:max_groups]:
+        started=perf_counter()
         result=raw.evaluate_config(json.loads(cfg),[s["policy"] for _,s in items],days=days,read_day=raw_day)
+        elapsed=perf_counter()-started
         assert len(result)==len(items)
         for (k,_),r in zip(items,result):records[k]=r["years"]
         write(path,saved)
         print("INDEX CHECKPOINT",len(records),"/",len(specs),flush=True)
+        print("RESEARCH PERFORMANCE",json.dumps({"round":state.get("round"),"kind":"index",
+            "category":plan.get("categories",{}).get(items[0][0]),"theories":len(items),
+            "model":sha(json.loads(cfg))[:16],"days":len(days),"elapsedSeconds":round(elapsed,3)},sort_keys=True),flush=True)
     return set(records)==set(specs)
 
 def merge_results(state,plan,reports,read_year,old,root,directory):

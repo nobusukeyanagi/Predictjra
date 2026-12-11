@@ -171,3 +171,21 @@ for family in families:
     spec=next(x for g in range(lab.GRID_COUNT) for x in lab.fixed_grid(g) if x["family"]==family) if family!="ensemble" else {**lab.fixed_grid(0)[0],"family":"ensemble"}
     assert lab.choose(a[family],set(),4,spec)==lab.choose(b[family],set(),4,spec)
 print("PASS reproducible fitted research models and target outcome perturbation")
+
+# Reusing the expensive joint probability matrix must not change any picks.
+# Use the same scored family, then a fresh cache for a different race/family.
+grammar=lab.theory.genome({"family":"index","main":"balanced"})
+cached={}
+expected=lab.choose(rows,set(),4,grammar)
+with patch.object(lab.theory,"joint_matrix",wraps=lab.theory.joint_matrix) as matrix:
+    assert lab.choose(rows,set(),4,grammar,joint_cache=cached)==expected
+    assert lab.choose(rows,set(),4,grammar,joint_cache=cached)==expected
+    assert matrix.call_count==1
+    assert lab.choose(rows,set(),4,grammar,joint_cache={})==expected
+    assert matrix.call_count==2
+independent={**grammar,"pairMode":"independent"}
+unused={**independent,"jointPower":1.4,"marketPower":.9}
+assert lab.theory.effective_identifier(independent)==lab.theory.effective_identifier(unused)
+assert lab.choose(rows,set(),4,independent)==lab.choose(rows,set(),4,unused)
+assert lab.theory.effective_identifier(independent)!=lab.theory.effective_identifier({**independent,"second":.79})
+print("PASS equivalent theory detection and race-scoped joint matrix reuse")
