@@ -70,6 +70,10 @@ jobs:
         if: success() && github.event_name == 'push' && contains(github.event.head_commit.message, '[index-replay]')
         timeout-minutes: 20
         run: python -u scripts/check_index_replay.py
+      - name: Index multi-group public trial (nonpublishing)
+        if: success() && github.event_name == 'push' && contains(github.event.head_commit.message, '[index-public-trial]')
+        timeout-minutes: 20
+        run: python -u scripts/check_index_public_trial.py
   research:
     if: ${{ !((github.event_name == 'workflow_dispatch' && inputs.full_regression == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-regression]'))) && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
     runs-on: ubuntu-latest

@@ -189,3 +189,35 @@ try:verify_prediction_fingerprint(days,different,fingerprint.value())
 except ValueError:pass
 else:raise AssertionError("Different prediction with equal payoff accepted")
 print("PASS ordered per-race prediction evidence rejects same-settlement mismatch")
+
+
+# Index trial output is external, uses a single stream across group boundaries,
+# and cannot alter either canonical source or production manifest.
+with TemporaryDirectory() as temp:
+    base_path=Path(temp)
+    root=base_path/"repo"
+    source_a=root/"data/history_years/2025-12.json"
+    source_b=root/"data/races.json"
+    first=deepcopy(before);first["raceId"]="earlier";first["status"]="hit"
+    second=deepcopy(before);second["raceId"]="later";second["status"]="hit"
+    pending=deepcopy(second);pending["raceId"]="pending";pending.pop("result");pending["status"]="pending"
+    write(source_a,{"days":[{"date":"2025-12-28","races":[first]}]})
+    write(source_b,{"days":[{"date":"2026-01-04","races":[second]},{"date":"2026-01-05","races":[pending]}]})
+    source={"2025":[source_a],"live":[source_b]}
+    event={"id":"index-trial","eventId":"e"*16,"spec":{"family":"expanded"},"codeDigest":"fixture","runtimeManifest":{"version":2}}
+    expected_picks={r["raceId"]:r["prediction"] for r in (first,second,pending)}
+    before_bytes={p:p.read_bytes() for p in (source_a,source_b)}
+    with patch.multiple(replay_module,ROOT=root,MANIFEST=root/"production-manifest.json"),patch("promotion_gate.digest",return_value="fixture"),patch("promotion_gate.verify_runtime_manifest"),patch("core.frozen_raw_days.reader",return_value=lambda d:{}),patch("index_shadow.replay_projection",return_value=expected_picks) as infer:
+        out=base_path/"trial"
+        result=replay_module.prepare_index_trial(event,source,"a"*40,out)
+        assert result["trialOnly"] and result["races"]==3
+        assert infer.call_count==1 and [d["date"] for d in infer.call_args.args[1]]==["2025-12-28","2026-01-04","2026-01-05"]
+        assert not replay_module.MANIFEST.exists()
+        assert all(p.read_bytes()==data for p,data in before_bytes.items())
+        projected_data=replay_module.load(out/"data/races.json")
+        assert projected_data["days"][0]["races"][0]["result"]==second["result"]
+        assert not projected_data["days"][1]["races"][0].get("result")
+        try:replay_module.prepare_index_trial(event,source,"a"*40,root/"trial")
+        except ValueError:pass
+        else:raise AssertionError("In-repository trial accepted")
+print("PASS isolated multi-group index trial projection and source immutability")

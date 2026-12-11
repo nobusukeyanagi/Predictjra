@@ -268,6 +268,63 @@ def prepare():
     manifest["sourceCommit"]=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
     write(MANIFEST,archive_manifest(manifest))
 
+def prepare_index_trial(event, source, raw_commit, destination, *, training_prefix=()):
+    """Build an index projection in a new external directory only.
+
+    All groups use one chronological training stream, including any research
+    extension preceding the public archive. The actual adoption gate and
+    production manifest are intentionally untouched.
+    """
+    from core.frozen_raw_days import reader
+    from index_shadow import replay_projection
+    from promotion_gate import digest,verify_runtime_manifest
+    if event.get("spec",{}).get("family")!="expanded":
+        raise ValueError("Index trial requires an expanded theory")
+    if event.get("codeDigest")!=digest() or not event.get("runtimeManifest"):
+        raise ValueError("Missing verified index runtime")
+    verify_runtime_manifest(event["runtimeManifest"])
+    root=ROOT.resolve()
+    destination=Path(destination).resolve()
+    if destination.exists() or destination==root or root in destination.parents:
+        raise ValueError("Trial destination must be a new external directory")
+    before=signatures(source)
+    groups_days={key:[d for path in paths for d in load(path)["days"]] for key,paths in source.items()}
+    days=[*training_prefix,*[d for group in groups_days.values() for d in group]]
+    picks=replay_projection(event["spec"],days,reader(root,raw_commit))
+    required={r["raceId"] for group in groups_days.values() for d in group for r in d["races"] if not excluded(r)}
+    prefix_ids={r["raceId"] for d in training_prefix for r in d["races"] if not excluded(r)}
+    if prefix_ids & required or set(picks)!=required|prefix_ids:
+        raise ValueError("Trial projection coverage mismatch")
+    if signatures(source)!=before:
+        raise ValueError("Trial source changed during reconstruction")
+    from tempfile import TemporaryDirectory
+    import shutil
+    destination.parent.mkdir(parents=True,exist_ok=True)
+    with TemporaryDirectory(dir=destination.parent,prefix=".index-projection-") as temp:
+        stage=Path(temp)/"projection";stage.mkdir()
+        m={"id":event["id"],"eventId":event["eventId"],"theoryNumber":"trial-only"}
+        output_digests={}
+        for key,paths in source.items():
+            group_picks={}
+            for path in paths:
+                data=load(path)
+                for d in data["days"]:
+                    for race in d["races"]:
+                        if excluded(race):continue
+                        rid=race["raceId"]
+                        if rid in group_picks:raise ValueError("Duplicate trial race")
+                        apply_prediction(race,picks[rid],m)
+                        group_picks[rid]=picks[rid]
+                write(stage/path.relative_to(root),data)
+            output_digests[key]=prediction_digest(group_picks)
+        result={"version":1,"trialOnly":True,"id":event["id"],"rawCommit":raw_commit,
+                "sourceSignatures":before,"predictionDigests":output_digests,"races":len(required)}
+        write(stage/"trial-manifest.json",result)
+        if signatures(source)!=before:raise ValueError("Trial source changed during projection")
+        stage.rename(destination)
+    return result
+
+
 def apply_prediction(r,p,m):
     settlement.main_horse(p)
     meta=r.setdefault("modelMeta",{});detail=meta.get("indexDetail")
