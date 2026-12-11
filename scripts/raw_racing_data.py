@@ -9,6 +9,7 @@ from collections import Counter,defaultdict
 from datetime import date,datetime,timezone,timedelta
 from pathlib import Path
 from urllib.parse import urlparse
+from urllib.request import Request,urlopen
 import build_history_cache as facts
 from raw_acquisition_gate import source_revision
 from core.policy import BASE_RESEARCH_START, RETRY_INTERVAL
@@ -170,6 +171,55 @@ def fill_race_track_condition(record):
             count+=1
     return count
 
+TRACK_VENUES=("札幌","函館","福島","新潟","東京","中山","中京","京都","阪神","小倉")
+
+def parse_track_condition(text,rid,day,rows):
+    """Accept only the exact result header, never another race or a meeting forecast."""
+    if not re.fullmatch(r"20\d{10}",rid) or not 1<=int(rid[4:6])<=10:
+        raise ValueError("invalid race identity")
+    target=date.fromisoformat(day)
+    if int(rid[:4])!=target.year:
+        raise ValueError("race year mismatch")
+    text=unicodedata.normalize("NFKC",text)
+    venue=TRACK_VENUES[int(rid[4:6])-1]
+    pattern=(rf"(?<!\d)0?{int(rid[-2:])}\s*R\s+{target.year}年\s*0?{target.month}月\s*0?{target.day}日"
+             rf"\s*(?:\([^)]*\))?\s*0?{int(rid[6:8])}回\s*{venue}\s*0?{int(rid[8:10])}日")
+    match=re.search(pattern,text)
+    if not match:
+        raise ValueError("result header identity mismatch")
+    header=text[match.end():match.end()+350]
+    header=re.split(r"払戻金|競走成績|本賞金",header,maxsplit=1)[0]
+    course=re.search(r"(ダート|芝|障害|障)\s*[・･右左内外直線\s]*?(\d{3,4})\s*m",header)
+    cond=re.search(r"馬場(?:状態)?\s*[:：]?\s*(不良|稍重|良|重)(?![一-龯])",header)
+    if not course or not cond:
+        raise ValueError("result header condition unavailable")
+    surface={"障害":"障"}.get(course.group(1),course.group(1))
+    surfaces={clean(r.get("surface")) for r in rows.values() if clean(r.get("surface"))}
+    surfaces={{"障害":"障","ダ":"ダート"}.get(v,v) for v in surfaces}
+    distances={integer(r.get("distance_m")) for r in rows.values() if integer(r.get("distance_m"))}
+    if surfaces!={surface} or distances!={int(course.group(2))}:
+        raise ValueError("result header course mismatch")
+    return cond.group(1)
+
+def fetch_track_condition(rid,day,record):
+    url=f"{facts.SPORTSNAVI_BASE}/race/result/{rid[2:]}"
+    with urlopen(Request(url,headers={"User-Agent":"Mozilla/5.0"}),timeout=8) as response:
+        body=response.read(3_000_000)
+        charset=response.headers.get_content_charset() or "utf-8"
+    from bs4 import BeautifulSoup
+    soup=BeautifulSoup(body.decode(charset,errors="replace"),"lxml")
+    value=parse_track_condition(soup.get_text(" ",strip=True),rid,day,record["rows"])
+    current={clean(r.get("track_condition")) for r in record["rows"].values() if clean(r.get("track_condition"))}
+    if current and current!={value}:
+        raise ValueError("conflicting track condition")
+    for row in record["rows"].values():
+        if not clean(row.get("track_condition")):
+            row["track_condition"]=value
+    record.setdefault("sources",[])
+    if url not in record["sources"]:
+        record["sources"].append(url)
+    record["trackConditionSource"]=url
+
 def collect(minutes,max_web):
     started=time.monotonic();deadline=started+60*minutes
     input_revision=source_revision()
@@ -201,7 +251,7 @@ def collect(minutes,max_web):
     for rid,(day,race) in race_map.items():
         rec=records[day].get(rid,{})
         gaps=missing(rec.get("rows",{}),race)
-        if gaps and retry_due(rec,queue_time)<=queue_time:
+        if (gaps or rec.get("conflicts")) and retry_due(rec,queue_time)<=queue_time:
             queue.append((not bool(gaps.get("race") or gaps.get("runner")),rec.get("lastAttempt",""),day,rid))
     # Missing races first; then rotate all incomplete fields by oldest attempt.
     # Never keep retrying one unavailable site/race at the expense of later races.
@@ -210,19 +260,32 @@ def collect(minutes,max_web):
         if time.monotonic()>=deadline:break
         race=race_map[rid][1];rec=records[day].setdefault(rid,{})
         errors=[]
+        gaps=missing(rec.get("rows",{}),race)
+        if set(gaps)=={"track_condition"} and not rec.get("conflicts"):
+            try:
+                fetch_track_condition(rid,day,rec)
+                if not missing(rec["rows"],race):
+                    rec["lastAttempt"]=now()
+                    rec.pop("errors",None)
+                    save_day(day,records[day])
+                    print("TRACK CONDITION",rid,"verified",flush=True)
+                    time.sleep(.2)
+                    continue
+            except Exception as exc:
+                errors.append("track header: "+str(exc)[:500])
         for fetch in (facts.fetch_sportsnavi_result,facts.fetch_netkeiba_result_with_fallback):
             if time.monotonic()>=deadline:break
             try:
                 frame,_,url=fetch(rid,date.fromisoformat(day))
                 accept(rid,normalize(frame.to_dict("records")),url)
                 fill_race_track_condition(rec)
-                if not missing(rec.get("rows",{}),race):break
+                if not missing(rec.get("rows",{}),race) and not rec.get("conflicts"):break
             except Exception as exc:errors.append(str(exc)[:600])
         rec["lastAttempt"]=now()
         if errors:rec["errors"]=errors
         else:rec.pop("errors",None)
         save_day(day,records[day])
-    years={};all_missing=Counter();source_counts=Counter();conflicts=0;digest=hashlib.sha256()
+    years={};all_missing=Counter();source_counts=Counter();conflicts=0;conflict_races=[];digest=hashlib.sha256()
     retry_time=datetime.now(timezone.utc);pending=ready=0;next_retry=None
     for day,races in expected.items():
         y=years.setdefault(day[:4],dict(expected=0,acquired=0,complete=0,runnerMissing=0,conflicts=0))
@@ -230,7 +293,9 @@ def collect(minutes,max_web):
             rid=race["raceId"];rec=records[day].get(rid,{});rows=rec.get("rows",{});gaps=missing(rows,race)
             y["expected"]+=1;y["acquired"]+=bool(rows);y["complete"]+=not gaps and not rec.get("conflicts")
             y["runnerMissing"]+=gaps.get("runner",0);y["conflicts"]+=bool(rec.get("conflicts"))
-            if gaps:
+            if rec.get("conflicts"):
+                conflict_races.append({"raceId":rid,"date":day,"fields":rec["conflicts"]})
+            if gaps or rec.get("conflicts"):
                 pending+=1
                 due=retry_due(rec,retry_time)
                 if due<=retry_time:ready+=1
@@ -238,7 +303,7 @@ def collect(minutes,max_web):
             all_missing.update(gaps);source_counts.update(urlparse(v).hostname or v for v in rec.get("sources",[]));conflicts+=bool(rec.get("conflicts"))
             digest.update(json.dumps([rid,rows,rec.get("conflicts",[])],ensure_ascii=False,sort_keys=True,separators=(",",":")).encode())
     result={"version":VERSION,"inputRevision":input_revision,"updatedAt":now(),"years":years,"missingFields":dict(all_missing),
-            "sources":dict(source_counts),"conflictingRaces":conflicts,"fingerprint":digest.hexdigest(),
+            "sources":dict(source_counts),"conflictingRaces":conflicts,"conflictDetails":conflict_races,"fingerprint":digest.hexdigest(),
             "retry":{"pendingRaces":pending,"readyRaces":ready,"nextRetryAt":next_retry.isoformat() if next_retry else None}}
     write(STORE/"coverage.json",result);print("RAW COVERAGE",years,flush=True)
     return result

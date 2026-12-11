@@ -49,3 +49,7 @@ assert "python3 scripts/raw_acquisition_gate.py" in raw_text
 assert "if: always() && steps.gate.outputs.run == 'true'" in raw_text
 assert "30-minute watchdog" in raw_text
 print("PASS acquisition gate: cooldown, new data, zero gaps and fail-open behavior")
+
+coverage["conflictingRaces"]=2
+assert needs_collection(coverage,"same",at)
+print("PASS unresolved conflict gate")

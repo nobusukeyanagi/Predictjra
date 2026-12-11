@@ -62,3 +62,13 @@ assert raw.fill_race_track_condition(condition_record)==2
 assert all(v["track_condition"]=="稍重" for v in condition_record["rows"].values())
 assert raw.fill_race_track_condition({"rows":{"1":{"track_condition":"良"},"2":{"track_condition":"重"},"3":{}}})==0
 print("PASS race-level condition propagation without guessing")
+
+# A targeted result header must verify all race identity and course components.
+header="11R 2022年12月11日(日) 6回阪神4日 15:40発走 阪神ジュベナイルフィリーズ GI 芝・右・外 1600m 天気： 晴 馬場： 良 2歳 オープン 本賞金：6500万円"
+track_rows={"1":{"surface":"芝","distance_m":"1600"}}
+assert raw.parse_track_condition(header,"202209060411","2022-12-11",track_rows)=="良"
+for wrong in (header.replace("6回阪神4日","6回阪神3日"),header.replace("1600m","1800m"),header.replace("馬場： 良","馬場： 不明"),header.replace("11R","10R")):
+    try:raw.parse_track_condition(wrong,"202209060411","2022-12-11",track_rows)
+    except ValueError:pass
+    else:raise AssertionError("accepted wrong race or course")
+print("PASS targeted track-condition identity and course validation")

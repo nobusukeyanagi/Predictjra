@@ -32,7 +32,7 @@ def needs_collection(coverage, revision, at):
         if type(pending) is not int or type(ready) is not int or not 0 <= ready <= pending:
             return True
         if pending == 0:
-            return bool(coverage.get("missingFields"))
+            return bool(coverage.get("missingFields") or coverage.get("conflictingRaces"))
         if ready:
             return True
         due = datetime.fromisoformat(retry["nextRetryAt"])
