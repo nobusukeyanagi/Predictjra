@@ -180,7 +180,6 @@ function chart(history){
  const min=50,max=110;
  const x=i=>left+(history.length===1?(right-left)/2:i*(right-left)/(history.length-1)),y=v=>175-(v-min)/(max-min)*145;
  for(let i=0;i<=6;i++){const v=max-i*10;add('line',{x1:left,y1:y(v),x2:right,y2:y(v),stroke:'#dce3df'});add('text',{x:left-5,y:y(v)+4,'text-anchor':'end',fill:'#65716a','font-size':10},Number(v.toFixed(2)).toString());}
- add('text',{x:left,y:15,fill:'#65716a','font-size':10},'評価');
  const defs=add('defs',{}),clip=document.createElementNS(ns,'clipPath'),rect=document.createElementNS(ns,'rect');
  clip.setAttribute('id','lab-score-clip');rect.setAttribute('x',left-8);rect.setAttribute('y',30);rect.setAttribute('width',right-left+16);rect.setAttribute('height',145);clip.append(rect);defs.append(clip);
  for(const [,color,get] of series){
