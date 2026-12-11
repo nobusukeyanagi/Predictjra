@@ -213,7 +213,7 @@ function renderAdoption(d){
  const events=d.production?.events||[];
  $('lab-production-section').hidden=!events.length;
  const status={promoted:'採用',adopted:'採用',not_qualified:'不採用',implementation_pending:'不採用（本番適用準備中）',pending:'判定保留',comparison_pending:'判定保留（採用理論の再評価待ち）',previously_adopted:'不採用（再採用対象外）'}[s?.status]||'判定待ち';
- hist.append(node('h2','判定結果・'+status));
+ hist.append(node('h2','判定結果：'+status));
  if(s?.id&&d.comparison?.champion?.id&&s.id!==d.comparison.champion.id)hist.append(node('p','判定対象は最新の選出理論とは異なります。','lab-note'));
  const h=s?.historical||{},c=h.checks||{};
  adoptionTable(hist,['判定項目','基準','結果','判定'],[
