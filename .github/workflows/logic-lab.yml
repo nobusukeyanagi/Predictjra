@@ -2,7 +2,7 @@ name: 03 理論研究
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/logic-lab.yml', 'scripts/continuous_lab.py', 'scripts/research_period.py', 'scripts/core/**', 'scripts/jra/**', 'scripts/test_project_layout.py', 'scripts/prediction_logic_candidate.py', 'scripts/prediction_logic_production.py', 'scripts/test_research_period.py', 'scripts/theory_lab.py', 'scripts/promotion_gate.py', 'scripts/integrated_research.py', 'scripts/index_research.py', 'scripts/raw_racing_research.py', 'scripts/workflow_publication.py', 'scripts/test_workflow_efficiency.py', 'requirements.txt']
+    paths: ['.github/workflows/logic-lab.yml', 'scripts/continuous_lab.py', 'scripts/research_period.py', 'scripts/core/**', 'scripts/jra/**', 'scripts/test_project_layout.py', 'scripts/test_prediction_logic.py', 'scripts/test_prediction_logic_production.py', 'scripts/prediction_logic_candidate.py', 'scripts/prediction_logic_production.py', 'scripts/test_research_period.py', 'scripts/theory_lab.py', 'scripts/promotion_gate.py', 'scripts/integrated_research.py', 'scripts/index_research.py', 'scripts/raw_racing_research.py', 'scripts/workflow_publication.py', 'scripts/test_workflow_efficiency.py', 'requirements.txt']
   workflow_dispatch:
     inputs:
       failure_streak:
