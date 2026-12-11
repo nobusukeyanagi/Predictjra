@@ -93,6 +93,9 @@ def score(candidate,base,yearly):
 def evaluate_config(config,policies,days=None,read_day=None):
     days=raw.expected_days() if days is None else days
     read_day=raw.read_day if read_day is None else read_day
+    # Walk-forward evaluation is valid only in strict chronological order.
+    if list(days)!=sorted(days):
+        raise ValueError("Raw research dates must be in chronological order")
     history=defaultdict(list);training=[];wins=[];places=[];last_fit=-100;model=None
     source=config.get("source","raw");context=ix.Context() if source in ("recalculated","hybrid","index-blend","full") else None
     totals={};counts=defaultdict(lambda:{"races":0,"rawHistoryRunners":0,"runners":0,"coldStartRaces":0})

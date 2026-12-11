@@ -133,3 +133,41 @@ with TemporaryDirectory() as tmp:
         path.write_text("corrected");git("add",".");git("commit","-qm","correction")
         assert lab.historical_fingerprint(git("rev-parse","HEAD"),[2022])!=a
 print("PASS complete input fingerprint, historical correction and unrelated commit isolation")
+
+# Fit the actual selection research model twice with identical, deterministic
+# synthetic historical inputs. No downloaded data or current production state.
+from datetime import date, timedelta
+import numpy as np
+training=[]
+for i in range(80):
+    day=(date(2022,1,1)+timedelta(days=i//4)).isoformat()
+    race=deepcopy(r)
+    race["raceId"]=f"fixture-{i}"
+    race["modelMeta"]["nonStarters"]=[]
+    winner=i%5+1
+    remaining=[n for n in range(1,6) if n!=winner]
+    race["result"]={"places":[[winner],[remaining[0]],[remaining[1]]],
+                    "winPayouts":[{"horses":[winner],"payout":200+(i%7)*100}]}
+    for horse in race["modelMeta"]["indexDetail"]["horses"]:
+        horse["total"]=60+(horse["no"]*7+i*3)%35
+    training.extend(lab.features(day,race,True))
+target=deepcopy(r)
+target["raceId"]="future-fixture"
+target_day="2022-02-01"
+before=lab.features(target_day,target)
+changed=deepcopy(target)
+changed["result"]={"places":[[5],[4],[3]],"winPayouts":[{"horses":[5],"payout":50000}]}
+changed["modelMeta"]["nonStarters"]=[1,2]
+changed["status"]="miss"
+assert before==lab.features(target_day,changed), "Target outcome leaked into selection features"
+assert all(x["date"]<target_day for x in training)
+families=("index","components","market","ensemble")
+a=lab.Model(families).fit(deepcopy(training)).score(deepcopy(before))
+b=lab.Model(families).fit(deepcopy(training)).score(lab.features(target_day,changed))
+for family in families:
+    assert [x["horse_number"] for x in a[family]]==[x["horse_number"] for x in b[family]]
+    for key in ("d3_win_prob","d3_top3_prob","d3_ev","direct_ev"):
+        np.testing.assert_allclose([x[key] for x in a[family]],[x[key] for x in b[family]],rtol=0,atol=1e-12)
+    spec=next(x for g in range(lab.GRID_COUNT) for x in lab.fixed_grid(g) if x["family"]==family) if family!="ensemble" else {**lab.fixed_grid(0)[0],"family":"ensemble"}
+    assert lab.choose(a[family],set(),4,spec)==lab.choose(b[family],set(),4,spec)
+print("PASS reproducible fitted research models and target outcome perturbation")

@@ -231,6 +231,10 @@ def plan(s):
     existing=load(p)
     if existing:
         assert existing["sourceCommit"]==s["sourceCommit"]
+        manifest=existing.get("researchManifest")
+        if manifest:
+            assert manifest["specFingerprint"]==sha(existing["specs"]), "Research plan specification changed"
+            assert manifest["years"]==s["years"], "Research plan year scope changed"
         return existing
     from promotion_gate import config,active_for,today
     cfg=config()

@@ -33,3 +33,37 @@ with TemporaryDirectory() as tmp:
         assert advance_expanded({"years":[2022]},plan,lambda *a:[],path,path,max_groups=1)
         assert mock.call_count==6
 print("PASS four-lineage index design, alternating fresh quota and per-model durable checkpoint")
+
+# Raw and recalculated feature boundaries: target odds/results and scratches
+# must not affect feature vectors, and future/same-day histories are rejected.
+from copy import deepcopy
+import math
+import random
+import numpy as np
+import raw_racing_research as raw
+import index_research as ix
+target_day="2026-12-06"
+race={"raceId":"202605010101","horseCount":4,"horseFrames":{"1":1},
+      "modelMeta":{"indexDetail":{"raceConditions":{"surface":"芝","distanceM":1600},
+      "horses":[{"no":i,"name":f"馬{i}","total":70+i} for i in range(1,5)]}}}
+horses=race["modelMeta"]["indexDetail"]["horses"]
+changed=deepcopy(race)
+changed["result"]={"places":[[4],[3],[2]],"winPayouts":[{"horses":[4],"payout":99900}]}
+changed["modelMeta"]["nonStarters"]=[1]
+changed["winOdds"]={"1":1.1}
+cfg=ix.settings(random.Random(10))
+np.testing.assert_allclose(raw.features(target_day,race,horses[0],{}),
+                           raw.features(target_day,changed,horses[0],{}),equal_nan=True)
+np.testing.assert_allclose(ix.recalculate(target_day,race,horses,{},cfg,raw.raw.name),
+                           ix.recalculate(target_day,changed,horses,{},cfg,raw.raw.name),equal_nan=True)
+for date in (target_day,"2026-12-07"):
+    history={raw.raw.name(horses[0]["name"]):[{"date":date,"horse_id":"fixture"}]}
+    for call in (lambda:raw.features(target_day,race,horses[0],history),
+                 lambda:ix.recalculate(target_day,race,horses,history,cfg,raw.raw.name)):
+        try:call()
+        except AssertionError:pass
+        else:raise AssertionError("Same-day/future history accepted")
+try:raw.evaluate_config({},[],days={"2026-12-07":[],"2026-12-06":[]})
+except ValueError:pass
+else:raise AssertionError("Out-of-order research dates accepted")
+print("PASS raw/index outcome isolation, chronological guards and future history rejection")
