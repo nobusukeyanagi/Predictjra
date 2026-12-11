@@ -1,0 +1,51 @@
+"""Fitted index model: fresh and reused scores give the exact same settlements."""
+from copy import deepcopy
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from datetime import date,timedelta
+from core.index_score_cache import cache_key,load_scores,save_scores
+import raw_racing_research as raw
+
+days={}
+for i in range(5):
+    day=(date(2022,1,1)+timedelta(days=i)).isoformat()
+    days[day]=[]
+    for j in range(20):
+        winner=(i+j)%5+1
+        others=[n for n in range(1,6) if n!=winner]
+        days[day].append({"raceId":f"{i}-{j}","horseCount":5,"horseFrames":{str(n):n for n in range(1,6)},
+             "prediction":{"axes":[1,2],"opponents":[3],"excluded":[]},
+             "result":{"places":[[winner],[others[0]],[others[1]]],
+                       "winPayouts":[{"horses":[winner],"payout":300}],
+                       "trifectas":[{"horses":[winner,*others[:2]],"payout":1200}]},
+             "modelMeta":{"indexDetail":{"raceConditions":{"surface":"芝","distanceM":1600},
+                          "horses":[{"no":n,"name":f"horse-{n}","total":70+n} for n in range(1,6)]}}})
+config={**raw.configuration(2),"source":"raw","refit":1,"iterations":2,"window":300,"leaves":4}
+policies=[{"edge":0.,"place":0.,"delta":0},{"edge":.7,"place":.35,"delta":1}]
+expected=[(day,r["raceId"],[h["no"] for h in hs]) for day,r,hs in raw.eligible_races(days)]
+with TemporaryDirectory() as tmp,patch.object(raw,"MIN_TRAIN_ROWS",100),patch.dict("os.environ",{"GITHUB_OUTPUT":""}):
+    cache={"directory":Path(tmp),"rawIdentity":"raw-input","runtime":{"code":"fixture"}}
+    fresh=raw.evaluate_config(config,policies,days=days,read_day=lambda d:{})
+    saved=raw.evaluate_config(config,policies,days=days,read_day=lambda d:{},score_cache=cache)
+    assert fresh==saved
+    key=cache_key(days,config,cache["rawIdentity"],cache["runtime"],100)
+    rows=load_scores(cache["directory"],key,expected)
+    assert rows and any(r["probabilities"] is not None for r in rows)
+    assert any(r["probabilities"] is None for r in rows)
+    with patch.object(raw,"walk_forward_index_scores",side_effect=AssertionError("cache hit retrained")):
+        assert raw.evaluate_config(config,policies,days=days,read_day=lambda d:{},score_cache=cache)==fresh
+        # Changed selection policy must reuse the same fitted scores, not old ROI.
+        changed=[{**policies[0],"delta":2}]
+        actual=raw.evaluate_config(config,changed,days=days,read_day=lambda d:{},score_cache=cache)
+    assert actual==raw.evaluate_config(config,changed,days=days,read_day=lambda d:{})
+    assert cache_key(days,{**config,"minWinRatio":.99},"raw-input",cache["runtime"],100)==key
+    assert cache_key(days,{**config,"refit":2},"raw-input",cache["runtime"],100)!=key
+    assert cache_key(days,config,"raw-corrected",cache["runtime"],100)!=key
+    assert load_scores(cache["directory"],key,expected[::-1]) is None
+    rows[0]["result"]={"places":[[1]]}
+    assert not save_scores(cache["directory"],key,rows,expected)
+    (cache["directory"]/(key+".json.gz")).write_bytes(b"corrupt")
+    assert load_scores(cache["directory"],key,expected) is None
+    assert raw.evaluate_config(config,policies,days=days,read_day=lambda d:{},score_cache=cache)==fresh
+print("PASS fitted index cache parity, new policies, raw/model invalidation and corruption recovery")

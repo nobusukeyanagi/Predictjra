@@ -95,6 +95,7 @@ jobs:
           python scripts/test_continuous_lab.py
           python scripts/test_research_runtime.py
           python scripts/test_selection_score_cache.py
+          python scripts/test_index_score_cache.py
           python scripts/test_research_maintenance.py
           python scripts/test_research_period.py
           python scripts/test_integrated_research.py
@@ -120,6 +121,14 @@ jobs:
           key: ${{ runner.os }}-research-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ${{ runner.os }}-research-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-
+      - name: Restore reusable index model scores
+        uses: actions/cache/restore@v5
+        continue-on-error: true
+        with:
+          path: .ci-index-scores
+          key: ${{ runner.os }}-index-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-index-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-
       - name: Freeze future predictions and checkpoint a bounded research slice
         id: slice
         run: python -u scripts/continuous_lab.py
@@ -130,6 +139,13 @@ jobs:
         with:
           path: .ci-research-scores
           key: ${{ runner.os }}-research-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Save reusable index scores after successful computation
+        if: success() && steps.slice.outputs.index_cache_updated == 'true'
+        uses: actions/cache/save@v5
+        continue-on-error: true
+        with:
+          path: .ci-index-scores
+          key: ${{ runner.os }}-index-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Save research state only, never public predictions
         if: always()
         run: |

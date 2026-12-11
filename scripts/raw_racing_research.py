@@ -90,24 +90,26 @@ def aggregate(years,records,key):
     return {**t,**old.ratios(t)}
 def score(candidate,base,yearly):
     return (candidate["winROI"]+candidate["triROI"])/2
-def evaluate_config(config,policies,days=None,read_day=None):
-    days=raw.expected_days() if days is None else days
-    read_day=raw.read_day if read_day is None else read_day
-    # Walk-forward evaluation is valid only in strict chronological order.
-    if list(days)!=sorted(days):
-        raise ValueError("Raw research dates must be in chronological order")
+MIN_TRAIN_ROWS=2500
+
+def eligible_races(days):
+    for day,races in days.items():
+        for race in races:
+            if old.excluded(race) or not race.get("prediction"):continue
+            hs=(race.get("modelMeta") or {}).get("indexDetail",{}).get("horses",[])
+            if len(hs)>=3:yield day,race,hs
+
+def walk_forward_index_scores(config,days,read_day):
+    # Only earlier completed days enter the feature history and training.
     history=defaultdict(list);training=[];wins=[];places=[];last_fit=-100;model=None
     source=config.get("source","raw");context=ix.Context() if source in ("recalculated","hybrid","index-blend","full") else None
-    totals={};counts=defaultdict(lambda:{"races":0,"rawHistoryRunners":0,"runners":0,"coldStartRaces":0})
     for i,(day,races) in enumerate(days.items()):
-        year=day[:4]
-        if len(training)>=2500 and i-last_fit>=config["refit"]:
+        if len(training)>=MIN_TRAIN_ROWS and i-last_fit>=config["refit"]:
             x=np.asarray(training[-config["window"]:],dtype=float)
             kw=dict(max_iter=config["iterations"],max_leaf_nodes=config["leaves"],min_samples_leaf=70,l2_regularization=config["regularization"])
             w=HistGradientBoostingClassifier(**kw,random_state=21)
             p=HistGradientBoostingClassifier(**kw,random_state=22)
             w.fit(x,wins[-len(x):]);p.fit(x,places[-len(x):]);model=(w,p);last_fit=i
-        bucket=totals.setdefault(year,{"baseline":old.bucket(),**{str(k):old.bucket() for k in range(len(policies))}})
         pending=[]
         for race in races:
             if old.excluded(race) or not race.get("prediction"):continue
@@ -125,14 +127,12 @@ def evaluate_config(config,policies,days=None,read_day=None):
                 elif source=="full":xx=[x+e+z for x,e,z in zip(xx,existing,recalc)]
             result=race["result"]
             winning={int(n) for n in result["places"][0]};top={int(n) for g in result["places"][:3] for n in g}
-            pred=(race.get("modelMeta") or {}).get("labProduction",{}).get("originalPrediction") or race["prediction"];old.add(bucket["baseline"],pred,result)
+            probabilities=None
             if model:
                 w,p=model;x=np.asarray(xx);pw=w.predict_proba(x)[:,1];pp=p.predict_proba(x)[:,1];market=market_proxy(raw_x)
-                for k,policy in enumerate(policies):old.add(bucket[str(k)],select(hs,pw,pp,market,pred,policy),result)
-            else:
-                counts[year]["coldStartRaces"]+=1
-                for k in range(len(policies)):old.add(bucket[str(k)],pred,result)
-            counts[year]["races"]+=1;counts[year]["runners"]+=len(hs);counts[year]["rawHistoryRunners"]+=sum(x[6]>0 for x in raw_x)
+                probabilities=[pw.tolist(),pp.tolist(),market.tolist()]
+            yield {"date":day,"id":race["raceId"],"horses":[int(h["no"]) for h in hs],
+                   "rawHistoryRunners":sum(x[6]>0 for x in raw_x),"probabilities":probabilities}
             non={int(n) for n in (race.get("modelMeta") or {}).get("nonStarters",[])}
             pending.extend((x,int(h["no"]) in winning,int(h["no"]) in top) for x,h in zip(xx,hs) if int(h["no"]) not in non)
         for x,w,p in pending:training.append(x);wins.append(w);places.append(p)
@@ -146,6 +146,44 @@ def evaluate_config(config,policies,days=None,read_day=None):
                     history[raw.name(r["horse_name"])].append(r)
         if context:context.update(completed)
         if i%50==0:print("RAW RESEARCH",day,flush=True)
+
+def evaluate_config(config,policies,days=None,read_day=None,score_cache=None):
+    from time import perf_counter
+    from core.index_score_cache import cache_key,load_scores,save_scores
+    days=raw.expected_days() if days is None else days
+    read_day=raw.read_day if read_day is None else read_day
+    if list(days)!=sorted(days):
+        raise ValueError("Raw research dates must be in chronological order")
+    races=list(eligible_races(days))
+    expected=[(day,race["raceId"],[int(h["no"]) for h in hs]) for day,race,hs in races]
+    started=perf_counter()
+    key=cache_key(days,config,score_cache["rawIdentity"],score_cache["runtime"],MIN_TRAIN_ROWS) if score_cache else None
+    cached=load_scores(score_cache["directory"],key,expected) if key else None
+    generated=[] if key and cached is None else None
+    stream=iter(cached) if cached is not None else walk_forward_index_scores(config,days,read_day)
+    totals={day[:4]:{"baseline":old.bucket(),**{str(k):old.bucket() for k in range(len(policies))}} for day in days}
+    counts=defaultdict(lambda:{"races":0,"rawHistoryRunners":0,"runners":0,"coldStartRaces":0})
+    for (day,race,hs),entry in zip(races,stream,strict=True):
+        if (entry["date"],entry["id"],entry["horses"])!=(day,race["raceId"],[int(h["no"]) for h in hs]):
+            raise ValueError("Index score/race order mismatch")
+        if generated is not None:generated.append(entry)
+        year=day[:4]
+        bucket=totals.setdefault(year,{"baseline":old.bucket(),**{str(k):old.bucket() for k in range(len(policies))}})
+        result=race["result"]
+        pred=(race.get("modelMeta") or {}).get("labProduction",{}).get("originalPrediction") or race["prediction"]
+        old.add(bucket["baseline"],pred,result)
+        probabilities=entry["probabilities"]
+        if probabilities is not None:
+            pw,pp,market=map(np.asarray,probabilities)
+            for k,policy in enumerate(policies):old.add(bucket[str(k)],select(hs,pw,pp,market,pred,policy),result)
+        else:
+            counts[year]["coldStartRaces"]+=1
+            for k in range(len(policies)):old.add(bucket[str(k)],pred,result)
+        counts[year]["races"]+=1;counts[year]["runners"]+=len(hs)
+        counts[year]["rawHistoryRunners"]+=entry["rawHistoryRunners"]
+    stored=save_scores(score_cache["directory"],key,generated,expected) if generated is not None else False
+    print("INDEX SCORE CACHE", "hit" if cached is not None else "stored" if stored else "miss",
+          "elapsed",round(perf_counter()-started,3),flush=True)
     dev=[y for y in totals if research_year(y)];check=[y for y in totals if validation_year(y)]
     base=aggregate(dev,totals,"baseline")
     candidates=[]

@@ -113,9 +113,16 @@ def advance_expanded(state,plan,read_year,root,directory,max_groups=None):
             p=subprocess.run(["git","show",plan["rawCommit"]+":"+rel],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
             if p.returncode==0:return {rid:{"rows":facts.csv_rows(pair["result"]),"sources":[pair["source"]]} for rid,pair in json.loads(p.stdout).items()}
         return {}
+    score_cache=None
+    runtime=plan.get("researchManifest",{}).get("runtime")
+    if runtime:
+        from core.index_score_cache import raw_snapshot_identity
+        score_cache={"directory":root/".ci-index-scores",
+                     "rawIdentity":raw_snapshot_identity(root,plan["rawCommit"]),
+                     "runtime":runtime}
     for cfg,items in pending[:max_groups]:
         started=perf_counter()
-        result=raw.evaluate_config(json.loads(cfg),[s["policy"] for _,s in items],days=days,read_day=raw_day)
+        result=raw.evaluate_config(json.loads(cfg),[s["policy"] for _,s in items],days=days,read_day=raw_day,score_cache=score_cache)
         elapsed=perf_counter()-started
         assert len(result)==len(items)
         for (k,_),r in zip(items,result):records[k]=r["years"]
