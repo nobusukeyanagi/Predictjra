@@ -2,7 +2,7 @@ name: 02 競走データ補完
 on:
   push:
     branches: [main]
-    paths: ['scripts/raw_racing_data.py','.github/workflows/raw-racing.yml', 'scripts/workflow_publication.py', 'scripts/test_workflow_efficiency.py', 'requirements.txt']
+    paths: ['scripts/raw_racing_data.py','scripts/raw_acquisition_gate.py','.github/workflows/raw-racing.yml', 'scripts/workflow_publication.py', 'scripts/test_workflow_efficiency.py', 'requirements.txt']
   workflow_dispatch:
     inputs:
       failure_streak:
@@ -11,7 +11,7 @@ on:
         type: string
         default: '0'
   schedule:
-    - cron: '17 */6 * * *'
+    - cron: '17,47 * * * *'
   workflow_run:
     workflows: ['01 最新データ取得']
     types: [completed]
@@ -39,17 +39,32 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+      - name: Check source changes and eligible missing data
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          needed=true
+          if [[ "$EVENT" == schedule || "$EVENT" == workflow_run ]]; then
+            if ! needed=$(python3 scripts/raw_acquisition_gate.py); then needed=true; fi
+          fi
+          if [[ "$needed" != false ]]; then needed=true; fi
+          echo "run=$needed" >> "$GITHUB_OUTPUT"
+          if [[ "$needed" == false ]]; then echo "No eligible gaps or changed inputs; standby."; fi
       - uses: actions/setup-python@v7
+        if: steps.gate.outputs.run == 'true'
         with:
           python-version: '3.13'
           cache: pip
           cache-dependency-path: requirements.txt
       - name: Install dependencies and fingerprint environment
+        if: steps.gate.outputs.run == 'true'
         id: deps
         run: |
           python -m pip install -r requirements.txt pandas numpy
           echo "hash=$(python -m pip freeze | LC_ALL=C sort | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Restore exact successful test result
+        if: steps.gate.outputs.run == 'true'
         id: test-cache
         uses: actions/cache/restore@v5
         continue-on-error: true
@@ -57,23 +72,24 @@ jobs:
           path: .ci-test-pass/raw
           key: ${{ runner.os }}-python313-raw-tests-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt', '.github/workflows/raw-racing.yml', '.github/workflows/logic-lab.yml') }}
       - name: Test raw coverage and leakage protection
-        if: steps.test-cache.outputs.cache-hit != 'true'
+        if: steps.gate.outputs.run == 'true' && steps.test-cache.outputs.cache-hit != 'true'
         run: |
           python scripts/test_raw_racing_data.py
           python scripts/test_workflow_efficiency.py
           mkdir -p .ci-test-pass
           printf 'passed\n' > .ci-test-pass/raw
       - name: Cache successful tests only
-        if: success() && steps.test-cache.outputs.cache-hit != 'true'
+        if: success() && steps.gate.outputs.run == 'true' && steps.test-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         continue-on-error: true
         with:
           path: .ci-test-pass/raw
           key: ${{ runner.os }}-python313-raw-tests-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt', '.github/workflows/raw-racing.yml', '.github/workflows/logic-lab.yml') }}
       - name: Reuse archives and repair missing raw facts
+        if: steps.gate.outputs.run == 'true'
         run: python -u scripts/raw_racing_data.py --minutes 22 --max-web 100
       - name: Persist raw acquisition checkpoints
-        if: always()
+        if: always() && steps.gate.outputs.run == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -89,14 +105,14 @@ jobs:
           done
           exit 1
       - name: Check whether public dashboard changed
-        if: success()
+        if: success() && steps.gate.outputs.run == 'true'
         id: publish
         run: |
           if ! needed=$(python scripts/workflow_publication.py); then needed=true; fi
           if [[ "$needed" != false ]]; then needed=true; fi
           echo "needed=$needed" >> "$GITHUB_OUTPUT"
       - name: Publish acquisition coverage before model evaluation
-        if: success() && steps.publish.outputs.needed == 'true'
+        if: success() && steps.gate.outputs.run == 'true' && steps.publish.outputs.needed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
@@ -107,6 +123,7 @@ jobs:
           done
           echo "::warning::Coverage publication will retry on the next checkpoint"
       - name: Determine whether another acquisition slice is needed
+        if: steps.gate.outputs.run == 'true'
         id: finish
         run: |
           python - <<'PY' >> "$GITHUB_OUTPUT"
@@ -147,7 +164,7 @@ jobs:
             sleep "$delay"
           elif [[ "$READY" != true ]]; then
             # No race is eligible yet. Only hold a runner for a short cooldown.
-            # Long cooldowns resume through the 6-hour watchdog or race update.
+            # Long cooldowns resume through the 30-minute watchdog or race update.
             if [[ -z "$NEXT_RETRY" ]] || ! due=$(date -d "$NEXT_RETRY" +%s); then
               echo "No valid next retry time; rely on watchdog."
               exit 0

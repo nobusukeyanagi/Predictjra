@@ -10,6 +10,7 @@ from datetime import date,datetime,timezone,timedelta
 from pathlib import Path
 from urllib.parse import urlparse
 import build_history_cache as facts
+from raw_acquisition_gate import source_revision
 
 ROOT=Path(__file__).resolve().parents[1]
 CACHE=ROOT/"data/history_cache"
@@ -149,6 +150,7 @@ def retry_due(record,at):
 
 def collect(minutes,max_web):
     started=time.monotonic();deadline=started+60*minutes
+    input_revision=source_revision()
     expected=expected_days();race_map={r["raceId"]:(day,r) for day,rs in expected.items() for r in rs}
     records={day:read_day(day) for day in expected}
     # Reuse both archives first; this avoids unnecessary requests to external sites.
@@ -208,7 +210,7 @@ def collect(minutes,max_web):
                 next_retry=due if next_retry is None else min(next_retry,due)
             all_missing.update(gaps);source_counts.update(urlparse(v).hostname or v for v in rec.get("sources",[]));conflicts+=bool(rec.get("conflicts"))
             digest.update(json.dumps([rid,rows,rec.get("conflicts",[])],ensure_ascii=False,sort_keys=True,separators=(",",":")).encode())
-    result={"version":VERSION,"updatedAt":now(),"years":years,"missingFields":dict(all_missing),
+    result={"version":VERSION,"inputRevision":input_revision,"updatedAt":now(),"years":years,"missingFields":dict(all_missing),
             "sources":dict(source_counts),"conflictingRaces":conflicts,"fingerprint":digest.hexdigest(),
             "retry":{"pendingRaces":pending,"readyRaces":ready,"nextRetryAt":next_retry.isoformat() if next_retry else None}}
     write(STORE/"coverage.json",result);print("RAW COVERAGE",years,flush=True)
