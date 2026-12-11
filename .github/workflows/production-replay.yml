@@ -2,7 +2,7 @@ name: 04 予想再構築
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ['01 最新データ取得']
+    workflows: ['01 最新データ取得', '02 競走データ補完', '06 研究期間拡張']
     types: [completed]
 permissions:
   contents: write

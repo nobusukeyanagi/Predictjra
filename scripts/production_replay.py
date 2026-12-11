@@ -134,6 +134,10 @@ def verify_prediction_fingerprint(days,picks,expected):
     return fingerprint.value()
 
 
+def research_store():
+    return ROOT/"data/history_cache/continuous_lab"
+
+
 def verify_adoption(event,source_events):
     """Check frozen research inputs before building any new public projection."""
     if not event.get("spec"):return None
@@ -145,7 +149,7 @@ def verify_adoption(event,source_events):
     number=reason.get("round");commit=reason.get("sourceCommit")
     if not isinstance(number,int) or not re.fullmatch(r"[a-f0-9]{40}",str(commit)):
         raise ValueError("Missing frozen research source")
-    reports=ROOT/"data/history_cache/continuous_lab"
+    reports=research_store()
     report=load(reports/"rounds"/str(number)/"report.json")
     if report is None:
         # Early rounds used epoch directories.

@@ -254,6 +254,8 @@ def plan(s):
         if manifest:
             assert manifest["specFingerprint"]==sha(existing["specs"]), "Research plan specification changed"
             assert manifest["years"]==s["years"], "Research plan year scope changed"
+            if "controlEventsFingerprint" in manifest:
+                assert manifest["controlEventsFingerprint"]==sha(existing.get("controlEvents",{})), "Adopted comparison contract changed"
         return existing
     from promotion_gate import config,active_for,today
     cfg=config()
@@ -265,7 +267,8 @@ def plan(s):
             if event.get("runtimeManifest"):control_events[event["id"]]=event
     pools=elite_pools(s)
     effective_seen={theory.effective_identifier(spec) for spec in controls.values() if spec.get("grammar")==theory.VERSION}
-    index_effective=set()
+    from core.index_score_cache import effective_index_identifier
+    index_effective={effective_index_identifier(spec) for spec in controls.values() if spec.get("family")=="expanded"}
     raw_commit=s.get("researchManifest",{}).get("codeCommit") or (head() if s["round"]>=109 else None)
     seen=seen_specs(s,effective_seen,index_effective,raw_commit)|set(controls)
     unique={};categories={};origins={};lineages={}
@@ -304,7 +307,8 @@ def plan(s):
     if s.get("researchManifest"):
         result["researchManifest"]={**s["researchManifest"],
             "liveFingerprint":s["fingerprint"],"historicalFingerprint":s["historicalFingerprint"],
-            "years":list(s["years"]),"specFingerprint":sha(result["specs"])}
+            "years":list(s["years"]),"specFingerprint":sha(result["specs"]),
+            "controlEventsFingerprint":sha(result.get("controlEvents",{}))}
     write(p,result)
     return result
 
@@ -621,6 +625,8 @@ if __name__=="__main__":
     a=p.parse_args()
     if a.active:print("true" if active() else "false")
     elif a.adoption_only:
-        from promotion_gate import tick
-        tick(live_data())
+        if active():
+            from promotion_gate import tick
+            tick(live_data())
+        else:print("RESEARCH MAINTENANCE HOLD: adoption-only skipped",flush=True)
     else:run()

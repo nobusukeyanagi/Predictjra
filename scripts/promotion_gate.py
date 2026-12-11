@@ -291,7 +291,7 @@ def adoption_status(champion,hist,current,cfg,day):
     if champion["spec"].get("family")=="expanded":
         evidence=champion.get("predictionFingerprints",{})
         years=champion.get("yearly",{})
-        if not years or set(evidence)!=set(years) or any(not isinstance(v,dict) or not v.get("sha256") or v.get("races")!=years[y].get("n") for y,v in evidence.items()):
+        if not years or set(evidence)!=set(years) or any(not isinstance(v,dict) or not __import__("re").fullmatch(r"[a-f0-9]{64}",str(v.get("sha256"))) or v.get("races")!=years[y].get("n") for y,v in evidence.items()):
             return "implementation_pending"
     # A rolled-back or previously adopted theory is not automatically recycled.
     if any(e["event"]=="promote" and e["id"]==champion["id"] for e in cfg["events"]):
