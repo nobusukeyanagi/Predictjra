@@ -5,7 +5,8 @@ Research never changes public race picks. All target-date predictions are made
 without result/nonstarter labels. Development rankings never use check years.
 """
 from __future__ import annotations
-import argparse, hashlib, json, math, subprocess
+import argparse, hashlib, json, math, subprocess, sys
+from importlib.metadata import version as package_version, PackageNotFoundError
 from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 from itertools import product
@@ -58,7 +59,40 @@ def live_complete(days):
     return sorted([d for d in days if d["date"]>="2026-01-01" and complete_day(d)],key=lambda d:d["date"])
 
 def fingerprint(days):
-    return sha([(d["date"],[(r["raceId"],r["result"]) for r in d["races"]]) for d in live_complete(days)])
+    # Include every stored input used by features, original pools and settlement.
+    # Order races by ID so a harmless change in array order does not invalidate.
+    return sha([(d["date"],sorted(d["races"],key=lambda r:r["raceId"])) for d in live_complete(days)])
+
+def historical_fingerprint(commit,years):
+    # Git tree identities capture corrections even if counts and years stay fixed.
+    # Include only verified extension years, not the unfinished acquisition tree.
+    paths=["data/history_years"]
+    extra=[y for y in years if y<BASE_RESEARCH_START]
+    if extra:
+        paths.append(extension.INDEX)
+        paths.extend(f"{extension.REL}/{y}" for y in extra)
+    return hashlib.sha256(subprocess.check_output(
+        ["git","ls-tree",commit,"--",*paths],cwd=ROOT)).hexdigest()
+
+def research_manifest(commit):
+    # Record exact source file identities and library versions at round creation.
+    # This is provenance, not a claim that all future workers use this runtime.
+    code=subprocess.check_output(["git","ls-tree","-r",commit,"--","scripts","requirements.txt"],cwd=ROOT,text=True)
+    entries={}
+    for line in code.splitlines():
+        meta,path=line.split("\t",1)
+        if path=="requirements.txt" or (path.endswith(".py") and not Path(path).name.startswith("test_")):
+            entries[path]=meta.split()[2]
+    packages={}
+    for name in ("numpy","scipy","scikit-learn","pandas","joblib","threadpoolctl"):
+        try:packages[name]=package_version(name)
+        except PackageNotFoundError:packages[name]=None
+    return {"version":1,"codeCommit":commit,"codeFingerprint":sha(entries),
+            "python":sys.version.split()[0],"packages":packages,
+            "policy":{"developmentStart":BASE_RESEARCH_START,"minTrain":MIN_TRAIN,
+                      "refitDates":REFIT_DATES,"categorySize":CATEGORY_SIZE,
+                      "categories":list(RESEARCH_CATEGORIES),"metrics":list(METRICS)}}
+
 
 def read_year(commit,year):
     if year>=2026:
@@ -110,11 +144,15 @@ def prepare_round(s,days):
     # never partway through the five annual checks.
     if (round_dir(s)/"plan.json").exists():return s
     years=sorted(set(OLD_COUNTS)|set(extension.ready_years(ROOT))|{int(d["date"][:4]) for d in live_complete(days)})
+    commit=head()
     fp=fingerprint(days)
-    same=bool(s.get("sourceCommit") and s.get("fingerprint")==fp and s.get("years")==years)
-    return {**s,"sourceCommit":s["sourceCommit"] if same else head(),
-            "fingerprint":fp,"years":years,"sameSnapshot":same,
-            "startedAt":datetime.now(timezone.utc).isoformat()}
+    historical=historical_fingerprint(commit,years)
+    same=bool(s.get("sourceCommit") and s.get("fingerprint")==fp and
+              s.get("historicalFingerprint")==historical and s.get("years")==years)
+    manifest=research_manifest(commit)
+    return {**s,"sourceCommit":s["sourceCommit"] if same else commit,
+            "fingerprint":fp,"historicalFingerprint":historical,"years":years,"sameSnapshot":same,
+            "researchManifest":manifest,"startedAt":datetime.now(timezone.utc).isoformat()}
 
 def spec_id(spec): return sha(spec)[:16]
 
@@ -223,13 +261,17 @@ def plan(s):
             "round":s["round"],"specs":unique,"categories":categories,"origins":origins}
     if s["round"]>=109:
         from integrated_research import add_candidates
-        add_candidates(result,s,head(),load,parents=pools,seen=seen)
+        add_candidates(result,s,s.get("researchManifest",{}).get("codeCommit") or head(),load,parents=pools,seen=seen)
         assert len(result["specs"])==len(RESEARCH_CATEGORIES)*CATEGORY_SIZE
         assert all(list(categories.values()).count(k)==CATEGORY_SIZE for k in RESEARCH_CATEGORIES)
     # The production comparator remains separate from the research count.
     if controls:
         result["controls"]=list(controls)
         result["specs"].update(controls)
+    if s.get("researchManifest"):
+        result["researchManifest"]={**s["researchManifest"],
+            "liveFingerprint":s["fingerprint"],"historicalFingerprint":s["historicalFingerprint"],
+            "years":list(s["years"]),"specFingerprint":sha(result["specs"])}
     write(p,result)
     return result
 
@@ -409,6 +451,9 @@ def summarize(s,p):
             "candidateCount":len(records),"developmentYears":dev,"checkYears":check,
             "baseline":{"development":bd,"check":bc},"champion":champion,
             "ranked":records,"controls":controls,"scorePolicy":"mean-roi-v1","notUnseenHoldout":True,"productionPromoted":False}
+    if p.get("researchManifest"):
+        report["researchManifest"]=p["researchManifest"]
+        if p.get("rawCommit"):report["rawCommit"]=p["rawCommit"]
     path=round_dir(s)/"report.json";write(path,report)
     s["reports"]=(s.get("reports",[])+[str(path.relative_to(ROOT))])[-2:]
     finished=s["round"];s["round"]+=1;s.pop("legacyPath",None)

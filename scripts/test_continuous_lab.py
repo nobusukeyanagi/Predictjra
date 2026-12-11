@@ -28,8 +28,8 @@ from unittest.mock import patch
 with TemporaryDirectory() as directory:
     root=Path(directory);store=root/"lab"
     old_state={"version":lab.VERSION,"epoch":3,"round":4,"sourceCommit":"frozen",
-               "fingerprint":"unchanged","years":[2022,2023,2024,2025],"reports":[]}
-    with patch("promotion_gate.config",return_value={"events":[]}),patch.object(lab,"ROOT",root),patch.object(lab,"STORE",store),patch.object(lab,"STATE",store/"state.json"),patch.object(lab,"fingerprint",return_value="unchanged"),patch.object(lab,"head",return_value="fresh"):
+               "fingerprint":"unchanged","historicalFingerprint":"history","years":[2022,2023,2024,2025],"reports":[]}
+    with patch("promotion_gate.config",return_value={"events":[]}),patch.object(lab,"ROOT",root),patch.object(lab,"STORE",store),patch.object(lab,"STATE",store/"state.json"),patch.object(lab,"fingerprint",return_value="unchanged"),patch.object(lab,"head",return_value="fresh"),patch.object(lab,"historical_fingerprint",return_value="history") as history,patch.object(lab,"research_manifest",return_value={"codeCommit":"fresh"}):
         lab.write(lab.STATE,old_state)
         legacy=store/"epochs"/"3"/"4"
         lab.write(legacy/"plan.json",{"sourceCommit":"frozen","specs":{}})
@@ -51,6 +51,11 @@ with TemporaryDirectory() as directory:
         with patch.object(lab,"fingerprint",return_value="changed"):
             fresh=lab.prepare_round(next_state,[])
             assert not fresh["sameSnapshot"] and fresh["sourceCommit"]=="fresh"
+        with patch.object(lab,"fingerprint",return_value="unchanged"):
+            history.return_value="corrected-history"
+            corrected=lab.prepare_round(next_state,[])
+            assert not corrected["sameSnapshot"] and corrected["sourceCommit"]=="fresh"
+        assert first["researchManifest"]["specFingerprint"]==lab.sha(first["specs"])
         assert lab.report_number({"epoch":1,"round":0})==1
         assert lab.report_number({"round":24})==24
 print("PASS continuous numbering, legacy checkpoint migration, unique candidate plans and new data")
@@ -61,7 +66,7 @@ assert tuple(lab.DEV)==(2022,2023,2024)
 with TemporaryDirectory() as directory:
     root=Path(directory);store=root/"lab"
     s={"version":lab.VERSION,"round":100,"sourceCommit":"old","fingerprint":"old","years":[2022,2023,2024,2025,2026]}
-    with patch.object(lab,"STORE",store),patch.object(lab,"head",return_value="new"),patch.object(lab,"fingerprint",return_value="new"),patch.object(lab.extension,"ready_years",return_value=[]) as ready_years,patch.object(lab,"live_complete",return_value=[{"date":"2026-12-31"},{"date":"2027-01-02"}]):
+    with patch.object(lab,"STORE",store),patch.object(lab,"head",return_value="new"),patch.object(lab,"historical_fingerprint",return_value="history"),patch.object(lab,"research_manifest",return_value={"codeCommit":"new"}),patch.object(lab,"fingerprint",return_value="new"),patch.object(lab.extension,"ready_years",return_value=[]) as ready_years,patch.object(lab,"live_complete",return_value=[{"date":"2026-12-31"},{"date":"2027-01-02"}]):
         lab.write(lab.round_dir(s)/"plan.json",{"sourceCommit":"old","specs":{}})
         assert lab.prepare_round(s,[])==s
         s={**s,"round":101}
@@ -100,3 +105,31 @@ with TemporaryDirectory() as directory:
         assert lab.load(store/"elite_pools.json")["version"]==2
         assert lab.elite_pools({"reports":[]})==pools
 print("PASS isolated durable research lineages")
+
+# Changes outside the result field must invalidate the completed-day identity.
+from copy import deepcopy
+fixture=[{"date":"2026-12-06","races":[{"raceId":"a","result":{"places":[[1]]},"status":"hit","modelMeta":{"indexDetail":{"horses":[{"no":1,"total":70}]}}}]}]
+fp=lab.fingerprint(fixture)
+corrected=deepcopy(fixture)
+corrected[0]["races"][0]["modelMeta"]["indexDetail"]["horses"][0]["total"]=71
+assert lab.fingerprint(corrected)!=fp
+corrected=deepcopy(fixture)
+corrected[0]["races"][0]["result"]["places"]=[[2]]
+assert lab.fingerprint(corrected)!=fp
+assert lab.fingerprint(deepcopy(fixture))==fp
+# Historical identities use actual Git tree objects; unrelated commits must not
+# invalidate data. Use a small isolated repository, not production history.
+import subprocess
+with TemporaryDirectory() as tmp:
+    root=Path(tmp)
+    def git(*args):return subprocess.check_output(["git",*args],cwd=root,text=True).strip()
+    git("init","-q");git("config","user.name","Test");git("config","user.email","test@example.invalid")
+    path=root/"data/history_years/2022-01.json";path.parent.mkdir(parents=True)
+    path.write_text("original");git("add",".");git("commit","-qm","initial")
+    with patch.object(lab,"ROOT",root):
+        a=lab.historical_fingerprint(git("rev-parse","HEAD"),[2022])
+        (root/"README").write_text("unrelated");git("add",".");git("commit","-qm","unrelated")
+        assert lab.historical_fingerprint(git("rev-parse","HEAD"),[2022])==a
+        path.write_text("corrected");git("add",".");git("commit","-qm","correction")
+        assert lab.historical_fingerprint(git("rev-parse","HEAD"),[2022])!=a
+print("PASS complete input fingerprint, historical correction and unrelated commit isolation")
