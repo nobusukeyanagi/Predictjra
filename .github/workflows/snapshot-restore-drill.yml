@@ -1,0 +1,53 @@
+name: 08 データ復元訓練
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/snapshot-restore-drill.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '43 18 * * 0'
+permissions:
+  contents: read
+concurrency:
+  group: predictjra-restore-drill
+  cancel-in-progress: false
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Restore exact committed data into an external directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          test -z "$(git status --porcelain)"
+          python3 scripts/restore_data_snapshot.py "$(git rev-parse HEAD)" "$scratch/restored" | tee "$scratch/result.json"
+          python3 - "$scratch/restored" "$scratch/result.json" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          result=json.loads(Path(sys.argv[2]).read_text())
+          manifest=json.loads((root/"snapshot-manifest.json").read_text())
+          assert manifest["commit"]==result["commit"]
+          assert len(manifest["files"])==result["files"]
+          assert sum(v["bytes"] for v in manifest["files"].values())==result["bytes"]
+          paths={str(p.relative_to(root)) for p in (root/"data").rglob("*") if p.is_file()}
+          assert paths==set(manifest["files"])
+          for name,meta in manifest["files"].items():
+              path=root/name
+              with path.open("rb") as f:
+                  assert hashlib.file_digest(f,"sha256").hexdigest()==meta["sha256"],name
+              assert path.stat().st_size==meta["bytes"],name
+          assert json.loads((root/"data/races.json").read_text()).get("days")
+          state=json.loads((root/"data/history_cache/continuous_lab/state.json").read_text())
+          print("REAL RESTORE DRILL",json.dumps({**result,"round":state["round"],"allSha256Equal":True,"canonicalUntouched":True}),flush=True)
+          PY
+          test -z "$(git status --porcelain)"
