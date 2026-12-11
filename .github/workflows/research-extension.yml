@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/research-extension.yml','scripts/research_extension.py','scripts/research_period.py','scripts/test_research_period.py']
+    paths: ['.github/workflows/research-extension.yml','scripts/research_extension.py','scripts/research_period.py','scripts/core/**','scripts/test_research_period.py']
 permissions:
   contents: write
   actions: write

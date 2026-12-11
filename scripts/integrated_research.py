@@ -2,6 +2,7 @@
 from collections import defaultdict
 import gzip,json,subprocess
 from pathlib import Path
+from core.policy import CATEGORY_SIZE, GROUP_SIZE
 
 def evolve_config(parent,seed):
     """Mutate a research-ranked model while retaining its useful settings."""
@@ -45,7 +46,7 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None):
     model_keys=set()
     for cat_no,category in enumerate(("index-evolve","index-explore")):
         elites=parents.get(category,[])
-        for slot in range(3):
+        for slot in range(CATEGORY_SIZE//GROUP_SIZE):
             inherit=category=="index-evolve" or slot<inherited_explore
             parent=elites[(n+slot)%len(elites)]["spec"] if inherit and elites else None
             for attempt in range(128):
@@ -72,7 +73,7 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None):
                         policies.append({**(preferred or rng.choice(choices)),"minWinRatio":cfg["minWinRatio"]})
                 specs=[{"family":"expanded","config":cfg,"policy":p} for p in policies]
                 candidates={lab.spec_id(spec):spec for spec in specs}
-                if len(candidates)!=8 or set(candidates)&seen:continue
+                if len(candidates)!=GROUP_SIZE or set(candidates)&seen:continue
                 plan["specs"].update(candidates)
                 categories.update({k:category for k in candidates})
                 origins.update({k:("inherited" if parent else "bootstrap") if inherit else "fresh" for k in candidates})

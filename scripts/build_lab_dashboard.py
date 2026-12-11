@@ -7,7 +7,7 @@ The dashboard never edits the research or production data.
 from pathlib import Path
 from datetime import datetime, timezone
 import argparse, json, subprocess, math
-from core.policy import BASE_RESEARCH_YEARS, VALIDATION_START, GROUP_SIZE, research_year, validation_year
+from core.policy import BASE_RESEARCH_YEARS, VALIDATION_START, GROUP_SIZE, RESEARCH_CATEGORIES, research_year, validation_year
 
 ROOT=Path(__file__).resolve().parents[1]
 STORE=ROOT/"data/history_cache/continuous_lab"
@@ -109,7 +109,7 @@ def validation_end(report):
     return max(["2025-12-31",*days])
 
 def group_progress(plan,year_totals,expanded_records,years,complete=False):
-    categories=("selection-evolve","selection-explore","index-evolve","index-explore")
+    categories=RESEARCH_CATEGORIES
     groups={}
     controls=set(plan.get("controls",[]))
     for category in categories:

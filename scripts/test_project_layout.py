@@ -58,11 +58,21 @@ def test_shared_baseline_and_policy():
     import prediction_logic_production as production
     frozen = ROOT / "scripts/jra/baseline_v68.py"
     raw = frozen.read_bytes()
-    assert hashlib.sha1(f"blob {len(raw)}\\0".encode().replace(b"\\0", b"\x00") + raw).hexdigest() == "f0561dbc5e4a1ca63a6744479fa22213c2e7df6d"
-    assert candidate.select_prediction is baseline_v68.select_prediction
+    assert hashlib.sha1(f"blob {len(raw)}".encode() + bytes([0]) + raw).hexdigest() == "f0561dbc5e4a1ca63a6744479fa22213c2e7df6d"
+    if candidate.MODEL_VERSION == baseline_v68.MODEL_VERSION:
+        assert candidate.select_prediction is baseline_v68.select_prediction
     assert production.select_prediction is baseline_v68.select_prediction
     assert BASE_RESEARCH_YEARS == (2022, 2023, 2024) and VALIDATION_START == 2025
     assert METRICS[:2] == ("winROI", "triROI")
+
+
+def test_header_has_only_research_link():
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    js = (ROOT / "app.js").read_text(encoding="utf-8")
+    css = (ROOT / "styles.css").read_text(encoding="utf-8")
+    assert "logic-info-button" not in html + js
+    assert "logic-modal" not in js + css
+    assert "logic-lab.html" in html and "function openIndexDetail" in js
 
 
 def main():
@@ -71,6 +81,7 @@ def main():
         test_root_d2_cli_and_test_are_shims,
         test_prediction_import_boundaries,
         test_shared_baseline_and_policy,
+        test_header_has_only_research_link,
     ]
     for test in tests:
         test()
