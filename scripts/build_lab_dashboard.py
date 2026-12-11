@@ -7,7 +7,7 @@ The dashboard never edits the research or production data.
 from pathlib import Path
 from datetime import datetime, timezone
 import argparse, json, subprocess, math
-from core.policy import BASE_RESEARCH_YEARS, VALIDATION_START, GROUP_SIZE, CATEGORY_SIZE, RESEARCH_CATEGORIES, research_year, validation_year
+from core.policy import BASE_RESEARCH_YEARS, VALIDATION_START, LIVE_HISTORY_START, GROUP_SIZE, CATEGORY_SIZE, RESEARCH_CATEGORIES, research_year, validation_year
 from core.json_io import read_json
 from core.schema_versions import DASHBOARD_VERSION
 # Keep former dashboard imports available to existing callers and tests.
@@ -53,7 +53,8 @@ def validation_end(report):
     if not report:return None
     years=report.get("checkYears",[])
     if not years:return None
-    if max(years)==2025:return "2025-12-31"
+    archived_end=f"{max((y for y in years if y<LIVE_HISTORY_START),default=VALIDATION_START)}-12-31"
+    if max(years)<LIVE_HISTORY_START:return archived_end
     commit=report.get("sourceCommit")
     if not commit:return None
     try:
@@ -65,7 +66,7 @@ def validation_end(report):
           if d.get("date","")[:4].isdigit() and int(d["date"][:4]) in years
           and d.get("races") and all(r.get("result") and r.get("status") in
               ("hit","miss","result-only") for r in d["races"])]
-    return max(["2025-12-31",*days])
+    return max([archived_end,*days])
 
 def group_progress(plan,year_totals,expanded_records,years,complete=False):
     categories=RESEARCH_CATEGORIES

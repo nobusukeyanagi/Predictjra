@@ -212,3 +212,31 @@ assert diag["check"]["yearsBelowBaseline"]==1
 assert diag["developmentMinusCheck"]==30
 assert record==before and diag["notIndependentHoldout"]
 print("PASS deterministic parent lineage and read-only annual stability diagnostics")
+
+
+# Year rollover: retain previous live years, include only fully settled dates
+# of a new year, and use the frozen source revision rather than current time.
+from core.policy import LIVE_HISTORY_START, validation_year
+from build_lab_dashboard import validation_end
+import build_lab_dashboard as dashboard
+import json
+def rollover_day(day, complete=True):
+    return {"date":day,"races":[{"raceId":day+"-r1","status":"hit" if complete else "pending",
+                              "result":{"places":[[1]]} if complete else None}]}
+rollover=[rollover_day("2026-12-27"),rollover_day("2027-01-02"),
+          rollover_day("2027-01-03",False),rollover_day("2028-01-01"),
+          rollover_day("2028-01-02",False)]
+assert LIVE_HISTORY_START==2026
+assert [d["date"] for d in lab.live_complete(rollover)]==["2026-12-27","2027-01-02","2028-01-01"]
+with patch.object(lab.old,"source",return_value={"days":rollover}) as source:
+    assert [d["date"] for d in lab.read_year("frozen",2027)]==["2027-01-02"]
+    assert [d["date"] for d in lab.read_year("frozen",2028)]==["2028-01-01"]
+    assert all(call.args==("frozen","data/races.json") for call in source.call_args_list)
+    try:lab.read_year("frozen",2029)
+    except ValueError:pass
+    else:raise AssertionError("Empty future year accepted")
+assert validation_year(2027) and validation_year(2028)
+with patch.object(dashboard.subprocess,"check_output",return_value=json.dumps({"days":rollover}).encode()):
+    assert validation_end({"checkYears":[2025,2026,2027],"sourceCommit":"frozen"})=="2027-01-02"
+    assert validation_end({"checkYears":[2025,2026,2027,2028],"sourceCommit":"frozen"})=="2028-01-01"
+print("PASS 2027/2028 rollover, complete-day filtering and immutable validation end")

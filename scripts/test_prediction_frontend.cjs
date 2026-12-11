@@ -13,11 +13,11 @@ assert.equal(core.coveredTrifecta(race.prediction,[3,2,1]),true);
 assert.equal(core.coveredTrifecta(race.prediction,[3,4,1]),false);
 const ctx=vm.createContext({fixture:day,console});
 vm.runInContext(model+'\n'+src.slice(0,src.indexOf("if (document.readyState === 'loading')")),ctx);
-assert.match(vm.runInContext('renderDay(fixture,true)',ctx),/<th>格<\/th>/);
+assert.match(vm.runInContext('renderDay(fixture,true)',ctx),/<th>クラス<\/th>/);
 assert.doesNotMatch(vm.runInContext('renderDay({date:fixture.date,summary:daySummary(fixture)},false)',ctx),/<table/);
 assert.match(vm.runInContext('renderDay({date:fixture.date,summary:daySummary(fixture)},false)',ctx),/200\.0%/);
 assert.doesNotMatch(src,/openIndexDetail|race-detail-trigger|syncDesktopRaceCardWidths/);
-console.log('Prediction frontend: exact settlement, grade column and deferred table tests passed');
+console.log('Prediction frontend: exact settlement, race class column and deferred table tests passed');
 
 assert.equal(vm.runInContext("escapeHtml('<img src=x>')",ctx),'&lt;img src=x&gt;');
 assert.doesNotMatch(vm.runInContext("raceNameCell({venue:'<script>alert(1)</script>',raceNo:1})",ctx),/<script>/);

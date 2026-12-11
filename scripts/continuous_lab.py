@@ -19,7 +19,7 @@ from core.research_runtime import identity as runtime_identity, verify_plan as v
 from core.prediction_fingerprint import PredictionFingerprint
 import logic_lab as old
 import research_period as extension
-from core.policy import (BASE_RESEARCH_START, BASE_RESEARCH_YEARS, METRICS, MIN_TRAIN_RACES,
+from core.policy import (BASE_RESEARCH_START, BASE_RESEARCH_YEARS, LIVE_HISTORY_START, METRICS, MIN_TRAIN_RACES,
                          REFIT_DATES, CATEGORY_SIZE, ELITE_LIMIT, RESEARCH_CATEGORIES, research_year, validation_year)
 from core.research_metrics import mean_roi, research_score, ranked_for_research, best_for_research
 import theory_lab as theory
@@ -60,7 +60,7 @@ def complete_day(d):
     return bool(d.get("races")) and all(r.get("result") and r.get("status") in ("hit","miss","result-only") for r in d["races"])
 
 def live_complete(days):
-    return sorted([d for d in days if d["date"]>="2026-01-01" and complete_day(d)],key=lambda d:d["date"])
+    return sorted([d for d in days if d["date"]>=f"{LIVE_HISTORY_START}-01-01" and complete_day(d)],key=lambda d:d["date"])
 
 def fingerprint(days):
     # Include every stored input used by features, original pools and settlement.
@@ -98,7 +98,7 @@ def research_manifest(commit):
 
 
 def read_year(commit,year):
-    if year>=2026:
+    if year>=LIVE_HISTORY_START:
         days=[d for d in live_complete(old.source(commit,"data/races.json")["days"]) if int(d["date"][:4])==year]
     elif year<BASE_RESEARCH_START:
         e=old.source(commit,extension.INDEX)["years"][str(year)]
@@ -109,8 +109,10 @@ def read_year(commit,year):
         days=[d for n in e["files"] for d in old.source(commit,"data/history_years/"+n)["days"]]
     ids=[r["raceId"] for d in days for r in d["races"]]
     assert len(ids)==len(set(ids)) and len(days)==len({d["date"] for d in days})
-    if year<2026: assert len(ids)==(extension.COUNTS[year] if year<BASE_RESEARCH_START else OLD_COUNTS[year])
-    if year==2026: assert len(ids)>=3270
+    if year<LIVE_HISTORY_START: assert len(ids)==(extension.COUNTS[year] if year<BASE_RESEARCH_START else OLD_COUNTS[year])
+    if year==LIVE_HISTORY_START: assert len(ids)>=3270
+    if not days:raise ValueError(f'No completed race dates for research year {year}')
+    if any(int(d['date'][:4])!=year for d in days):raise ValueError(f'Mixed year data in research year {year}')
     assert all(complete_day(d) for d in days)
     return sorted(days,key=lambda d:d["date"])
 

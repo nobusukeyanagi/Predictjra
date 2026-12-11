@@ -7,6 +7,8 @@ from datetime import timedelta
 
 BASE_RESEARCH_START = 2022
 VALIDATION_START = 2025
+# Storage boundary, not the current calendar year. All later years remain live.
+LIVE_HISTORY_START = 2026
 BASE_RESEARCH_YEARS = tuple(range(BASE_RESEARCH_START, VALIDATION_START))
 METRICS = ("winROI", "triROI", "winCappedROI", "triCappedROI")
 MIN_TRAIN_RACES = 180
