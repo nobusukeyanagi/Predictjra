@@ -8,6 +8,9 @@ from pathlib import Path
 from datetime import datetime, timezone
 import argparse, json, subprocess, math
 from core.policy import BASE_RESEARCH_YEARS, VALIDATION_START, GROUP_SIZE, CATEGORY_SIZE, RESEARCH_CATEGORIES, research_year, validation_year
+from core.json_io import read_json
+# Keep former dashboard imports available to existing callers and tests.
+from core.research_metrics import ratio, totals, mean_roi, research_score, ranked_for_research, best_for_research, total_score
 
 ROOT=Path(__file__).resolve().parents[1]
 STORE=ROOT/"data/history_cache/continuous_lab"
@@ -23,42 +26,7 @@ def report_path(record):
     return STORE/'rounds'/str(record['round'])
 
 def load(p,default=None):
-    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else default
-
-def ratio(n,d): return 100*n/d if d else None
-
-def totals(t):
-    if not t:return None
-    return {"races":t.get("n",0),"winROI":ratio(t.get("win",0),t.get("winStake",0)),
-            "triROI":ratio(t.get("tri",0),t.get("triStake",0)),
-            "winCappedROI":ratio(t.get("winCapped",0),t.get("winStake",0)),
-            "triCappedROI":ratio(t.get("triCapped",0),t.get("triStake",0)),
-            "winStake":t.get("winStake",0),"triStake":t.get("triStake",0),
-            "winHits":t.get("winHits",0),"triHits":t.get("triHits",0)}
-
-# The score is an absolute percentage, not a difference from R0.
-def mean_roi(row):
-    if not row:return None
-    win,tri=row.get("winROI"),row.get("triROI")
-    if not all(isinstance(v,(int,float)) and math.isfinite(v) for v in (win,tri)):return None
-    return (win+tri)/2
-
-def research_score(candidate):
-    return mean_roi(totals(candidate.get("development")))
-
-def ranked_for_research(report):
-    def key(c):
-        value=research_score(c)
-        return (-value if value is not None else math.inf,c["id"])
-    return sorted(report.get("ranked") or [],key=key)
-
-def best_for_research(report):
-    records=ranked_for_research(report)
-    previous=report.get("champion")
-    if previous and research_score(previous) is not None:
-        if not records or research_score(records[0]) is None or research_score(previous)>research_score(records[0]):
-            return previous
-    return records[0] if records else previous
+    return read_json(p,default)
 
 def compact(c,number=None):
     if not c:return None
@@ -73,16 +41,6 @@ def baselines(report,round_path=None):
         return {str(y):totals(load(round_path/f"{y}.json",{}).get("totals",{}).get("baseline"))
                 for y in report.get("developmentYears",[])+report.get("checkYears",[])}
     return {str(y):totals(t) for y,t in report.get("baseline",{}).get("yearly",{}).items()}
-
-def total_score(candidate,base=None):
-    years=candidate.get("yearly",{})
-    if not years or (base is not None and set(years)!=set(base)) or any(not v for v in years.values()):return None
-    values=[]
-    for kind in ("win","tri"):
-        stake=sum(v[kind+"Stake"] for v in years.values())
-        if not stake or any(v.get(kind+"ROI") is None for v in years.values()):return None
-        values.append(sum(v[kind+"Stake"]*v[kind+"ROI"] for v in years.values())/stake)
-    return sum(values)/2
 
 def theory_numbers(number,plan):
     # JSON preserves the immutable plan's insertion order (generation order).

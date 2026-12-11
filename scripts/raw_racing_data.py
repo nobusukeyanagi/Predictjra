@@ -13,6 +13,7 @@ from urllib.request import Request,urlopen
 import build_history_cache as facts
 from raw_acquisition_gate import source_revision
 from core.policy import BASE_RESEARCH_START, RETRY_INTERVAL
+from core.json_io import read_json, write_json, atomic_write_bytes
 
 ROOT=Path(__file__).resolve().parents[1]
 CACHE=ROOT/"data/history_cache"
@@ -27,10 +28,9 @@ REQUIRED=("horse_name","horse_id","sex_age","weight_carried","jockey","trainer",
 PERFORMANCE=("time","last_3f","passing_order","popularity","win_odds","track_condition")
 def now():return datetime.now(timezone.utc).isoformat()
 def load(p,default=None):
-    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else default
+    return read_json(p,default)
 def write(p,d):
-    p.parent.mkdir(parents=True,exist_ok=True);tmp=p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(d,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False)+"\n",encoding="utf-8");tmp.replace(p)
+    write_json(p,d,sort_keys=True)
 def shard(day):return STORE/"days"/day[:4]/(day+".json.gz")
 def read_day(day):
     p=shard(day)
@@ -39,7 +39,7 @@ def save_day(day,records):
     p=shard(day);p.parent.mkdir(parents=True,exist_ok=True)
     data=gzip.compress(json.dumps(records,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False).encode(),mtime=0)
     if p.exists() and p.read_bytes()==data:return
-    tmp=p.with_suffix(".tmp");tmp.write_bytes(data);tmp.replace(p)
+    atomic_write_bytes(p,data)
 def clean(v):
     if v is None:return ""
     s=unicodedata.normalize("NFKC",str(v)).strip()

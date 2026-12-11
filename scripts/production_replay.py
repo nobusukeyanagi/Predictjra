@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse, hashlib, json, re, subprocess
 from copy import deepcopy
 from pathlib import Path
+from core.json_io import read_json, write_json
 import settlement_rules as settlement
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -14,13 +15,10 @@ R0="unified-d3-main-v1"
 VERSION="public-replay-v1"
 
 def load(p,default=None):
-    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else default
+    return read_json(p,default)
 
 def write(p,data):
-    p.parent.mkdir(parents=True,exist_ok=True)
-    raw=(json.dumps(data,ensure_ascii=False,separators=(",",":"),allow_nan=False)+"\n").encode()
-    if len(raw)>=90*1024*1024:raise ValueError(f"File too large: {p}")
-    temp=p.with_suffix(".tmp");temp.write_bytes(raw);temp.replace(p)
+    write_json(p,data,max_bytes=90*1024*1024)
 
 def groups():
     index=load(ROOT/"data/history_years/index.json",{"years":[]})

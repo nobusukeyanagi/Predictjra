@@ -6,14 +6,12 @@ from datetime import date,timedelta,datetime,timezone
 from pathlib import Path
 import research_period as period
 from core.policy import RETRY_INTERVAL
+from core.json_io import write_json
 
 ROOT=period.ROOT
 BASE=ROOT/period.REL
 def save(path,data):
-    path.parent.mkdir(parents=True,exist_ok=True)
-    tmp=path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data,ensure_ascii=False,separators=(",",":"),allow_nan=False)+"\n",encoding="utf-8")
-    tmp.replace(path)
+    write_json(path,data)
 
 def all_dates(year):
     first=date(year,1,1)

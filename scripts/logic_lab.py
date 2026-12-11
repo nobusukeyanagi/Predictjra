@@ -8,6 +8,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier
+from core.json_io import read_json, write_json
 import settlement_rules as settlement
 from single_win_d2 import race_feature_rows
 from single_win_d3 import D3Model, D3Policy, choose_main, legacy_fallback_scores
@@ -40,13 +41,10 @@ GRID=[dict(family=f,danger=d,pool=p,main=m,tri=t)
 def key(s):
     return f"{s['family']}-{'exclude' if s['danger'] else 'allow'}-{s['pool']}-{s['main']}-tri{s['tri']:.2f}"
 
-def load(p): return json.loads(p.read_text(encoding="utf-8"))
+def load(p): return read_json(p)
 
 def write(p,obj):
-    p.parent.mkdir(parents=True,exist_ok=True)
-    tmp=p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(obj,ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding="utf-8")
-    tmp.replace(p)
+    write_json(p,obj,indent=2)
 
 def source(commit,path):
     return json.loads(subprocess.check_output(["git","show",f"{commit}:{path}"],cwd=ROOT))

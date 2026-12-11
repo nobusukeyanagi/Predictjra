@@ -18,7 +18,7 @@ import logic_lab as old
 import research_period as extension
 from core.policy import (BASE_RESEARCH_START, BASE_RESEARCH_YEARS, METRICS, MIN_TRAIN_RACES,
                          REFIT_DATES, CATEGORY_SIZE, ELITE_LIMIT, RESEARCH_CATEGORIES, research_year, validation_year)
-from build_lab_dashboard import mean_roi, research_score, ranked_for_research, best_for_research
+from core.research_metrics import mean_roi, research_score, ranked_for_research, best_for_research
 import theory_lab as theory
 import unified_main as unified
 import settlement_rules as settlement

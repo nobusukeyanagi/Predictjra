@@ -1,6 +1,7 @@
 """Research extension policy and immutable verified-year registry (stdlib only)."""
 import json
 from core.policy import BASE_RESEARCH_START
+from core.json_io import read_json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 REL="data/history_cache/research_extension"
@@ -9,7 +10,7 @@ PRODUCTION="data/history_cache/continuous_lab/promotion/production.json"
 # JRA official annual race counts: https://www.jra.go.jp/company/about/outline/growth/kyoso/
 COUNTS=dict(zip(range(2000,2022),(3451,3448,3452,3451,3452,3446,3453,3453,3452,3453,3454,3453,3454,3454,3451,3454,3454,3455,3454,3452,3456,3456)))
 def load(path,default):
-    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else default
+    return read_json(path,default)
 def adopted_count(config):
     return len({e["id"] for e in config.get("events",[]) if e.get("event")=="promote"})
 def target_start(config):

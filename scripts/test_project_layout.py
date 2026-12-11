@@ -96,3 +96,40 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def test_shared_json_and_metrics():
+    import json
+    from tempfile import TemporaryDirectory
+    from core.json_io import read_json, write_json
+    from core.research_metrics import total_score
+    from build_lab_dashboard import total_score as dashboard_score
+    assert dashboard_score is total_score
+    with TemporaryDirectory() as tmp:
+        path=Path(tmp)/"nested"/"data.json"
+        assert read_json(path,{})=={}
+        try:read_json(path)
+        except FileNotFoundError:pass
+        else:raise AssertionError("Missing required JSON accepted")
+        value={"z":"日本語","a":[1,2]}
+        for options in ({},{"sort_keys":True},{"indent":2}):
+            write_json(path,value,**options)
+            expected={"ensure_ascii":False,"allow_nan":False,**options}
+            if "indent" not in options:expected["separators"]=(",",":")
+            assert path.read_bytes()==(json.dumps(value,**expected)+"\n").encode()
+            assert read_json(path)==value
+        original=path.read_bytes()
+        for obj,options in (({"nan":float("nan")},{}),(value,{"max_bytes":1})):
+            try:write_json(path,obj,**options)
+            except ValueError:pass
+            else:raise AssertionError("Invalid JSON accepted")
+            assert path.read_bytes()==original
+        path.write_text("{",encoding="utf-8")
+        try:read_json(path,{})
+        except ValueError:pass
+        else:raise AssertionError("Corrupt JSON treated as missing")
+        assert not list(path.parent.glob("*.tmp"))
+    print("PASS shared JSON byte compatibility and failure isolation")
+
+if __name__=="__main__":
+    test_shared_json_and_metrics()
