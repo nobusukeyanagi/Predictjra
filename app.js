@@ -23,14 +23,8 @@ function resultRoleClass(no, race, prediction) {
   const horseNo = Number(no);
   const main = Number(prediction?.axes?.[0]);
   const second = Number(prediction?.axes?.[1]);
-  const danger = new Set([
-    ...(Array.isArray(race?.danger) ? race.danger : []),
-    ...(Array.isArray(race?.prediction?.excluded) ? race.prediction.excluded : []),
-    ...(Array.isArray(prediction?.excluded) ? prediction.excluded : [])
-  ].map(Number));
   if (horseNo === main) return 'result-role-main';
   if (horseNo === second) return 'result-role-second';
-  if (danger.has(horseNo)) return 'result-role-danger';
   return '';
 }
 
