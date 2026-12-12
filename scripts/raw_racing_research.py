@@ -111,7 +111,27 @@ def eligible_races(days):
             hs=(race.get("modelMeta") or {}).get("indexDetail",{}).get("horses",[])
             if len(hs)>=3:yield day,race,hs
 
-def score_index_race(config,day,race,hs,history,context,model):
+# Separate one-hot classes, including obstacle grades and explicit unknown.
+# Keep the original feature layout (especially market_proxy) unchanged.
+RACE_CLASSES=("新","未","1勝","2勝","3勝","OP","L","GI","GII","GIII","JGI","JGII","JGIII",None)
+def race_class_vector(value):
+    value=value if value in RACE_CLASSES else None
+    return [float(value==c) for c in RACE_CLASSES]
+
+def race_class_lookup(read_day,day,race):
+    from race_grade_backfill import known
+    lookup=getattr(read_day,"race_grade",None)
+    return lookup(day,race) if lookup else known(race)
+
+def class_features(mode,current,horse,history):
+    x=race_class_vector(current)
+    if mode=="transition":
+        rows=history.get(raw.name(horse.get("name")),[])
+        if len({r["horse_id"] for r in rows if r.get("horse_id")})>1:rows=[]
+        x+=race_class_vector(rows[-1].get("_researchClass") if rows else None)
+    return x
+
+def score_index_race(config,day,race,hs,history,context,model,grade_lookup=None):
     source=config.get("source","raw")
     raw_x=[features(day,race,h,history) for h in hs]
     xx=[feature_subset(x,config["featureMode"]) for x in raw_x]
@@ -123,6 +143,10 @@ def score_index_race(config,day,race,hs,history,context,model):
         elif source=="hybrid":xx=[x+z for x,z in zip(xx,recalc)]
         elif source=="index-blend":xx=[x[:7]+e+z for x,e,z in zip(raw_x,existing,recalc)]
         elif source=="full":xx=[x+e+z for x,e,z in zip(xx,existing,recalc)]
+    mode=config.get("raceClassMode")
+    if mode:
+        current=grade_lookup(day,race) if grade_lookup else race_class_lookup(None,day,race)
+        xx=[x+class_features(mode,current,h,history) for x,h in zip(xx,hs)]
     probabilities=None
     if model:
         w,p=model;x=np.asarray(xx);pw=w.predict_proba(x)[:,1];pp=p.predict_proba(x)[:,1];market=market_proxy(raw_x)
@@ -156,6 +180,8 @@ def walk_forward_index_scores(config,days,read_day,*,target_day=None,pending_day
     history=defaultdict(list);training=[];wins=[];places=[];last_fit=-100;model=None
     source=config.get("source","raw");context=ix.Context() if source in ("recalculated","hybrid","index-blend","full") else None
     completed_count=0
+    class_mode=config.get("raceClassMode")
+    grade_lookup=(lambda day,race:race_class_lookup(read_day,day,race)) if class_mode else None
     pending_days=set(pending_days)
     for day,races in days.items():
         i=completed_count
@@ -170,7 +196,7 @@ def walk_forward_index_scores(config,days,read_day,*,target_day=None,pending_day
                 hs=(race.get("modelMeta") or {}).get("indexDetail",{}).get("horses",[])
                 if old.excluded(race) or not race.get("prediction") or len(hs)<3:
                     raise ValueError("Missing target prediction inputs")
-                return hs,score_index_race(config,day,race,hs,history,context,model)[0]
+                return hs,score_index_race(config,day,race,hs,history,context,model,grade_lookup)[0]
             capture_target(score_target)
             return
         pending=[]
@@ -178,7 +204,7 @@ def walk_forward_index_scores(config,days,read_day,*,target_day=None,pending_day
             if old.excluded(race) or not race.get("prediction"):continue
             hs=(race.get("modelMeta") or {}).get("indexDetail",{}).get("horses",[])
             if len(hs)<3:continue
-            entry,xx=score_index_race(config,day,race,hs,history,context,model)
+            entry,xx=score_index_race(config,day,race,hs,history,context,model,grade_lookup)
             yield entry
             # An unfinalized target is scored without consulting its result,
             # nonstarter labels or same-day raw records.
@@ -192,9 +218,12 @@ def walk_forward_index_scores(config,days,read_day,*,target_day=None,pending_day
         completed_count+=1
         for x,w,p in pending:training.append(x);wins.append(w);places.append(p)
         completed=[]
-        for rec in read_day(day).values():
+        day_classes={str(r["raceId"]):grade_lookup(day,r) for r in races} if class_mode=="transition" else {}
+        for rid,rec in read_day(day).items():
             if rec.get("conflicts"):continue
             records=list(rec.get("rows",{}).values())
+            if class_mode=="transition":
+                records=[{**r,"_researchClass":day_classes.get(str(rid))} for r in records]
             if context:records=context.enrich(records,day);completed.extend(records)
             for r in records:
                 if r.get("date")==day and r.get("horse_name") and r.get("horse_id") and raw.integer(r.get("finish_position")) is not None:
@@ -219,7 +248,8 @@ def evaluate_config(config,policies,days=None,read_day=None,score_cache=None,pre
     races=list(eligible_races(days))
     expected=[(day,race["raceId"],[int(h["no"]) for h in hs]) for day,race,hs in races]
     started=perf_counter()
-    key=cache_key(days,config,score_cache["rawIdentity"],score_cache["runtime"],MIN_TRAIN_ROWS) if score_cache else None
+    identity=(score_cache.get("gradeIdentity") if config.get("raceClassMode") else score_cache["rawIdentity"]) if score_cache else None
+    key=cache_key(days,config,identity,score_cache["runtime"],MIN_TRAIN_ROWS) if identity else None
     cached=load_scores(score_cache["directory"],key,expected) if key else None
     generated=[] if key and cached is None else None
     stream=iter(cached) if cached is not None else walk_forward_index_scores(config,days,read_day)

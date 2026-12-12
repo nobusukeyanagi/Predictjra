@@ -23,4 +23,15 @@ def reader(root, commit):
                 return {rid:{"rows":facts.csv_rows(pair["result"]),"sources":[pair["source"]]}
                         for rid,pair in json.loads(p.stdout).items()}
         return {}
+    # Class is a pre-race fact; read the exact verified snapshot, not live files.
+    grades={}
+    def race_grade(day,race):
+        from race_grade_backfill import known,verified_grade
+        year=date.fromisoformat(day).year
+        if year not in grades:
+            rel=f"data/history_cache/race_grades/{year}.json"
+            p=subprocess.run(["git","show",commit+":"+rel],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+            grades[year]=json.loads(p.stdout) if p.returncode==0 else {}
+        return verified_grade(grades[year].get(str(race.get("raceId",""))),day) or known(race)
+    read_day.race_grade=race_grade
     return read_day

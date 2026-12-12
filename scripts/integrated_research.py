@@ -87,6 +87,10 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None,effective_seen=
                             cfg["algorithm"]=algorithm
                             cfg["window"]=min(cfg["window"],22000 if algorithm=="extra-trees" else 40000)
                             cfg["refit"]=16 if algorithm=="extra-trees" else max(cfg["refit"],12)
+                # Keep one comparison model per lineage; introduce pre-race
+                # class and class-transition features in the other two models.
+                if slot==1:cfg["raceClassMode"]="current"
+                elif slot==2:cfg["raceClassMode"]="transition"
                 # Exclude duplicate *model* settings even if policies differ.
                 model_key=lab.sha(effective_model_config(cfg))
                 if model_key in model_keys:continue
@@ -162,6 +166,7 @@ def advance_expanded(state,plan,read_year,root,directory,max_groups=None):
         from core.index_score_cache import raw_snapshot_identity
         score_cache={"directory":root/".ci-index-scores",
                      "rawIdentity":raw_snapshot_identity(root,plan["rawCommit"]),
+                     "gradeIdentity":raw_snapshot_identity(root,plan["rawCommit"],include_grades=True) if any(s["config"].get("raceClassMode") for s in specs.values()) else None,
                      "runtime":runtime}
     for cfg,items in pending[:max_groups]:
         started=perf_counter()

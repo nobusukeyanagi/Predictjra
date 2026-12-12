@@ -77,7 +77,7 @@ function theoryCell(c){
  details.append(node('summary','詳細'));
  if(features.length)details.append(node('div',features.join('・'),'lab-theory-features'));
  const s=c.spec||{};
- const labels={family:'モデル種別',main:'本命選定',winPower:'勝率係数',placePower:'3着以内率係数',edgePower:'期待値係数',directPower:'収益予測係数',minWinRatio:'本命候補の最低勝率比',jointPower:'組合せ確率係数',marketPower:'市場確率係数',second:'対抗市場補正',other:'相手市場補正',delta:'選定頭数増減',danger:'危険馬除外',context:'条件別補正',pairMode:'評価方式',config:'モデル設定',policy:'選馬設定',grammar:'評価式',source:'情報源',edge:'期待値補正',place:'3着以内率の市場補正',window:'学習データ上限',refit:'再学習間隔',leaves:'最大葉数',iterations:'学習反復数',regularization:'正則化',algorithm:'学習方式',structure:'評価構造',portfolioMix:'組合せ評価比重',featureMode:'特徴量構成',index:'指数算出設定'};
+ const labels={family:'モデル種別',main:'本命選定',winPower:'勝率係数',placePower:'3着以内率係数',edgePower:'期待値係数',directPower:'収益予測係数',minWinRatio:'本命候補の最低勝率比',jointPower:'組合せ確率係数',marketPower:'市場確率係数',second:'対抗市場補正',other:'相手市場補正',delta:'選定頭数増減',danger:'危険馬除外',context:'条件別補正',pairMode:'評価方式',config:'モデル設定',policy:'選馬設定',grammar:'評価式',source:'情報源',edge:'期待値補正',place:'3着以内率の市場補正',window:'学習データ上限',refit:'再学習間隔',leaves:'最大葉数',iterations:'学習反復数',regularization:'正則化',algorithm:'学習方式',structure:'評価構造',portfolioMix:'組合せ評価比重',featureMode:'特徴量構成',raceClassMode:'競走クラスの活用',index:'指数算出設定'};
  function addEntries(obj,depth=0){
   for(const [key,value] of Object.entries(obj)){
    const label=labels[key]||key;
@@ -232,6 +232,12 @@ function renderAdoption(d){
  ['研究評価が採用理論を上回る',scoreText(h.incumbentResearchScore),decisionScore(h.researchScore,c.researchImprovement),decision(c.researchImprovement)],
  ['判定評価が採用理論を上回る',scoreText(h.incumbentCheckScore),decisionScore(h.checkScore,c.checkImprovement),decision(c.checkImprovement)]
  ],'lab-historical-table');
+}
+
+function renderRoundSummary(d){
+ const host=$('lab-round-summary'),s=d.comparison?.roundSummary;
+ host.replaceChildren();host.hidden=!s?.text;
+ if(s?.text)host.append(node('h2','ラウンド'+s.round+' 総括'),node('p',s.text,'lab-round-summary-text'));
 }
 
 function renderRawRacing(d){
@@ -463,6 +469,7 @@ function render(d){
   renderHistory();chart([...(d.history||[])].sort((a,b)=>a.round-b.round));
  });
  updateSection('adoption',[d.shadow,d.comparison?.champion?.id,d.production?.events],()=>renderAdoption(d));
+ updateSection('roundSummary',d.comparison?.roundSummary,()=>renderRoundSummary(d));
  updateSection('parents',d.parentPools,()=>renderParentPools(d));
  updateSection('raw',d.rawRacing,()=>renderRawRacing(d));
  updateSection('production',d.production?.events,()=>renderProduction(d));

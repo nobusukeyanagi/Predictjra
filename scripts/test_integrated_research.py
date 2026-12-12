@@ -102,3 +102,14 @@ with TemporaryDirectory() as tmp:
         changed=set();lab.seen_specs({"sourceCommit":"frozen"},index_effective=changed,raw_commit="raw-corrected")
         assert not changed
 print("PASS effective index theory deduplication, raw snapshot isolation and unchanged 48 candidate count")
+
+# The class variants are present without changing the 24+24 index budget.
+for category in ("index-evolve","index-explore"):
+    configs={lab.sha(s["config"]):s["config"] for k,s in plan["specs"].items() if plan["categories"][k]==category}
+    assert {c.get("raceClassMode") for c in configs.values()} >= {"current","transition"}
+assert sum(raw.race_class_vector("GI"))==1
+assert raw.race_class_vector("GI")!=raw.race_class_vector("GII")
+assert raw.race_class_vector("not-known")==raw.race_class_vector(None)
+assert len(raw.class_features("transition","1勝",{"name":"test"},{}))==2*len(raw.RACE_CLASSES)
+assert len(raw.class_features("current","1勝",{"name":"test"},{}))==len(raw.RACE_CLASSES)
+print("PASS optional pre-race class features and model allocation")

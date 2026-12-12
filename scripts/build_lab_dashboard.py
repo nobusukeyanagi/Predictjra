@@ -7,6 +7,7 @@ The dashboard never edits the research or production data.
 from pathlib import Path
 from datetime import datetime, timezone
 import argparse, json, subprocess, math, re
+from statistics import median
 from core.policy import BASE_RESEARCH_YEARS, VALIDATION_START, LIVE_HISTORY_START, GROUP_SIZE, CATEGORY_SIZE, RESEARCH_CATEGORIES, research_year, validation_year
 from core.json_io import read_json
 from core.schema_versions import DASHBOARD_VERSION
@@ -19,6 +20,81 @@ INITIAL=ROOT/"data/history_cache/logic_lab/report.json"
 LEGACY_ROUNDS=8
 PUBLIC_ROUND_START=109
 
+
+CATEGORY_LABELS={"selection-evolve":"選馬理論進化","selection-explore":"選馬理論探索","index-evolve":"指数理論進化","index-explore":"指数理論探索"}
+
+def summary_evidence(round_no,report,candidates,base):
+    groups={}
+    for key in RESEARCH_CATEGORIES:
+        items=[c for c in candidates if c.get("category")==key and isinstance(c.get("score"),(int,float))]
+        if not items:continue
+        scores=[c["score"] for c in items]
+        checks=[c["checkScore"] for c in items if isinstance(c.get("checkScore"),(int,float))]
+        gaps={}
+        for y in map(str,report.get("developmentYears",[])):
+            for metric,label in (("winROI","単勝"),("triROI","三連単")):
+                ref=(base.get(y) or {}).get(metric)
+                vals=[(c["yearly"].get(y) or {}).get(metric) for c in items]
+                vals=[v for v in vals if isinstance(v,(int,float))]
+                if isinstance(ref,(int,float)) and len(vals)>=max(3,len(items)//2):
+                    gaps[y+"年"+label]=median(vals)-ref
+        groups[key]={"median":median(scores),"best":max(scores),"spread":max(scores)-min(scores),
+                     "check":median(checks) if checks else None,"gaps":gaps}
+    return {"round":round_no,"snapshot":report.get("sourceCommit"),"groups":groups}
+
+def round_summary(current,previous):
+    """Material changes only; never repeat counts, rank or the gate verdict."""
+    groups=current["groups"]
+    if not groups:return ""
+    comparable=[p for p in previous if p["snapshot"]==current["snapshot"]][-10:]
+    texts=[]
+    changes=[]
+    for key,g in groups.items():
+        prior=[p["groups"][key] for p in comparable if key in p["groups"]]
+        if len(prior)>=3:
+            delta=g["median"]-median([x["median"] for x in prior])
+            top=g["best"]-max(x["best"] for x in prior)
+            changes.append((abs(delta),key,delta,top,prior))
+    changes.sort(reverse=True)
+    for _,key,delta,top,prior in changes[:2]:
+        label=CATEGORY_LABELS[key]
+        if abs(delta)>=1:
+            text=f"{label}の研究評価中央値は、同一データの直近{len(prior)}回の中央値に対し{abs(delta):.2f}ポイント{'上昇' if delta>0 else '低下'}した。"
+            if top>=.5:text+=f"首位水準も過去{len(prior)}回の最高値を{top:.2f}ポイント更新しており、区分全体の改善と上限の伸長が同時に見られる。" if delta>0 else f"一方で最高水準は{top:.2f}ポイント更新しており、区分内の成績差が拡大している可能性がある。"
+            elif delta>0:text+="ただし最高水準の明確な更新はなく、上限の突破よりも候補全体の底上げが中心となっている。"
+            texts.append(text)
+    validations=[]
+    for key,g in groups.items():
+        prior=[p["groups"][key]["check"] for p in comparable if key in p["groups"] and p["groups"][key]["check"] is not None]
+        if len(prior)>=3 and g["check"] is not None:
+            delta=g["check"]-median(prior)
+            if abs(delta)>=1:validations.append((abs(delta),key,delta,len(prior)))
+    if validations:
+        _,key,delta,n=max(validations)
+        texts.append(f"{CATEGORY_LABELS[key]}では判定評価の中央値が直近{n}回の水準から{abs(delta):.2f}ポイント{'改善' if delta>0 else '悪化'}した。研究期間の伸びが判定期間にも再現するかを引き続き見極める必要がある。")
+    weaknesses=[]
+    for key,g in groups.items():
+        for metric,gap in g["gaps"].items():
+            previous_gaps=[p["groups"].get(key,{}).get("gaps",{}).get(metric) for p in comparable]
+            previous_gaps=[v for v in previous_gaps if v is not None]
+            if gap<=-5 and len(previous_gaps)>=3 and sum(v<=-5 for v in previous_gaps)>=len(previous_gaps)*.7:
+                weaknesses.append((gap,key,metric,median(previous_gaps)))
+    if weaknesses:
+        gap,key,metric,prior=min(weaknesses)
+        trend=gap-prior
+        texts.append(f"{CATEGORY_LABELS[key]}の{metric}は比較基準を中央値で{abs(gap):.2f}ポイント下回る弱点が継続している。"+(f"過去の中央値より{abs(trend):.2f}ポイント{'改善' if trend>0 else '悪化'}している。" if abs(trend)>=1 else "同じ条件での収益性改善が課題となる。"))
+    if not texts:
+        if len(comparable)<3:
+            return "同一データで比較できる過去ラウンドがまだ少なく、時系列の改善・停滞を判断できる段階ではない。"
+        return f"同一データの直近{len(comparable)}ラウンドとの比較では、区分別の中央値に大きな変化は確認できなかった。短期的な変動を成長傾向とみなさず、継続した検証結果から判断する。"
+    result=""
+    for t in texts:
+        if len(result)+len(t)>350:
+            for sentence in t.split("。"):
+                if sentence and len(result)+len(sentence)+1<=350:result+=sentence+"。"
+            break
+        result+=t
+    return result
 
 def public_round(number):
     """Public numbering only; never use to locate a frozen research record."""
@@ -125,7 +201,7 @@ def build():
     from research_maintenance import pause_after
     maintenance_boundary=pause_after(ROOT)
     maintenance_paused=bool(s and maintenance_boundary is not None and current>maintenance_boundary)
-    rounds=[];history=[];verified_candidates=0;year_checks=0
+    rounds=[];history=[];summary_history=[];verified_candidates=0;year_checks=0
     paths=[((int(p.parent.name)-1)*LEGACY_ROUNDS+int(p.name)+1,p)
            for p in (STORE/"epochs").glob("*/*") if p.is_dir() and p.name.isdigit() and p.parent.name.isdigit()]
     paths.extend((int(p.name),p) for p in (STORE/"rounds").glob("*") if p.is_dir() and p.name.isdigit())
@@ -172,13 +248,14 @@ def build():
             base=baselines(report,rp)
             ranked=ranked_for_research(report) if number==latest_number else (report.get("ranked") or [])
             # Historical selections and actual decisions remain as recorded; all scores use the new formula.
-            first_compact=None
+            first_compact=None;summary_candidates=[]
             for idx,item in enumerate(ranked):
                 candidate=compact(item,numbers.get(item["id"]) or first_numbers.get(item["id"]))
                 candidate["totalScore"]=total_score(candidate,base)
                 entry={"round":public_round(number),"champion":candidate,"baseline":base,"sourceCommit":report.get("sourceCommit")}
                 check_years=[str(y) for y in report.get("checkYears",[])]
                 candidate["checkScore"]=total_score({"yearly":{y:candidate["yearly"].get(y) for y in check_years}})
+                summary_candidates.append(candidate)
                 parent=parent_by_id.get(item["id"])
                 if parent and match_parent_record(parent,candidate,report.get("researchManifest",{}).get("historicalFingerprint")):
                     parent_matches[item["id"]]={"theoryNumber":candidate["theoryNumber"],"checkScore":candidate["checkScore"]}
@@ -195,7 +272,11 @@ def build():
                 if selected:
                     first_compact=compact(selected,numbers.get(selected["id"]) or first_numbers.get(selected["id"]))
                     first_compact["totalScore"]=total_score(first_compact,base)
+            evidence=summary_evidence(public_round(number),report,summary_candidates,base)
+            summary=round_summary(evidence,summary_history)
+            summary_history.append(evidence)
             history.append({"round":public_round(number),"candidateCount":report.get("candidateCount"),
+                            "summary":summary,
                             "champion":first_compact,"sourceCommit":report.get("sourceCommit"),
                             "adoptionStatus":decision.get("status") if first_compact and decision.get("id")==first_compact["id"] else None})
         if number==current:
@@ -224,7 +305,10 @@ def build():
                     "overallBest":overall_best,"validationBest":validation_best,"baseline":baseline,"candidates":candidates,
                     "sourceCommit":latest.get("sourceCommit"),"researchYears":research_years,"gate":champion.get("gate") if champion else None}
     else:comparison=None
-    if comparison:comparison["validationEnd"]=validation_end(report)
+    if comparison:
+        comparison["validationEnd"]=validation_end(report)
+        entry=next((h for h in reversed(history) if h["round"]==public_round(round_number(report))),None)
+        if entry:comparison["roundSummary"]={"round":entry["round"],"text":entry["summary"]}
     try:
         updated=subprocess.check_output(["git","log","-1","--format=%cI","--","data/history_cache/continuous_lab","data/history_cache/logic_lab"],cwd=ROOT,text=True).strip() or None
     except subprocess.SubprocessError:updated=None

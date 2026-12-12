@@ -39,3 +39,13 @@ assert compare_grade("GI","OP","OP")==("GI",[])
 assert compare_grade("GI","GII","OP")==("GI",[{"source":"verified","grade":"GII"}])
 assert compare_grade(None,"3勝","2勝")==("3勝",[{"source":"existing","grade":"2勝"}])
 print("PASS grade source outcome classification and disagreement audit")
+
+from build_lab_dashboard import round_summary
+g={"median":80,"best":90,"spread":15,"check":70,"gaps":{"2022年三連単":-10}}
+past=[{"round":i,"snapshot":"same","groups":{"selection-evolve":g}} for i in range(1,5)]
+current={"round":5,"snapshot":"same","groups":{"selection-evolve":{**g,"median":83,"best":92,"check":72}}}
+summary=round_summary(current,past)
+assert "3.00ポイント上昇" in summary and "2022年三連単" in summary
+assert len(summary)<=350 and "採用には" not in summary and "96理論" not in summary
+assert "比較できる" in round_summary({**current,"snapshot":"different"},past)
+print("PASS round summary uses comparable actual data")

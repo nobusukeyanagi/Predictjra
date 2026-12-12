@@ -14,12 +14,13 @@ MAX_COMPRESSED = 64 * 1024 * 1024
 MAX_RAW = 256 * 1024 * 1024
 
 
-def raw_snapshot_identity(root, commit):
+def raw_snapshot_identity(root, commit, include_grades=False):
     # Git tree objects preserve the actual bytes and ordering of source rows.
     # Ignore unrelated checkpoint commits, not changes to raw/extension inputs.
-    data = subprocess.check_output(
-        ["git", "ls-tree", commit, "--", "data/history_cache/raw_racing/days",
-         "data/history_cache/research_extension"], cwd=root)
+    paths=["data/history_cache/raw_racing/days","data/history_cache/research_extension"]
+    if include_grades:
+        paths.extend(f"data/history_cache/race_grades/{y}.json" for y in range(2000,2100))
+    data = subprocess.check_output(["git","ls-tree",commit,"--",*paths],cwd=root)
     return hashlib.sha256(data).hexdigest()
 
 
