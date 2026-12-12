@@ -87,10 +87,10 @@ def test_frontend_contract() -> None:
         assert token in app, token
 
     assert "単対" not in app and "本対" not in app
+    assert "result-role-danger" not in app + css
     for klass in (
         "result-role-main",
         "result-role-second",
-        "result-role-danger",
         "payout-rate",
         "no-prediction-label",
     ):
