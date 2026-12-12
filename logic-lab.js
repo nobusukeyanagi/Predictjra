@@ -136,7 +136,7 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
  const width=Math.max(300,Math.round(host.clientWidth||640)),left=width<450?92:120,right=width-16;
  const categorySize=d.periods?.categorySize||24;
  const top=8,step=32/categorySize,slots=groups.map(g=>g.plotted.length||categorySize),axisY=top+slots.reduce((a,b)=>a+b,0)*step+6,height=axisY+19;
- const {svg,add}=svgChart(width,height,'4研究区分の'+label+'分布。点は各理論、実線は中央値、破線は採用理論、金色の輪は選出理論。');
+ const {svg,add}=svgChart(width,height,'4研究区分の'+label+'分布。点は各理論、実線は区分中央値、破線は採用理論、金色の輪は選出理論。');
  const x=v=>left+(v-min)/(max-min)*(right-left);
  const tickStep=Math.max(10,Math.ceil((max-min)/(width<450?6:12)/10)*10);
  const ticks=[];for(let v=min;v<=max;v+=tickStep)ticks.push(v);if(ticks.at(-1)!==max)ticks.push(max);
@@ -167,7 +167,7 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
  });
  host.append(svg);
  const legend=node('div',null,'lab-chart-legend');
- for(const [symbol,label,cls] of [['●','研究理論','lab-dist-dot'],['┃','中央値','lab-dist-median'],['┊','採用理論','lab-dist-adopted'],['◎','選出理論','lab-dist-selected']]){
+ for(const [symbol,label,cls] of [['●','研究理論','lab-dist-dot'],['┃','区分中央値','lab-dist-median'],['┊','採用理論','lab-dist-adopted'],['◎','選出理論','lab-dist-selected']]){
   if(label==='採用理論'&&!Number.isFinite(adopted))continue;
   const item=node('span');item.append(node('span',symbol,cls),document.createTextNode(' '+label));legend.append(item);
  }
