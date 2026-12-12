@@ -532,10 +532,23 @@ def parse_entries_netkeiba(html: str) -> list[dict]:
 
 
 def fetch_entries(race_id: str, target: date) -> tuple[list[dict], str]:
+    from jra_live_fallback import fetch_official, official_entries, keibalab_url, SEEDS
+    if target.strftime("%Y%m%d") in SEEDS:
+        try:
+            html, url = fetch_official(race_id, target, request_html)
+            entries, _ = normalize_entry_frames(official_entries(html, race_id, target))
+            print(f"ENTRIES {race_id} source={url} horses={len(entries)}")
+            return entries, url
+        except Exception as exc:
+            print(f"JRA_CARD_FALLBACK {race_id}: {exc}")
     attempts = [
         ("jbis", jbis_url(target, race_id), parse_entries_jbis, "https://www.jbis.or.jp/"),
         ("sportsnavi", sports_url(race_id), parse_entries_sportsnavi, "https://sports.yahoo.co.jp/keiba/"),
-        ("netkeiba", netkeiba_url(race_id), parse_entries_netkeiba, "https://race.netkeiba.com/"),
+        ("netkeiba-card", f"{NETKEIBA_BASE}/race/shutuba.html?race_id={race_id}", parse_entries_netkeiba, NETKEIBA_BASE+"/"),
+        ("netkeiba", netkeiba_url(race_id), parse_entries_netkeiba, NETKEIBA_BASE+"/"),
+        ("netkeiba-mobile", f"https://race.sp.netkeiba.com/race/shutuba.html?race_id={race_id}", parse_entries_netkeiba, "https://race.sp.netkeiba.com/"),
+        ("keibalab", keibalab_url(race_id,target), parse_entries_sportsnavi, "https://www.keibalab.jp/"),
+        ("keibalab-pc", keibalab_url(race_id,target,host="pc.keibalab.jp"), parse_entries_sportsnavi, "https://pc.keibalab.jp/"),
     ]
 
     errors: list[str] = []
@@ -945,11 +958,24 @@ def confirm_cancelled_race(race_id: str, target: date) -> tuple[bool, str]:
 
 
 def fetch_result(race_id: str, target: date) -> tuple[dict | None, str]:
+    from jra_live_fallback import fetch_official, keibalab_url, SEEDS
+    if target.strftime("%Y%m%d") in SEEDS:
+        try:
+            html, url = fetch_official(race_id, target, request_html, result=True)
+            result = parse_result_generic(html)
+            validate_result_payload(result, race_id)
+            print(f"RESULT_FETCH {race_id} source={url}")
+            return result, url
+        except Exception as exc:
+            print(f"JRA_RESULT_FALLBACK {race_id}: {exc}")
     attempts = [
         ("jbis", jbis_url(target, race_id, result=True), parse_result_generic, "https://www.jbis.or.jp/"),
         ("sportsnavi", sports_url(race_id, result=True), parse_result_generic, "https://sports.yahoo.co.jp/keiba/"),
         ("netkeiba", netkeiba_url(race_id, result=True), parse_result_netkeiba, "https://race.netkeiba.com/"),
         ("netkeiba-db", f"https://db.netkeiba.com/race/{race_id}/", parse_result_netkeiba, "https://db.netkeiba.com/"),
+        ("netkeiba-mobile", f"https://race.sp.netkeiba.com/?pid=race_result&race_id={race_id}", parse_result_netkeiba, "https://race.sp.netkeiba.com/"),
+        ("keibalab", keibalab_url(race_id,target,True), parse_result_generic, "https://www.keibalab.jp/"),
+        ("keibalab-pc", keibalab_url(race_id,target,True,host="pc.keibalab.jp"), parse_result_generic, "https://pc.keibalab.jp/"),
     ]
 
     errors: list[str] = []
