@@ -200,6 +200,7 @@ async function main(){
     const tableFonts="(()=>{const cells=[...document.querySelectorAll('.lab-scroll table :is(th,td)')];const sizes=[...new Set(cells.map(x=>getComputedStyle(x).fontSize))];return sizes.length===1&&sizes[0]==='13px'&&[...document.querySelectorAll('.lab-parent-scores')].every(x=>getComputedStyle(x).fontSize==='11px')})()";
     assert.ok(await evaluate(tableFonts),'desktop table typography');
     await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+    assert.ok(await evaluate("(()=>{const grid=document.querySelector('#lab-kpis'),tiles=[...grid.querySelectorAll('.lab-kpi')],rects=tiles.map(x=>x.getBoundingClientRect());return tiles.length===4&&rects.every(r=>Math.abs(r.top-rects[0].top)<1&&Math.abs(r.width-rects[0].width)<1)&&grid.scrollWidth<=grid.clientWidth+1&&rects[3].right<=innerWidth+1})()"),'mobile research KPI tiles must fit in one row of four equal columns');
     const mobileAligned=await evaluate(alignedTables);
     checkAligned(mobileAligned);
     assert.ok(!mobileAligned.fits,'mobile tables should scroll rather than compress');
