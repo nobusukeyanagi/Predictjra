@@ -160,12 +160,17 @@ def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
             if horses != list(range(1, field_size + 1)):
                 raise ValueError(f"incomplete horse-number sequence: {horses}")
 
-            rich_card, rich_source = fetch_rich_card(
-                race_id,
-                base_entries,
-                legacy.request_html,
-                legacy.selenium_html,
-            )
+            from jra_live_fallback import fetch_official, official_rich_card
+            try:
+                rich_card, rich_source = fetch_rich_card(
+                    race_id, base_entries, legacy.request_html, legacy.selenium_html,
+                )
+            except Exception as original:
+                try:
+                    official, rich_source = fetch_official(race_id,target,legacy.request_html)
+                    rich_card = official_rich_card(official,race_id,target,base_entries)
+                except Exception as alternate:
+                    raise RuntimeError(f"rich card: {original}; official fallback: {alternate}") from alternate
             rich_card["targetDate"] = target.isoformat()
             race_name = str(rich_card.get("raceName") or "")
 
@@ -471,7 +476,7 @@ def result_day(data: dict, target: date, diagnostics: dict) -> int:
                 race["prediction"] = None
                 race["danger"] = []
                 race["predictionDisabled"] = True
-                race["predictionDisabledReason"] = "新馬戦"
+                race["predictionDisabledReason"] = race.get("predictionDisabledReason") or "新馬戦"
                 race["status"] = "result-only"
                 race["payout"] = 0
                 race["stake"] = 0
