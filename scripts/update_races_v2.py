@@ -49,8 +49,29 @@ def is_debut_race_record(race: dict | None) -> bool:
     return "新馬" in title or "新馬" in race_name
 
 
-def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
-    ids, discovery_source = legacy.discover_race_ids(target)
+def before_race_day(target):
+    now = datetime.now(JST)
+    return target > now.date() or (target == now.date() and now.hour < 9)
+
+
+def pending_card(rid, source, existing=None, entries=None, entry_source=None):
+    venue, no = legacy.race_meta(rid)
+    race = dict(existing or {})
+    race.update(raceId=rid, venue=venue, raceNo=no, prediction=None, danger=[],
+                predictionDisabled=True, predictionDisabledReason="情報取得中",
+                status="pending", stake=0, winStake=0, winReturn=0, payout=0,
+                winMain=None, result=None)
+    race["dataSources"] = {**race.get("dataSources", {}), "discovery": source}
+    if entries:
+        entries, _ = legacy.normalize_entry_frames(entries)
+        race.update(horseCount=len(entries), horseFrames=legacy.jra_frame_map(len(entries)),
+                    horseNames={str(e["horse"]):e["name"] for e in entries if e.get("name")})
+        race["dataSources"]["entries"] = entry_source
+    return race
+
+
+def prepare_day(data: dict, target: date, diagnostics: dict, *, progressive=False, discovery=None) -> int:
+    ids, discovery_source = discovery if discovery is not None else legacy.discover_race_ids(target)
     diagnostics["discoveredRaceIds"] = ids
     diagnostics["discoverySource"] = discovery_source
     if not ids:
@@ -59,6 +80,8 @@ def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
 
     day = legacy.find_day(data, target, create=True)
     existing = {r["raceId"]: r for r in day["races"]}
+    if progressive:
+        ids = sorted(set(ids) | set(existing))
     staged: list[dict] = []
     errors: list[dict] = []
     debut_ids: set[str] = set()
@@ -77,6 +100,13 @@ def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
 
     for race_id in ids:
         existing_race = existing.get(race_id)
+        if progressive and existing_race and (existing_race.get("prediction") or existing_race.get("result") or existing_race.get("predictionDisabledReason") == "新馬戦"):
+            continue
+        # Conservative cutoff: do not generate picks after a race day may start.
+        if progressive and not before_race_day(target):
+            continue
+        base_entries = None
+        entry_source = None
         current_prediction = bool(
             existing_race
             and existing_race.get("prediction")
@@ -326,6 +356,8 @@ def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
             errors.append(error)
             diagnostics["races"].append(error)
             print(f"ERROR prepare {race_id}: {exc}")
+            if progressive:
+                staged.append(pending_card(race_id, discovery_source, existing_race, base_entries, entry_source))
 
     diagnostics["prepareErrors"] = errors
 
@@ -347,7 +379,7 @@ def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
     }
     staged_ids = {r["raceId"] for r in staged}
     missing = set(ids) - already_ok - staged_ids
-    if missing:
+    if missing and not progressive:
         diagnostics["publishBlocked"] = True
         diagnostics["missingRaceIds"] = sorted(missing)
         raise RuntimeError(
@@ -362,10 +394,13 @@ def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
             new_races.append(staged_map[rid])
         elif rid in existing:
             new_races.append(existing[rid])
+        elif progressive:
+            new_races.append(pending_card(rid, discovery_source))
 
     bad_frames = [
         r.get("raceId", "?") for r in new_races
-        if not legacy.horse_frame_map_complete(
+        if not (progressive and r.get("predictionDisabledReason") == "情報取得中")
+        and not legacy.horse_frame_map_complete(
             r.get("horseFrames"), r.get("horseCount")
         )
     ]
@@ -380,6 +415,12 @@ def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
     # Prepare all new cards before a single adopted-runtime invocation.
     # Preserve existing published picks; only the newly unified rows enter.
     targets=[r for r in promoted_targets if not r.get("result") and not (r.get("modelMeta") or {}).get("labProduction")]
+    if progressive and not before_race_day(target):
+        # The fetch may cross the cutoff. Discard newly computed predictions.
+        for i, row in enumerate(new_races):
+            if row.get("prediction") and not existing.get(row["raceId"], {}).get("prediction"):
+                new_races[i] = pending_card(row["raceId"], discovery_source, existing.get(row["raceId"]))
+        targets = []
     if targets:
         from promotion_gate import live_context as promoted_context, apply_live as promoted_apply
         lab_context=promoted_context(data,target.isoformat(),targets)
@@ -391,9 +432,13 @@ def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
     day["races"] = new_races
     diagnostics["debutResultOnlyRaceIds"] = sorted(debut_ids)
     diagnostics["publishBlocked"] = False
+    if progressive:
+        diagnostics["missingRaceIds"] = [r["raceId"] for r in new_races if r.get("predictionDisabledReason") == "情報取得中"]
+        diagnostics["partial"] = bool(diagnostics["missingRaceIds"])
+        return sum(existing.get(r["raceId"]) != r for r in new_races)
     return len(staged)
 
-def result_day(data: dict, target: date, diagnostics: dict) -> int:
+def result_day(data: dict, target: date, diagnostics: dict, *, progressive=False) -> int:
     day = legacy.find_day(data, target, create=False)
     if not day or not day.get("races"):
         diagnostics["publishBlocked"] = True
@@ -415,6 +460,9 @@ def result_day(data: dict, target: date, diagnostics: dict) -> int:
         try:
             debut = is_debut_race_record(race) or race.get("predictionDisabled") is True
             prediction = race.get("prediction")
+            if progressive and not prediction and not is_debut_race_record(race):
+                debut = True  # result-only, never synthesize a historical prediction
+                race["predictionDisabledReason"] = "事前予想未公開"
             if not debut and (not prediction or len(prediction.get("axes", [])) != 2):
                 raise ValueError("prepared prediction missing or invalid")
 
@@ -474,6 +522,24 @@ def result_day(data: dict, target: date, diagnostics: dict) -> int:
                 continue
 
             legacy.validate_result_payload(result, race_id)
+            if progressive and not legacy.horse_frame_map_complete(race.get("horseFrames"), race.get("horseCount")):
+                from jra_live_fallback import fetch_official, page_meta, card_rows
+                try:
+                    html, src = fetch_official(race_id, target, legacy.request_html, result=True)
+                    soup, name, _, _ = page_meta(html,race_id,target)
+                    rows = card_rows(soup,result=True)
+                    entries = [{"horse":r["horse"],"name":r["name"]} for r in rows]
+                    race["raceName"] = name
+                    if "新馬" in name:
+                        race["predictionDisabledReason"] = "新馬戦"
+                except Exception:
+                    entries, src = legacy.fetch_entries(race_id, target)
+                entries, _ = legacy.normalize_entry_frames(entries)
+                race.update(horseCount=len(entries),horseFrames=legacy.jra_frame_map(len(entries)),
+                            horseNames={str(e["horse"]):e["name"] for e in entries if e.get("name")})
+                race.setdefault("dataSources",{})["entries"] = src
+            if progressive and any(int(n)>int(race.get("horseCount") or 0) for group in result["places"] for n in group):
+                raise ValueError("result outside verified roster")
             race["result"] = result
             race["trifectaPayouts"] = [
                 int(t["payout"]) for t in result["trifectas"]
@@ -557,7 +623,7 @@ def result_day(data: dict, target: date, diagnostics: dict) -> int:
     diagnostics["unresolvedRaceIds"] = sorted(set(unresolved))
 
     # Fail closed across predicted and result-only new-race rows alike.
-    if unresolved:
+    if unresolved and not progressive:
         diagnostics["publishBlocked"] = True
         raise RuntimeError(
             "result update incomplete; publication blocked for race IDs: "
@@ -571,6 +637,9 @@ def result_day(data: dict, target: date, diagnostics: dict) -> int:
         save_market_history(market_payload)
     diagnostics["marketHistoryUpdates"] = market_changed
 
+    if progressive:
+        staged_races.extend(r for r in day["races"] if r["raceId"] in set(unresolved))
+        diagnostics["partial"] = bool(unresolved)
     day["races"] = staged_races
     diagnostics["publishBlocked"] = False
     diagnostics["resolvedRaceCount"] = len(staged_races)
