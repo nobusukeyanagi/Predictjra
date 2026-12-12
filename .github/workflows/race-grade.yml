@@ -33,7 +33,7 @@ jobs:
       - name: Test grade normalization and exact meeting parsing
         run: python3 scripts/test_race_grade_backfill.py
       - name: Acquire a bounded batch
-        run: python3 -u scripts/race_grade_backfill.py --limit 12 --seconds 100
+        run: python3 -u scripts/race_grade_backfill.py --limit 48 --seconds 240
       - name: Save verified grade facts
         id: save
         run: |
