@@ -29,8 +29,6 @@
 .lab-panel-heading #lab-more,.lab-panel-heading #lab-history-more{margin:0 0 0 auto}
 @media(max-width:600px){.lab-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.lab-kpi strong{font-size:20px}.lab-panel{padding:9px}}
 
-.lab-scroll .lab-historical-table th:nth-child(-n+2),.lab-scroll .lab-historical-table td:nth-child(-n+2){text-align:left;white-space:normal}
-.lab-scroll .lab-historical-table th:nth-child(3),.lab-scroll .lab-historical-table td:nth-child(3){text-align:left}
 
 
 .lab-scroll :is(.lab-yearly-table,.lab-candidate-table,.lab-historical-table,.lab-parent-table,.lab-history-table,.lab-raw-table){table-layout:fixed;min-width:var(--lab-table-min-width)}
@@ -74,11 +72,9 @@
 #lab-candidates .lab-theory-description{white-space:nowrap}
 
 .lab-historical-table col{width:10%}
-.lab-historical-table col:first-child{width:70%}
-#lab-adoption-historical .lab-historical-table :is(th,td):nth-child(n+2){text-align:center;white-space:nowrap}
-
-#lab-adoption-historical .lab-historical-table td:nth-child(1){text-align:left;white-space:normal}
-#lab-adoption-historical .lab-historical-table td:nth-child(4){text-align:center;white-space:nowrap}
+.lab-historical-table col:last-child{width:60%}
+#lab-adoption-historical .lab-historical-table :is(th,td){text-align:center;white-space:nowrap}
+#lab-adoption-historical .lab-historical-table td:last-child{text-align:left;white-space:normal}
 
 
 .lab-theory-details{display:inline;}
@@ -146,5 +142,5 @@
 .lab-category-distribution svg text[text-anchor="end"]{font-weight:700}
 
 /* All four evaluation scores are bold; result colors reuse the decision palette. */
-#lab-adoption-historical .lab-historical-table td:is(:nth-child(2),:nth-child(3)){font-weight:750}
+#lab-adoption-historical .lab-historical-table td:is(:nth-child(2),:nth-child(3),:nth-child(4)){font-weight:750}
 
