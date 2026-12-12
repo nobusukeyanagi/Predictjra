@@ -16,6 +16,7 @@ import build_history_cache as facts
 from raw_acquisition_gate import source_revision
 from core.policy import BASE_RESEARCH_START, RETRY_INTERVAL
 from core.json_io import read_json, write_json, atomic_write_bytes
+from core.race_data_coverage import REQUIRED, PERFORMANCE, integer, missing, expected_days as coverage_expected_days
 
 ROOT=Path(__file__).resolve().parents[1]
 CACHE=ROOT/"data/history_cache"
@@ -26,8 +27,6 @@ FIELDS=("race_id","date","race_name","surface","distance_m","direction","weather
         "finish_position","waku","horse_number","horse_name","horse_id","sex_age","weight_carried",
         "jockey","jockey_id","trainer","trainer_id","time","margin","popularity","win_odds",
         "last_3f","passing_order","horse_weight")
-REQUIRED=("horse_name","horse_id","sex_age","weight_carried","jockey","trainer","surface","distance_m","waku")
-PERFORMANCE=("time","last_3f","passing_order","popularity","win_odds","track_condition")
 def now():return datetime.now(timezone.utc).isoformat()
 def load(p,default=None):
     return read_json(p,default)
@@ -47,10 +46,6 @@ def clean(v):
     s=unicodedata.normalize("NFKC",str(v)).strip()
     return "" if s.lower() in ("nan","none","null","nat","-","--") else s
 def name(v):return re.sub(r"\s+","",clean(v))
-def integer(v):
-    try:
-        f=float(v);return int(f) if math.isfinite(f) and f==int(f) else None
-    except (ValueError,TypeError):return None
 def normalize(rows):
     out={}
     for raw in rows:
@@ -65,18 +60,7 @@ def normalize(rows):
     if not out:raise ValueError("empty result")
     return out
 def csv_rows(s):return normalize(csv.DictReader(io.StringIO(s.lstrip("\ufeff"))))
-def expected_days():
-    days={}
-    for p in sorted((ROOT/"data/history_years").glob("20??-??.json")):
-        for d in load(p,{}).get("days",[]):days[d["date"]]=d
-    for d in load(ROOT/"data/races.json",{}).get("days",[]):
-        if d.get("races") and all(r.get("result") and r.get("status") in ("hit","miss","result-only") for r in d["races"]):days[d["date"]]=d
-    import research_period as extension
-    index=extension.registry(ROOT)
-    for year in extension.verified_years(index):
-        for path in index["years"][str(year)]["files"]:
-            for d in load(ROOT/path,{}).get("days",[]):days[d["date"]]=d
-    return {day:d["races"] for day,d in sorted(days.items()) if day>=f"{min([BASE_RESEARCH_START,*extension.verified_years(index)])}-01-01"}
+def expected_days():return coverage_expected_days(ROOT)
 def validate(rows,race,day):
     rid=race["raceId"]
     if any(r["race_id"]!=rid or r["date"]!=day for r in rows.values()):raise ValueError("race ID/date mismatch")
@@ -95,25 +79,6 @@ def validate(rows,race,day):
             if any(str(n) not in rows or integer(rows[str(n)]["finish_position"])!=expected_rank for n in group):
                 raise ValueError("published finish mismatch")
     return rows
-def missing(rows,race):
-    roster={str(k) for k in (race.get("horseNames") or {})}
-    if not roster:roster={str(h["no"]) for h in (race.get("modelMeta") or {}).get("indexDetail",{}).get("horses",[])}
-    non={str(n) for n in (race.get("modelMeta") or {}).get("nonStarters",[])}
-    missing_roster=sorted(roster-set(rows)-non)
-    counts=Counter()
-    if missing_roster:counts["runner"]=len(missing_roster)
-    if not rows:counts["race"]=1;return dict(counts)
-    if not roster and race.get("horseCount") and len(rows)<int(race["horseCount"])-len(non):
-        counts["runner"]=int(race["horseCount"])-len(non)-len(rows)
-    for n,r in rows.items():
-        if n in non:continue
-        for k in REQUIRED:
-            if not r.get(k):counts[k]+=1
-        if integer(r.get("finish_position")) is not None:
-            for k in PERFORMANCE:
-                if not r.get(k):counts[k]+=1
-            if integer(r["finish_position"])!=1 and not r.get("margin"):counts["margin"]+=1
-    return dict(counts)
 def merge(record,rows,source):
     record.setdefault("rows",{});record.setdefault("sources",[])
     if source not in record["sources"]:record["sources"].append(source)

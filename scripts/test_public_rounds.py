@@ -21,6 +21,17 @@ assert all(not v for v in current_parent_evidence(fixture,206,{"pools":{"selecti
 assert match_parent_record(groups["selection-evolve"][0],{"score":90.0},"s")
 assert not match_parent_record(groups["selection-evolve"][0],{"score":90.0},"wrong")
 assert not match_parent_record(groups["selection-evolve"][0],{"score":91.0},"s")
+# A missing class is a missing race-data field, not a separate table.
+from core.race_data_coverage import combined_counts, REQUIRED, PERFORMANCE
+race=lambda rid:{"raceId":rid,"horseNames":{"1":"A"}}
+days={"2026-01-01":[race(str(i)) for i in range(6)]}
+complete={k:"1" for k in (*REQUIRED,*PERFORMANCE)}
+complete["finish_position"]="1"
+incomplete={**complete,"time":""}
+records={"0":{"rows":{"1":complete}},"1":{"rows":{"1":complete}},
+         "2":{"rows":{"1":incomplete}},"3":{"rows":{"1":complete},"conflicts":["1:time"]}}
+counts=combined_counts(days,lambda day:records,lambda day,r: r["raceId"] in {"0","2","3","4"})
+assert counts=={"2026":{"expected":6,"acquired":5,"complete":1,"classKnown":4,"classMissing":2}}
 if len(sys.argv)>1:
     data=json.loads(Path(sys.argv[1]).read_text())
     state=json.loads((STORE/"state.json").read_text())
@@ -52,4 +63,11 @@ if len(sys.argv)>1:
         assert all(sum(e["parentRole"]==role for e in entries)<=limit for role,limit in (("score",4),("temporal",2),("diversity",2)))
         assert all(e["theoryNumber"] and isinstance(e["researchScore"],(int,float)) and (e["checkScore"] is None or isinstance(e["checkScore"],(int,float))) for e in entries)
     assert "research" not in data["rawRacing"]
+    coverage=data["rawRacing"]["coverage"]
+    if coverage:
+        assert coverage["includesRaceClass"] is True
+        for year in coverage["years"].values():
+            assert 0<=year["complete"]<=year["acquired"]<=year["expected"]
+            assert year["complete"]<=year["classKnown"]
+            assert year["classKnown"]+year["classMissing"]==year["expected"]
 print("PASS public round numbering, history scope and exact candidate counts")

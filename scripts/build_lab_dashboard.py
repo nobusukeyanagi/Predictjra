@@ -10,6 +10,7 @@ import argparse, json, subprocess, math, re
 from core.policy import BASE_RESEARCH_YEARS, VALIDATION_START, LIVE_HISTORY_START, GROUP_SIZE, CATEGORY_SIZE, RESEARCH_CATEGORIES, research_year, validation_year
 from core.json_io import read_json
 from core.schema_versions import DASHBOARD_VERSION
+from core.race_data_coverage import combined_coverage
 # Keep former dashboard imports available to existing callers and tests.
 from core.research_metrics import ratio, totals, mean_roi, research_score, ranked_for_research, best_for_research, total_score
 
@@ -316,7 +317,7 @@ def build():
             "state":"paused" if maintenance_paused else "research" if s else "not_started",
             "maintenance":{"paused":maintenance_paused,"pauseAfterRound":public_round(maintenance_boundary)},
             "comparison":comparison,"history":history,"parentPools":parent_pools,"shadow":shadow_public,
-            "rawRacing":{"coverage":load(ROOT/"data/history_cache/raw_racing/coverage.json")},
+            "rawRacing":{"coverage":combined_coverage(ROOT)},
             "production":{"events":public_events,"monitor":load(gate_root/"monitor.json"),"automaticGate":True,
                           "replay":public_replay},
             "productionPromoted":any(e["event"]=="promote" for e in prod["events"])}

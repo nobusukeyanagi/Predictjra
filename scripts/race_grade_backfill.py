@@ -148,6 +148,13 @@ def races():
                 rid = str(race.get("raceId",""))
                 if re.fullmatch(r"\d{12}",rid) and rid[:4] == day["date"][:4]:
                     out[rid] = (day["date"],race)
+    # Also acquire class for any older year admitted to the research period.
+    from core.race_data_coverage import expected_days
+    for day,entries in expected_days(ROOT).items():
+        for race in entries:
+            rid=str(race.get("raceId",""))
+            if re.fullmatch(r"\d{12}",rid) and rid[:4]==day[:4]:
+                out.setdefault(rid,(day,race))
     return out
 
 def grade_revision(records=None):
