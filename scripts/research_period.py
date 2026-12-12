@@ -13,18 +13,26 @@ def load(path,default):
     return read_json(path,default)
 def adopted_count(config):
     return len({e["id"] for e in config.get("events",[]) if e.get("event")=="promote"})
-def target_start(config):
-    return max(min(COUNTS),BASE_RESEARCH_START-adopted_count(config))
+FIXED_START=2020
+COVERAGE_THRESHOLD=0.98
+EXTENSION_YEARS=(2020,2021)
+
+def target_start(config=None):
+    return FIXED_START
+def year_ready(index,year):
+    item=index.get("years",{}).get(str(year),{})
+    return (item.get("raceCount")==COUNTS[year] and bool(item.get("files"))
+            and int(item.get("completeRaces",0))*100>=98*COUNTS[year])
+
 def verified_years(index):
-    result=[]
-    for year in range(BASE_RESEARCH_START-1,min(COUNTS)-1,-1):
-        item=index.get("years",{}).get(str(year),{})
-        if item.get("raceCount")!=COUNTS[year] or not item.get("files"):break
-        result.append(year)
-    return result
+    # Activate both years together. No partial 2021-only period.
+    if index.get("fixedStart")!=FIXED_START or not index.get("activatedAt"):
+        return []
+    return list(reversed(EXTENSION_YEARS)) if all(year_ready(index,y) for y in EXTENSION_YEARS) else []
+
 def next_year(config,index):
-    year=BASE_RESEARCH_START-len(verified_years(index))-1
-    return year if year>=target_start(config) else None
+    return None if verified_years(index) else next((y for y in EXTENSION_YEARS if not year_ready(index,y)),FIXED_START)
+
 def registry(root=ROOT):
     return load(root/INDEX,{"years":{}})
 def ready_years(root=ROOT):
@@ -32,5 +40,4 @@ def ready_years(root=ROOT):
 def target(root=ROOT):
     return next_year(load(root/PRODUCTION,{"events":[]}),registry(root))
 if __name__=="__main__":
-    year=target()
-    print(year if year is not None else "")
+    print("2020 2021" if not ready_years() else "")
