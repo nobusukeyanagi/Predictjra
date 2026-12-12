@@ -1,13 +1,13 @@
 {
-  "version": 3,
-  "generationPolicy": "generalization-v2",
+  "version": 4,
+  "generationPolicy": "shared-parents-v3",
   "developmentYears": [
     2022,
     2023,
     2024
   ],
   "pools": {
-    "selection-evolve": [
+    "selection": [
       {
         "spec": {
           "grammar": "theory-grammar-v1",
@@ -170,7 +170,7 @@
           "2024": "6b76cc3b702eee704d76abefa31b0c0058890db3b334728b81ea07cbeecaf54490ec60767b6e99c28a88a25a92fcbb460e33906b4a14be4dba14e3a88b35d5a5638fa62e4cda5b8e68390c4cbcd1224a6f6f18c5a3e60755694bdb1d4eaf681161f8029b68f03042b6afdbefefa044aa092a449ea69e65ab6106ed706e6b0ade38bc86fd49fd66b9aecb902a2c28eb7292c141cfcd9b668f85d2260f13f90ef23bbdfc9008d20f5dd7dce5cffd032827af20502164f09dece883bbe8f9dbf5c3b06454bffe2ef7d0ec50229da2de2756aed7"
         },
         "id": "62dc55ff786f21fc",
-        "neighborGap": 7.953232983054065,
+        "neighborGap": 8.331893559279237,
         "parentRole": "score"
       },
       {
@@ -178,7 +178,7 @@
           "grammar": "theory-grammar-v1",
           "family": "index",
           "main": "formula",
-          "winPower": 0.45,
+          "winPower": 0.4,
           "placePower": 0.0,
           "edgePower": 0.59,
           "directPower": 0.18,
@@ -193,17 +193,17 @@
           "pairMode": "joint",
           "structure": "additive"
         },
-        "score": 100.80329135709647,
+        "score": 100.83790510319133,
         "temporal": {
-          "score": 91.5677677046474,
+          "score": 91.42269440401893,
           "folds": [
             {
               "earlierYears": [
                 2022
               ],
               "laterYear": 2023,
-              "earlierScore": 82.35564864906469,
-              "laterScore": 118.99463680320125
+              "earlierScore": 82.13060902941334,
+              "laterScore": 119.08966222994202
             },
             {
               "earlierYears": [
@@ -211,108 +211,53 @@
                 2023
               ],
               "laterYear": 2024,
-              "earlierScore": 100.77988676023011,
-              "laterScore": 100.91080518944163
+              "earlierScore": 100.71477977862453,
+              "laterScore": 101.14608313186021
             }
           ],
           "method": "expanding-research-years-v1"
         },
         "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "de0cff199c077814d300f977160880542195cc820ec1e9cb207f7f1a251653e9|a8c2dacd482e71c021a8c44ef107070d64de65a90ca78db184f1fbf99931041d|1b410b64e4e28498a82be7a1d6251de29dddd15e732a00bbcd4eaa088ac2ae03",
-        "sample": {
-          "2022": "9404c468e6e7b98f7149e725fe1f1a72c1fbea9227665fd0eeaa61aaded52c9cb1df5b280c7c6df4aaf72c9ddf892f52a7b6e3d45335cacaf8a3cc5706d007efa58577ef77bb038bb9bfa7e88d1ce892d95ae81e7ab17379666bc14c375a60170c6616586194ab86522efc673ec925909fffe78895bc937fc69396a18c0689eac98513b6fa94db434f9e0524d14888ac6a0e6fe649dd677f8c9476e4546e00a428377d16140a3b4d1556cce5374a0de757c3f62ad2585023ac0de27d4adc9e80deba30dd6e5d898c4e27e209422972f3e14426437899450427465420bf28a5b1d8717d3cef8493f771ebf9cd54992b109dda3eeb1761a778dc7e840f9e7cd4bc699f36047cefe2d0eede776a983734bb989c37894f33adaa3c761a658b4f1e2d",
-          "2023": "5ac8ebd8700c7db646eddd683df7cbee4325068a241078b6d999316ecdc418ae59639676dcf2f80605fe65ded026dc21d005c52a4a188c4bc6179e0b22fabab3ab8a655f261462eebb88e38e53c1582387d8c0ac0d307f6845ea0ac146b2611fed2a29a30f60abf174e96bd182025040e33e90fcda3f0d61590f4bfdf3f09760a4466b5a904ad6ed03371724993e17623fee6d348eaca6ff912131e8113c7edc677101c2eb2c26de66ad79dbbf4e48372c44200f64767904b9e6d68836c63fd21ebd81fc6415d5fe1ffe40a16f2c4085a1b3b4ae6b5ec7c5bc35c36f4dd04d67e117d130004dacece2494cf32bb1dc31855ae9edcc674be06c789b22dc93e3d2fc4d3f6a73ff5e9bf8831e8f276e11a9fc3f54909878cf987ce9c3097831f3cc",
-          "2024": "6b76cc3b702eee704d76abefa31b0c0058890db3b334728b81ea07cbeecaf54490ec60767b6e99c28a88a25a92fcbb460e33906b4a14be4dba14e3a88b35d5a5638fa62e4cda5b8e68390c4cbcd1224a6f6f18c5a3e60755694bdb1d4eaf681161f8029b68f03042b6afdbefefa044aa092a449ea69e65ab6106ed706e6b0ade38bc86fd49fd66b9aecb902a2c28eb7292c141cfcd9bdf9c6ff9810813f90ef23bbdfc9008d20f5dd7dce5cffd032827af20502164f09dece883bbe8f9dbf5c3b06454bffe2ef7d0ec50229da2de2756aed7"
-        },
-        "id": "f2c2133e7843bf88",
-        "neighborGap": 0.05311073372830322,
-        "parentRole": "score"
-      },
-      {
-        "spec": {
-          "grammar": "theory-grammar-v1",
-          "family": "index",
-          "main": "formula",
-          "winPower": 0.45,
-          "placePower": 0.0,
-          "edgePower": 0.69,
-          "directPower": 0.18,
-          "minWinRatio": 0.75,
-          "jointPower": 0.0,
-          "marketPower": 0.68,
-          "second": 0.75,
-          "other": -0.25,
-          "delta": 0,
-          "danger": true,
-          "context": "surface",
-          "pairMode": "joint",
-          "structure": "additive"
-        },
-        "score": 100.76664302616511,
-        "temporal": {
-          "score": 91.30925459746038,
-          "folds": [
-            {
-              "earlierYears": [
-                2022
-              ],
-              "laterYear": 2023,
-              "earlierScore": 81.98052611067371,
-              "laterScore": 119.08585999270429
-            },
-            {
-              "earlierYears": [
-                2022,
-                2023
-              ],
-              "laterYear": 2024,
-              "earlierScore": 100.63798308424704,
-              "laterScore": 101.08650302430618
-            }
-          ],
-          "method": "expanding-research-years-v1"
-        },
-        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "9e5f141c169a87a91ec5922b7552b00c59735200769e9c8025a8fbc4f5e162ef|fea5430f2bfe24dc1bdf9657e968a730ab98c638ed81b3d429064e8c58f0b015|ac817d45e0f93918d2348810073dfe30cbdf190144b9a6d7d3378cf295e6aab1",
+        "predictionKey": "97f009cde6ef5d06f8e3df15cd28823d26914992a00a4e730b68929bc7765b80|205c4390326364d122b25b6d520eeaf8e3808a0d0f656e5cead4148bb3ea8028|b4d3ea665e663a653672bba01111326187fae52b69527d0f384907132706342a",
         "sample": {
           "2022": "9404c468e6e7b98f7149e725fe1f1a72c1fbea9227665fd0eeaa61aaded52c9cb1df5b280c7c6df4aaf72c9ddf892f52a7b6e3d45335cacaf8a3cc5706d007efa58577ef77bb038bb9bfa7e88d1ce892d95ae81e7ab17379666bc14c375a60170c6616586194ab86522efc674d18979c225fe78895bc937fc69396a18c0689eac98513b6fa94db434f9e0524d14888ac6a0e6fe649dd677f8c9476e4546e00a428377d16140a3b4d1556cce5374a0de757c3f62ad2585023ac0de27d4adc9e80deba30dd6e5d898c4e27e209422972f3e14426437899450427465420bf28a5b1d8717d3cef8493f771ebf9cd54992b109dda3eeb1761a778dc7e840f9e7cd4bc699f36047cefe2d0eede776a983734bb989c37894f33adaa3c761a658b4f1e2d",
           "2023": "5ac8ebd8700c7db646eddd683df7cbee4325068a241078b6d999316ecdc418ae59639676dcf2f80605fe65ded026dc21d005c52a4a188c4bc6179e0b22fabab3ab8a655f261462eebb88e38e53c1582387d8c0ac0d307f6845ea0ac146b2611fed2a29a30f60abf174e96bd182025040e33e90fcda3f0d61590f4bfdf3f09760a4466b5a904ad6ed03371724993e17623fee6d348eaca6ff912131e8113c7edc677101c2eb2c26de66ad79dbbf4e48372c44200f64767904b9e6d68836c63fd21ebd81fc6415d5fe1ffe40a16f2c4085a1b3b4ae6b5ec7c5bc35c36f4dd04d67e117d130004dacece2494cf32bb1dc31855ae9edcc674be06c789b22dc93e3d2fc4d3f6a73ff5e9bf8831e8f276e11a9fc3f54909878cf987ce9c3097831f3cc",
           "2024": "6b76cc3b702eee704d76abefa31b0c0058890db3b334728b81ea07cbeecaf54490ec60767b6e99c28a88a25a92fcbb460e33906b4a14be4dba14e3a88b35d5a5638fa62e4cda5b8e68390c4cbcd1224a6f6f18c5a3e60755694bdb1d4eaf681161f8029b68f03042b6afdbefefa044aa092a449ea69e65ab6106ed706e6b0ade38bc86fd49fd66b9aecb902a2c28eb7292c141cfcd9b668f85d2260f13f90ef23bbdfc9008d20f5dd7dce5cffd032827af20502164f09dece883bbe8f9dbf5c3b06454bffe2ef7d0ec50229da2de2756aed7"
         },
-        "id": "341bec0644948fb9",
-        "neighborGap": 0.08975906465965977,
-        "parentRole": "temporal"
+        "id": "61854e21ecbf5c1b",
+        "neighborGap": 0.03461374609486256,
+        "parentRole": "score"
       },
       {
         "spec": {
           "grammar": "theory-grammar-v1",
           "family": "index",
           "main": "formula",
-          "winPower": 0.2,
+          "winPower": 0.23,
           "placePower": 0.0,
-          "edgePower": 1.0,
+          "edgePower": 0.85,
           "directPower": 0.53,
           "minWinRatio": 0.76,
-          "jointPower": 0.05,
+          "jointPower": 0.02,
           "marketPower": 0.76,
-          "second": 0.59,
+          "second": 0.74,
           "other": -0.25,
           "delta": 0,
           "danger": false,
           "context": "surface",
           "pairMode": "joint"
         },
-        "score": 97.19787465115071,
+        "score": 98.18408801631585,
         "temporal": {
-          "score": 91.26577037889984,
+          "score": 91.43803261294947,
           "folds": [
             {
               "earlierYears": [
                 2022
               ],
               "laterYear": 2023,
-              "earlierScore": 87.04042546680978,
-              "laterScore": 108.96232005589562
+              "earlierScore": 87.23747592878561,
+              "laterScore": 111.55641837808264
             },
             {
               "earlierYears": [
@@ -320,54 +265,48 @@
                 2023
               ],
               "laterYear": 2024,
-              "earlierScore": 98.0734695876759,
-              "laterScore": 95.4911152909899
+              "earlierScore": 99.47476637517957,
+              "laterScore": 95.63858929711333
             }
           ],
           "method": "expanding-research-years-v1"
         },
-        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "ac2c9f4f9b4ae96dcbeb322b55f74b8cd36942b258eb4893d7adcea6db072fa6|8aa5508845f83f6020dbfa9e69d292a51f66ba84bfc5e8cc25bd479c56d4b26b|fe9a6de6c9922e0d377a1730f470469d10dfcfac51632d87dc213bf9196bb869",
-        "sample": {
-          "2022": "8028fa6ee19cb98f7149e725fe1f1a72c1fbea9227665fd0873cca3057f52c9cb1df5b280c7c6df4aaf77fec524c718aa7b6e3d45335efea8358cbc9ba990d1a1e4b77ef77bb038bb9bfa7e88d1ce892d95ae81e7ab17379666bc14c375a6017d8e7e56589de2e8f23c615409c86e7b93f4de78895bc937fd7e906e925572613ba3b39de79851e22732a5704a79334c46a0e6fe649dd677f8c9476e4d83df6e341d67d16140a3b4d3572ccca2c800de757c3f62ad2585023ac0da3eb878ef566dce3ef014b56408c5b43583ce45adee48c17264378994504552833d450eda5b1d8717d3cef8493f771eb1dcf77e2510607cfa2e97c57a778dc7e840fe9da12a1d2b2f0fc9068d608a0f881da098c2fa8f177eb4f4f33adaa3c76a3897e4a4505",
-          "2023": "1dd02560057b7db646eddd685cffdbe2374916002f7e0dcbf6236567b0a0b20993d8cd1bdcf2f80605fef76c521bf703d005c52a4a188c4bc6179e0b22fabab3ab8aed5b4765c7a3bb88e38e53c14b1edf6f52550d307f6845ea0ac146b2611fed2a29a30f60abf174e96bd1dea50052b15cbf690a63f8ea84bff0f6721b9760a4466b5a904ad6ed033718102a805fc22e8d17e1ffc194f0de26a5d175710e830c35179243af3c22d67a36b36e11658a0841d827e491658e2c98bd6c49e11f561ebd81fc6415d5fe1ffe40a16f2c4085a1b39b40ab2fa5eaa27032b019754d67e117d130100b7b1d0d9c18aa5444ace3a7f2a7e1e1424be06c789b22dc93e3d2fc4d81d1f5069d03f8831e8f276e9071b6452b459878cf987ce9723c5f3ed9c8",
-          "2024": "6b76cc3b702eee704d76abefd520f01d03960db3b334728b81ea07cbeecabdb5da333d1c2d1a152761b201856e3b571958cd36be08ea69329f5ab7ee8b35d5a5638fa62e4cda5b8ef581570b3e8bd6d46d5a8f91b15226e67486db1d4eaf68117d2b51471ea5c22fbe0e2030ac143497272ace002c04a8a2cbbc500768c644a5873ba2d749fd66b9aecb96b162ddafc4b616c8d29acc668f85d2260fc538d83f81a050cf7b70f377d7dce5cffd034c1bdf3c03a3574b239eacf2bbe8f9dbf5c3d2eb2a247fb1f7d0ec50229d7ea2a0612f02"
-        },
-        "id": "69c72106ef4365cf",
-        "neighborGap": 0.007398795053376261,
+        "snapshot": null,
+        "predictionKey": null,
+        "sample": null,
+        "id": "e9e67d86312e2cd5",
         "parentRole": "temporal"
       },
       {
         "spec": {
           "grammar": "theory-grammar-v1",
-          "family": "ensemble",
+          "family": "index",
           "main": "formula",
-          "winPower": 1.24,
-          "placePower": 0.88,
-          "edgePower": 0.14,
-          "directPower": 0.0,
-          "minWinRatio": 0.44,
+          "winPower": 0.23,
+          "placePower": 0.0,
+          "edgePower": 0.9,
+          "directPower": 0.53,
+          "minWinRatio": 0.76,
           "jointPower": 0.0,
-          "marketPower": 0.36,
-          "second": -0.08,
-          "other": 0.26,
-          "delta": -1,
+          "marketPower": 0.76,
+          "second": 0.74,
+          "other": -0.25,
+          "delta": 0,
           "danger": false,
-          "context": "none",
-          "pairMode": "independent",
-          "structure": "additive"
+          "context": "surface",
+          "pairMode": "joint"
         },
-        "score": 68.37046132935647,
+        "score": 98.18408801631585,
         "temporal": {
-          "score": 67.00254017665787,
+          "score": 91.43803261294947,
           "folds": [
             {
               "earlierYears": [
                 2022
               ],
               "laterYear": 2023,
-              "earlierScore": 65.94254395722116,
-              "laterScore": 70.16246811477733
+              "earlierScore": 87.23747592878561,
+              "laterScore": 111.55641837808264
             },
             {
               "earlierYears": [
@@ -375,55 +314,49 @@
                 2023
               ],
               "laterYear": 2024,
-              "earlierScore": 68.0625363960946,
-              "laterScore": 68.993676347274
+              "earlierScore": 99.47476637517957,
+              "laterScore": 95.63858929711333
             }
           ],
           "method": "expanding-research-years-v1"
         },
         "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "e6ebc30a3b66f1c86585a79b506b5e7b52bdcb695e364ef6c6ac02d0f834e988|8357a579cc566325b5cd5b70da77a7dcf38a8391277d869066b010cadf57453d|1275ae32138d495bd97338e82e779ed8c30154b190c1834f64a05772a30c4050",
-        "sample": {
-          "2022": "bc57adf6537f8506f60f09204e0e486ae2bfdd63ab6056691afc7e99c1e59e46f5ff3586e01e9eb0ef5a12f320a985778aaeed92b0bdca373d730839090c2d21821e7c8126c1913189376c90dec33a08b9d76225a0bce1a155e2d82ebb7189b61120a2ac5fb0dfa4c88210a7b5f76388e4b9d9e5a7e9c4b83da2b7da10a3598ce1a834cbdaf0e88032b8fb9ef64a24eae6b63471fff857bc264af89d18952612328fa6f0c9ab49fcc1d7fa32f21b6a179ad0ad2692124ce3f40396e22cff7894fdfe3a150c7ae9aef9a210b232b456b3cbeb58f19632164bc6e8e700bce8c55dab3d59968652e5c5d98ce140baedde9537eea7205d4efb706b1ebfb57ea28a70867f79a3e8bdc3d30f3a556c2286977d1501809604c26dcbfcf0ce68f922089f",
-          "2023": "a38e5106afb793dff412cff6573e79ec5f4f257eb3c335f3f2b114b6c9068d9dd126391d7b74eaaa7b80eb8132474a61c0eb4e4279361aa59c13a7eb2bfb6dacfa65e16a8193d3681b67e0d220e814b3248fcfeaa6aec4554696dd2de29a1f177b48fffe3f20c93f1ac59f562b8299b682b6682523706975b3726acc74cfd80d320c41736a32827b7249147e756840de74e8a41218b00e38efd0073a2aa73540f3b9d1f5d8a46136e33cd73a5fc9032a1762d94c739b7af248cfec280179b033e8382ff67d2676f9cf53edecf307c7d4404e92b03cc055f24bafc32c1c5c5c41fbffe0a0aef5cdd428451b1185c57260b230c52a5902ffd940e7eb8e67d3773e29a9d74a125d22b8d7deb2c830e643b32258d0ae4c268bb868baaa96a213b992",
-          "2024": "cbaac8c063de8fa18b5eb7db8bf9524d052d443471770ad87cf025c51ac0b4d90c3258ff4a2f9a02938f4dc83d313a8f984d2a3fd867c9383a75c7938e1833bacb1aa1c4b8054aba3d8bbbbcf882eb6fabfdd4da52f20a9dd5cfe8114f43eefd9f472b9a604ed2a6be24f5af8cda2fcafecc8aa361decdb9888bc960b9f2bb97e61295f7705cccb8d956404763a80348177aa14de871e3d37a29fde83784a0f887a217bc3889f512138a03030ed19d3b72b4a34e512e67a19012394da858dc056baa2a5d8d5f17809948d1ecb4b6e7eae3ce"
-        },
-        "id": "2d2b1c61a2de459a",
-        "parentRole": "diversity",
-        "neighborGap": 0.04754457840907378
+        "predictionKey": "d2739c480970e99b60762f8fd26fa5f37f7e0864366bee6eb92c7668c6cbe535|250b62bdd2fba8d476a246be7afe0b8233a2f22dcbaeb5b1b3712481a5ab28fa|e0af6647e682dc58ffe705eaf47ab02d5eab48c8f5417abc2367f4e8d5f895c5",
+        "sample": null,
+        "id": "3a57b022d43ae601",
+        "neighborGap": 0.043335799598338554,
+        "parentRole": "temporal"
       },
       {
         "spec": {
           "grammar": "theory-grammar-v1",
-          "family": "components",
+          "family": "index",
           "main": "formula",
-          "winPower": 1.63,
-          "placePower": 0.78,
-          "edgePower": 1.3,
-          "directPower": 0.12,
-          "minWinRatio": 0.73,
-          "jointPower": 0.0,
-          "marketPower": 0.49,
-          "second": 0.69,
-          "other": 0.74,
-          "delta": 1,
+          "winPower": 0.59,
+          "placePower": 0.18,
+          "edgePower": 0.94,
+          "directPower": 0.23,
+          "minWinRatio": 0.8,
+          "jointPower": 0.05,
+          "marketPower": 0.68,
+          "second": 0.65,
+          "other": -0.25,
+          "delta": 0,
           "danger": true,
-          "context": "field",
-          "pairMode": "independent",
-          "structure": "portfolio",
-          "portfolioMix": 0.75
+          "context": "surface",
+          "pairMode": "joint"
         },
-        "score": 84.16019479471893,
+        "score": 99.48915087422026,
         "temporal": {
-          "score": 77.67968334125715,
+          "score": 89.78403765828186,
           "folds": [
             {
               "earlierYears": [
                 2022
               ],
               "laterYear": 2023,
-              "earlierScore": 87.16276956505405,
-              "laterScore": 74.54011963213003
+              "earlierScore": 81.29038501177607,
+              "laterScore": 118.72869677639773
             },
             {
               "earlierYears": [
@@ -431,460 +364,71 @@
                 2023
               ],
               "laterYear": 2024,
-              "earlierScore": 80.81924705038428,
-              "laterScore": 90.89412674639016
+              "earlierScore": 100.11760463453119,
+              "laterScore": 98.27769030478765
             }
           ],
           "method": "expanding-research-years-v1"
         },
         "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "8426acfd0701539f1eb2f733be433a7ee9a82833de5147b530bbbe6b649a3d1f|2d78703c53a1388b4f8c810e898169a1a83502bf6c497b27bebf83073efec654|1a72f7a15561208f2998fbf96f23555bb3d38dadbab4e857a8089c6b92e7df55",
-        "sample": {
-          "2022": "ca161262b14072733cabf0be5161aae27422c423d8a060ae85b3cb3d63b9bc952bf89aa8123bfe0756cec219c5487dd918baf533e362df2fcc11b221a8b748677f4298a7ac7246110363577a4232558e27e1ffb59afb0dbbf01ef371d7a2af40dd7739562d054cf14fcba8e4c745ed53fdcc9d804f0cd250d7f3aabe2d4c17e436fede39489e8f58e9c43f25aad8ada793d8602bb657000711dde5ece2789e6f1674f7887ec5eaa80134402ed0b1ccacfe0e384a3698bcb1e0f9d37451cc66e7f665fd98ba975c7aeebaa2dfe693b3057a1b9b1228219734e287375f88cc834d9ace1158c7aefa93dc7cfcffd60c00ed8ecec8df02f7867507239a6ee2c5f284c76907ffb466265d7ea5f7c274dcf7891a6941582762fed8e1adbec4c7e6d12f",
-          "2023": "6aae7894b89e147ee5e7cf516a5d357759fcc5d3e55cf7aa95733098d236f9b915e01abef673bfe13d2e961c3b23cba488ade4e8c5a8a5bc4bf43e26183292a04b9862d4b7e81ec75aa4f6ee92e224775cf76a99ea4ff3a5db3bd14d72f4a7f497e0388e87c66426e61d0a03093a2fd73d853d08b857eec03009a1fb42b2ec9f8293846c3364238095c8fd95bebbc449d85e7535f8045bf8e8b7de021db13b85cc3525c9a27c0fdf2caa35011b0f407d838904fb5aaeed76c817aa9275e135913b9e0836cc75bf8ba8248a8a9a0b41595ee9671d4b1debc876fdcd63a9fa02dca89d35167aa41d0a92c483f69b6177529fd67f3585cd3a354060a4d176b98ad33d72f4eb66b59a0a8c413bd1dd8c0938738a174afaf973677ef5ac7700acac46",
-          "2024": "07400b7a333307febb3bae22d8fe190938bfed8ec5a53da11a3e7db0bd4ef7bf434747e058e4bcba85c05b1897eb24aa8e24372926fd07d3e063f912624eef90e8dab6362d49b6ad0b865f892228b3b6b4b9d9b64182dccc28733a172c21729389fe376ef35d3bcf99909a254b1e35254ce1a7eeac3437cab2375612879ea562fb23c23ba2b836d61c95f1b2058e8c4e24075c861b3a0a659d9a2baf12379f439a51d2773396331708d1c656d9b27203dc83f8ff02701edcf16bfaa39733232fb7e0fcd8ec4775ddf7851f19c27e16e471b0"
+        "predictionKey": "863d6da1919957463d182e17850e0fefb43ccf6301db86b1c83d635e93858ca8|0d4911e84aa5c87da2e82acb8408b4efb1e4d47ceca2bc4754ab9638db5236e6|86e913d25227300551668821ee8ddef75e2a57ba14ff9c6b45677897584c31da",
+        "sample": null,
+        "id": "7302522e4a75ba8d",
+        "neighborGap": 0.01902547299440016,
+        "parentRole": "diversity"
+      },
+      {
+        "spec": {
+          "grammar": "theory-grammar-v1",
+          "family": "index",
+          "main": "formula",
+          "winPower": 0.59,
+          "placePower": 0.03,
+          "edgePower": 0.84,
+          "directPower": 0.48,
+          "minWinRatio": 0.8,
+          "jointPower": 0.0,
+          "marketPower": 0.68,
+          "second": 0.8,
+          "other": -0.25,
+          "delta": 0,
+          "danger": true,
+          "context": "surface",
+          "pairMode": "joint"
         },
-        "id": "b17940a91af455dc",
-        "neighborGap": 0.039107916710705126,
+        "score": 99.25489192468532,
+        "temporal": {
+          "score": 89.52635895803932,
+          "folds": [
+            {
+              "earlierYears": [
+                2022
+              ],
+              "laterYear": 2023,
+              "earlierScore": 82.87695287054277,
+              "laterScore": 118.52673347384611
+            },
+            {
+              "earlierYears": [
+                2022,
+                2023
+              ],
+              "laterYear": 2024,
+              "earlierScore": 100.80792791906472,
+              "laterScore": 96.17576504553588
+            }
+          ],
+          "method": "expanding-research-years-v1"
+        },
+        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
+        "predictionKey": "bcda8a343d5f93df8687b0a31bebb9c5fc8913a90a4f1a45dd72991c98f697ed|945b74d5a0406728ebd14d53ecabdac58c7ac00ec0bae1b2afa69ba5f516bcc4|fcb3c682a26f8ec5f6ec28d40863c80a77f4179b97775a24441db19c3c479326",
+        "sample": null,
+        "id": "ad789edf5866609a",
+        "neighborGap": 15.684071005521318,
         "parentRole": "diversity"
       }
     ],
-    "selection-explore": [
-      {
-        "spec": {
-          "grammar": "theory-grammar-v1",
-          "family": "index",
-          "main": "formula",
-          "winPower": 0.41,
-          "placePower": 0.0,
-          "edgePower": 1.0,
-          "directPower": 0.21,
-          "minWinRatio": 0.85,
-          "jointPower": 0.48,
-          "marketPower": 0.42,
-          "second": 0.39,
-          "other": -0.11,
-          "delta": -1,
-          "danger": false,
-          "context": "surface",
-          "pairMode": "joint"
-        },
-        "score": 95.6314106047723,
-        "temporal": {
-          "score": 82.8542572943411,
-          "folds": [
-            {
-              "earlierYears": [
-                2022
-              ],
-              "laterYear": 2023,
-              "earlierScore": 98.50087512267538,
-              "laterScore": 120.66525924583641
-            },
-            {
-              "earlierYears": [
-                2022,
-                2023
-              ],
-              "laterYear": 2024,
-              "earlierScore": 109.67520919779966,
-              "laterScore": 67.20763946600681
-            }
-          ],
-          "method": "expanding-research-years-v1"
-        },
-        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "3837f8c6bbe1eb8f2403d7fc0a4e2fce29d216ad803ea07791f3828d28ba34ed|c1d206672a0b8ed45bec183d15a5cf026652c93352452877a3bb9d331dcd3b1e|6c3e661531f6cc83192dfdccc5940592684014641108d61a4ba6b7cfcccc644f",
-        "sample": {
-          "2022": "dbccb748be3325f23108b6f87f90bca10ae13a93f94202a76a5c8f9752218ae77ae197767c00affba81d184af99c2c2db4212de61b161eacc78d195eb13abd6ae58d77ef77bb038b42ddd2492351b60298fe96fda29981507411e7f9fc12a43b127356c5a7e1e7f3e0147fac07bc8b0ebfa3dc72981f0fdff0a724ff48c0acfec1a00d199ed883480f2a4e4109137b1a5c46ee16b332e8579059f1eb6228b1270fbde983abd1e27963dc43eb9a248549ac3e7b3e12384fe37bb18624ddec1d03cd653f797b7c00110f94da4b70856fbed1c7ab1aec4947fa90ae3a1c195173111598764fb8cc86c4a932f1557de500257f01d3126aeb10cba2525fea6cede92796669496265d42ae83c707a24d679ff80e3c84b28c956d9d090d86d89f59f357",
-          "2023": "2893e36f2742bd4d9777f10557039a65759cd47c7e97bf5e49a99dbf981ad7d1a9333b55f4fbd0ae986d8e5079d15556e1c5e718031f81c64d1c14cd307518eeb6da92b45a42d02924190a2af6223e21a735e9c65a9e26824bc0d57a83f50ffeed2a29a30f6003ca6b166b614abecd690ce45cd0fef2b3b946479884886080eb110403adc6b2a62b5b62ad3c330873cb900e5b6840c7db270d524c1bbd83b6340044f38df155788ff9964475e7262742f8705d17342bd020166e16131e1a593016cbc3ca4e7203ffc2dc6c5a92da5f71a043bd68566ed18b054f2cf0c446a2e6ae14df1c7dc251fda4554c8a63b9b76db62fbf38ede910e66d1b83d6b49fd62c7dd8823d1c0fc731279f9835d644adbde9e2a3e890e834828ce4db7e029c1276",
-          "2024": "be5aed6e1e242bac41b2907b59733eb6d2e24e44bf1d669fc9f19b6bd856c83351d0481f4a2f9a02938fb5d3ce4dd5deb9f1f474e1e2154fe2e94dcfc40acd293f9e7f4c127b538afcfd1bdd8529d60810a971813c93c947c63b7cc036062f530461604ba0fd7d8b9e9ae11812dacdc3d09921a012d3737a738b5852814d67f4fd5392e9868c687a1f69d07067fddc50dcf7804172e2d27ef5e5fcc6b48d057cc0d902426d8637f779da06993a3f4c4279a9e9be3b7832bf480ab7351072b8ac992e22381db3d5864724c94c374688b444fd"
-        },
-        "id": "0d7724d63dadcb13",
-        "neighborGap": 0.0697600676461434,
-        "parentRole": "score"
-      },
-      {
-        "spec": {
-          "grammar": "theory-grammar-v1",
-          "family": "index",
-          "main": "formula",
-          "winPower": 0.36,
-          "placePower": 0.0,
-          "edgePower": 1.0,
-          "directPower": 0.21,
-          "minWinRatio": 0.85,
-          "jointPower": 0.48,
-          "marketPower": 0.42,
-          "second": 0.39,
-          "other": -0.11,
-          "delta": -1,
-          "danger": false,
-          "context": "surface",
-          "pairMode": "joint"
-        },
-        "score": 95.6314106047723,
-        "temporal": {
-          "score": 82.8542572943411,
-          "folds": [
-            {
-              "earlierYears": [
-                2022
-              ],
-              "laterYear": 2023,
-              "earlierScore": 98.50087512267538,
-              "laterScore": 120.66525924583641
-            },
-            {
-              "earlierYears": [
-                2022,
-                2023
-              ],
-              "laterYear": 2024,
-              "earlierScore": 109.67520919779966,
-              "laterScore": 67.20763946600681
-            }
-          ],
-          "method": "expanding-research-years-v1"
-        },
-        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "9c1f60f6eaf0bebbe36b2be0bc59c36ddf48a71a97dc4b883478c2d4a297de7a|6be0240345786e5068174345db92181e43bea10fe15681a41c70393a3abb714a|6c3e661531f6cc83192dfdccc5940592684014641108d61a4ba6b7cfcccc644f",
-        "sample": {
-          "2022": "dbccb748be3325f23108b6f87f90bca10ae13a93f94202a76a5c8f9752218ae77ae197767c00affba81d184af99c2c2db4212de61b161eacc78d195eb13abd6ae58d77ef77bb038b42ddd2492351b60298fe96fda29981507411e7f9fc12a43b127356c5a7e1e7f3e0147fac07bc8b0ebfa3dc72981f0fdff0a724ff48c0acfec1a00d199ed883480f2a4e4109137b1a5c46ee16b332e8579059f1eb6228b1270fbde983abd1e27963dc43eb9a248549ac3e7b3e12384fe37bb18624ddec1d03cd653f797b7c00110f94da4b70856fbed1c7ab1aec4947fa90ae3a1c195173111598764fb8cc86c4a932f1557de500257f01d3126aeb10cba2525fea6cede92796669496265d42ae83c707a24d679ff80e3c84b28c956d9d090d86d89f59f357",
-          "2023": "2893e36f2742bd4d9777f10557039a65759cd47c7e97bf5e49a99dbf981ad7d1a9333b55f4fbd0ae986d8e5079d15556e1c5e718031f81c64d1c14cd307518eeb6da92b45a42d02924190a2af6223e21a735e9c65a9e26824bc0d57a83f50ffeed2a29a30f6003ca6b166b614abecd690ce45cd0fef2b3b946479884886080eb110403adc6b2a62b5b62ad3c330873cb900e5b6840c7db270d524c1bbd83b6340044f38df155788ff9964475e7262742f8705d17342bd020166e16131e1a593016cbc3ca4e7203ffc2dc6c5a92da5f71a043bd68566ed18b054f2cf0c446a2e6ae14df1c7dc251fda4554c8a63b9b76db62fbf38ede910e66d1b83d6b49fd62c7dd8823d1c0fc731279f9835d644adbde9e2a3e890e834828ce4db7e029c1276",
-          "2024": "be5aed6e1e242bac41b2907b59733eb6d2e24e44bf1d669fc9f19b6bd856c83351d0481f4a2f9a02938fb5d3ce4dd5deb9f1f474e1e2154fe2e94dcfc40acd293f9e7f4c127b538afcfd1bdd8529d60810a971813c93c947c63b7cc036062f530461604ba0fd7d8b9e9ae11812dacdc3d09921a012d3737a738b5852814d67f4fd5392e9868c687a1f69d07067fddc50dcf7804172e2d27ef5e5fcc6b48d057cc0d902426d8637f779da06993a3f4c4279a9e9be3b7832bf480ab7351072b8ac992e22381db3d5864724c94c374688b444fd"
-        },
-        "id": "1bd8ee2caa967020",
-        "neighborGap": 3.2270582864099993,
-        "parentRole": "score"
-      },
-      {
-        "spec": {
-          "grammar": "theory-grammar-v1",
-          "family": "index",
-          "main": "formula",
-          "winPower": 0.61,
-          "placePower": 0.0,
-          "edgePower": 0.9,
-          "directPower": 0.21,
-          "minWinRatio": 0.85,
-          "jointPower": 0.48,
-          "marketPower": 0.42,
-          "second": 0.39,
-          "other": -0.11,
-          "delta": -1,
-          "danger": false,
-          "context": "surface",
-          "pairMode": "joint"
-        },
-        "score": 95.62401180971892,
-        "temporal": {
-          "score": 82.72899131977812,
-          "folds": [
-            {
-              "earlierYears": [
-                2022
-              ],
-              "laterYear": 2023,
-              "earlierScore": 98.39310967101136,
-              "laterScore": 120.89354079307799
-            },
-            {
-              "earlierYears": [
-                2022,
-                2023
-              ],
-              "laterYear": 2024,
-              "earlierScore": 109.73544061323793,
-              "laterScore": 67.06487296854489
-            }
-          ],
-          "method": "expanding-research-years-v1"
-        },
-        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "7ba9559b764579ae4d43197eeaa43e5bc85f5d5c3dff9203e1f29ae92a351b5f|d3c63efcdd6c7bc7555da4f87877384b2237d75437c5f2f18a3a21ab0eea493b|a7f49f58a5d0e2bfaf5d9342bf58be410d597a3f04bdc2db2428d438fb3d37f0",
-        "sample": {
-          "2022": "dbccb748be3325f23108b6f87f90bca10ae13a93f94202a76a5c8f9752218ae77ae197767c00affba81d184af99c2c2db4212de61b161eacc78d195e9f04aba8658c77ef77bb038b42ddd2492351b60298fe96fda29981507411e7f9fc12a43b127356c5a7e1e7f3e0147fac07bc8b0ebfa3dc72981f0fdff0a724ff48c0acfec1a00d199ed883480f2a4e4109137b1a5c46ee16b332e8579059f1eb6228b1270fbde983abd1e27963dc43eb9a248549ac3e7b3e12384fe37bb18624ddec1d03cd653f797b7c00110f94da4b70856fbed1c7ab1aec4947fa90ae3a1c195173111598764fb8cc86c4a932f1557de500257f01d3126aeb10cba2525fea6cede92796669496265d42ae83c707a24d679ff80e3c84b28c956d9d090d86d89f59f357",
-          "2023": "2893e36f2742bd4d9777f10557039a65759cd47c7e97bf5e49a99dbf981ad7d1a9333b55f4fbd0ae986d8e5079d15556e1c5e718031f81c64d1c14cd307518eeb6da92b45a42d02924190a2af6223e21a735e9c65a9e26824bc0d57a83f50ffeed2a29a30f6003ca6b166b614abecd690ce45cd0fef2b3b946479884886080eb110403adc6b2a62b5b62ad3c330873cb900e5b6840c7db270d524c1bbd83b6340044f38df155788ff9964475e7262742f8705d17342bd020166e16131e1a593016cbc3ca4e7203ffc2dc6c5a92da5f71a043bd68566ed18b054f2cf0c446a2e6ae14df1c7dc251fda4554c8a63b9b76db62fbf38ede910e66d1b83d6b49fd62c7dd8823d1c0fc731279f9835d644adbde9e2a3e890e834828ce4db7e029c1276",
-          "2024": "be5aed6e1e242bac41b2907b59733eb6d2e24e44bf1d669fc9f19b6bd856c83351d0481f4a2f9a02938fb5d3ce4dd5deb9f1f474e1e2154fe2e94dcfc40acd293f9e7f4c127b538afcfd1bdd8529d60810a971813c93c947c63b7cc036062f530461604ba0fd7d8b9e9ae11812dacdc3d09921a012d3737a738b5852814d67f4fd5392e9868c687a1f69d07067fddc50dcf7804172e2d27ef5e5fcc6b48d057cc0d902426d8637f779da06993a3f4c4279a9e9be3b7832bf480ab7351072b8ac992e22381db3d5864724c94c374688b444fd"
-        },
-        "id": "5d22984d431f8c25",
-        "neighborGap": 2.344332112865402,
-        "parentRole": "score"
-      },
-      {
-        "spec": {
-          "grammar": "theory-grammar-v1",
-          "family": "index",
-          "main": "formula",
-          "winPower": 0.61,
-          "placePower": 0.0,
-          "edgePower": 0.9,
-          "directPower": 0.26,
-          "minWinRatio": 0.85,
-          "jointPower": 0.48,
-          "marketPower": 0.42,
-          "second": 0.39,
-          "other": -0.11,
-          "delta": -1,
-          "danger": false,
-          "context": "surface",
-          "pairMode": "joint"
-        },
-        "score": 95.60498633672452,
-        "temporal": {
-          "score": 82.72899131977812,
-          "folds": [
-            {
-              "earlierYears": [
-                2022
-              ],
-              "laterYear": 2023,
-              "earlierScore": 98.39310967101136,
-              "laterScore": 120.83647040626761
-            },
-            {
-              "earlierYears": [
-                2022,
-                2023
-              ],
-              "laterYear": 2024,
-              "earlierScore": 109.70690994276717,
-              "laterScore": 67.06487296854489
-            }
-          ],
-          "method": "expanding-research-years-v1"
-        },
-        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "3e0790fbe2ced7f725925c04740690a448b2b73ba712531668a703614626bac0|a40f017094ed52182696a1083cd8407476d74be24de5efc8c75f1e59cc36b914|d5c40947c727419141c37c9af239ca236ecc3836963d3d787578e63e8372598a",
-        "sample": {
-          "2022": "dbccb748be3325f23108b6f87f90bca10ae13a93f94202a76a5c8f9752218ae77ae197767c00affba81d184af99c2c2db4212de61b161eacc78d195e9f04aba8658c77ef77bb038b42ddd2492351b60298fe96fda29981507411e7f9fc12a43b127356c5a7e1e7f3e0147fac07bc8b0ebfa3dc72981f0fdff0a724ff48c0acfec1a00d199ed883480f2a4e4109137b1a5c46ee16b332e8579059f1eb6228b1270fbde983abd1e27963dc43eb9a248549ac3e7b3e12384fe37bb18624ddec1d03cd653f797b7c00110f94da4b70856fbed1c7ab1aec4947fa90ae3a1c195173111598764fb8cc86c4a932f1557de500257f01d3126aeb10cba2525fea6cede92796669496265d42ae83c707a24d679ff80e3c84b28c956d9d090d86d89f59f357",
-          "2023": "2893e36f2742bd4d9777f10557039a65759cd47c7e97bf5e49a99dbf981ad7d1a9333b55f4fbd0ae986d8e5079d15556e1c5e718031f81c64d1c14cd307518eeb6da92b45a42d02924190a2af6223e21a735e9c65a9e26824bc0d57a83f50ffeed2a29a30f6003ca6b166b614abecd690ce45cd0fef2b3b946479884886080eb110403adc6b2a62b5b62ad3c330873cb900e5b6840c7db270d524c1bbd83b6340044f38df155788ff9964475e7262742f8705d17342bd020166e16131e1a593016cbc3ca4e7203ffc2dc6c5a92da5f71a043bd68566ed18b054f2cf0c446a2e6ae14df1c7dc251fda4554c8a63b9b76db62fbf38ede910e66d1b83d6b49fd62c7dd8823d1c0fc731279f9835d644adbde9e2a3e890e834828ce4db7e029c1276",
-          "2024": "be5aed6e1e242bac41b2907b59733eb6d2e24e44bf1d669fc9f19b6bd856c83351d0481f4a2f9a02938fb5d3ce4dd5deb9f1f474e1e2154fe2e94dcfc40acd293f9e7f4c127b538afcfd1bdd8529d60810a971813c93c947c63b7cc036062f530461604ba0fd7d8b9e9ae11812dacdc3d09921a012d3737a738b5852814d67f4fd5392e9868c687a1f69d07067fddc50dcf7804172e2d27ef5e5fcc6b48d057cc0d902426d8637f779da06993a3f4c4279a9e9be3b7832bf480ab7351072b8ac992e22381db3d5864724c94c374688b444fd"
-        },
-        "id": "addd062251647c7e",
-        "neighborGap": 4.326916248161126,
-        "parentRole": "score"
-      },
-      {
-        "spec": {
-          "grammar": "theory-grammar-v1",
-          "family": "components",
-          "main": "formula",
-          "winPower": 1.26,
-          "placePower": 1.07,
-          "edgePower": 1.3,
-          "directPower": 0.01,
-          "minWinRatio": 0.43,
-          "jointPower": 0.68,
-          "marketPower": 0.58,
-          "second": 0.63,
-          "other": 0.54,
-          "delta": 0,
-          "danger": true,
-          "context": "field",
-          "pairMode": "independent",
-          "structure": "portfolio",
-          "portfolioMix": 0.55
-        },
-        "score": 90.54504546533427,
-        "temporal": {
-          "score": 88.25302595871125,
-          "folds": [
-            {
-              "earlierYears": [
-                2022
-              ],
-              "laterYear": 2023,
-              "earlierScore": 87.06513664039625,
-              "laterScore": 91.8114337711728
-            },
-            {
-              "earlierYears": [
-                2022,
-                2023
-              ],
-              "laterYear": 2024,
-              "earlierScore": 89.44091527702625,
-              "laterScore": 92.77190991466885
-            }
-          ],
-          "method": "expanding-research-years-v1"
-        },
-        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "aaa6229ba32358dd066a931101a9ec923d87f8c0f1891ebb5564d955f2ad0844|1928ac74093f2bb333be5b4c34a99aa1eb7f3d96b5b3fbdcfd7eac95b654e6dc|cdd2c23bd8ff3a1f28b7fd48207846685d964d638438e8d56ed0b2a2ebc1f1c4",
-        "sample": {
-          "2022": "d7167a6248b375a49cbe2764fe1f1a72c1fb21fbc56bb9e1c218fb3a39ef950156334eb4b3324047e3dab1c1eddd263d2b5d602943a27028e13ca8bb3d5b4cf035deed2a29a30f60c579be5cbe653845f318bbc8eabe1b58dd65a7edb4e45f20f38d9fc39170cf5497029c553f3b965d1ad79b9b9a916cadbd8c169a6892337fa77d91217b02f0cbbb170d19ccea6080581e95bd9a5dedbf9035f99b95ed35029c14156069b72256be771426dead2a2d74ca21c1a290637708b8592072064cccc1ebcad6297fda995c2c14707c033c20a8219040ab04c86cd2a02348fc9f251858c4cb73a5cba4e8c23b6ef806dbb2ea626354b9feb2df136b2ed861292b1e041907fabcf0a268b0cf11fb2c2e9d609ce09c242396db8e21eaae3a5620069c2a",
-          "2023": "1dd02560057b115fb367746ddeee239d515d1575ccefc366ab35c190b7f5565099980c6b67b20e304bad29dcfa746252526c9c0fd5e09942fe9cb9a969d65360dac9d4e71ce52d171c93d87d3c7b7bceaa0f7d241fd3f7d31a398e12b516ea6610a2e95bd6c14705fcc1c59cead4e76be683855a9bf5b268ac146abf0f75c51107b70023b16b37cda478767daf88c933ff0d5d612909bf9abd7a85c25ef20d1a90493579253a0740172158ddeecb5fc6e868e80c76f236eb340e7d6c5f0e998e61618cf5096c2f4846b7268712a496e882fcecc9b4b9e7dd0fb0253cd52fff6e4356948905afaf0ac69c08df17ff0a99e71b4aba05737d632044f0aa1feee0a9bcb034d44bf1f24f216f31d74284c353a5d8725dcfef839bbe178ebcceaab6d2",
-          "2024": "6b76cc3b702ea6ef3f9510c3f282cd3858053d5a52cd7fd31c25eeea195dfbd97bdb3609edb073475d30ecb0c199828efc1b2a250ce94cfd9e1612080a509b972568ec786a730b71a12f419e637c22a0f11c290806db59de7ea555401648c9089e85f8c00f7c7a64cf5f67c9f705d3e2b85530ec6854cffebf46ddb25b807993424b1cbf8be92bec41b7f8d55702d3f69b6443651bd61719b44b5c70fc028bcaa87476a8f74be0314d8348366efefbe2ffa53ccd327504f066a603d5d451fb4452e9bb5933d904b6eb5a1b20be007be22c1a"
-        },
-        "id": "f057fc274f7de2d2",
-        "parentRole": "temporal"
-      },
-      {
-        "spec": {
-          "grammar": "theory-grammar-v1",
-          "family": "index",
-          "main": "formula",
-          "winPower": 0.97,
-          "placePower": 0.0,
-          "edgePower": 0.44,
-          "directPower": 0.15,
-          "minWinRatio": 0.85,
-          "jointPower": 0.83,
-          "marketPower": 0.34,
-          "second": 0.09,
-          "other": 0.17,
-          "delta": -1,
-          "danger": false,
-          "context": "none",
-          "pairMode": "independent"
-        },
-        "score": 92.02593728030212,
-        "temporal": {
-          "score": 86.48312401847143,
-          "folds": [
-            {
-              "earlierYears": [
-                2022
-              ],
-              "laterYear": 2023,
-              "earlierScore": 102.78846958846046,
-              "laterScore": 102.83282239087167
-            },
-            {
-              "earlierYears": [
-                2022,
-                2023
-              ],
-              "laterYear": 2024,
-              "earlierScore": 102.82323180171142,
-              "laterScore": 70.1777784484824
-            }
-          ],
-          "method": "expanding-research-years-v1"
-        },
-        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "9139ee0db1c04100171704c5ccadfce3d4205db11fc8e8f5106d726c721bb273|fa7dc53a4671080e41ef4d665d17fc925b1e50bb4ff2e7205641ed83ef64eef1|535a79d39250ceafc4ed3dd3d45056826734b9a471265203d4c50614e381255f",
-        "sample": {
-          "2022": "af5c8d045fa8a93feac19a5eb5fc0e2f215a3a93f94202a704479ccd01248ae77ae197767c00affba81da0ccb5f90b5396fd461f2fe4ca373d7308399f04aba8658cd5ca3f82bca0853c6b1541dbb73167dcfabfcdf7035c0172e7f9fc12a43b9486443f27d67acd488c396f7d3c581fb1b6081a9a5a0539c212d989cc61acfec1a00d19480e75e55cea90fec429096c64a55bd73364b53b3ce06263f20b6567fc03361dd6b606eddbdc4bd6eefc56d85f8660b1884c4989d2ea5c2b0aaf9e250e448f6e4ddab812d1fced3e80be6b66ca7768e4d23e4072a715b10982b673111598764fa99e86c8f938353a396d66a56763a90263444c25ea9f982bbac5c22f9d37ab58cd6928140f3a556c22869ff80e3c84b28c956d9d090d8e31d2576dba",
-          "2023": "af58559fb38c9aec3902977d88b0a5303511d47c7e97bf5edecb6cf095347d7ee5abc4b6f4fbd0ae986d8e5079d155567eb958c7a24496c01c50e318bde5c804a8de245b4833c495bb920c74ef463e21a735e9c66b425fad7da1d1bed9ceb50477ef77bb038b88f28e44e25c5a87de4931f05cd0fef2b3b9d3fd3d99a197c31ef7f2702265410e5dbad52be8021f70a287b58a9ba039e2c8fefb4bda0724cab366c13e8cbbd3e63f94ee988867bab66b0abb3e3d07ec489240ebec280179b03324784ebc287976f9cf53edec9fcc11ca8b38f00ab10da46aadf1fdb5cb9824a8bd6306107dc251fda4551b1185c572609df67745dd4289224b0b494e68569ad74f5ad037fff78ba97308d0376be97b710429218fad925db5c504d1d76bbc9da7",
-          "2024": "a1b78590e1bf2bcd780852298bf9524d052dbb9f7394880ff120eac757d9c83351d0481f4a2f9a02938f5606bba8d18126967ce50f0e154fe2e94dcf0b46bae55962e8807abde585b26287d348a8f8e52d278f43ebdbab325c0755d1c9aa619b10b745ec3b427d8b9e9ae118b3d102d01a4880d3da785fc48b96391dd6824b73b44ecc75705cccb8d956cb4d3f48ad77177aa14de8716050ecc0476ba1d562b7f99e02426d8637f77f11454410eb60b35ab609bd446e177714dfb77dca7cafaa992e22381db324b688ea73903b4db4ed7170"
-        },
-        "id": "a055da497841c9bf",
-        "neighborGap": 0.5009638309744844,
-        "parentRole": "temporal"
-      },
-      {
-        "spec": {
-          "grammar": "theory-grammar-v1",
-          "family": "market",
-          "main": "formula",
-          "winPower": 0.97,
-          "placePower": 0.09,
-          "edgePower": 0.44,
-          "directPower": 0.0,
-          "minWinRatio": 0.85,
-          "jointPower": 0.47,
-          "marketPower": 0.34,
-          "second": 0.03,
-          "other": 0.17,
-          "delta": 1,
-          "danger": true,
-          "context": "field",
-          "pairMode": "joint",
-          "structure": "race-switch"
-        },
-        "score": 71.0110410913343,
-        "temporal": {
-          "score": 63.098815507757905,
-          "folds": [
-            {
-              "earlierYears": [
-                2022
-              ],
-              "laterYear": 2023,
-              "earlierScore": 60.28638234056109,
-              "laterScore": 86.68614181607502
-            },
-            {
-              "earlierYears": [
-                2022,
-                2023
-              ],
-              "laterYear": 2024,
-              "earlierScore": 73.52964809560689,
-              "laterScore": 65.91124867495472
-            }
-          ],
-          "method": "expanding-research-years-v1"
-        },
-        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "72093e15b538e6433b9898c79f992fd549db2aad9c30826cffc77335a9f47168|42ecb577bac4cdd9a44cca2db99957eb01b7aacdaf2bb6197f81cc1e8afdd40a|295107e74825132521d3ebae767e62dd50e71208dc7d3a193b8c9bcd8ecafb6c",
-        "sample": {
-          "2022": "841c933dc77c774db346980b5e8016459939d4157af348394e7d09fc903aeb8e81b8b8593da8703879924ce7fa88ddb92f4720faf0a7d2da32f880aa1a582d292f3d77be1a5d16808bfcc1c1549f7798f983b13d3031283a198daef2722a1a175b5b1824b282ad76990b743556fcb6163e9b281adc64bd6a722efdf1572a5f8a742e134366553f128606efaab7d35dfeacdf63b9566dba12fa42eb786d0fa06e6bc51ff004011011b532141d0d417df2f404ddc82488e12806483067958413172ec32875cdd9b063a0bb20aaad3eab11dacd308a459a4e99b9f1255d66bfb61c4d5c9241fdd30d0e6a3bbe7c604a59bece8280ad1d14d913bcd9e1895f8f06af7ea785a072d835b09ad20462cf55712472aa4de9a109246dbd3bf0cde050d284",
-          "2023": "14ca3807e23f057f230f61d8a5fc5432a428e89ff1e19e7716e9b6c7c19188a77e602c8d1eef132118ed4df5fcbd19556877b09fde18805b5b7e7df3d0b854206cbd91c74532e4f175bb6e25b78675f5f4c2bc210cffe0ac70413cdcccfdda6d0a409318bb874069a87025c4d4acef87af206a4ae193723148d9b2f1cd2c38c34beaba94ea2395f616131e1a97847403422acac162581403ae49b04ced146c9e52087a0effc71f34be9c0503e49c8a8ee9185c195632791d54f3ef16aed1fbfe7e0f49aa7fc894774998b765d029d9c232b23744dc415a6d0de042d9be19c0d1fa2a4e0b4386750abf15b59414b436fbe1a129aa75d1ca7fc02acabc873a46cb7ae776805a83bf6c4448d90d206f9a88c32544b41f278cbc51a8057a43637173",
-          "2024": "27626e36d75dbfe55a9a0b8c442022a07665d16a2b4fcc67df51457d6ec60746434311b3cf1cf7cf5beae74469d73583a74a206f44408e3817d74f8443af46a700bead596691bd1e313312602295dffe0e9f0802abfa0e12f1a797037d1ff176cae01c851a2d17fb4e780456add464fcefce78de29c2af7ce32466e2a6dffe78874153f50d16f05700efa18b03efb0ebdb0914c7ada72be0156dcf32854a1b04caa584260a3926e2a69a70ba5656ccefa1c3c7c34b79779fd983d750108b17f4aed474073384ffa28422c858a0f206c15155"
-        },
-        "id": "85d9d7064410e7bf",
-        "parentRole": "diversity"
-      },
-      {
-        "spec": {
-          "grammar": "theory-grammar-v1",
-          "family": "components",
-          "main": "formula",
-          "winPower": 1.37,
-          "placePower": 1.34,
-          "edgePower": 0.08,
-          "directPower": 0.59,
-          "minWinRatio": 0.42,
-          "jointPower": 1.4,
-          "marketPower": 0.23,
-          "second": 0.59,
-          "other": -0.02,
-          "delta": 0,
-          "danger": false,
-          "context": "none",
-          "pairMode": "joint",
-          "structure": "race-switch"
-        },
-        "score": 73.25589543940231,
-        "temporal": {
-          "score": 67.39926966494522,
-          "folds": [
-            {
-              "earlierYears": [
-                2022
-              ],
-              "laterYear": 2023,
-              "earlierScore": 68.25667526828914,
-              "laterScore": 84.82323956713495
-            },
-            {
-              "earlierYears": [
-                2022,
-                2023
-              ],
-              "laterYear": 2024,
-              "earlierScore": 76.57528115491615,
-              "laterScore": 66.54186406160132
-            }
-          ],
-          "method": "expanding-research-years-v1"
-        },
-        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "45b343c3769022eeb8d7154d6f89ae589cd56497f14f31148f59058dc9795d7c|34adbc78bebfc6e8720ffa3da68c850b71015ec1e5f224efbaad1d3e2162d303|c5d437a593e15c02171db0d50106162c7ba76533d682052043b86349117f27b8",
-        "sample": {
-          "2022": "0adfbeaf14e3756da8b3497ff111638acb0f8a9899bdc84518b50ff7dca5a9e706b6dd47b488e5da0126d8afa5d4e25cc308d911fa5be33a253523cae0a967cd69ddd7fe25b0c968ee264556785444c09a5f181affb681558f20cef9d18d872ac615ea0e55c3630af271896cb84864d1e36cf973beffe2c3b62fbf38ede972cd93467be02c1837eb0f7e9a3bfa8ebeb81f8379e62973667da78b54ef97cc4bfab42fe257da20cb792762fed8e1ad49a9796e57e79c7ebff26e43ff7b2b7c0738fd2dc61914f34099edd3e12cd74a7db0fc5e970f638fdabb598fcdc79ea804619ea69b5b4ac66fbd0267648ddd682a132b5806f564ca98d1f6c5761d0009bd4b8b29c043c21ad64c502838bc01e4a9352d5137a9924664063c0d2dee9fc51ee2",
-          "2023": "8b1c41c3cf7b00093810892131dd6e877f3b2ff2807385f39f7015353684d7475cc6433bfb07d9267615adf9a56068e98fa9a05c591963d2467aee521caede1baa965e1e69ead1f91484a17e4ff537babbd49310e69ddd9673ad18b3d6f964287b48fffe3f20e59ed37f8b3ea812fca0d0e1340b1d9441d6f602b4642074a688fd85854f71f11abc9ada931eb4916e13470cf5b021b242187783e1997433d14ed577f68e726d88f983f45018edf01f1ec20eeb24545aa8d2d331c4dcc12fcda0b27cc9ec1a1792d215772805e3d5f7e766bcce5d5724f9c6598d05dd506c6758fc4d03b04e53f382a73bbcc4409f6ff27a89ed4e97b0ac17c25fc12921d52da8de7f0ef4f6a0dbe711e719b65c9c9dc3f8ab8ebee40b06edeb1888fde76baa0b",
-          "2024": "552af76c0d9bae793aa1f50b714117c07be1a7ce2bf2659c9c06cda8ff6ac6370bdd7afa527fc5aea33d9f389c2b9593776b0b37c063c9626c809fa3038839353b6aa8a69622f4051e951715ea65326b52fb9c4f57fae3525eab2ba6bf547a4c723a83246b447c60961b27f2b3c8e0649e55b2bcbd11023a393908e3ae3ef19623960e3ebda6a2ef6834d955fc054a0be9c19c43de5e5fc01fb840288b4a9dceb51a230acd5ac7cb81420fd24a3babce97af6aa9d213b7a34ccccf968973e0309b48baa61c2dcb3086c5fb75be7d34cfb4d6"
-        },
-        "id": "506b6659d65e4db5",
-        "parentRole": "diversity"
-      }
-    ],
-    "index-evolve": [
+    "index": [
       {
         "spec": {
           "family": "expanded",
@@ -955,6 +499,82 @@
         "sample": null,
         "id": "14468a493442e277",
         "neighborGap": 14.289293673753221,
+        "parentRole": "score"
+      },
+      {
+        "spec": {
+          "family": "expanded",
+          "config": {
+            "window": 40000,
+            "refit": 12,
+            "leaves": 12,
+            "iterations": 75,
+            "regularization": 7,
+            "featureMode": "speed",
+            "source": "recalculated",
+            "index": {
+              "runs": 10,
+              "decay": 1.0,
+              "clock": "mixed",
+              "scale": 22.0,
+              "cap": 1.0,
+              "section": 0.6,
+              "flow": 0.8,
+              "classMix": 0.6,
+              "weights": [
+                0.5,
+                0.35,
+                0.35
+              ],
+              "recent": 0.4,
+              "surface": 1.0,
+              "distance": 1200.0,
+              "ceiling": 0.2,
+              "course": 0.25,
+              "pace": 0.4
+            },
+            "minWinRatio": 0.3,
+            "raceClassMode": "transition"
+          },
+          "policy": {
+            "edge": 0.7,
+            "place": 0.0,
+            "delta": 0,
+            "minWinRatio": 0.3
+          }
+        },
+        "score": 80.4416314335588,
+        "temporal": {
+          "score": 74.37598921828331,
+          "folds": [
+            {
+              "earlierYears": [
+                2022
+              ],
+              "laterYear": 2023,
+              "earlierScore": 81.75276126724313,
+              "laterScore": 92.44110650348853
+            },
+            {
+              "earlierYears": [
+                2022,
+                2023
+              ],
+              "laterYear": 2024,
+              "earlierScore": 87.1077684062976,
+              "laterScore": 66.9992171693235
+            }
+          ],
+          "method": "expanding-research-years-v1"
+        },
+        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
+        "predictionKey": "d8e25bbb917f80cef931165bc1ddf292316df03837f068a2b55a00898ffbf64e|6165d9d14093bb787f4fa3361ac3b9388ac65cbdcc02f5d20f019e9dd07716e1|13de9d399b73bdd4f9926a89f69a25bcee3c9d9fa01c464b4149cc7c60a7d862",
+        "sample": {
+          "2022": "2acc1831ede0430014337c199ced99f8f059b7e5e2a48aa25e4ce9217166e69960fe8fd9cfef839bbe175ad313ca14ea39a80c1e62fdb212614fc5c3b019ded32af27c8126c191314929019ce7a3cde030c9d1d71cd620ebbb8d802cde0f838f7d18256aea5b3938c84bbc6446b47cd2568c98e516b147f613bc3d487dd0d1a6fcd542fb89d2f44a89b2bfd8c2c770686f2233557420542955bc3614d18c1af4963a2b738455669173c17b7ef6b61c39d20e08da41355c968b0f20d2e547109f94442b7e4ebcab8ed54b58758445e6beaae502f42e4ff6637e4452ba1ff10699a22f77f047f4fcd37b616c28bd64a32b0e10a7805cb283aed6261029950f5cb2fa4ab1f6b4e58f3b1efc0a9330c9718a562d1c52740bbc6592a75fab51279725",
+          "2023": "8d07a1149e2bd3624a98afa27bf1773035669465ff19b3913f7f5be30e61ec8e69c3b2660603cbfbb35e1a79bb7d25d7c8f935f190ef07a5900ddf975a3e465484779286c9a94bc9bed384f44fb90294d1cf3c20315c1198a2b3e2201cb4b4422ce8cd98c0d9bdb5b7200abde7d9d36416522d066a248069c34a445d11d2e039f467b7947816ad0c9400cfaace0d882c4dbe0b54f525958cd4b99e5f09aaaef1a598c7390ed5883369a705a2042990435f2f739d1cf957d13b114196828ff29e11294032e794f1063c0ad52fee65d10d676646a8a702a1ef6953c9fed8fa41910493c0e11f6f92e5f30711abd16647c7b30df909da5d81f02ec9d5f4bc1a46714f458557a78b2d38c539bde6be99cc912eaa69816cce584029ebd5fcd8348181",
+          "2024": "1e09338d9e1047e931f9c869f2d55d940df39182b917bdf016c3c28f15124c38623cd5b7f8a9527e022f520ea118655219036d78437c11c3ad4ea38844f913120f84c3c6423f96080627f562f5db6872b0a73ad0c1a07a8d474b09883547164c9092fc1d1d2e1a9e03e56b271c1a4faa18ebfb46028aa9c49c7b140063e7249544de592e346e3b6d33372a7fbe3a656e408986515f7b7c50035ecf9550fbb0cbb65ca9a3c28df944e0807134308db04c6c9ca81a525a331f8917b400dbf16fd52f55a3aa74a9735ee1f9f446456091a9b507"
+        },
+        "id": "00ff5dea991f53d6",
         "parentRole": "score"
       },
       {
@@ -1106,82 +726,6 @@
           "family": "expanded",
           "config": {
             "window": 60000,
-            "refit": 8,
-            "leaves": 12,
-            "iterations": 55,
-            "regularization": 12,
-            "featureMode": "form",
-            "source": "hybrid",
-            "index": {
-              "runs": 10,
-              "decay": 0.88,
-              "clock": "relative",
-              "scale": 15.0,
-              "cap": 0.0,
-              "section": 0.6,
-              "flow": 0.5,
-              "classMix": 0.0,
-              "weights": [
-                0.7,
-                0.35,
-                0.7
-              ],
-              "recent": 0.4,
-              "surface": 0.65,
-              "distance": 1200.0,
-              "ceiling": 0.2,
-              "course": 0.25,
-              "pace": 0.4
-            },
-            "minWinRatio": 0.6
-          },
-          "policy": {
-            "edge": 0.0,
-            "place": 0.35,
-            "delta": 0,
-            "minWinRatio": 0.6
-          }
-        },
-        "score": 79.7783844152317,
-        "temporal": {
-          "score": 70.39541255478626,
-          "folds": [
-            {
-              "earlierYears": [
-                2022
-              ],
-              "laterYear": 2023,
-              "earlierScore": 68.1113324405067,
-              "laterScore": 98.34003536701876
-            },
-            {
-              "earlierYears": [
-                2022,
-                2023
-              ],
-              "laterYear": 2024,
-              "earlierScore": 83.28835354991585,
-              "laterScore": 72.67949266906582
-            }
-          ],
-          "method": "expanding-research-years-v1"
-        },
-        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "6d8f2011758ff31b8129cf0b1b779164639d061de56a41c2de9e33ce58585150|afda6189007d7f5424991fd0662f2f81eb47dfe1fc41d1733817a374f50b16df|09822540a72bebde9b03ffdb232ec38d10d7ad1916a83b7e95d3067a9bd7aa85",
-        "sample": {
-          "2022": "2acc1831ede0430014337c199ced99f8f059fec8acd8a65f9ae86186813e46f2cf57bd486cce584029ebb27264b8d78e68a6f12b4a8e5a0754c899b6a8370b9d06ed02b22cdd3fce24340c13e0ae15c596d0872496ff63b059712ae4262fd85704f5d4e452124e6d5dab053401a8b2af4240ce77aa4f7bbb13bc3d487dd0d416f60724531e26e788a871dae6c16764566574576722cb7af504e11cba2a761a9011923c1b616638ee73c17b7ef6b62a2d74ca21c17a0a2726a2ac380aa5327020c6a4e7e602f6f3a1cf56cfb706b19f4421332f198271eb78c4fdb3b04bcf2f7d6d9d91f05b2abd2a932c71d4d8db94b3109e547ab4ce538bcc54e88f0c5b188178bf62cd7a830554bd939e309084aa5044a446945dfab0f90b731ae7490895e1",
-          "2023": "55371117bae5df5f6dad4a8dd56284a27a441eaee6a2ac167245640b8a0cbe88d977c86f7cf035c3c4621fc7ad24c2e17112572977eb42dc68dc172484039debb8b84e660e1d0f20055d06e097583cdbf823549801a181139064af5a43eac944d09c375b31c06d2d6c42e560f019548fc21c7d6a810efa13bea4d1b665d0123141e8873ce534263e0aeecccaf29a6cc1f1b3900253a5c126276e32356c19745666345715b3be2018d505d55585d4f7d962c6b6a4db9fceeed95820f40e3b250671d405a0314900dca18bb42020886789f899ee956d6a6eb220c5ce37595a72bf8c994adf219d76f4d1ff9bd87f2e78365b958223fec557abb77710776e89a0964ddd6336dacdb180534b5fbaeffb26edd7f1c9ec131ed81c77dfc90d06e083e4",
-          "2024": "ca1c054e008fcf8320de87ff1cbc6c1afd5d4f1847ecfad91449fa159394909e3b127fd04d06a1334b63a12a75b7064c851a0231ddf4f68c5bbbd77dcdf717dc1c5154bd7a221476a383005fbec98f4bd07f4a02418bcf55d253a8a7498c3f0c723a83246b44c05475a9154bdb00f0a573ebdfa469074c1ae2ec7061e895a28bb66f279320f0555578346aa82a234ea52b01b9a5153deef1102bb22852e96513f153aaa8dd249bad6884e50e77f94e6dc0165269be178d363be27149a923220f531b24c2456e414e94e93c5fba7432ebf812"
-        },
-        "id": "905d8e366832ae54",
-        "neighborGap": 1.4173768560815745,
-        "parentRole": "score"
-      },
-      {
-        "spec": {
-          "family": "expanded",
-          "config": {
-            "window": 60000,
             "refit": 16,
             "leaves": 18,
             "iterations": 75,
@@ -1250,385 +794,6 @@
         "spec": {
           "family": "expanded",
           "config": {
-            "window": 90000,
-            "refit": 16,
-            "leaves": 18,
-            "iterations": 75,
-            "regularization": 12,
-            "featureMode": "form",
-            "source": "hybrid",
-            "index": {
-              "runs": 7,
-              "decay": 0.88,
-              "clock": "relative",
-              "scale": 15.0,
-              "cap": 2.0,
-              "section": 0.6,
-              "flow": 0.5,
-              "classMix": 0.3,
-              "weights": [
-                0.35,
-                0.35,
-                0.7
-              ],
-              "recent": 0.4,
-              "surface": 0.65,
-              "distance": 1200.0,
-              "ceiling": 0.2,
-              "course": 0.0,
-              "pace": 0.4
-            },
-            "minWinRatio": 0.6,
-            "raceClassMode": "current"
-          },
-          "policy": {
-            "edge": 0.7,
-            "place": 0.0,
-            "delta": 0,
-            "minWinRatio": 0.6
-          }
-        },
-        "score": 74.48929962486295,
-        "temporal": {
-          "score": 73.89311012624086,
-          "folds": [
-            {
-              "earlierYears": [
-                2022
-              ],
-              "laterYear": 2023,
-              "earlierScore": 75.32883231191413,
-              "laterScore": 73.41773600636452
-            },
-            {
-              "earlierYears": [
-                2022,
-                2023
-              ],
-              "laterYear": 2024,
-              "earlierScore": 74.36848424611719,
-              "laterScore": 74.73763773837052
-            }
-          ],
-          "method": "expanding-research-years-v1"
-        },
-        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "97a3deb722c2593d416023f8aeee6d27f746ddd66580ad5526ed29cf3ca95d9f|ca808bc33ad806deabdc89ece5f39271ebd1816e80cce7ed56281f6d2a7fac87|f48072c6f416e7b180ca25b87f4a008f95c73a3e09ed36423a3786a7b9a3cfd3",
-        "sample": {
-          "2022": "2acc1831ede0430014337c199ced99f8f059fec8acd8a65f2a608c1186d5704bb03d80647623f41643e8ad9686acc652ee2b1f145c96e61ee6382a80e213d1a8395902b22cdd3fcee792ffca3ad41def7343d838473e78c080d6a298fa2f51f00a6264f87bd9ccc94bd114fc6dc4c3132847838f1f01fce313bc3d487dd033a375f8c52fd01d3b87ddc3ab55abaff332840d7786b937c863fba9e073bf18858f93282d086f9ccb2173c17b7ef6b649a9796e57e7d6db26f3e06f2f5bf289670c5b721f36a3cd884c71096accc149cf6ba4716bcda3e8c3dfdacf20156d432a1439eb11ab59d3a54007ae94ea42429ae71bdcfe304ed981905e72400dfffc7c974aa9a82f8bc018771efc0a9330c9eee2fdc3342df11090aeb95b5d20080e6971",
-          "2023": "19c12cb41fdff9ff9ba58c9306f1f5fd5dbf5ae61aeefcc140443bd8111b35a155cec295f0fd94c1763be8da73700836402763a4b932d608c402868d9629ab02eb79e2e517758a59820cb7687cf853b02a56b888dff3a100c00a7ec3fc9184c4d09c375b31c0866cb211b1e1e0410e1aa48e551af4f6841824ca32f0b46e188bc40fbd0794efbf56e8240aa942d8bd4679609f1f1b3cc126276e323501c36af0bdcb10dcda821002b6d7b7dc347e562d3c8a4a666328530934834060fc1b4e4c25d3a27e2bb2364a5b1f1f3b2c7f16fff70c5947b42053123d0c66d289f6771fea94b566b92f66319a30a7609c1c833b7012bba14af22967394b2e9e2ac7cf04435213a0c9270063f8986c6506625913449ca72fb237ca825f6b88fde76baa0b",
-          "2024": "d266719c738413570a50875638866f8b921104d808be78a104f2e2070bcd99906ccc79fe7666b710129d21824eb35f445a87b1e6c6863433353e73c79c76b731014099bdcdb150c922174608869126f9a836cf99c1a07a8d474b7dca79a708b89092fc1d1d2e1be863f4a1c443c8273d19b424d16fe1659fd15e00a99b1df1b27e2ac625df8dff86c82068bda38a9adc56b554006ec910c615fe580217e7138062e91f2fd70420979c4c97c49ea567ca089b2d9a991a75dc6fe145fb5c6dbf67805ce279d4a7f239b011eed3dc4e355124fe"
-        },
-        "id": "3567443b14c97b40",
-        "parentRole": "temporal"
-      },
-      {
-        "spec": {
-          "family": "expanded",
-          "config": {
-            "window": 22000,
-            "refit": 16,
-            "leaves": 8,
-            "iterations": 55,
-            "regularization": 20,
-            "featureMode": "speed",
-            "source": "raw",
-            "index": {
-              "runs": 7,
-              "decay": 1.0,
-              "clock": "robust",
-              "scale": 22.0,
-              "cap": 1.0,
-              "section": 0.0,
-              "flow": 0.8,
-              "classMix": 0.0,
-              "weights": [
-                0.5,
-                0.35,
-                0.5
-              ],
-              "recent": 0.6,
-              "surface": 0.65,
-              "distance": 2400.0,
-              "ceiling": 0.4,
-              "course": 0.5,
-              "pace": 0.8
-            },
-            "minWinRatio": 0.6,
-            "algorithm": "extra-trees",
-            "raceClassMode": "current"
-          },
-          "policy": {
-            "edge": 0.0,
-            "place": 0.0,
-            "delta": 0,
-            "minWinRatio": 0.6
-          }
-        },
-        "score": 61.08525998592927,
-        "temporal": {
-          "score": 58.71435761359261,
-          "folds": [
-            {
-              "earlierYears": [
-                2022
-              ],
-              "laterYear": 2023,
-              "earlierScore": 57.09203069626586,
-              "laterScore": 63.5826279236511
-            },
-            {
-              "earlierYears": [
-                2022,
-                2023
-              ],
-              "laterYear": 2024,
-              "earlierScore": 60.336684530919364,
-              "laterScore": 62.60957234764582
-            }
-          ],
-          "method": "expanding-research-years-v1"
-        },
-        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "47cbe82325f4d04e284b4e29a80844fde53956ff90577d2318eb0e7d903abf84|20825e272d7c0f5e86659074100a4747de67e15f69effd67779e5b77845f3f72|99ce63f9891d514f105766eb1f947593f19436f65422e1db9ff789d02921e49f",
-        "sample": {
-          "2022": "2acc1831ede0430014337c199ced99f8f0598c72ab8b62c103cdeb389e5d33a2a9f45741e5bc274e2bf281aa502b4da86c5d3aeb02f3ec28140bf275e40c024f648410a2e95bd6c1f4197ea979f2e34884d537059e010e0b3f0b2b712b160a211046ed19d924b36ce661936685e0b6f9786d1a635998af4ca74515be92bd08f1ef70d9cbb2c359a6639f75c47763bc8d5327c328fdd43a83e9802d58166e4e82659f98a484a427145408e5ae00c573c17b7ef6b6f923f3b9d89c71c7749d177f93864ce90533abf1e7c287521f384e332a23f21ba26f0a1177644d7162c3517e236c6b72a311ab613eae7069cc7bd4afd6e1a7f15cf9f9de09de097ab8e9514b67548852a65331977982e97faa1b4e9a2e0e420f3014dcb364225134c38dfbb1",
-          "2023": "174d2ddd4c4a9d350245ead412f5d3e681e64a7e8d189d0d0b7c281021f97a2c4794a09dc2dd3c93462ae81f72ff502250e83769b2cf34506d469802a88d97dd32ce9f91a900056733b282736acd68a7d991ba99fe34608fc306d6a3b8d26ae1ed2a29a30f60875a3d28c97a6107f670acdeac47f1aaa6ad184227e0fdd4fe47f27260038b929276fa242b5e908607e87cec80a33e68dcdbe23ef0f55700a31e470ae5d8243a314cbc683a8e09bf8c0eab2e3ac65eb4016c81a902407ea26b5452ca3e00dfb5e48c029f8c2cf811d421fd2970ca63adec16bc74c95bafa1cbd47d9063ba4946a99f37ea110a7f76ff99a9da45f976cebeb17b5cb0b30bdc32b3bd27f83327b2f45373904d976d48245e6a765dbff9c03c0fbe358614dc1496f5",
-          "2024": "3089ebb43ee31162604e334d32dd1cb37ec03eb93e74e23d54feba69197b88223bd2bcfdf42bdce1117634506d4698023b47487d62abf1eba24ff03a152068cc9d13ec87ee9212c4020af593bcf83a64f5cc1f148e0da2b053d0f5910f14d7a8ea857346bad2fab475516a19d3d32eac9be49b0c663a100dfca8787db4ea27cf4843e9b3d649929572036da78b3dc2b7e77897564d6ffa68d94b24300f2ecd382f5f7729a9d07f31553138f1b694f9c003e5f651fa36072fef77b400dbf16fd59f01fbbee9bd4dd392994e26d3d879544edb"
-        },
-        "id": "3ea3685b4747f57f",
-        "parentRole": "diversity"
-      },
-      {
-        "spec": {
-          "family": "expanded",
-          "config": {
-            "window": 40000,
-            "refit": 12,
-            "leaves": 18,
-            "iterations": 55,
-            "regularization": 12,
-            "featureMode": "form",
-            "source": "existing",
-            "index": {
-              "runs": 10,
-              "decay": 0.55,
-              "clock": "robust",
-              "scale": 22.0,
-              "cap": 2.0,
-              "section": 0.6,
-              "flow": 0.2,
-              "classMix": 0.6,
-              "weights": [
-                0.2,
-                0.2,
-                0.35
-              ],
-              "recent": 0.8,
-              "surface": 0.2,
-              "distance": 2400.0,
-              "ceiling": 0.2,
-              "course": 0.5,
-              "pace": 0.4
-            },
-            "minWinRatio": 0.3,
-            "algorithm": "logistic"
-          },
-          "policy": {
-            "edge": 0.2,
-            "place": 0.35,
-            "delta": -1,
-            "minWinRatio": 0.3
-          }
-        },
-        "score": 69.51661033319667,
-        "temporal": {
-          "score": 68.22730520404603,
-          "folds": [
-            {
-              "earlierYears": [
-                2022
-              ],
-              "laterYear": 2023,
-              "earlierScore": 71.9880497598277,
-              "laterScore": 71.10068854861186
-            },
-            {
-              "earlierYears": [
-                2022,
-                2023
-              ],
-              "laterYear": 2024,
-              "earlierScore": 71.55922373876069,
-              "laterScore": 65.35392185948021
-            }
-          ],
-          "method": "expanding-research-years-v1"
-        },
-        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "17c8999ef73c5d9106969ac7f8b7c04285f1cc5a40d1ebf35f9118af4281a63d|79c744c4b16f1ad3fa71302b687c1e387ae19583fcf67d186f7122e04db939b9|0c91782435e7ba36ff6652b77432a553ae251b529c705511ebacf7c6328808a4",
-        "sample": {
-          "2022": "2acc1831ede0430014337c199ced99f8f059aa462562fc9bacb48ee44d7ac9c6686628b8a06e04b3a33dac2aff47c1080b2f92c49ad38514dcdf6fd9ad53b9383daa179f8d7dfa5e639caa4dd78699508b07de9bec5a260d31e9968656bed5801fded30c41e728fafad5031dae1d8bc05a53595c75f7a451113f1171bf749aad02fd898b458ef2408bb0aff0b0e952c2edc141a05d818687e23c804e4c0ba3500afe7a1817e9add8dc29838506c0b18c652c77b672e808496584c6c9f3315cbd67487db97e71cfc633c48fdd381aad3665bb5ec40ff67d4f5a515a6307530679e6bbf2858cdd64bebc74223aa61047c9e473c478b2a5768a14de240d699b354d42dbaf1c4c00a85a88bd834cc2498240639fd1f5479945462367ce68f922089f",
-          "2023": "0a9bcee485bfc8025a79337040dec4bc664b55445628ea5ad6cb197947d45162d3d11fe4d67eb7e827cb0cb428d3910d2d9a899f8555f25ac3dc10a952aa16a1222a7901589ce7b35d3aebda982214b3248fcfeaa6aec4554696b50493a22ef84e3c773fd08151982681576aa3f0087e9ddbc4780f75b1f8646ffe3c02d81e478b9220baa3751d872ef07d5a2cbf994a369ece40e7a5688aeb44f9ae6302c7b505ccd1f5d8a46136ea618e18145ad8bc7409d539686d875b64cec3634f5f2b32dacf669e2d568179d88ca0d67f11454410ebcc38d7041fa84bafc32c1c5cd861f99a264daef5cdd428458a230f71b9b66178993ed5ae76490fec1e8ffe03ddd101e1031ed4efa381c6ff909cad578c950c6edeccb151087fa0e5d3da48118f4a",
-          "2024": "2d38ca412a249a68bcd54cb8a7b517c0a70abc9055fa9fd46d83a961b9ef1622fc23f7a77160e1907f6ab086f0780e2b8af7b1f090f2bbac5014df15d2eeb903645f0c1e33a6696d4894af6ec55e5397f5674d7e0a1ac20ebae6136dfa622bbae81049ccfd32ea3f7dddd700ca18f08f8a836767ec85ec0629309d4d291c4ac3163b384b31c457ee978028b67321452b6cabd99b1f0d196eb5c70633671a4be615a41d112b89e6435a8fdfca6e1ef2795fab16df28a9c445851f367c54bb5a43992e22381db37388ae5ec5f218e9fc1c1743"
-        },
-        "id": "f35b09af802da3d7",
-        "parentRole": "diversity"
-      }
-    ],
-    "index-explore": [
-      {
-        "spec": {
-          "family": "expanded",
-          "config": {
-            "window": 40000,
-            "refit": 12,
-            "leaves": 12,
-            "iterations": 75,
-            "regularization": 7,
-            "featureMode": "speed",
-            "source": "recalculated",
-            "index": {
-              "runs": 10,
-              "decay": 1.0,
-              "clock": "mixed",
-              "scale": 22.0,
-              "cap": 1.0,
-              "section": 0.6,
-              "flow": 0.8,
-              "classMix": 0.6,
-              "weights": [
-                0.5,
-                0.35,
-                0.35
-              ],
-              "recent": 0.4,
-              "surface": 1.0,
-              "distance": 1200.0,
-              "ceiling": 0.2,
-              "course": 0.25,
-              "pace": 0.4
-            },
-            "minWinRatio": 0.3,
-            "raceClassMode": "transition"
-          },
-          "policy": {
-            "edge": 0.7,
-            "place": 0.0,
-            "delta": 0,
-            "minWinRatio": 0.3
-          }
-        },
-        "score": 80.4416314335588,
-        "temporal": {
-          "score": 74.37598921828331,
-          "folds": [
-            {
-              "earlierYears": [
-                2022
-              ],
-              "laterYear": 2023,
-              "earlierScore": 81.75276126724313,
-              "laterScore": 92.44110650348853
-            },
-            {
-              "earlierYears": [
-                2022,
-                2023
-              ],
-              "laterYear": 2024,
-              "earlierScore": 87.1077684062976,
-              "laterScore": 66.9992171693235
-            }
-          ],
-          "method": "expanding-research-years-v1"
-        },
-        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "d8e25bbb917f80cef931165bc1ddf292316df03837f068a2b55a00898ffbf64e|6165d9d14093bb787f4fa3361ac3b9388ac65cbdcc02f5d20f019e9dd07716e1|13de9d399b73bdd4f9926a89f69a25bcee3c9d9fa01c464b4149cc7c60a7d862",
-        "sample": {
-          "2022": "2acc1831ede0430014337c199ced99f8f059b7e5e2a48aa25e4ce9217166e69960fe8fd9cfef839bbe175ad313ca14ea39a80c1e62fdb212614fc5c3b019ded32af27c8126c191314929019ce7a3cde030c9d1d71cd620ebbb8d802cde0f838f7d18256aea5b3938c84bbc6446b47cd2568c98e516b147f613bc3d487dd0d1a6fcd542fb89d2f44a89b2bfd8c2c770686f2233557420542955bc3614d18c1af4963a2b738455669173c17b7ef6b61c39d20e08da41355c968b0f20d2e547109f94442b7e4ebcab8ed54b58758445e6beaae502f42e4ff6637e4452ba1ff10699a22f77f047f4fcd37b616c28bd64a32b0e10a7805cb283aed6261029950f5cb2fa4ab1f6b4e58f3b1efc0a9330c9718a562d1c52740bbc6592a75fab51279725",
-          "2023": "8d07a1149e2bd3624a98afa27bf1773035669465ff19b3913f7f5be30e61ec8e69c3b2660603cbfbb35e1a79bb7d25d7c8f935f190ef07a5900ddf975a3e465484779286c9a94bc9bed384f44fb90294d1cf3c20315c1198a2b3e2201cb4b4422ce8cd98c0d9bdb5b7200abde7d9d36416522d066a248069c34a445d11d2e039f467b7947816ad0c9400cfaace0d882c4dbe0b54f525958cd4b99e5f09aaaef1a598c7390ed5883369a705a2042990435f2f739d1cf957d13b114196828ff29e11294032e794f1063c0ad52fee65d10d676646a8a702a1ef6953c9fed8fa41910493c0e11f6f92e5f30711abd16647c7b30df909da5d81f02ec9d5f4bc1a46714f458557a78b2d38c539bde6be99cc912eaa69816cce584029ebd5fcd8348181",
-          "2024": "1e09338d9e1047e931f9c869f2d55d940df39182b917bdf016c3c28f15124c38623cd5b7f8a9527e022f520ea118655219036d78437c11c3ad4ea38844f913120f84c3c6423f96080627f562f5db6872b0a73ad0c1a07a8d474b09883547164c9092fc1d1d2e1a9e03e56b271c1a4faa18ebfb46028aa9c49c7b140063e7249544de592e346e3b6d33372a7fbe3a656e408986515f7b7c50035ecf9550fbb0cbb65ca9a3c28df944e0807134308db04c6c9ca81a525a331f8917b400dbf16fd52f55a3aa74a9735ee1f9f446456091a9b507"
-        },
-        "id": "00ff5dea991f53d6",
-        "parentRole": "score"
-      },
-      {
-        "spec": {
-          "family": "expanded",
-          "config": {
-            "window": 22000,
-            "refit": 8,
-            "leaves": 24,
-            "iterations": 75,
-            "regularization": 12,
-            "featureMode": "speed",
-            "source": "hybrid",
-            "index": {
-              "runs": 3,
-              "decay": 0.55,
-              "clock": "relative",
-              "scale": 22.0,
-              "cap": 2.0,
-              "section": 0.6,
-              "flow": 0.8,
-              "classMix": 0.6,
-              "weights": [
-                0.35,
-                0.2,
-                0.7
-              ],
-              "recent": 0.2,
-              "surface": 1.0,
-              "distance": 600.0,
-              "ceiling": 0.2,
-              "course": 0.5,
-              "pace": 0.8
-            },
-            "minWinRatio": 0.3
-          },
-          "policy": {
-            "edge": 0.45,
-            "place": 0.0,
-            "delta": 0,
-            "minWinRatio": 0.3
-          }
-        },
-        "score": 77.5783718511756,
-        "temporal": {
-          "score": 69.30765953418188,
-          "folds": [
-            {
-              "earlierYears": [
-                2022
-              ],
-              "laterYear": 2023,
-              "earlierScore": 77.9441851943212,
-              "laterScore": 66.44398621180288
-            },
-            {
-              "earlierYears": [
-                2022,
-                2023
-              ],
-              "laterYear": 2024,
-              "earlierScore": 72.17133285656087,
-              "laterScore": 88.46065703844859
-            }
-          ],
-          "method": "expanding-research-years-v1"
-        },
-        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "d83b43b4fd00cd6fad6aea97faedda16b0319f89f64dca3406ab472439b5b60f|5d14b2c1301ecd928bd0f0870ec4a20442505885015042d8b30f3db093df366d|01fb29e8f7ad46cb9fd1ba5d17e685eec9b9e5fc39e5d9bdfcb56aa3ae668488",
-        "sample": null,
-        "id": "0e4c515b874d79ce",
-        "parentRole": "score",
-        "neighborGap": 7.6305990242228035
-      },
-      {
-        "spec": {
-          "family": "expanded",
-          "config": {
             "window": 40000,
             "refit": 8,
             "leaves": 24,
@@ -1692,151 +857,6 @@
         },
         "snapshot": null,
         "id": "74234a973d88d0e5",
-        "parentRole": "score"
-      },
-      {
-        "spec": {
-          "family": "expanded",
-          "config": {
-            "window": 60000,
-            "refit": 16,
-            "leaves": 24,
-            "iterations": 55,
-            "regularization": 12,
-            "featureMode": "form",
-            "source": "raw",
-            "index": {
-              "runs": 5,
-              "decay": 1.0,
-              "clock": "relative",
-              "scale": 15.0,
-              "cap": 2.0,
-              "section": 0.6,
-              "flow": 0.5,
-              "classMix": 0.0,
-              "weights": [
-                0.5,
-                0.7,
-                0.7
-              ],
-              "recent": 0.6,
-              "surface": 0.35,
-              "distance": 2400.0,
-              "ceiling": 0.0,
-              "course": 0.0,
-              "pace": 0.8
-            },
-            "minWinRatio": 0.8
-          },
-          "policy": {
-            "edge": 0.2,
-            "place": 0.35,
-            "delta": -1,
-            "minWinRatio": 0.8,
-            "structure": "race-switch"
-          }
-        },
-        "score": 77.14416877737723,
-        "temporal": {
-          "score": 71.10318020325977,
-          "folds": [
-            {
-              "earlierYears": [
-                2022
-              ],
-              "laterYear": 2023,
-              "earlierScore": 74.50648043736626,
-              "laterScore": 69.96663119430872
-            },
-            {
-              "earlierYears": [
-                2022,
-                2023
-              ],
-              "laterYear": 2024,
-              "earlierScore": 72.23972921221082,
-              "laterScore": 87.17005271114405
-            }
-          ],
-          "method": "expanding-research-years-v1"
-        },
-        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "735e072423c418b0fe92588813fed0ff88b084266b0e17b33b277f95e220d48f|e1db89f68cc343614e9a19acd86ca473f5e946153fac5e793f4b6871ccaa3175|be9c760ee2b6c267defe0e2d3b18c9e9574e79173f80fd49b3936f424ee14ed4",
-        "sample": {
-          "2022": "2acc1831ede0430014337c199ced99f8f05944a3440aba6004c26dcbfcf0e5935765da3a4b9b3f51200b4c730b28dea341f89a968e462cc4653e74ac728a475cb25aa93c549c02ac8b0623295fa9e9272c6d63895f151c942b143123665006f7aba019a9b71f344ebb289903ac286555b31e05d0cd3e142c2ee89cd885dfb8a2897d3dc12b3b9cd3b1dbf3bc1310259b6605739f19876648f79c3de228563d4798e182fbd6ae1cba86930f94bd9156d85f8660b1c1d7fa32f21be19af84f06bf21f64affa49b2742f8705d17acfdaf6e18833111ae15047fcdcc730217760a38f0fe440b67f6a99eaf43a656e4343da1a23b102ac4c5051f842b9646b34f072fd542b1d39dff4c748e975b4724aff1557de50025a04387b87956c9589040d402",
-          "2023": "5397df568a56e567d4c26d8cc8604320d27f9ccb77524c8c41f409b728f8a98eb30fb8ad7ae76c2b9694c4aa600f8d7bd925238f61792b2a1b954dc5c0e13eddb3f0cb96d9abab21ebc28564e575108ede48b27b574ebb6a7aa8510f8de5e69cd09c375b31c0219c140fb6f897a2213358fdcdc641efdf92de2f8a4f3ca0b28bcc4a3d9c6ea559a16608e9a534fb567c0c588263af191cd812fa5463bead3bfd953ae09848ffd8ceeb58d7c55a5b6c04e228c5bda3e22bcdd13013aad995e5ebd95f796797e61ed2a3fee97482df6d9573df3d7210a0af35453e63dbfc5fedff686bb0b098684f5e1664aee65afd1783608ec08f4e4ddeb58d614d92cff6bd815cf68599b34de2602ad50b0b68ed13cc8dc8fa214a552a4c59cb74d6200482ca",
-          "2024": "f50cf7c9a47916ebe96e580a68d000b2e075fe8260e8f2e7095abddbcb4c1622fc23f7a7bc37c84526d5d09b8ae009e1e9e650972979d0b01a33ba0ff42a0f3f582867e7f846ed8025322c0c17225dc0689d6377efb3193b69dab9f06771174e9f472b9a604e4950d1217392d63d5ccfde1db53242391eaf095d3cbfee76a71064e8b43ce86a7b4d79973eb5409d91daf8477859d424e3d37a29fde88caac372ddf0f85cebafd6d1204b047eb0dd90199872dfa637ac5778e0240b8c7ecb5e11852a8c20e363248aca8974166355bed133bf"
-        },
-        "id": "60a15849eb851674",
-        "parentRole": "score"
-      },
-      {
-        "spec": {
-          "family": "expanded",
-          "config": {
-            "window": 90000,
-            "refit": 8,
-            "leaves": 24,
-            "iterations": 75,
-            "regularization": 12,
-            "featureMode": "speed",
-            "source": "full",
-            "index": {
-              "runs": 3,
-              "decay": 0.88,
-              "clock": "mixed",
-              "scale": 22.0,
-              "cap": 2.0,
-              "section": 0.6,
-              "flow": 0.8,
-              "classMix": 0.3,
-              "weights": [
-                0.35,
-                0.2,
-                0.7
-              ],
-              "recent": 0.4,
-              "surface": 0.35,
-              "distance": 2400.0,
-              "ceiling": 0.2,
-              "course": 0.5,
-              "pace": 0.4
-            },
-            "minWinRatio": 0.3
-          },
-          "policy": {
-            "edge": 0.2,
-            "place": 0.35,
-            "delta": -1,
-            "minWinRatio": 0.3
-          }
-        },
-        "score": 75.92456426476012,
-        "temporal": {
-          "score": 73.6025742544336,
-          "folds": [
-            {
-              "earlierYears": [
-                2022
-              ],
-              "laterYear": 2023,
-              "earlierScore": 80.43719602368286,
-              "laterScore": 76.3797158419959
-            },
-            {
-              "earlierYears": [
-                2022,
-                2023
-              ],
-              "laterYear": 2024,
-              "earlierScore": 78.42043307745692,
-              "laterScore": 70.82543266687131
-            }
-          ],
-          "method": "expanding-research-years-v1"
-        },
-        "snapshot": null,
-        "id": "dcedc6b0d8787af4",
         "parentRole": "temporal"
       },
       {
@@ -1844,7 +864,7 @@
           "family": "expanded",
           "config": {
             "window": 22000,
-            "refit": 16,
+            "refit": 8,
             "leaves": 24,
             "iterations": 55,
             "regularization": 12,
@@ -1880,17 +900,17 @@
             "minWinRatio": 0.8
           }
         },
-        "score": 76.71986195152866,
+        "score": 74.83990017639374,
         "temporal": {
-          "score": 74.48414590796352,
+          "score": 71.68310402649587,
           "folds": [
             {
               "earlierYears": [
                 2022
               ],
               "laterYear": 2023,
-              "earlierScore": 77.75881446328242,
-              "laterScore": 81.13481482402076
+              "earlierScore": 70.11666912342383,
+              "laterScore": 81.20834980857413
             },
             {
               "earlierYears": [
@@ -1898,150 +918,75 @@
                 2023
               ],
               "laterYear": 2024,
-              "earlierScore": 79.44230088860309,
-              "laterScore": 71.20947735264463
+              "earlierScore": 75.64293177708225,
+              "laterScore": 73.2495389295679
             }
           ],
           "method": "expanding-research-years-v1"
         },
         "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "241f1b5fb2f65bfe923dee66fbe097e49b1506026f5ab208d28fa03077ee9af1|e5053b4c9299a00d2841fea53f2f3b060d3178139b785ab4dc9e4ae72b5ef440|7b53b3951f0f517da1c89fd2c63cae7c65468ad6dc15dac8a675c64f96345d6c",
+        "predictionKey": "76c0c278eb9ec94be56265f480300fcbbff771f6ec5a5168f0030afbd2a00252|3edb16eb66b62ed677889922cb8b41b2e2c749b137a38f1d3979c9ade76a9782|2423eebc2d65e4a441bc83086b18d300c3cd2cb302900c23c182e9f1685418c8",
         "sample": null,
-        "id": "9cb602c88ca83069",
-        "neighborGap": 2.855870001228965,
-        "parentRole": "temporal"
+        "id": "5c5b48ce6b6d51b4",
+        "neighborGap": 1.879961775134916,
+        "parentRole": "diversity"
       },
       {
         "spec": {
           "family": "expanded",
           "config": {
-            "window": 60000,
-            "refit": 12,
+            "window": 12000,
+            "refit": 16,
             "leaves": 12,
             "iterations": 75,
-            "regularization": 20,
-            "featureMode": "form",
-            "source": "existing",
+            "regularization": 7,
+            "featureMode": "all",
+            "source": "hybrid",
             "index": {
-              "runs": 5,
+              "runs": 3,
               "decay": 0.72,
-              "clock": "relative",
+              "clock": "mixed",
               "scale": 10.0,
               "cap": 0.0,
-              "section": 0.3,
-              "flow": 0.5,
-              "classMix": 0.0,
+              "section": 0.6,
+              "flow": 0.2,
+              "classMix": 0.6,
               "weights": [
-                0.7,
                 0.5,
-                0.5
+                0.5,
+                0.7
               ],
-              "recent": 0.8,
-              "surface": 0.65,
-              "distance": 600.0,
-              "ceiling": 0.4,
-              "course": 0.25,
-              "pace": 0.8
+              "recent": 0.6,
+              "surface": 0.2,
+              "distance": 2400.0,
+              "ceiling": 0.2,
+              "course": 0.5,
+              "pace": 0.0
             },
-            "minWinRatio": 0.8,
-            "algorithm": "logistic"
+            "minWinRatio": 0.6,
+            "algorithm": "logistic",
+            "raceClassMode": "transition"
           },
           "policy": {
             "edge": 0.2,
             "place": 0.35,
-            "delta": 1,
-            "minWinRatio": 0.8,
-            "structure": "additive"
-          }
-        },
-        "score": 69.65218868955344,
-        "temporal": {
-          "score": 67.8363090195301,
-          "folds": [
-            {
-              "earlierYears": [
-                2022
-              ],
-              "laterYear": 2023,
-              "earlierScore": 71.05521557034442,
-              "laterScore": 73.30725508295366
-            },
-            {
-              "earlierYears": [
-                2022,
-                2023
-              ],
-              "laterYear": 2024,
-              "earlierScore": 72.16126243860967,
-              "laterScore": 64.6174024687158
-            }
-          ],
-          "method": "expanding-research-years-v1"
-        },
-        "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "86c298ebe2cbb2759a740deb1595f8b75a13e03548ba4f3a9fd711160088cbfc|3ae7be84afa5bf77995a6b67252e740e2d508c2eb05344957ded58ae73198c1d|e299773f1ec790c62fbe3e46c467b4c00d18ffaafb1a55d568b297cc1d3d18f8",
-        "sample": {
-          "2022": "2acc1831ede0430014337c199ced99f8f059583bf5d6b610956c3b7fe8eec4454ea16d7274374235fde14736bcd919197bf474ea95bd098e1d48f580e7a1a2f0da8bde74a6b51a39bb5cc175c29f94c577016b5a43ce11587045e368f64e885e59b2ad519a2d9daf8c9071685f6821d88d8f2016524a99c8bfbbbbd58c8351940173cac98e6a7abacfcf139da32ed56ca67fe4c4fb4756995b2507b227471764af35ac623453943d8a230f71b9b6e9996a539ff2386baf25e9b9c1e3c008a16f796b70b003d5525a29ea05f4d5ebb0ae6380253aad090cddc4da53cb8fe152f6f97fee9bcd170b6728664e8bb37985ba10af2a43504c7d6dadb41e0a7b4cec579035f90f986dc6cd785197e8e37134e4921d51f11b23da16c2cb84367052f89d",
-          "2023": "ad542c1afe2ea6b1732d90d5e9e6038c6f634ebea7ec02fe3d36ce0e74e538c344139a4d78c37c26a4e19470ba2fecc42f9ad444a460285ab3bb43d1003d58bbb781b4eea63324ded3aa4eef07557883f6efe7477ea44ef7b8f7eb8966bb9c0ec48cd2636bae5fb68b38cadffbeb1c6b76e833fc9e159aa50c624a9027be71088dfd636c6f497d2773e96c684bfb5af0498d9880a3fec1b347edcc04514da837dec0869733ebd77bde27844fd96df73df4b459ef80afe29615d50895d09029249ac7f7c3501f4bb1377fb065c35e689bc60172ce10d7c6ea1a3827e87725ea52b02e2cb4301d88f3c40be05a0e243703e317c475e0afd601e71c5712520d09cd9c45ee3a5aed8e1dab93275e8b00e0be77056e9174259fc54c80885fef0abe69",
-          "2024": "2babe3124275e5c86fabfc3c6fe1c63d4f57225b0e3614be8eba9732b903501f43e705069df76a0ec240da8af14933404e528308c624833356f09a673251fc5fdeba3b4dc96ed66e2c0e3c340ae49959db11243b666ea9eecfc0e7e0ac5564439cf5368b7d9fc91c2d3d5d200cf9a405fcbdf17cc3c94a5d23b37dc7c12676417429e804315771a48230fe232af53b6306481930edcf045d2a9710b2d08939f0c0ee8966c3c2c045be1489b36d6591d77dddabf82c48852f6e7f10e0e89acba617de4cf780cc4ac68f333d82b55d569b135c"
-        },
-        "id": "9332bed676b903c0",
-        "parentRole": "diversity",
-        "neighborGap": 0.7247139844847936
-      },
-      {
-        "spec": {
-          "family": "expanded",
-          "config": {
-            "window": 60000,
-            "refit": 16,
-            "leaves": 12,
-            "iterations": 75,
-            "regularization": 20,
-            "featureMode": "form",
-            "source": "existing",
-            "index": {
-              "runs": 5,
-              "decay": 0.72,
-              "clock": "relative",
-              "scale": 10.0,
-              "cap": 0.0,
-              "section": 0.3,
-              "flow": 0.5,
-              "classMix": 0.0,
-              "weights": [
-                0.7,
-                0.5,
-                0.5
-              ],
-              "recent": 0.8,
-              "surface": 0.65,
-              "distance": 600.0,
-              "ceiling": 0.4,
-              "course": 0.25,
-              "pace": 0.8
-            },
-            "minWinRatio": 0.6,
-            "algorithm": "extra-trees"
-          },
-          "policy": {
-            "edge": 0.0,
-            "place": 0.35,
             "delta": 0,
-            "minWinRatio": 0.6
+            "minWinRatio": 0.6,
+            "structure": "portfolio",
+            "portfolioMix": 0.45
           }
         },
-        "score": 72.0049184882084,
+        "score": 75.24280653190762,
         "temporal": {
-          "score": 64.53560119249323,
+          "score": 72.55200494537894,
           "folds": [
             {
               "earlierYears": [
                 2022
               ],
               "laterYear": 2023,
-              "earlierScore": 63.52380342270236,
-              "laterScore": 67.571588675977
+              "earlierScore": 79.84932039297888,
+              "laterScore": 70.13961033187753
             },
             {
               "earlierYears": [
@@ -2049,20 +994,20 @@
                 2023
               ],
               "laterYear": 2024,
-              "earlierScore": 65.5473989622841,
-              "laterScore": 85.08334471291789
+              "earlierScore": 74.96439955888036,
+              "laterScore": 75.78089191004753
             }
           ],
           "method": "expanding-research-years-v1"
         },
         "snapshot": "ff88c8b84cbf66649f2ce07a1bd037f50d4e6461af170e73dd727dbad9c590a7",
-        "predictionKey": "14f8b119bcc6b058194cf02d3cc010f92f5f8da48c6067f5a08ae447e33f2427|8aa8f5826f1a8d78436eaeb6254a54751ab4ce53d6999a2dd4e6ccc53ff1bc59|adbad9e67e72a70e92fb53a356db3c7c15afae406b60f0bf390db2365fb541f1",
+        "predictionKey": "2d5fd0c7b40a5936b8062d89896d31b068cfd88502da83d1b4e05985714f41d2|8b80e9c143a8ced4b33b4ddd9d21856211be16e12e445e4cb259ac7bf045e84e|8722adfaa72601d6165363bb8e4954a68722b7918763ee9f82365996e7b47614",
         "sample": {
-          "2022": "2acc1831ede0430014337c199ced99f8f05962d88724ee7945a6c5210e2c2e459ebed3a0a031cc16360b23656f0ec5f40b10e1ee3ad0ab6beae85fca3ff5a7a79e323074e8b70e2e4b5be04ac2ec50cda702e50ec40e937aa7fbeb9179ab9c727087f7d01673a664afbe809e8bb9b6dca4dece77aa4f7bbbdfaf6bf7dee49d4123aa52c6f6bf3d361092746dd408530f0f896f27fb977a9bf80360f974684f983634d6067273f1ef40bad44cc6b92a2d74ca21c1968e20f65bd234ac8e1858f417d1b8587a853c006f66dcaf56d3de819c96b55aeeb23b781d71c46d657faa0df85883b06e8a56b7501e5131ec213fddb8ed6ee4444dd52244ee65f5a2555b14c273ba5cc874a6492373dce95d0d140e6de161d796db8e21eaae253a2de3fca3",
-          "2023": "d6ba85dc4c9eb9a0ad921f3c8c8da43930ba983776df28a3cc230f459bc105e23ad9362b274eca5f5f0c9a24be30e212a176df877a1c9b0432e3a2785c94ea087ee230b5255e23067568492c9a5cf2113f5c48d497262cc5fd5c9f7f42c0c6df4ac338da9eb2e0c3b92b476fb8103f3a2daea59d8f9b50bf89768bb41928af3759b9d452eaefdc6e65317be53fa9d7e47faada005a1d0ab11baa0e9f80a25535695b3b0e6b86ab9f3936918dd149f7d962c6b6a4b1cbfb0212c57593b39874cb0c45c1696b8f14d869c9e73229f6b62757c330f60a3175f1f6f1da39afaaa3759b492c3cab061bc4530f89da50d5d78912eae8f444dda6b96ef59c24dc9033c3f8e5e9964959a2157844e5176846ce5cbd967c1f9a2e0e181a4324656a2cf3f9",
-          "2024": "d5aa73133a22845d074a41f628775d67b24725918409a065f52c390b0221f2a33388b6022bed6cebf12a7777381b86bd2b303fd8b0564ce82e94ceaa472be3002e352864e0aa647e012571df8f60cfa7261642cf923e9691dae4af3aae1ceed8986bc6eb020fd90ec45b18761c46b2fe27991b1e6617f6bf6d298b4013348b76429ea25967a25faf657dd955fc054a0bf5c0aadd3866943aba5f21139862b4395b52e6d1aa31b1a7a9972550722d7b07141fefa882a3b827a2ac2ffca4e4c67af4299b745d9aeccc092296665285ac5b6905"
+          "2022": "2acc1831ede0430014337c199ced99f8f059d3a6c68c83b0375021f00a78c77f82849cab11a24efb6e9fc9fd456379eebd77fa6429f7280f9daee94cf5164d0706a5e075281553b015660765a4a17674af128b5adc82bf0fedbee8fa92f25eb77cd4b63ac51dd2506ec9f54486cdd882dd8a66afed5dfe1ecd5e818b8236dfc1c727eae7aeba3e2ffd514603eb287a261fc99cad7ad4667da78b54ef1f9b5f0bc9e205159d999f29f30dc5998c248329450b14cf08909a79b1898823d1a2b2174543a94914b4558cef147ce2c676a5256087970f638fdabbf95ab026dbac2a1439eb11ab5205b78ad335d1f5e0264c4cab6a28b83e03c014fea25c09449b171e810d1c55923646cc9ff0ead53e38fdfb57f6c44f99b7d62b578994fef21f44a7",
+          "2023": "c17dfab308a7c5488a9dd7a51c4dea90ea32d9325bd5aa81e714346f89b404554e37d7bd9fdf687a8e32e8da7370083693bd8895dcc93729d2b5797d673bff0336ed8e03837a3e1d29e8b0024eea26f6f349bdd55e6d84ce31d4616c91e245dd7f8f69e8e0264c619ca35f5b7ab0094bc7ecd560b7be308c24ca32f0b46e5dae768a53f06e2353478d776416a4798050875433d12fd2a49fa44889502f0d6ab8bf4b8cd2790e059cc1e4ac94cf7b579624708d63db9fceeed9588ec1c2b5fa7bb3d57cd475b1d5237873c07175fafe622ee75a6ee1816004a183e39d4bed6758fc4d03b0547514305a37298115c2cc1da9da45f976cec29068334ac844d03ac5f56c94c5759248d5597c600e5542df7983371fad76ca1ab5894eb580f39a7db0",
+          "2024": "3cb75258bcc1b4dc16a0864db5a6a981e18683482aa7cfe1bea926f1fcd114904ad5a4a94f1353f805a86103a23f21da21697219ec0adb29f9d018795860ba7ae1b1301c3d0cac43152baed8415cc96f57857db8466e7238b187fb323eee1f36a6761e55fc9194c8e4e89b03fc83ceef199d98a3f07c33632b27bf823097a544cfc07345cd502ad3b627d2b5ac3801778ce1229ef86f328538471b6039b93814b40fca1b25d22041e5cfa9cd230e37f821421797991a75dc6fe1304d0b18fe965251162132ec250d1fc765f5de8694efc717"
         },
-        "id": "481ad2725752d2fd",
+        "id": "f4d99da958a3dd66",
         "parentRole": "diversity"
       }
     ]
