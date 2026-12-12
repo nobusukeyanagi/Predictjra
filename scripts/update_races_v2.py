@@ -645,6 +645,8 @@ def result_day(data: dict, target: date, diagnostics: dict, *, progressive=False
     diagnostics["marketHistoryUpdates"] = market_changed
 
     if progressive:
+        if cancelled:
+            day["cancelledRaceIds"]=sorted(set(day.get("cancelledRaceIds",[]))|{r["raceId"] for r in cancelled})
         staged_races.extend(r for r in day["races"] if r["raceId"] in set(unresolved))
         diagnostics["partial"] = bool(unresolved)
     day["races"] = staged_races
