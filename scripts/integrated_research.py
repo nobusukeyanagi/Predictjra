@@ -89,7 +89,8 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None,effective_seen=
                             cfg["refit"]=16 if algorithm=="extra-trees" else max(cfg["refit"],12)
                 # Keep one comparison model per lineage; introduce pre-race
                 # class and class-transition features in the other two models.
-                if slot==1:cfg["raceClassMode"]="current"
+                if slot==0:cfg.pop("raceClassMode",None)
+                elif slot==1:cfg["raceClassMode"]="current"
                 elif slot==2:cfg["raceClassMode"]="transition"
                 # Exclude duplicate *model* settings even if policies differ.
                 model_key=lab.sha(effective_model_config(cfg))

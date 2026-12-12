@@ -65,7 +65,13 @@ def parts(r,c):
     move=clip(50+50*(pos[-1]-f)/(field-1)) if pos else math.nan
     section=clip(50+20*(r["_section"]-num(r.get("last_3f"))))
     flow=avg([move,finish,section],[(1-c["section"])*c["flow"],(1-c["section"])*(1-c["flow"]),c["section"]])
-    power=avg([finish,100*parse_class_level(r.get("race_name",""))/7],[1-c["classMix"],c["classMix"]])
+    if "_researchClass" in r:
+        # Use verified classes in transition models, not a guessed 3-win class.
+        level={"新":0,"未":0,"1勝":1,"2勝":2,"3勝":3,"OP":4,"L":4,
+               "GIII":5,"JGIII":5,"GII":6,"JGII":6,"GI":7,"JGI":7}.get(r["_researchClass"],math.nan)
+    else:
+        level=parse_class_level(r.get("race_name",""))
+    power=avg([finish,100*level/7],[1-c["classMix"],c["classMix"]])
     return [run,flow,power,front]
 def existing(h):
     out=[num(h.get(k)) for k in ("recentIndex","currentRun","currentFlow","currentPower","today","total","expectedPopularity")]

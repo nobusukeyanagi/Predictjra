@@ -40,13 +40,14 @@ def summary_evidence(round_no,report,candidates,base):
                     gaps[y+"年"+label]=median(vals)-ref
         groups[key]={"median":median(scores),"best":max(scores),"spread":max(scores)-min(scores),
                      "check":median(checks) if checks else None,"gaps":gaps}
-    return {"round":round_no,"snapshot":report.get("sourceCommit"),"groups":groups}
+    return {"round":round_no,"snapshot":report.get("sourceCommit"),"groups":groups,
+            "researchYears":report.get("developmentYears",[]),"checkYears":report.get("checkYears",[])}
 
 def round_summary(current,previous):
     """Material changes only; never repeat counts, rank or the gate verdict."""
     groups=current["groups"]
     if not groups:return ""
-    comparable=[p for p in previous if p["snapshot"]==current["snapshot"]][-10:]
+    comparable=[p for p in previous if p["snapshot"]==current["snapshot"] and p.get("researchYears")==current.get("researchYears") and p.get("checkYears")==current.get("checkYears")][-10:]
     texts=[]
     changes=[]
     for key,g in groups.items():
@@ -58,8 +59,8 @@ def round_summary(current,previous):
     changes.sort(reverse=True)
     for _,key,delta,top,prior in changes[:2]:
         label=CATEGORY_LABELS[key]
-        if abs(delta)>=1:
-            text=f"{label}の研究評価中央値は、同一データの直近{len(prior)}回の中央値に対し{abs(delta):.2f}ポイント{'上昇' if delta>0 else '低下'}した。"
+        if abs(delta)>=1 and (abs(groups[key]["median"]-prior[-1]["median"])>=.5 or top>=.5):
+            text=f"{label}の研究評価中央値は、同じ対象レースの直近{len(prior)}回の中央値に対し{abs(delta):.2f}ポイント{'上昇' if delta>0 else '低下'}した。"
             if top>=.5:text+=f"首位水準も過去{len(prior)}回の最高値を{top:.2f}ポイント更新しており、区分全体の改善と上限の伸長が同時に見られる。" if delta>0 else f"一方で最高水準は{top:.2f}ポイント更新しており、区分内の成績差が拡大している可能性がある。"
             elif delta>0:text+="ただし最高水準の明確な更新はなく、上限の突破よりも候補全体の底上げが中心となっている。"
             texts.append(text)
@@ -68,7 +69,7 @@ def round_summary(current,previous):
         prior=[p["groups"][key]["check"] for p in comparable if key in p["groups"] and p["groups"][key]["check"] is not None]
         if len(prior)>=3 and g["check"] is not None:
             delta=g["check"]-median(prior)
-            if abs(delta)>=1:validations.append((abs(delta),key,delta,len(prior)))
+            if abs(delta)>=1 and abs(g["check"]-prior[-1])>=.5:validations.append((abs(delta),key,delta,len(prior)))
     if validations:
         _,key,delta,n=max(validations)
         texts.append(f"{CATEGORY_LABELS[key]}では判定評価の中央値が直近{n}回の水準から{abs(delta):.2f}ポイント{'改善' if delta>0 else '悪化'}した。研究期間の伸びが判定期間にも再現するかを引き続き見極める必要がある。")
@@ -78,15 +79,17 @@ def round_summary(current,previous):
             previous_gaps=[p["groups"].get(key,{}).get("gaps",{}).get(metric) for p in comparable]
             previous_gaps=[v for v in previous_gaps if v is not None]
             if gap<=-5 and len(previous_gaps)>=3 and sum(v<=-5 for v in previous_gaps)>=len(previous_gaps)*.7:
-                weaknesses.append((gap,key,metric,median(previous_gaps)))
+                # An unchanged weakness is not a fresh finding on every round.
+                if abs(gap-previous_gaps[-1])>=1 or sum(v<=-5 for v in previous_gaps)==3:
+                    weaknesses.append((gap,key,metric,median(previous_gaps)))
     if weaknesses:
         gap,key,metric,prior=min(weaknesses)
         trend=gap-prior
         texts.append(f"{CATEGORY_LABELS[key]}の{metric}は比較基準を中央値で{abs(gap):.2f}ポイント下回る弱点が継続している。"+(f"過去の中央値より{abs(trend):.2f}ポイント{'改善' if trend>0 else '悪化'}している。" if abs(trend)>=1 else "同じ条件での収益性改善が課題となる。"))
     if not texts:
         if len(comparable)<3:
-            return "同一データで比較できる過去ラウンドがまだ少なく、時系列の改善・停滞を判断できる段階ではない。"
-        return f"同一データの直近{len(comparable)}ラウンドとの比較では、区分別の中央値に大きな変化は確認できなかった。短期的な変動を成長傾向とみなさず、継続した検証結果から判断する。"
+            return "同じ対象レースで比較できる過去ラウンドがまだ少なく、時系列の改善・停滞を判断できる段階ではない。"
+        return f"同じ対象レースの直近{len(comparable)}ラウンドとの比較では、特筆すべき新たな変化は確認できなかった。"
     result=""
     for t in texts:
         if len(result)+len(t)>350:

@@ -209,3 +209,24 @@ with patch.object(raw,"MIN_TRAIN_ROWS",100):
         assert not race.get("result")
         before=deepcopy(race);gate.apply_live(race,target,ctx);assert before==race
 print("PASS prepared index live scorer and actual live application parity")
+
+# New race-class models keep chronological reconstruction identical; target
+# result rows must never be needed to obtain a pre-race class.
+class_days=deepcopy(days)
+for day,races in class_days.items():
+    for j,race in enumerate(races):race["raceGrade"]=("未","1勝","2勝","GI")[j%4]
+for mode in ("current","transition"):
+    cfg={**config,"raceClassMode":mode}
+    observations={}
+    def observe_class(i,day,rid,pick):
+        if i==0 and day==target:observations[rid]=deepcopy(pick)
+    def read_class(day):
+        assert day<target
+        return {}
+    with patch.object(raw,"MIN_TRAIN_ROWS",100):
+        raw.evaluate_config(cfg,policies,days=class_days,read_day=lambda d:{},prediction_sink=observe_class)
+        trial={"family":"expanded","config":cfg,"policy":policies[0]}
+        prior={d:r for d,r in class_days.items() if d<target}
+        assert predict_day(trial,prior,target,class_days[target],read_class)==observations
+    assert cache_key(class_days,cfg,"grade-A",{"code":"fixture"},100)!=cache_key(class_days,cfg,"grade-B",{"code":"fixture"},100)
+print("PASS pre-race class research/replay parity and grade cache identity")
