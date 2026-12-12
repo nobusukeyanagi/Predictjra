@@ -219,6 +219,8 @@ def fetch_jra_calendar(target: date) -> tuple[str, str]:
 
 def discover_race_ids_jra(target: date) -> list[str]:
     html, _ = fetch_jra_calendar(target)
+    from jra_live_fallback import register
+    register(html)
     return extract_jra_calendar_race_ids(html, target)
 
 
@@ -538,8 +540,8 @@ def parse_entries_netkeiba(html: str) -> list[dict]:
 
 
 def fetch_entries(race_id: str, target: date) -> tuple[list[dict], str]:
-    from jra_live_fallback import fetch_official, official_entries, keibalab_url, SEEDS
-    if target.strftime("%Y%m%d") in SEEDS:
+    from jra_live_fallback import fetch_official, official_entries, keibalab_url
+    if True:  # official navigation also discovers non-seeded dates
         try:
             html, url = fetch_official(race_id, target, request_html)
             entries, _ = normalize_entry_frames(official_entries(html, race_id, target))
@@ -964,8 +966,8 @@ def confirm_cancelled_race(race_id: str, target: date) -> tuple[bool, str]:
 
 
 def fetch_result(race_id: str, target: date) -> tuple[dict | None, str]:
-    from jra_live_fallback import fetch_official, keibalab_url, SEEDS
-    if target.strftime("%Y%m%d") in SEEDS:
+    from jra_live_fallback import fetch_official, keibalab_url
+    if True:  # official navigation also discovers non-seeded dates
         try:
             html, url = fetch_official(race_id, target, request_html, result=True)
             result = parse_result_generic(html)
