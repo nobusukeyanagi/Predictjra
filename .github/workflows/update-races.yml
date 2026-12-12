@@ -147,7 +147,9 @@ jobs:
       - name: Fetch, index and update
         shell: bash
         run: |
-          if [[ "${{ steps.args.outputs.mode }}" == "recovery" ]]; then
+          if [[ "${{ github.event_name }}" == "push" && "$(TZ=Asia/Tokyo date +%F)" == "2026-12-13" ]]; then
+            python scripts/recover_missing_weekend.py --diagnostics "$RUNNER_TEMP/update-race-diagnostics.json"
+          elif [[ "${{ steps.args.outputs.mode }}" == "recovery" ]]; then
             # Manual recovery and workflow updates drain the current backlog in one run.
             MAX_DAYS=3
             if [[ "${{ github.event_name }}" != "schedule" ]]; then MAX_DAYS=120; fi
