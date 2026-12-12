@@ -50,6 +50,9 @@ def acquisition_status(year):
             except Exception:gaps.append((ds,rid,"invalid"))
     status={"expected":period.COUNTS[year],"acquired":got,"complete":complete,
             "calendarRaces":sum(map(len,calendar.values())),"rate":complete/period.COUNTS[year]}
+    previous=period.load(folder/"coverage.json",{})
+    status["updatedAt"]=previous.get("updatedAt") if all(previous.get(k)==v for k,v in status.items()) else datetime.now(timezone.utc).isoformat()
+    if not status["updatedAt"]:status["updatedAt"]=datetime.now(timezone.utc).isoformat()
     save(folder/"coverage.json",status)
     return status,gaps
 
