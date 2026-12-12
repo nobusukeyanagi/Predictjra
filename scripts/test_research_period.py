@@ -1,22 +1,19 @@
-"""Synthetic checks for adoption-triggered, contiguous annual expansion."""
+"""Fixed 2020–2024 policy; atomic two-year activation and annual identity checks."""
 import research_period as p
 from research_extension import all_dates,validate_calendar
 from unittest.mock import patch
 cfg={"events":[]}
 idx={"years":{}}
-assert p.next_year(cfg,idx) is None
-cfg["events"].append({"event":"promote","id":"a"})
-assert p.target_start(cfg)==2021 and p.next_year(cfg,idx)==2021
-cfg["events"].extend([{"event":"rollback","id":"R0"},{"event":"promote","id":"a"}])
-assert p.adopted_count(cfg)==1
-idx["years"]["2020"]={"raceCount":3456,"files":["x"]}
+assert p.target_start(cfg)==2020 and p.next_year(cfg,idx)==2020
+cfg["events"]=[{"event":"promote","id":str(n)} for n in range(10)]
+assert p.target_start(cfg)==2020
+for y in (2020,2021):
+    idx["years"][str(y)]={"raceCount":3456,"completeRaces":3387,"files":["fixture"]}
 assert not p.verified_years(idx)
-idx["years"]["2021"]={"raceCount":3456,"files":["y"]}
+idx.update(fixedStart=2020,activatedAt="fixture")
 assert p.verified_years(idx)==[2021,2020] and p.next_year(cfg,idx) is None
-cfg["events"].append({"event":"promote","id":"b"})
-assert p.target_start(cfg)==2020 and p.next_year(cfg,idx) is None
-idx["years"].pop("2020")
-assert p.next_year(cfg,idx)==2020
+idx["years"]["2020"]["completeRaces"]=3386
+assert not p.verified_years(idx)
 assert len(all_dates(2020))==366 and len(all_dates(2021))==365
 calendar={d.isoformat():[] for d in all_dates(2021)}
 with patch.dict(p.COUNTS,{2021:1}):
@@ -26,4 +23,4 @@ with patch.dict(p.COUNTS,{2021:1}):
     try:validate_calendar(calendar,2021)
     except ValueError:pass
     else:raise AssertionError("duplicate race accepted")
-print("PASS adoption count, contiguous verified years, exact annual coverage")
+print("PASS fixed two-year extension, threshold, exact annual coverage")
