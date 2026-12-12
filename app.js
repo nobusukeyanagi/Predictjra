@@ -261,7 +261,7 @@ function renderRaceTable(day) {
     const rowClass = `${rowClassBase}${multiWin || multiTrifecta ? ' multi-payout-row' : ''}${multiTrifecta ? ' multi-trifecta-row' : ''}`.trim();
     const mainCell = debut ? '<span class="no-prediction-dash">—</span>' : predictionBoxes(prediction.axes?.slice(0,1) || [], r);
     const secondCell = debut ? '<span class="no-prediction-dash">—</span>' : predictionBoxes(prediction.axes?.slice(1,2) || [], r);
-    const opponentCell = debut ? '<span class="no-prediction-label">予想対象外</span>' : predictionBoxes(prediction.opponents || [], r);
+    const opponentCell = debut ? '<span class="no-prediction-label">'+escapeHtml(r.predictionDisabledReason==='情報取得中'?'情報取得中':r.predictionDisabledReason==='事前予想未公開'?'予想未公開':'予想対象外')+'</span>' : predictionBoxes(prediction.opponents || [], r);
     return `<tr class="${rowClass}">
       <td class="race-name">${raceNameCell(r)}</td>
       <td class="race-grade">${raceGrade(r)}</td>
