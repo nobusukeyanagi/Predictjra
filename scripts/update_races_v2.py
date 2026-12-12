@@ -103,7 +103,7 @@ def prepare_day(data: dict, target: date, diagnostics: dict, *, progressive=Fals
 
     for race_id in ids:
         existing_race = existing.get(race_id)
-        if progressive and existing_race and (existing_race.get("prediction") or existing_race.get("result") or existing_race.get("predictionDisabledReason") == "新馬戦"):
+        if progressive and existing_race and (existing_race.get("prediction") or existing_race.get("result") or (existing_race.get("predictionDisabledReason") == "新馬戦" and legacy.horse_frame_map_complete(existing_race.get("horseFrames"), existing_race.get("horseCount")))):
             continue
         # Conservative cutoff: do not generate picks after a race day may start.
         if progressive and not before_race_day(target):
