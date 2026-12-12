@@ -258,13 +258,13 @@ function researchAlive(d){
 // Production replay is independent of the current research round.
 function productionProgress(d){
  const latest=(d.production?.events||[]).at(-1);
- if(latest?.event!=='promote')return {label:'―',state:'pending',title:'本番反映'};
+ if(latest?.event!=='promote')return {label:'―',state:'pending',title:'予想公開'};
  const same=latest.eventId===d.production?.replay?.eventId;
  const round=Number(latest.reason?.round);
- const title='本番反映'+(Number.isFinite(round)?'（ラウンド '+round+'）':'');
- if(!same)return {label:'反映中',state:'active',title};
+ const title='予想公開'+(Number.isFinite(round)?'（ラウンド '+round+'）':'');
+ if(!same)return {label:'公開準備中',state:'active',title};
  if(round===Number(d.round))return {label:'完了',state:'done',title};
- return {label:'―',state:'pending',title:'本番反映'};
+ return {label:'―',state:'pending',title:'予想公開'};
 }
 function paintResearchState(d){
  const alive=researchAlive(d),tile=$('lab-kpis')?.firstElementChild;
