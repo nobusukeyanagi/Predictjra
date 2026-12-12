@@ -260,6 +260,60 @@ def test_recovery_queue_rotates_and_ignores_finalized_results() -> None:
     assert pending_days(data, date(2026, 12, 7), attempts) == ["2026-09-06", "2026-09-05"]
 
 
+
+def test_progressive_seed_keeps_known_races_and_is_idempotent():
+    from progressive_live_update import seed
+    data = sample_data(RID1)
+    original = data["days"][0]["races"][0].copy()
+    assert seed(data, TARGET, [RID1, RID2], "fixture") == 1
+    assert seed(data, TARGET, [RID1, RID2], "fixture") == 0
+    races = data["days"][0]["races"]
+    assert races[0] == original
+    assert races[1]["raceId"] == RID2
+    assert races[1]["predictionDisabledReason"] == "情報取得中"
+    assert races[1]["prediction"] is None
+    assert races[1]["stake"] == 0
+
+
+def test_progressive_prepare_preserves_date_when_fetch_fails():
+    from unittest.mock import patch
+    from progressive_live_update import seed
+    data = {"days": []}
+    seed(data, TARGET, [RID1, RID2], "fixture")
+    diag = {"races": []}
+    with patch.object(updater, "before_race_day", return_value=True), patch.object(legacy,"fetch_entries",side_effect=RuntimeError("fixture outage")), patch.object(updater,"load_market_history",return_value={}):
+        updater.prepare_day(data,TARGET,diag,progressive=True,discovery=([RID1,RID2],"fixture"))
+    assert len(data["days"][0]["races"]) == 2
+    assert diag["partial"] and not diag["publishBlocked"]
+    assert all(r["prediction"] is None and r["stake"] == 0 for r in data["days"][0]["races"])
+
+
+def test_progressive_results_keep_unresolved_and_publish_verified():
+    from unittest.mock import patch
+    data = sample_data(RID1,RID2)
+    diag = {"races": []}
+    with patch.object(legacy,"fetch_result",side_effect=lambda rid,target:(sample_result(),"fixture") if rid==RID1 else (None,"none")), patch.object(legacy,"confirm_cancelled_race",return_value=(False,"")), patch.object(updater,"load_market_history",return_value={}), patch.object(updater,"apply_market_updates",return_value=0):
+        assert updater.result_day(data,TARGET,diag,progressive=True)==1
+    rows={r["raceId"]:r for r in data["days"][0]["races"]}
+    assert rows[RID1]["status"]=="hit"
+    assert rows[RID2]["status"]=="pending"
+    assert diag["partial"] and not diag["publishBlocked"]
+    assert diag["unresolvedRaceIds"]==[RID2]
+
+
+def test_progressive_missed_prediction_is_result_only():
+    from unittest.mock import patch
+    race = updater.pending_card(RID1,"fixture",entries=[{"horse":n,"name":str(n)} for n in range(1,13)],entry_source="fixture")
+    data={"days":[{"date":TARGET.isoformat(),"races":[race]}]}
+    diag={"races":[]}
+    with patch.object(legacy,"fetch_result",return_value=(sample_result(),"fixture")), patch.object(updater,"load_market_history",return_value={}), patch.object(updater,"apply_market_updates",return_value=0):
+        updater.result_day(data,TARGET,diag,progressive=True)
+    out=data["days"][0]["races"][0]
+    assert out["prediction"] is None and out["status"]=="result-only"
+    assert out["predictionDisabledReason"]=="事前予想未公開"
+    assert out["stake"]==out["winStake"]==0
+
+
 if __name__ == "__main__":
     tests = [
         test_result_requires_prepared_day,
@@ -273,6 +327,10 @@ if __name__ == "__main__":
         test_jra_program_parser_does_not_create_cancelled_notice_race,
         test_structured_payout_cells_with_icon_separators,
         test_recovery_queue_rotates_and_ignores_finalized_results,
+        test_progressive_seed_keeps_known_races_and_is_idempotent,
+        test_progressive_prepare_preserves_date_when_fetch_fails,
+        test_progressive_results_keep_unresolved_and_publish_verified,
+        test_progressive_missed_prediction_is_result_only,
     ]
     for test in tests:
         test()
