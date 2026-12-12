@@ -83,6 +83,14 @@ def active_for(day,cfg=None):
     return next((e for e in reversed(c["events"]) if e["effectiveDate"]<=day),
                 {"id":LEGACY["id"],"spec":None,"previous":None,"event":"initial"})
 
+def comparison_incumbent(cfg):
+    """Compare against the last registered adoption even before activation.
+
+    This is deliberately separate from active_for(), which remains the
+    effective-date contract for actual predictions and monitoring.
+    """
+    return cfg["events"][-1] if cfg["events"] else {**LEGACY,"previous":None,"event":"initial"}
+
 def effective_date(days):
     # Leave every already-published race unchanged, including pending ones.
     last=max([today(),*[d["date"] for d in days if d.get("races")]])
@@ -284,10 +292,18 @@ def monitor(cfg,days):
     write(GATE/"monitor.json",summary);return summary
 
 def adoption_status(champion,hist,current,cfg,day):
-    if champion["id"]==current["id"]:return "adopted"
-    if any(e["effectiveDate"]>day for e in cfg["events"]):return "pending"
-    if hist.get("checks") and any(v is None for v in hist["checks"].values()):return "comparison_pending"
+    # Preserve already registered adoption status (including future activation).
+    scheduled=[e for e in cfg["events"] if e["effectiveDate"]>day]
+    if champion["id"]==current["id"]:
+        return "pending" if scheduled and scheduled[-1]["id"]==champion["id"] else "adopted"
+    if scheduled and scheduled[-1]["event"]=="promote" and scheduled[-1]["id"]==champion["id"]:
+        return "pending"
+    checks=hist.get("checks") or {}
+    # One proven failed condition is decisive even if another is unavailable.
+    if any(v is False for v in checks.values()):return "not_qualified"
+    if any(v is None for v in checks.values()):return "comparison_pending"
     if not hist["passed"]:return "not_qualified"
+    if scheduled:return "pending"
     if champion["spec"].get("family")=="expanded":
         evidence=champion.get("predictionFingerprints",{})
         years=champion.get("yearly",{})
@@ -330,7 +346,7 @@ def record_forward_observations(days):
 def tick(days):
     cfg=config();monitor(cfg,days)
     record_forward_observations(days)
-    current=active_for(today(),cfg)
+    current=comparison_incumbent(cfg)
     latest=load(STORE/"latest.json")
     if not latest:return
     from build_lab_dashboard import ranked_for_research,research_score

@@ -428,11 +428,9 @@ function insertYearGroup(app,year,markup){
   if(next)next.insertAdjacentHTML('beforebegin',markup);else app.insertAdjacentHTML('beforeend',markup);
 }
 function showReplayNote(app,data){
-  app.querySelector('.index-theory-note')?.remove();
-  if(!data.productionReplay)return;
-  const note=document.createElement('p');note.className='index-theory-note';
-  note.textContent='表示理論 '+data.productionReplay.theoryNumber+' ｜ 過去成績は現行理論による再計算値（当時の公開予想とは異なります）'+(data.productionReplay.pending?' ｜ 新理論反映準備中':'');
-  app.prepend(note);
+  const note=document.getElementById('index-theory-note');
+  note.hidden=!data.productionReplay;
+  note.textContent=data.productionReplay?'表示理論 '+data.productionReplay.theoryNumber+' ｜ 過去成績は現行理論による再計算値（当時の公開予想とは異なります）'+(data.productionReplay.pending?' ｜ 新理論反映準備中':''):'';
 }
 async function recentSnapshot(){
   try{
@@ -565,13 +563,13 @@ async function renderCatalogue(app,d,preview,recentDays){
   if(first)registerYearDays(first,recent);
   if(!same){
     app.innerHTML=years.map((y,i)=>renderYearGroup(String(y.year),y.summary,i===0,i===0?recent:null)).join('');
-    showReplayNote(app,d);
   }else{
     const template=document.createElement('template');
     template.innerHTML=renderYearSummary(first,years[0].summary,true);
     app.querySelector('.year-heading .day-summary').replaceWith(template.content.querySelector('.day-summary'));
     for(const y of years.slice(1))insertYearGroup(app,String(y.year),renderYearGroup(String(y.year),y.summary,false));
   }
+  showReplayNote(app,d);
   const panel=first?document.getElementById('year-days-'+first):null;
   if(panel){
     panel.dataset.loading='true';
@@ -626,7 +624,6 @@ async function boot(){
         const entry=YEAR_GROUPS.get(year);
         return renderYearGroup(year,entry.summary,i===0,i===0?entry.days.slice(0,2):null);
       }).join('');
-      showReplayNote(app,data);
     }else{
       const year=years[0],entry=YEAR_GROUPS.get(year);
       const group=app.querySelector('.year-group');
@@ -636,6 +633,7 @@ async function boot(){
       group.querySelector('.year-heading .day-summary').replaceWith(template.content.querySelector('.day-summary'));
       for(const other of years.slice(1))insertYearGroup(app,other,renderYearGroup(other,YEAR_GROUPS.get(other).summary,false));
     }
+    showReplayNote(app,data);
     const first=years[0],panel=first?document.getElementById('year-days-'+first):null;
     if(panel){
       panel.dataset.loading='true';

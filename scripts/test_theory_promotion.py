@@ -1,6 +1,6 @@
 """Synthetic checks; never make real predictions or promote a live config."""
 from theory_lab import evolve,choose,blend,genome,VERSION
-from promotion_gate import paired,active_for,effective_date,adoption_status
+from promotion_gate import paired,active_for,effective_date,adoption_status,comparison_incumbent
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from settlement_rules import main_horse
@@ -34,6 +34,16 @@ assert adoption_status({"id":"new","spec":{"family":"expanded"}},{"passed":True}
 assert adoption_status(candidate,{"passed":True},candidate,empty,"2026-12-10")=="adopted"
 assert adoption_status(candidate,{"passed":True},current,{"events":[{"event":"promote","id":"new","effectiveDate":"2026-12-01"}]},"2026-12-10")=="previously_adopted"
 assert adoption_status(candidate,{"passed":True},current,{"events":[{"event":"promote","id":"new","effectiveDate":"2027-01-01"}]},"2026-12-10")=="pending"
+pending_cfg={"events":[{"event":"promote","id":"scheduled","effectiveDate":"2027-01-01","spec":{"family":"index"}}]}
+pending_current=comparison_incumbent(pending_cfg)
+assert pending_current["id"]=="scheduled"
+assert active_for("2026-12-31",pending_cfg)["id"]=="unified-d3-main-v1"
+assert comparison_incumbent(empty)["id"]=="unified-d3-main-v1"
+assert adoption_status(candidate,{"passed":False,"checks":{"researchImprovement":True,"checkImprovement":False}},pending_current,pending_cfg,"2026-12-10")=="not_qualified"
+assert adoption_status(candidate,{"passed":False,"checks":{"researchImprovement":None,"checkImprovement":False}},pending_current,pending_cfg,"2026-12-10")=="not_qualified"
+assert adoption_status(candidate,{"passed":False,"checks":{"researchImprovement":None,"checkImprovement":True}},pending_current,pending_cfg,"2026-12-10")=="comparison_pending"
+assert adoption_status(candidate,{"passed":True,"checks":{"researchImprovement":True,"checkImprovement":True}},pending_current,pending_cfg,"2026-12-10")=="pending"
+assert adoption_status(pending_current,{"passed":False},pending_current,pending_cfg,"2026-12-10")=="pending"
 print("PASS historical-only promotion, implementation guard and rollback protection")
 
 # Strict improvement in both period scores; no annual-majority or ROI floor.
