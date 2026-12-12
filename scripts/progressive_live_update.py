@@ -85,7 +85,7 @@ def run(mode, explicit, phase, state_path, diagnostics):
         try:
             now=datetime.now(legacy.JST)
             if updater.before_race_day(target) and mode!="result":
-                if not any(r.get("predictionDisabledReason")=="情報取得中" for r in day["races"]):
+                if not any(r.get("predictionDisabledReason")=="情報取得中" or (r.get("predictionDisabledReason")=="新馬戦" and not legacy.horse_frame_map_complete(r.get("horseFrames"),r.get("horseCount"))) for r in day["races"]):
                     continue
                 n=updater.prepare_day(data,target,diag,progressive=True,discovery=(info["ids"],info["source"]))
             elif target<now.date() or (target==now.date() and now.hour>=19):
