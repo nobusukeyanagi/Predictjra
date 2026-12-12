@@ -13,7 +13,7 @@
 .lab-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .lab-kpi{border:1px solid var(--line);border-radius:6px;padding:8px 10px}
 .lab-kpi span{display:block;font-size:11px;color:var(--muted)}
-.lab-kpi strong{display:block;font-size:22px;line-height:1.4}
+.lab-kpi strong{display:block;font-size:22px;line-height:1.4;text-align:center}
 .lab-scroll{overflow-x:auto;max-width:100%;min-width:0;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
 .lab-scroll table{width:100%;border-collapse:collapse;font-size:var(--lab-table-font);white-space:nowrap;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .lab-scroll th,.lab-scroll td{border:1px solid var(--line);padding:7px 8px;text-align:center;font-size:var(--lab-table-font)}
