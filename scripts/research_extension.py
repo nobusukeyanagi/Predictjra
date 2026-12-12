@@ -27,11 +27,13 @@ def validate_calendar(calendar,year):
 
 def acquisition_status(year):
     import raw_racing_data as raw
-    from race_grade_backfill import grade
+    from race_grade_backfill import grade,CODES
     folder=BASE/str(year)
     calendar=period.load(folder/"calendar.json",{})
     classes=period.load(folder/"classes.json",{})
     got=complete=0
+    class_ids={rid for rid,code in classes.items() if rid.startswith(str(year)) and len(rid)==12 and rid.isdigit() and code in CODES}
+    acquired_ids=set()
     gaps=[]
     for ds,ids in sorted(calendar.items()):
         pairs=period.load(folder/"pairs"/(ds+".json"),{})
@@ -41,15 +43,19 @@ def acquisition_status(year):
                 gaps.append((ds,rid,"missing"))
                 continue
             got+=1
+            acquired_ids.add(rid)
             try:
                 rows=raw.csv_rows(pair["result"])
                 label=next(iter(rows.values())).get("race_name")
-                if not raw.missing(rows,{"raceId":rid,"horseCount":len(rows)}) and (classes.get(rid) or grade(label)):
+                has_class=rid in class_ids or bool(grade(label))
+                if has_class:class_ids.add(rid)
+                if not raw.missing(rows,{"raceId":rid,"horseCount":len(rows)}) and has_class:
                     complete+=1
                 else:gaps.append((ds,rid,"partial"))
             except Exception:gaps.append((ds,rid,"invalid"))
     status={"expected":period.COUNTS[year],"acquired":got,"complete":complete,
-            "calendarRaces":sum(map(len,calendar.values())),"rate":complete/period.COUNTS[year]}
+            "calendarRaces":sum(map(len,calendar.values())),"rate":complete/period.COUNTS[year],
+            "classKnown":len(class_ids),"publicAcquired":len(acquired_ids|class_ids)}
     previous=period.load(folder/"coverage.json",{})
     status["updatedAt"]=previous.get("updatedAt") if all(previous.get(k)==v for k,v in status.items()) else datetime.now(timezone.utc).isoformat()
     if not status["updatedAt"]:status["updatedAt"]=datetime.now(timezone.utc).isoformat()

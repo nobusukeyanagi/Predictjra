@@ -63,6 +63,19 @@ def combined_counts(days,read_day,grade_for):
             y["classMissing"]+=not has_class
     return years
 
+def extension_counts(expected, checkpoint, classes, year):
+    """Preserve the public coverage schema even before any results are acquired."""
+    from race_grade_backfill import CODES
+    class_ids={rid for rid,code in classes.items()
+               if len(rid)==12 and rid.isdigit() and rid.startswith(str(year)) and code in CODES}
+    results=max(0,min(expected,int(checkpoint.get("acquired",0))))
+    complete=max(0,min(results,int(checkpoint.get("complete",0))))
+    known=min(expected,max(complete,len(class_ids),int(checkpoint.get("classKnown",0))))
+    # For old checkpoints the overlap is unknown: use a conservative lower bound.
+    acquired=min(expected,max(results,known,int(checkpoint.get("publicAcquired",0))))
+    return {"expected":expected,"acquired":acquired,"complete":complete,
+            "classKnown":known,"classMissing":expected-known}
+
 def combined_coverage(root):
     """Recompute at publication from both committed sources, not stale aggregates."""
     from race_grade_backfill import known,verified_grade
@@ -89,14 +102,14 @@ def combined_coverage(root):
         key=str(year)
         expected=extension.COUNTS[year]
         checkpoint=read_json(root/extension.REL/key/"coverage.json",{}) or {}
-        acquired=max(0,min(expected,int(checkpoint.get("acquired",0))))
-        complete=max(0,min(acquired,int(checkpoint.get("complete",0))))
+        classes=read_json(root/extension.REL/key/"classes.json",{}) or {}
+        row=extension_counts(expected,checkpoint,classes,year)
         current=years.get(key,{})
         if checkpoint.get("updatedAt"):extension_times.append(checkpoint["updatedAt"])
         # Once normal repair has caught up, retain its classification.
-        if current.get("expected")==expected and current.get("acquired",0)>=acquired and current.get("complete",0)>=complete:
+        if current.get("expected")==expected and current.get("acquired",0)>=row["acquired"] and current.get("complete",0)>=row["complete"] and current.get("classKnown",0)>=row["classKnown"]:
             continue
-        years[key]={"expected":expected,"acquired":acquired,"complete":complete}
+        years[key]=row
     # Raw acquisition and class acquisition retain separate operational checkpoints.
     # The public table reflects the latest committed data in either source.
     result={"years":years,"includesRaceClass":True,"updatedAt":coverage.get("updatedAt")}

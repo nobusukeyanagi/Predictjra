@@ -36,6 +36,12 @@ records={"0":{"rows":{"1":complete}},"1":{"rows":{"1":complete}},
          "2":{"rows":{"1":incomplete}},"3":{"rows":{"1":complete},"conflicts":["1:time"]}}
 counts=combined_counts(days,lambda day:records,lambda day,r: r["raceId"] in {"0","2","3","4"})
 assert counts=={"2026":{"expected":6,"acquired":5,"complete":1,"classKnown":4,"classMissing":2}}
+# An extension not yet activated must still have all coverage fields.
+from core.race_data_coverage import extension_counts
+assert extension_counts(3456,{}, {},2020)=={"expected":3456,"acquired":0,"complete":0,"classKnown":0,"classMissing":3456}
+assert extension_counts(3456,{"acquired":5,"complete":2,"classKnown":4,"publicAcquired":7},{"202001010101":"GI"},2020)=={"expected":3456,"acquired":7,"complete":2,"classKnown":4,"classMissing":3452}
+assert extension_counts(3456,{"acquired":3,"complete":2},{},2021)["classKnown"]==2
+assert extension_counts(3456,{}, {"202001010101":"未","202001010102":"bad","202101010101":"GI"},2020)["acquired"]==1
 if len(sys.argv)>1:
     data=json.loads(Path(sys.argv[1]).read_text())
     state=json.loads((STORE/"state.json").read_text())
