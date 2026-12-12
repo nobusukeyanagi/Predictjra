@@ -175,6 +175,8 @@ async function main(){
     assert.equal(candidateLayout.heading,'選馬理論進化 ｜ 既存指数 ｜ ');
     assert.equal(candidateLayout.summary,'詳細');
     assert.ok(candidateLayout.closed&&candidateLayout.expanded);
+    const parentLayout=await evaluate("(()=>{const pools=Object.fromEntries(RESEARCH_GROUPS.map(([key],i)=>[key,[{id:'p'+i,theoryNumber:'R'+(i+1)+'-01',parentRole:['score','temporal','diversity','score'][i]}]]));renderParentPools({comparison:{parentPools:pools}});const result=[...document.querySelectorAll('#lab-parent-pools tr:first-child td')].map(x=>x.textContent);renderParentPools(data);return result})()");
+    assert.deepEqual(parentLayout,['R1-01 ｜ 研究評価','R2-01 ｜ 時系列','R3-01 ｜ 多様性','R4-01 ｜ 研究評価']);
     const stable=await evaluate("(()=>{const a=document.querySelector('#lab-candidates tr'),b=document.querySelector('#lab-history tr');render({...data,checkpointAt:new Date().toISOString()});return a===document.querySelector('#lab-candidates tr')&&b===document.querySelector('#lab-history tr');})()");
     assert.equal(stable,true,'unchanged research sections were replaced');
     const pausedState=await evaluate("(()=>{const previous=actionsStatus;actionsStatus=true;renderProgress({...data,state:'paused',maintenance:{paused:true}});paintResearchState({...data,state:'paused',maintenance:{paused:true}});const value=document.querySelector('#lab-kpis strong').textContent;actionsStatus=previous;renderProgress(data);return value;})()");

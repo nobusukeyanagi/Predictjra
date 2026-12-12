@@ -93,6 +93,21 @@ let data=null,showAll=false,showAllHistory=false,busy=false;
 function kpi(label,value){const div=node('div',null,'lab-kpi');div.append(node('span',label),node('strong',value));return div;}
 const PARENT_ROLE_LABELS={score:'研究評価',temporal:'時系列',diversity:'多様性'};
 function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[],years=Object.keys(data?.comparison?.baseline||{}).filter(y=>isResearchYear(y,data));if(!list.length)empty(b,7,'理論の全期間検証を待っています');else list.slice(0,showAll?list.length:3).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',{content:theoryCell(c),c:'lab-left'},PARENT_ROLE_LABELS[c.parentRole]||'',pct(overallROI(years,c.yearly,'win')),pct(overallROI(years,c.yearly,'tri')),scoreText(c.score)]));$('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'上位3件のみ表示':'すべて表示（'+list.length+'件）';}
+function renderParentPools(d){
+ const body=$('lab-parent-pools'),host=$('lab-parent-list'),note=$('lab-parent-note');body.replaceChildren();
+ const pools=d.comparison?.parentPools||{};
+ const groups=RESEARCH_GROUPS.map(([key])=>Array.isArray(pools[key])?pools[key]:[]);
+ const count=Math.max(0,...groups.map(x=>x.length));
+ host.hidden=!count;note.hidden=!!count;
+ if(!count)return;
+ for(let i=0;i<count;i++){
+  row(body,groups.map(group=>{
+   const entry=group[i];if(!entry)return '';
+   const item=node('span');item.append(node('strong',entry.theoryNumber||'旧研究理論'),document.createTextNode(' ｜ '+(PARENT_ROLE_LABELS[entry.parentRole]||'')));
+   return {content:item};
+  }));
+ }
+}
 function categoryGroups(d){
  const candidates=d.comparison?.candidates||[];
  return RESEARCH_GROUPS.map(([key,label,color])=>{
@@ -427,7 +442,7 @@ function renderComparison(d){
   if(!b.children.length)empty(b,10,'集計待ち');
   if(!v.children.length)empty(v,10,'集計待ち');
  }else{empty(b,10,'集計待ち');empty(v,10,'集計待ち');}
- renderCandidates();renderCategoryResults(d);
+ renderCandidates();renderParentPools(d);renderCategoryResults(d);
 }
 function renderProduction(d){
  const prod=$('lab-production');prod.replaceChildren();const events=d.production?.events||[];prod.append(node('p',events.length?'直近の変更：'+(events.at(-1).event==='promote'?'本番採用':'旧理論へ復帰')+' / '+(events.at(-1).theoryNumber||events.at(-1).id)+' / 適用開始 '+events.at(-1).effectiveDate:'現行：unified-d3-main-v1（新理論採用待ち）'));if(events.length)for(const e of [...events].reverse())prod.append(node('p',e.effectiveDate+' ｜ '+(e.event==='promote'?'本番採用':'旧理論へ復帰')+' ｜ '+(e.theoryNumber||e.id),'lab-note'));

@@ -50,6 +50,25 @@ def parent_roles(next_plan, completed_round):
     return {key:entry["parentRole"] for key,entry in next_plan.get("parentEvidence",{}).items()
             if isinstance(entry,dict) and entry.get("parentRole") in ("score","temporal","diversity")}
 
+def parent_pool_summary(next_plan, completed_round, numbers, categories, saved_pools):
+    """Display all confirmed retained parents, including earlier rounds."""
+    roles=parent_roles(next_plan,completed_round)
+    result={category:[] for category in RESEARCH_CATEGORIES}
+    # The saved pools carry the actual lineage; the immutable next plan
+    # confirms membership and role. History resolves earlier theory numbers.
+    membership={}
+    for category,entries in (saved_pools or {}).get("pools",{}).items():
+        if category not in result:continue
+        for item in entries:
+            key=item.get("id")
+            if key in roles and item.get("parentRole")==roles[key]:
+                membership[key]=category
+    for key,role in roles.items():
+        category=membership.get(key) or categories.get(key)
+        if category in result:
+            result[category].append({"id":key,"theoryNumber":numbers.get(key) or "旧研究理論","parentRole":role})
+    return result
+
 def compact(c,number=None):
     if not c:return None
     return {"id":c["id"],"theoryNumber":number,"spec":c.get("spec",{}),"category":c.get("category"),"origin":c.get("origin"),"score":research_score(c),
@@ -115,7 +134,7 @@ def build():
     paths=[((int(p.parent.name)-1)*LEGACY_ROUNDS+int(p.name)+1,p)
            for p in (STORE/"epochs").glob("*/*") if p.is_dir() and p.name.isdigit() and p.parent.name.isdigit()]
     paths.extend((int(p.name),p) for p in (STORE/"rounds").glob("*") if p.is_dir() and p.name.isdigit())
-    by_round={};first_numbers={};last_numbers={};champion_numbers={}
+    by_round={};first_numbers={};last_numbers={};champion_numbers={};parent_categories={};parent_numbers={}
     research_best=None;overall_best=None;validation_best=None
     gate_root=STORE/"promotion"
     latest=load(STORE/"latest.json")
@@ -157,6 +176,9 @@ def build():
             # Historical selections and actual decisions remain as recorded; all scores use the new formula.
             first_compact=None
             for idx,item in enumerate(ranked):
+                if item.get("category") in RESEARCH_CATEGORIES:
+                    parent_categories[item["id"]]=item["category"]
+                    parent_numbers[item["id"]]=numbers.get(item["id"]) or first_numbers.get(item["id"])
                 candidate=compact(item,numbers.get(item["id"]) or first_numbers.get(item["id"]))
                 candidate["totalScore"]=total_score(candidate,base)
                 entry={"round":public_round(number),"champion":candidate,"baseline":base,"sourceCommit":report.get("sourceCommit")}
@@ -194,13 +216,15 @@ def build():
         n=round_number(latest)
         baseline=baselines(latest,rp)
         candidates=[compact(x,by_round.get(n,{}).get(x["id"]) or first_numbers.get(x["id"])) for x in ranked_for_research(latest)]
-        roles=parent_roles(load(STORE/"rounds"/str(n+1)/"plan.json",{}),n)
+        next_plan=load(STORE/"rounds"/str(n+1)/"plan.json",{})
+        roles=parent_roles(next_plan,n)
+        pools=parent_pool_summary(next_plan,n,parent_numbers,parent_categories,load(STORE/"elite_pools.json",{}))
         for x in candidates:
             x["totalScore"]=total_score(x,baseline)
             if x["id"] in roles:x["parentRole"]=roles[x["id"]]
         champion=candidates[0] if candidates else None
         comparison={"label":f"ラウンド{public_round(n)}","champion":champion,"researchBest":research_best,
-                    "overallBest":overall_best,"validationBest":validation_best,"baseline":baseline,"candidates":candidates,
+                    "overallBest":overall_best,"validationBest":validation_best,"baseline":baseline,"candidates":candidates,"parentPools":pools,
                     "sourceCommit":latest.get("sourceCommit"),"researchYears":research_years,"gate":champion.get("gate") if champion else None}
     else:comparison=None
     if comparison:comparison["validationEnd"]=validation_end(report)
