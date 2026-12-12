@@ -6,7 +6,7 @@ const scoreText=n=>Number.isFinite(n)?n.toFixed(2):'―';
 const dt=x=>x?new Date(x).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',hour12:false}):'―';
 const node=(tag,t,cls)=>{const e=document.createElement(tag);if(t!=null)e.textContent=t;if(cls)e.className=cls;return e;};
 const replace=(id,...items)=>$(id).replaceChildren(...items);
-function row(body,cells){const tr=node('tr');for(const v of cells){const td=node('td',typeof v==='object'?v.t:v,typeof v==='object'?v.c:null);if(v&&typeof v==='object'&&v.content)td.append(v.content);tr.append(td);}body.append(tr);}
+function row(body,cells,rowClass){const tr=node('tr',null,rowClass);for(const v of cells){const td=node('td',typeof v==='object'?v.t:v,typeof v==='object'?v.c:null);if(v&&typeof v==='object'&&v.content)td.append(v.content);tr.append(td);}body.append(tr);}
 function empty(body,n,msg){const tr=node('tr');const td=node('td',msg);td.colSpan=n;tr.append(td);body.append(tr);}
 const compare=(a,b)=>({t:pct(a),c:a==null||b==null?'':a>b?'lab-up':a<b?'lab-down':''});
 // The dashboard publishes the research policy; defaults support older snapshots.
@@ -253,14 +253,14 @@ function renderParentPools(d){
    const list=entries.filter(e=>e.parentRole===role);
    for(let i=0;i<count;i++){
     const e=list[i];if(!e){cells.push('');continue;}
-    const content=node('div');content.append(node('strong',e.theoryNumber||'―'),node('span','研'+one(e.researchScore)+' 判'+one(e.checkScore),'lab-parent-scores'));cells.push({content});
+    const content=node('div');content.append(node('strong',e.theoryNumber||'―',e.newParent?'lab-new-parent':null),node('span','研'+one(e.researchScore)+' 判'+one(e.checkScore),'lab-parent-scores'));cells.push({content});
    }
   }
   row(body,cells);
  }
 }
 function renderHistory(){
- const hb=$('lab-history');hb.replaceChildren();const hist=[...(data?.history||[])].sort((a,b)=>b.round-a.round),more=$('lab-history-more');if(!hist.length)empty(hb,9,'継続研究の集計待ち');else hist.slice(0,showAllHistory?hist.length:3).forEach(h=>row(hb,[h.round,fmt(h.candidateCount),h.champion?.theoryNumber||'―',pct(overallROI(Object.keys(h.champion?.yearly||{}),h.champion?.yearly,'win')),pct(overallROI(Object.keys(h.champion?.yearly||{}),h.champion?.yearly,'tri')),scoreText(h.champion?.score),scoreText(periodScore(Object.keys(h.champion?.yearly||{}).filter(y=>isValidationYear(y,data)),h.champion?.yearly)),scoreText(h.champion?.totalScore),['promoted','adopted'].includes(h.adoptionStatus)?'採用':['not_qualified','implementation_pending','previously_adopted'].includes(h.adoptionStatus)?'不採用':['pending','comparison_pending'].includes(h.adoptionStatus)?'保留':'未判定']));
+ const hb=$('lab-history');hb.replaceChildren();const hist=[...(data?.history||[])].sort((a,b)=>b.round-a.round),more=$('lab-history-more');if(!hist.length)empty(hb,9,'継続研究の集計待ち');else hist.slice(0,showAllHistory?hist.length:3).forEach(h=>{const adopted=['promoted','adopted'].includes(h.adoptionStatus);row(hb,[h.round,fmt(h.candidateCount),h.champion?.theoryNumber||'―',pct(overallROI(Object.keys(h.champion?.yearly||{}),h.champion?.yearly,'win')),pct(overallROI(Object.keys(h.champion?.yearly||{}),h.champion?.yearly,'tri')),scoreText(h.champion?.score),scoreText(periodScore(Object.keys(h.champion?.yearly||{}).filter(y=>isValidationYear(y,data)),h.champion?.yearly)),scoreText(h.champion?.totalScore),adopted?'採用':['not_qualified','implementation_pending','previously_adopted'].includes(h.adoptionStatus)?'不採用':['pending','comparison_pending'].includes(h.adoptionStatus)?'保留':'未判定'],adopted?'lab-history-adopted':null);});
  more.hidden=hist.length<=3;more.textContent=showAllHistory?'最新3件のみ表示':'すべて表示（'+hist.length+'件）';more.setAttribute('aria-expanded',String(showAllHistory&&hist.length>3));
 }
 // Public Actions status is independent of the last published research checkpoint.

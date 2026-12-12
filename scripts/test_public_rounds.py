@@ -21,6 +21,10 @@ assert all(not v for v in current_parent_evidence(fixture,206,{"pools":{"selecti
 assert match_parent_record(groups["selection-evolve"][0],{"score":90.0},"s")
 assert not match_parent_record(groups["selection-evolve"][0],{"score":90.0},"wrong")
 assert not match_parent_record(groups["selection-evolve"][0],{"score":91.0},"s")
+from build_lab_dashboard import new_parent_ids
+assert new_parent_ids({"round":205,"parentEvidence":{"a":{"parentRole":"score"},"b":{}}},{"round":204,"parentEvidence":{"a":{"parentRole":"temporal"},"c":{}}})=={"b"}
+assert new_parent_ids({"round":205,"parentEvidence":{"a":{}}},{})==set()
+assert new_parent_ids({"round":205,"parentEvidence":{"a":{}}},{"round":203,"parentEvidence":{}})==set()
 # A missing class is a missing race-data field, not a separate table.
 from core.race_data_coverage import combined_counts, REQUIRED, PERFORMANCE
 race=lambda rid:{"raceId":rid,"horseNames":{"1":"A"}}
@@ -60,6 +64,7 @@ if len(sys.argv)>1:
     assert set(pools)=={"selection-evolve","selection-explore","index-evolve","index-explore"}
     for entries in pools.values():
         assert len(entries)<=8
+        assert all(type(e["newParent"]) is bool for e in entries)
         assert all(sum(e["parentRole"]==role for e in entries)<=limit for role,limit in (("score",4),("temporal",2),("diversity",2)))
         assert all(e["theoryNumber"] and isinstance(e["researchScore"],(int,float)) and (e["checkScore"] is None or isinstance(e["checkScore"],(int,float))) for e in entries)
     assert "research" not in data["rawRacing"]

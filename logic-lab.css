@@ -41,6 +41,10 @@
 :is(.lab-parent-table,.lab-history-table) col{width:calc(100% / 9)}
 .lab-parent-table td:first-child{text-align:center}
 .lab-parent-table td strong{display:block;font-weight:400}
+.lab-parent-table td strong.lab-new-parent{font-weight:700;color:#176d3c}
+.lab-history-table tbody td:last-child{font-weight:700}
+.lab-history-table tbody tr.lab-history-adopted td{background:#fff6d6}
+.lab-history-table tbody tr.lab-history-adopted td:last-child{color:#176d3c}
 .lab-parent-table td .lab-parent-scores{display:block;font-size:11px;color:var(--muted);line-height:1.45;white-space:normal}
 .lab-scroll :is(.lab-parent-table,.lab-history-table,.lab-raw-table) :is(th,td){padding-inline:3px;white-space:normal;overflow-wrap:anywhere;text-align:center}
 @media(max-width:600px){

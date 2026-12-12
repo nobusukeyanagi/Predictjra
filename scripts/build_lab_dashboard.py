@@ -58,6 +58,12 @@ def current_parent_evidence(plan, current, saved):
             result[category].append({"id":key,"parentRole":role,"researchScore":record.get("score"),"snapshot":record.get("snapshot")})
     return result
 
+def new_parent_ids(plan, previous):
+    """Compare immutable parent memberships, not order or parent roles."""
+    if not previous or not isinstance(previous.get("parentEvidence"),dict) or previous.get("round")!=plan.get("round",0)-1:
+        return set()
+    return set(plan.get("parentEvidence") or {})-set(previous["parentEvidence"])
+
 def match_parent_record(parent, candidate, snapshot):
     """The displayed validation score must come from the parent's own evaluation."""
     score=candidate.get("score");target=parent.get("researchScore")
@@ -131,7 +137,10 @@ def build():
            for p in (STORE/"epochs").glob("*/*") if p.is_dir() and p.name.isdigit() and p.parent.name.isdigit()]
     paths.extend((int(p.name),p) for p in (STORE/"rounds").glob("*") if p.is_dir() and p.name.isdigit())
     by_round={};first_numbers={};last_numbers={};champion_numbers={}
-    parent_groups=current_parent_evidence(load(STORE/"rounds"/str(current)/"plan.json",{}) or {},current,load(STORE/"elite_pools.json",{}) or {})
+    parent_plan=load(STORE/"rounds"/str(current)/"plan.json",{}) or {}
+    previous_parent_plan=load(STORE/"rounds"/str(current-1)/"plan.json",{}) or {}
+    new_parents=new_parent_ids(parent_plan,previous_parent_plan) if parent_plan.get("round")==current else set()
+    parent_groups=current_parent_evidence(parent_plan,current,load(STORE/"elite_pools.json",{}) or {})
     parent_by_id={e["id"]:e for entries in parent_groups.values() for e in entries}
     parent_matches={}
     research_best=None;overall_best=None;validation_best=None
@@ -209,6 +218,7 @@ def build():
             rounds.append({"round":public_round(number),"candidateCount":count,"years":ys,"complete":bool(report),"groupProgress":progress,
                            "adoptionComplete":adoption_complete,"sourceCommit":plan.get("sourceCommit"),"expandedTotal":expanded_total,"expandedDone":expanded_done})
     parent_pools={category:[{"id":e["id"],"parentRole":e["parentRole"],"researchScore":e["researchScore"],
+                              "newParent":e["id"] in new_parents,
                               "theoryNumber":parent_matches.get(e["id"],{}).get("theoryNumber") or first_numbers.get(e["id"]) or "旧研究理論",
                               "checkScore":parent_matches.get(e["id"],{}).get("checkScore")} for e in entries]
                   for category,entries in parent_groups.items()}
