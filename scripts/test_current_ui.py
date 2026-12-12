@@ -19,8 +19,10 @@ def main():
     assert "border: 3px solid var(--hit);" in CSS
     assert "予想対象外" in APP and "predictionDisabledDetail" in CORE
     assert "if (debut) return 'payout-miss';" in APP
-    for role in ("main","second","danger"):
+    for role in ("main","second"):
         assert f".horse-box.result-role-{role}::before" in CSS
+    assert "result-role-danger" not in APP + CSS
+    assert ".race-table thead .column-row th:nth-child(2){text-align:center!important" in CSS
     for token in ("width: 14px;","height: 14px;","border-radius: 50%;",
                   "min-height: 27px","width: 27px !important;","height: 27px !important;"):
         assert token in CSS, token
