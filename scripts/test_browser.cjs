@@ -167,6 +167,13 @@ async function main(){
     assert.ok(await evaluate("(()=>{const root=document.querySelector('.lab-policy'),h=[...root.querySelectorAll('h3')].find(x=>x.textContent.startsWith('2.'));return h.nextElementSibling.matches('.lab-policy-flow')&&!root.textContent.includes('ラウンド1から指数算出')&&!root.textContent.includes('本番反映')})()"),'policy flow must come first and terminology must be consistent');
     assert.deepEqual(cycle.branches,['inheritance','adoption']);
     assert.ok(cycle.oneWinner&&cycle.independent&&cycle.allocation&&cycle.fits,'research cycle must show correct quotas and independent branches');
+    const candidateLayout=await evaluate("(()=>{const original=data,old=showAll;const sample={id:'fixture',theoryNumber:'R1-01',category:'selection-evolve',spec:{family:'index',main:'formula',winPower:1,delta:0},parentRole:'temporal'};data={...data,comparison:{...data.comparison,candidates:[sample,{...sample,parentRole:undefined}]}};showAll=true;renderCandidates();const rows=[...document.querySelectorAll('#lab-candidates tr')],first=rows[0],details=first.querySelector('details'),summary=details.querySelector('summary');const result={cols:first.cells.length,role:first.cells[3].textContent,blank:rows[1].cells[3].textContent,heading:first.cells[2].querySelector('.lab-theory-description').textContent,summary:summary.textContent,closed:!details.open,hidden:getComputedStyle(details.querySelector('.lab-theory-features')).display!=='none'&&details.querySelector('.lab-theory-features').getBoundingClientRect().height===0};details.open=true;result.expanded=details.querySelector('.lab-theory-features').getBoundingClientRect().height>0;data=original;showAll=old;renderCandidates();return result})()");
+    assert.equal(candidateLayout.cols,7);
+    assert.equal(candidateLayout.role,'時系列');
+    assert.equal(candidateLayout.blank,'');
+    assert.equal(candidateLayout.heading,'選馬理論進化 ｜ 既存指数 ｜ ');
+    assert.equal(candidateLayout.summary,'詳細');
+    assert.ok(candidateLayout.closed&&candidateLayout.expanded);
     const stable=await evaluate("(()=>{const a=document.querySelector('#lab-candidates tr'),b=document.querySelector('#lab-history tr');render({...data,checkpointAt:new Date().toISOString()});return a===document.querySelector('#lab-candidates tr')&&b===document.querySelector('#lab-history tr');})()");
     assert.equal(stable,true,'unchanged research sections were replaced');
     const pausedState=await evaluate("(()=>{const previous=actionsStatus;actionsStatus=true;renderProgress({...data,state:'paused',maintenance:{paused:true}});paintResearchState({...data,state:'paused',maintenance:{paused:true}});const value=document.querySelector('#lab-kpis strong').textContent;actionsStatus=previous;renderProgress(data);return value;})()");
