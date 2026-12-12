@@ -135,7 +135,7 @@ def main():
                 assert race["modelMeta"]["labProduction"]["eventId"]==event["eventId"]
             assert all(p.read_bytes()==data for p,data in original.items())
             # New round creates 96 candidates plus the fixed adopted control.
-            with patch.object(gate,"today",return_value="2026-01-01"),patch.object(lab,"elite_pools",return_value={k:[] for k in lab.RESEARCH_CATEGORIES}):
+            with patch.object(gate,"today",return_value="2026-01-01"),patch.object(lab,"elite_pools",return_value={"selection":[],"index":[]}):
                 state={"round":167,"sourceCommit":raw_commit,"years":[2024,2025],"fingerprint":"fixture","historicalFingerprint":"fixture",
                        "researchManifest":{"version":2,"codeCommit":raw_commit,"runtime":identity(root)}}
                 plan=lab.plan(state)
