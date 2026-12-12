@@ -18,7 +18,7 @@ def evolve_config(parent,seed,profile=None):
     cfg.setdefault("source","raw")
     # Ensure an actual learning parameter changes; an unused index parameter
     # alone would be a nominally different but identical raw-only model.
-    keys=("window","refit","leaves","iterations","regularization")
+    keys=("window","refit","regularization") if cfg.get("algorithm")=="logistic" else ("window","refit","leaves","iterations","regularization")
     choices={"window":(22000,40000,60000,90000),"refit":(8,12,16),
              "leaves":(8,12,18,24),"iterations":(55,75,100),"regularization":(7,12,20)}
     if profile=="local":
@@ -37,6 +37,11 @@ def evolve_config(parent,seed,profile=None):
         cfg["featureMode"]=rng.choice(("form","speed"))
     elif profile=="fusion":
         cfg["source"]=rng.choice(("hybrid","full","index-blend"))
+    elif profile in ("algorithm","breakout"):
+        cfg["algorithm"]=rng.choice([v for v in ("histogram","logistic","extra-trees") if v!=parent.get("algorithm","histogram")])
+        if profile=="breakout":cfg.update(window=rng.choice((12000,30000,60000)),refit=rng.choice((8,12,16)),source=donor["source"],featureMode=donor["featureMode"],index=donor["index"])
+        if cfg["algorithm"]=="extra-trees":cfg.update(window=min(cfg["window"],22000),refit=16)
+        if cfg["algorithm"]=="logistic":cfg.update(window=min(cfg["window"],40000),refit=max(cfg["refit"],12))
     if all(cfg.get(k)==parent.get(k) for k in keys):
         key=rng.choice(keys);cfg[key]=rng.choice([v for v in choices[key] if v!=cfg[key]])
     return cfg
@@ -57,6 +62,7 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None,effective_seen=
     n=state["round"]
     from core.research_generation import parent_for_slot
     generalized=bool(plan.get("generationPolicy"))
+    breakthrough=plan.get("generationPolicy")=="generalization-v2"
     # Three models x eight policies in each index lineage. Exploration
     # alternates 1:2 and 2:1 inherited:fresh model slots (12/12 on average).
     inherited_explore=1+n%2
@@ -67,12 +73,20 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None,effective_seen=
             inherit=category=="index-evolve" or slot<inherited_explore
             entry=(parent_for_slot(elites,n,slot) if generalized else elites[(n+slot)%len(elites)]) if inherit and elites else None
             parent=entry["spec"] if entry else None
-            profile=("local","adaptive",("fusion" if n%2 else "simple"))[slot] if generalized and inherit else "fresh" if generalized else None
+            stalled=plan.get("stagnation",{}).get(category,{}).get("stalled",False)
+            profile=("local","algorithm","breakout")[slot] if breakthrough and inherit and stalled else ("local",("algorithm" if breakthrough and n%2 else "adaptive"),("fusion" if n%2 else "simple"))[slot] if generalized and inherit else "fresh" if generalized else None
             for attempt in range(128):
                 seed=n*1009+cat_no*100003+slot*10007+attempt*17
                 if inherit:
                     cfg=evolve_config(parent["config"] if parent else raw.configuration(seed+3),seed,profile)
-                else:cfg=raw.configuration(seed+1)
+                else:
+                    cfg=raw.configuration(seed+1)
+                    if breakthrough:
+                        algorithm=("histogram","logistic","extra-trees")[(n+slot+cat_no)%3]
+                        if algorithm!="histogram":
+                            cfg["algorithm"]=algorithm
+                            cfg["window"]=min(cfg["window"],22000 if algorithm=="extra-trees" else 40000)
+                            cfg["refit"]=16 if algorithm=="extra-trees" else max(cfg["refit"],12)
                 # Exclude duplicate *model* settings even if policies differ.
                 model_key=lab.sha(effective_model_config(cfg))
                 if model_key in model_keys:continue
@@ -86,7 +100,11 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None,effective_seen=
                     for place in (0.,.35):
                         choices=[p for p in grid if p["edge"]==edge and p["place"]==place]
                         preferred=next((p for p in choices if p["edge"]==pp.get("edge") and p["place"]==pp.get("place") and p["delta"]==pp.get("delta")),None)
-                        policies.append({**(preferred or rng.choice(choices)),"minWinRatio":cfg["minWinRatio"]})
+                        policy={**(preferred or rng.choice(choices)),"minWinRatio":cfg["minWinRatio"]}
+                        if breakthrough and (slot!=0 or stalled) and len(policies)%2==1:
+                            policy["structure"]=("race-switch","portfolio","additive")[(n+slot+len(policies))%3]
+                            if policy["structure"]=="portfolio":policy["portfolioMix"]=rng.choice((.45,.65,.85))
+                        policies.append(policy)
                 specs=[{"family":"expanded","config":cfg,"policy":p} for p in policies]
                 candidates={lab.spec_id(spec):spec for spec in specs}
                 identities={effective_index_identifier(spec) for spec in specs}
@@ -116,6 +134,8 @@ def advance_expanded(state,plan,read_year,root,directory,max_groups=None):
     records=saved["records"]
     capture=plan.get("researchManifest",{}).get("version",1)>=2
     evidence=saved.setdefault("predictionFingerprints",{}) if capture else {}
+    sample_enabled=plan.get("generationPolicy")=="generalization-v2"
+    samples=saved.setdefault("predictionSamples",{}) if sample_enabled else {}
     groups=defaultdict(list)
     for k,s in specs.items():
         groups[json.dumps(s["config"],sort_keys=True)].append((k,s))
@@ -147,13 +167,18 @@ def advance_expanded(state,plan,read_year,root,directory,max_groups=None):
         started=perf_counter()
         from core.prediction_fingerprint import PredictionFingerprint
         fingerprints=defaultdict(PredictionFingerprint)
+        from core.research_sample import sample_race,sample_pick
+        from core.policy import research_year
+        observed=defaultdict(list)
         def observe(i,day,rid,pick):
             fingerprints[(i,day[:4])].add(day,rid,pick)
+            if sample_enabled and research_year(day[:4]) and sample_race(rid):observed[(i,day[:4])].append(sample_pick(pick))
         result=raw.evaluate_config(json.loads(cfg),[s["policy"] for _,s in items],days=days,read_day=raw_day,score_cache=score_cache,prediction_sink=observe if capture else None)
         elapsed=perf_counter()-started
         assert len(result)==len(items)
         for i,((k,_),r) in enumerate(zip(items,result)):
             records[k]=r["years"]
+            if sample_enabled:samples[k]={str(y):"".join(observed[(i,str(y))]) for y in state["years"] if research_year(y)}
             if capture:
                 evidence[k]={str(y):fingerprints[(i,str(y))].value() for y in state["years"]}
                 assert all(evidence[k][y]["races"]==v["raw_probability"]["n"] for y,v in r["years"].items())

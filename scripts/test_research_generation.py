@@ -37,3 +37,30 @@ p={"parentEvidence":{"a":{"score":90,"snapshot":"same"}},"lineage":{"b":{"localP
 assert local_evidence(p,[{"id":"b","score":92}],"same")==[{"parentId":"a","childId":"b","scoreGap":2}]
 assert not local_evidence(p,[{"id":"b","score":92}],"other")
 print("PASS temporal research folds, diverse parent slots, local/simple/fusion/fresh generation and strict snapshot evidence")
+
+# Stagnation decisions must depend on research, never check scores.
+from core.research_sample import sample_pick
+reports=[{"round":n,"developmentYears":[2022,2023,2024],"ranked":[{"id":"a","category":"selection-evolve","development":row(99+n*.01),"check":row(n*100)}]} for n in range(8)]
+assert stagnation(reports,["selection-evolve"],[2022,2023,2024])["selection-evolve"]["stalled"]
+reports[-1]["ranked"][0]["development"]=row(101)
+assert not stagnation(reports,["selection-evolve"],[2022,2023,2024])["selection-evolve"]["stalled"]
+lineage={};burst=selection_candidates(200,0,0,parents,24,"inherited",lineage,stalled=True)
+assert len(burst)==24 and {"breakout","structural","fusion","local"}<={v["generationProfile"] for v in lineage.values()}
+assert any(s.get("structure")=="portfolio" for s in burst)
+assert sample_pick({"axes":[1,2],"opponents":[3,4]})==sample_pick({"axes":[1,2],"opponents":[4,3]})
+rows=[dict(horse_number=j,d3_win_prob=.25-.025*j,d3_top3_prob=.8-.08*j,d3_market_prob=.22-.025*j,d3_ev=.6+.1*j,direct_ev=.6+.1*j,distance_strength=.5,surface_dirt=0) for j in range(1,7)]
+for spec in burst:
+    p=theory.choose(rows,set(),4,spec)
+    assert len(set(p["axes"]+p["opponents"]))==4+spec["delta"]
+from raw_racing_research import configuration,index_estimators,select
+import numpy as np
+for alg in ("histogram","logistic","extra-trees"):
+    cfg={**configuration(200),"algorithm":alg}
+    for model in index_estimators(cfg):
+        x=np.arange(400,dtype=float).reshape(100,4);x[0,0]=np.nan
+        model.fit(x,np.arange(100)%2)
+        assert model.predict_proba(x[:3]).shape==(3,2)
+for structure in ("additive","race-switch","portfolio"):
+    p=select([{"no":j} for j in range(1,7)],np.array([.24,.22,.17,.15,.13,.09]),np.array([.7,.6,.5,.45,.4,.35]),np.ones(6)/6,{"opponents":[3,4]},{"edge":.45,"place":.35,"delta":0,"minWinRatio":.45,"structure":structure})
+    assert len(set(p["axes"]+p["opponents"]))==4
+print("PASS breakthrough profiles, research-only stagnation and alternative inference contracts")

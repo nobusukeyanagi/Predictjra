@@ -23,7 +23,7 @@ def now():
 
 def choose(report):
     """Freeze one research-ranked leader per category. No check metrics."""
-    if not report or report.get("generationDiagnostics",{}).get("policy")!="generalization-v1":
+    if not report or report.get("generationDiagnostics",{}).get("policy") not in ("generalization-v1","generalization-v2"):
         return None
     ranked=ranked_for_research(report)
     selected=[]

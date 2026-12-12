@@ -206,13 +206,13 @@ def seen_specs(s,effective=None,index_effective=None,raw_commit=None):
 
 def elite_pools(s):
     """Independent research-only lineages with score, temporal and diverse seeds."""
-    from core.research_generation import temporal_profile, select_parents
+    from core.research_generation import temporal_profile, select_parents, prediction_key, VERSION as generation_version
     from core.index_score_cache import effective_model_config
     saved=load(STORE/"elite_pools.json",{}) or {}
     period_years=[y for y in s.get("years",[]) if research_year(y)] or list(DEV)
     same_period=saved.get("developmentYears",list(DEV))==period_years
     paths=[ROOT/r for r in prior_reports(s)]
-    if saved.get("version")!=3 or not same_period:
+    if saved.get("version")!=3 or saved.get("generationPolicy")!=generation_version or not same_period:
         paths+=list((STORE/"rounds").glob("*/report.json"))+list((STORE/"epochs").glob("*/*/report.json"))
     reports=[]
     for path in sorted(set(paths)):
@@ -228,7 +228,7 @@ def elite_pools(s):
         if category not in pools or category.startswith("index")!=expanded:return
         key=spec_id(spec);previous=pools[category].get(key)
         item={**entry,"id":key}
-        if previous is None or score>previous["score"] or (score==previous["score"] and item.get("temporal") and not previous.get("temporal")):
+        if previous is None or score>previous["score"] or (score==previous["score"] and any(item.get(k) and not previous.get(k) for k in ("temporal","predictionKey","sample"))):
             pools[category][key]=item
     if saved.get("version") in (2,3) and (same_period or not reports):
         for category,entries in saved.get("pools",{}).items():
@@ -237,7 +237,7 @@ def elite_pools(s):
         snapshot=report.get("researchManifest",{}).get("historicalFingerprint")
         for record in ranked_for_research(report):
             retain(record.get("category"),{"spec":record["spec"],"score":research_score(record),
-                   "temporal":temporal_profile(record,period_years),"snapshot":snapshot})
+                   "temporal":temporal_profile(record,period_years),"snapshot":snapshot,"predictionKey":prediction_key(record,period_years),"sample":record.get("researchPredictionSample")})
         for probe in report.get("generationDiagnostics",{}).get("localEvidence",[]):
             for pool in pools.values():
                 for key in (probe["parentId"],probe["childId"]):
@@ -250,7 +250,7 @@ def elite_pools(s):
     for category,entries in pools.items():
         identity=(lambda spec:sha(effective_model_config(spec["config"]))) if category.startswith("index") else theory.effective_identifier
         result[category]=select_parents(list(entries.values()),identity,ELITE_LIMIT)
-    write(STORE/"elite_pools.json",{"version":3,"developmentYears":period_years if same_period or reports else saved.get("developmentYears",list(DEV)),"pools":result})
+    write(STORE/"elite_pools.json",{"version":3,"generationPolicy":generation_version,"developmentYears":period_years if same_period or reports else saved.get("developmentYears",list(DEV)),"pools":result})
     return result
 
 def plan(s):
@@ -274,7 +274,9 @@ def plan(s):
             controls[event["id"]]=spec
             if event.get("runtimeManifest"):control_events[event["id"]]=event
     pools=elite_pools(s)
-    from core.research_generation import VERSION as generation_version, selection_candidates
+    from core.research_generation import VERSION as generation_version, selection_candidates, stagnation
+    recent=[load(STORE/"rounds"/str(n)/"report.json",{}) for n in range(max(109,s["round"]-8),s["round"])]
+    stalls=stagnation([x for x in recent if x],RESEARCH_CATEGORIES,[y for y in s.get("years",DEV) if research_year(y)],s.get("historicalFingerprint"))
     effective_seen={theory.effective_identifier(spec) for spec in controls.values() if spec.get("grammar")==theory.VERSION}
     from core.index_score_cache import effective_index_identifier
     index_effective={effective_index_identifier(spec) for spec in controls.values() if spec.get("family")=="expanded"}
@@ -289,7 +291,7 @@ def plan(s):
         count=0
         for attempt in range(64):
             generated={}
-            for spec in selection_candidates(s["round"],attempt,batch,seeds,CATEGORY_SIZE,origin,generated):
+            for spec in selection_candidates(s["round"],attempt,batch,seeds,CATEGORY_SIZE,origin,generated,stalled=stalls[category]["stalled"]):
                 key=spec_id(spec)
                 effective=theory.effective_identifier(spec)
                 if key in seen or key in unique or effective in effective_seen:continue
@@ -303,7 +305,7 @@ def plan(s):
         if count!=target:raise RuntimeError("Unable to generate distinct "+category+" theories")
     result={"version":VERSION,"sourceCommit":s["sourceCommit"],
             "round":s["round"],"specs":unique,"categories":categories,"origins":origins,"lineage":lineages,
-            "generationPolicy":generation_version,
+            "generationPolicy":generation_version,"stagnation":stalls,
             "parentEvidence":{spec_id(e["spec"]):{k:e.get(k) for k in ("score","snapshot","parentRole","temporal")} for entries in pools.values() for e in entries}}
     if s["round"]>=109:
         from integrated_research import add_candidates
@@ -480,6 +482,9 @@ def evaluate(s,p,year):
     generated=[] if key and cached is None else None
     totals={k:old.bucket() for k in ("baseline",*specs)}
     fingerprints={k:PredictionFingerprint() for k in totals}
+    from core.research_sample import sample_race,sample_pick
+    sample_enabled=p.get("generationPolicy")=="generalization-v2" and research_year(year)
+    samples=defaultdict(list)
     monthly=defaultdict(lambda:{k:old.bucket() for k in totals})
     for (day,r),entry in zip(races,stream,strict=True):
         if (entry["date"],entry["id"])!=(day,r["raceId"]):
@@ -493,7 +498,9 @@ def evaluate(s,p,year):
         picks={"baseline":(r.get("modelMeta") or {}).get("labProduction",{}).get("originalPrediction") or r["prediction"],**{k:choose(scored[x["family"]],danger,n,x,joint_cache=joint_caches[x["family"]]) for k,x in specs.items()}}
         timing["selection"]+=perf_counter()-t
         t=perf_counter()
+        sampled=sample_enabled and sample_race(r["raceId"])
         for k,pred in picks.items():
+            if sampled:samples[k].append(sample_pick(pred))
             old.add_many(pred,result,totals[k],monthly[day[:7]][k])
             fingerprints[k].add(day,r["raceId"],pred)
         timing["settlement"]+=perf_counter()-t
@@ -501,6 +508,7 @@ def evaluate(s,p,year):
     out={"version":VERSION,"sourceCommit":s["sourceCommit"],"year":year,
          "raceCount":sum(len(d["races"]) for d in days),"totals":totals,"monthly":monthly,
          "predictionFingerprints":{k:v.value() for k,v in fingerprints.items()}}
+    if sample_enabled:out["predictionSamples"]={k:"".join(v) for k,v in samples.items()}
     write(round_dir(s)/f"{year}.json",out)
     stored=False
     if generated is not None:
@@ -537,7 +545,8 @@ def summarize(s,p):
     if any(x.get("family")=="expanded" for x in p["specs"].values()):
         from integrated_research import merge_results
         merge_results(s,p,reports,read_year,old,ROOT,round_dir(s))
-    expanded_evidence=(load(round_dir(s)/"expanded.json",{}) or {}).get("predictionFingerprints",{})
+    expanded_checkpoint=load(round_dir(s)/"expanded.json",{}) or {}
+    expanded_evidence=expanded_checkpoint.get("predictionFingerprints",{})
     from core.adopted_controls import merge_controls
     merge_controls(ROOT,s,p,reports,read_year,old,round_dir(s),expanded_evidence)
     def agg(k,years):
@@ -563,6 +572,10 @@ def summarize(s,p):
             records[-1]["predictionFingerprints"]=identities
         elif p.get("researchManifest",{}).get("version",1)>=2:
             raise RuntimeError("Incomplete per-race prediction evidence: "+k)
+        if p.get("generationPolicy")=="generalization-v2":
+            samples=expanded_checkpoint.get("predictionSamples",{}).get(k,{}) if spec.get("family")=="expanded" else {str(y):reports[y].get("predictionSamples",{}).get(k,"") for y in dev}
+            if samples and all(samples.get(str(y)) for y in dev):
+                records[-1]["researchPredictionSample"]={str(y):samples[str(y)] for y in dev}
     controls={r["id"]:r for r in records if r["id"] in p.get("controls",[])}
     records=[r for r in records if r["id"] not in controls]
     records.sort(key=lambda x:(-x["score"],x["id"]))
@@ -584,6 +597,7 @@ def summarize(s,p):
         from core.research_generation import temporal_profile,local_evidence
         report["generationDiagnostics"]={"policy":p["generationPolicy"],
             "championTemporal":temporal_profile(champion,dev),
+            "stagnation":p.get("stagnation",{}),
             "localEvidence":local_evidence(p,records,p.get("researchManifest",{}).get("historicalFingerprint")),
             "researchOnly":True}
     baseline_yearly={str(y):old.ratios(reports[y]["totals"]["baseline"]) for y in s["years"]}

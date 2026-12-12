@@ -26,6 +26,11 @@ def raw_snapshot_identity(root, commit):
 def effective_model_config(config):
     """Omit only settings proven unused by walk_forward_index_scores."""
     model = {k: v for k, v in config.items() if k != "minWinRatio"}
+    algorithm=model.get("algorithm","histogram")
+    if algorithm=="histogram":model.pop("algorithm",None)
+    elif algorithm=="logistic":
+        model.pop("leaves",None);model.pop("iterations",None)
+    elif algorithm=="extra-trees":model.pop("regularization",None);model.pop("iterations",None)  # all configured iterations exceed 48
     source = model.get("source", "raw")
     if source in ("raw", "existing"):
         model.pop("index", None)

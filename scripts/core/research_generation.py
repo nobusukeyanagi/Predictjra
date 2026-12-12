@@ -3,7 +3,9 @@ import math
 import random
 from core.research_metrics import mean_roi, totals
 
-VERSION = "generalization-v1"
+VERSION = "generalization-v2"
+STALL_WINDOW = 8
+STALL_GAIN = .25
 
 
 def pooled_score(rows):
@@ -70,16 +72,56 @@ def distance(a, b):
     return sum(delta(k) for k in keys) / max(1, len(keys))
 
 
+def stagnation(reports, categories, years, snapshot=None):
+    comparable = sorted([r for r in reports if r.get("developmentYears")==list(years)
+                         and (not snapshot or r.get("researchManifest",{}).get("historicalFingerprint")==snapshot)],
+                        key=lambda r:r["round"])[-STALL_WINDOW:]
+    result={}
+    for category in categories:
+        scores=[]
+        for r in comparable:
+            values=[mean_roi(totals(x.get("development"))) for x in r.get("ranked",[]) if x.get("category")==category]
+            scores.append(max((v for v in values if v is not None),default=None))
+        result[category]={"stalled":len(scores)==8 and None not in scores and max(scores[4:])-max(scores[:4])<STALL_GAIN,
+                          "scores":scores,"window":STALL_WINDOW,"minGain":STALL_GAIN}
+    return result
+
+
+def prediction_key(record, years):
+    evidence=record.get("predictionFingerprints",{})
+    hashes=[evidence.get(str(y),{}).get("sha256") for y in years]
+    return "|".join(hashes) if hashes and all(hashes) else None
+
+
+def prediction_distance(a,b):
+    x,y=a.get("sample"),b.get("sample")
+    if not x or not y or not a.get("snapshot") or a["snapshot"]!=b.get("snapshot") or set(x)!=set(y):
+        return None
+    if any(len(x[k])!=len(y[k]) or len(x[k])%12 for k in x):
+        return None
+    pairs=[(x[k][j:j+12],y[k][j:j+12]) for k in x for j in range(0,len(x[k]),12)]
+    return sum(v!=w for v,w in pairs)/len(pairs) if len(pairs)>=20 else None
+
+
+def diversity_distance(a,b):
+    d=distance(a["spec"],b["spec"])
+    observed=prediction_distance(a,b)
+    return d if observed is None else (d+observed)/2
+
+
 def select_parents(entries, identity, limit=8):
     """Four score, two temporal, two diversity slots; no validation inputs."""
     ranked = sorted(entries, key=lambda e: (-e["score"], e["id"]))
-    selected, used = [], set()
+    selected, used, predictions = [], set(), set()
+    def pkey(e):
+        return (e["snapshot"],e["predictionKey"]) if e.get("snapshot") and e.get("predictionKey") else None
+    def available(e):
+        return identity(e["spec"]) not in used and (pkey(e) is None or pkey(e) not in predictions)
     def take(entry, role):
-        key = identity(entry["spec"])
-        if key in used:
-            return False
+        if not available(entry):return False
         selected.append({**entry, "parentRole": role})
-        used.add(key)
+        used.add(identity(entry["spec"]))
+        if pkey(entry) is not None:predictions.add(pkey(entry))
         return True
     for entry in ranked:
         if len(selected) >= min(4, limit):
@@ -107,27 +149,28 @@ def select_parents(entries, identity, limit=8):
             continue
         keys.add(key)
         shortlist.append(entry)
-        if len(shortlist) >= 32:
+        if len(shortlist) >= 64:
             break
     while len(selected) < limit:
-        remaining = [e for e in shortlist if identity(e["spec"]) not in used]
+        remaining = [e for e in shortlist if available(e)]
         if not remaining:
             break
         entry = max(remaining, key=lambda e: (
-            min((distance(e["spec"], x["spec"]) for x in selected), default=1.),
+            min((diversity_distance(e, x) for x in selected), default=1.),
             e["score"], e["id"]))
         take(entry, "diversity")
     return selected
 
 
-def selection_candidates(round_no, attempt, batch, parents, count, origin, lineage):
+def selection_candidates(round_no, attempt, batch, parents, count, origin, lineage, *, stalled=False):
     """Deterministic local probes, simple variants, cross-family and fresh search."""
     import theory_lab as theory
     seed = 63017 + round_no*100003 + attempt*1009 + batch*313
     rng = random.Random(seed)
     result = {}
     for i in range(count*8):
-        profile = ("local", "simple", "broad", "local", "broad", "fusion")[i % 6] if parents else "fresh"
+        profiles=("local","breakout","structural","fusion","breakout","structural") if stalled else ("local","simple","broad","local","structural","fusion","breakout","local")
+        profile = profiles[i % len(profiles)] if parents else "fresh"
         original = parents[(i+attempt+round_no) % len(parents)] if parents else None
         if original is None:
             c = theory.genome({"family": rng.choice(theory.FAMILIES), "main": "balanced"})
@@ -137,6 +180,9 @@ def selection_candidates(round_no, attempt, batch, parents, count, origin, linea
                      context=rng.choice(("none", "none", "distance", "surface", "field")),
                      danger=rng.choice((True, False)), delta=rng.choice((-1, 0, 1)))
             parent_ids = []
+            if i%4!=0:
+                c["structure"]=("additive","race-switch","portfolio")[i%3]
+                if c["structure"]=="portfolio":c["portfolioMix"]=rng.choice((.35,.55,.75,.9))
         else:
             c = theory.genome(original)
             parent_ids = [theory.identifier(original)]
@@ -149,7 +195,17 @@ def selection_candidates(round_no, attempt, batch, parents, count, origin, linea
                 if not choices:
                     continue
                 c[key] = rng.choice(choices)
+            elif profile in ("breakout","structural"):
+                other=rng.choice(parents);donor=theory.genome(other)
+                parent_ids.append(theory.identifier(other))
+                for key in rng.sample(list(theory.GENES),rng.randint(5,len(theory.GENES)) if profile=="breakout" else 3):
+                    lo,hi=theory.GENES[key]
+                    c[key]=round(rng.uniform(lo,hi) if profile=="breakout" else min(hi,max(lo,(c[key]+donor[key])/2+rng.uniform(-.25,.25))),2)
+                c.update(family=rng.choice(theory.FAMILIES),context=rng.choice(("none","distance","surface","field")),pairMode=rng.choice(("joint","independent")),danger=rng.choice((True,False)),delta=rng.choice((-1,0,1)),structure=rng.choice(("additive","race-switch","portfolio")))
+                if c["structure"]=="portfolio":c["portfolioMix"]=rng.choice((.35,.55,.75,.9))
+                else:c.pop("portfolioMix",None)
             elif profile == "simple":
+                c.pop("structure",None);c.pop("portfolioMix",None)
                 c["context"] = "none"
                 c["pairMode"] = "independent"
                 c["directPower"] = 0.
@@ -160,6 +216,7 @@ def selection_candidates(round_no, attempt, batch, parents, count, origin, linea
                 c["family"] = "ensemble"
                 c["placePower"] = round(rng.uniform(.2, 1.2), 2)
                 c["edgePower"] = round(rng.uniform(0., 1.2), 2)
+                if stalled:c["structure"]="additive";c.pop("portfolioMix",None)
             else:
                 other = rng.choice(parents)
                 donor = theory.genome(other)

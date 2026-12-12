@@ -16,9 +16,10 @@ def effective_identifier(s):
     """Conservative equivalence: omit only genes provably unused by choose."""
     if s.get("grammar")!=VERSION:return identifier(s)
     effective=dict(s)
-    if effective.get("pairMode")=="independent":
+    if effective.get("pairMode")=="independent" and effective.get("structure")!="portfolio":
         for key in ("jointPower","marketPower"):effective.pop(key,None)
     if effective.get("edgePower")==0:effective.pop("context",None)
+    if effective.get("structure")!="portfolio":effective.pop("portfolioMix",None)
     return identifier(effective)
 
 def genome(s):
@@ -93,6 +94,32 @@ def joint_matrix(rows,main):
         return v
     return calc(p),calc(m)
 
+def portfolio_pair(rows,allowed,n,eligible,merits,*,joint_power,market_power,mix,joint_cache=None):
+    """Compare estimated joint ticket coverage and single-win merit; no actual odds."""
+    shortlist=sorted(eligible,key=lambda k:(-merits[k],int(rows[k]["horse_number"])))[:3]
+    candidates=[]
+    for main in shortlist:
+        if joint_cache is None:joint,market=joint_matrix(rows,main)
+        else:
+            if main not in joint_cache:joint_cache[main]=joint_matrix(rows,main)
+            joint,market=joint_cache[main]
+        matrix=np.maximum(joint,1e-12)**max(.05,joint_power)/np.maximum(market,1e-8)**market_power
+        others=[k for k in allowed if k!=main]
+        best=None
+        for b in others:
+            opp=sorted((k for k in others if k!=b),key=lambda k:(-matrix[b,k],int(rows[k]["horse_number"])))[:n-2]
+            value=float(sum(matrix[b,k] for k in opp))/max(1,len(opp))
+            item=(value,-int(rows[b]["horse_number"]),b,opp)
+            if best is None or item[:2]>best[:2]:best=item
+        candidates.append((main,best))
+    win_max=max(merits[k] for k,_ in candidates);tri_max=max(x[0] for _,x in candidates)
+    def objective(item):
+        k,pair=item
+        return ((1-mix)*merits[k]/max(win_max,1e-12)+mix*pair[0]/max(tri_max,1e-12),-int(rows[k]["horse_number"]))
+    main,(_,_,b,opp)=max(candidates,key=objective)
+    return main,b,opp
+
+
 def choose(scored,danger,n,s,*,joint_cache=None):
     assert s["grammar"]==VERSION
     # Do not renormalize over excluded horses: they still run in the race.
@@ -103,7 +130,17 @@ def choose(scored,danger,n,s,*,joint_cache=None):
     ctx=scored[0]
     context=s.get("context","none")
     mod=(.85 if ctx.get("distance_strength",.5)>.6 else 1.15) if context=="distance" else (.85 if ctx.get("surface_dirt",0) else 1.15) if context=="surface" else (.85 if len(scored)>=14 else 1.15) if context=="field" else 1.
+    structure=s.get("structure")
+    if structure=="race-switch":
+        concentration=best/max(sum(scored[k]["d3_win_prob"] for k in allowed),1e-8)
+        crowded=len(scored)>=14 or concentration<.22
+        s={**s,"edgePower":s["edgePower"]*(1.35 if crowded else .65),"winPower":s["winPower"]*(.8 if crowded else 1.3),"marketPower":s["marketPower"]*(1.2 if crowded else .7)}
+    keys=("d3_win_prob","d3_top3_prob","d3_ev","direct_ev")
+    scales={key:max(1e-8,max(float(scored[k][key]) for k in allowed)) for key in keys} if structure=="additive" else {}
     def merit(r):
+        if structure=="additive":
+            weights=(s["winPower"],s["placePower"],s["edgePower"]*mod,s["directPower"])
+            return sum(w*max(float(r[key]),1e-8)/scales[key] for key,w in zip(keys,weights))
         return (max(r["d3_win_prob"],1e-8)**s["winPower"]
                 *max(r["d3_top3_prob"],1e-8)**s["placePower"]
                 *max(r["d3_ev"],1e-8)**(s["edgePower"]*mod)
@@ -114,7 +151,9 @@ def choose(scored,danger,n,s,*,joint_cache=None):
     def rank(i,alpha):
         r=scored[i]
         return r["d3_top3_prob"]/max(.005,r["d3_market_prob"])**alpha
-    if s["pairMode"]=="joint":
+    if structure=="portfolio":
+        main,b,opp=portfolio_pair(scored,allowed,n,eligible,{k:merit(scored[k]) for k in eligible},joint_power=s["jointPower"],market_power=s["marketPower"],mix=s.get("portfolioMix",.65),joint_cache=joint_cache)
+    elif s["pairMode"]=="joint":
         # Cache is scoped to one race and one score family by the caller.
         if joint_cache is None:
             joint,market=joint_matrix(scored,main)

@@ -77,11 +77,23 @@ def market_proxy(xx):
     v=np.asarray(values);return v/v.sum()
 def select(hs,pw,pp,market,pred,policy):
     best=max(pw);eligible=[i for i in range(len(hs)) if pw[i]>=best*policy.get("minWinRatio",.45)]
-    main=max(eligible,key=lambda i:(pw[i]/max(.005,market[i])**policy["edge"],pw[i],-int(hs[i]["no"])))
+    structure=policy.get("structure")
+    if structure=="race-switch":
+        crowded=len(hs)>=14 or best/max(float(np.sum(pw)),1e-8)<.22
+        policy={**policy,"edge":policy["edge"]*(1.4 if crowded else .6),"place":policy["place"]*(1.3 if crowded else .7)}
+    def merit(i):
+        if structure=="additive":return float(pw[i])/max(float(best),1e-8)+policy["edge"]*float(pw[i])/max(.005,market[i])
+        return pw[i]/max(.005,market[i])**policy["edge"]
+    main=max(eligible,key=lambda i:(merit(i),pw[i],-int(hs[i]["no"])))
     others=sorted((i for i in range(len(hs)) if i!=main),
                   key=lambda i:(-pp[i]/max(.005,market[i])**policy["place"],-pw[i],int(hs[i]["no"])))
     n=min(len(hs),max(3,2+len(pred["opponents"])+policy["delta"]))
-    chosen=[int(hs[i]["no"]) for i in [main]+others[:n-1]]
+    if structure=="portfolio":
+        from theory_lab import portfolio_pair
+        rows=[{"horse_number":int(h["no"]),"d3_win_prob":float(pw[i]),"d3_top3_prob":float(pp[i]),"d3_market_prob":float(market[i])} for i,h in enumerate(hs)]
+        main,b,opp=portfolio_pair(rows,list(range(len(hs))),n,eligible,{i:merit(i) for i in eligible},joint_power=1.,market_power=policy["place"],mix=policy.get("portfolioMix",.65))
+        chosen=[int(hs[i]["no"]) for i in [main,b,*opp]]
+    else:chosen=[int(hs[i]["no"]) for i in [main]+others[:n-1]]
     return {"axes":chosen[:2],"opponents":chosen[2:],"excluded":[]}
 def aggregate(years,records,key):
     t=old.bucket()
@@ -119,6 +131,26 @@ def score_index_race(config,day,race,hs,history,context,model):
             "rawHistoryRunners":sum(x[6]>0 for x in raw_x),"probabilities":probabilities},xx
 
 
+def index_estimators(config):
+    """Bounded deterministic alternatives, fitted only on earlier completed days."""
+    algorithm=config.get("algorithm","histogram")
+    kw=dict(max_iter=config["iterations"],max_leaf_nodes=config["leaves"],min_samples_leaf=70,l2_regularization=config["regularization"])
+    if algorithm=="histogram":
+        return tuple(HistGradientBoostingClassifier(**kw,random_state=seed) for seed in (21,22))
+    if algorithm=="logistic":
+        from sklearn.pipeline import make_pipeline
+        from sklearn.impute import SimpleImputer
+        from sklearn.preprocessing import StandardScaler
+        from sklearn.linear_model import LogisticRegression
+        return tuple(make_pipeline(SimpleImputer(strategy="median",keep_empty_features=True),StandardScaler(),LogisticRegression(C=1/max(config["regularization"],1),max_iter=150,random_state=seed)) for seed in (21,22))
+    if algorithm=="extra-trees":
+        from sklearn.pipeline import make_pipeline
+        from sklearn.impute import SimpleImputer
+        from sklearn.ensemble import ExtraTreesClassifier
+        return tuple(make_pipeline(SimpleImputer(strategy="median",keep_empty_features=True),ExtraTreesClassifier(n_estimators=min(48,config["iterations"]),max_leaf_nodes=config["leaves"]*4,min_samples_leaf=70,n_jobs=2,random_state=seed)) for seed in (21,22))
+    raise ValueError("Unknown index algorithm: "+str(algorithm))
+
+
 def walk_forward_index_scores(config,days,read_day,*,target_day=None,pending_days=(),capture_target=None):
     # Only earlier completed days enter the feature history and training.
     history=defaultdict(list);training=[];wins=[];places=[];last_fit=-100;model=None
@@ -129,9 +161,7 @@ def walk_forward_index_scores(config,days,read_day,*,target_day=None,pending_day
         i=completed_count
         if len(training)>=MIN_TRAIN_ROWS and i-last_fit>=config["refit"]:
             x=np.asarray(training[-config["window"]:],dtype=float)
-            kw=dict(max_iter=config["iterations"],max_leaf_nodes=config["leaves"],min_samples_leaf=70,l2_regularization=config["regularization"])
-            w=HistGradientBoostingClassifier(**kw,random_state=21)
-            p=HistGradientBoostingClassifier(**kw,random_state=22)
+            w,p=index_estimators(config)
             w.fit(x,wins[-len(x):]);p.fit(x,places[-len(x):]);model=(w,p);last_fit=i
         if day==target_day and capture_target is not None:
             # Capture the fully trained state exactly at the target boundary.
