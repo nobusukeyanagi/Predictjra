@@ -1,4 +1,4 @@
-.lab-shell{max-width:980px;padding-bottom:30px}
+.lab-shell{--lab-table-font:13px;--lab-table-min-width:840px;max-width:980px;padding-bottom:30px}
 .lab-panel-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .lab-panel .lab-panel-heading h2{margin:0;flex-shrink:0}
 .lab-panel .lab-panel-heading .lab-status{margin:0 0 0 auto;text-align:right;flex:0 1 auto}
@@ -14,10 +14,10 @@
 .lab-kpi{border:1px solid var(--line);border-radius:6px;padding:8px 10px}
 .lab-kpi span{display:block;font-size:11px;color:var(--muted)}
 .lab-kpi strong{display:block;font-size:22px;line-height:1.4}
-.lab-scroll{overflow-x:auto;max-width:100%}
-.lab-scroll table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
-.lab-scroll th,.lab-scroll td{border:1px solid var(--line);padding:7px 8px;text-align:center}
-.lab-scroll th{background:var(--green);color:#fff;font-size:12px;font-weight:750;padding-block:4px}
+.lab-scroll{overflow-x:auto;max-width:100%;min-width:0;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+.lab-scroll table{width:100%;border-collapse:collapse;font-size:var(--lab-table-font);white-space:nowrap}
+.lab-scroll th,.lab-scroll td{border:1px solid var(--line);padding:7px 8px;text-align:center;font-size:inherit}
+.lab-scroll th{background:var(--green);color:#fff;font-weight:750;padding-block:4px}
 .lab-scroll td:first-child{font-weight:700}
 .lab-scroll td.lab-left{text-align:left;white-space:normal;min-width:180px}
 .lab-up,.lab-down{font-weight:750}
@@ -27,17 +27,16 @@
 .lab-chart-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;font-size:12px;color:var(--muted);margin:2px 0 5px}
 .lab-progress-candidates,.lab-adoption-part{margin-top:24px}
 .lab-panel-heading #lab-more,.lab-panel-heading #lab-history-more{margin:0 0 0 auto}
-@media(max-width:600px){.lab-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.lab-kpi strong{font-size:20px}.lab-panel{padding:9px}.lab-scroll td,.lab-scroll th{padding:6px}.lab-scroll th{padding-block:4px}}
+@media(max-width:600px){.lab-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.lab-kpi strong{font-size:20px}.lab-panel{padding:9px}}
 
 .lab-scroll .lab-historical-table th:nth-child(-n+2),.lab-scroll .lab-historical-table td:nth-child(-n+2){text-align:left;white-space:normal}
 .lab-scroll .lab-historical-table th:nth-child(3),.lab-scroll .lab-historical-table td:nth-child(3){text-align:left}
 
 
-.lab-scroll :is(.lab-yearly-table,.lab-candidate-table,.lab-historical-table){table-layout:fixed;min-width:840px}
+.lab-scroll :is(.lab-yearly-table,.lab-candidate-table,.lab-historical-table,.lab-parent-table,.lab-history-table,.lab-raw-table){table-layout:fixed;min-width:var(--lab-table-min-width)}
 .lab-raw-table col{width:calc(200% / 9)}
 .lab-raw-table col:first-child{width:calc(100% / 9)}
 .lab-parent-section{margin-top:24px}
-.lab-scroll :is(.lab-parent-table,.lab-history-table,.lab-raw-table){table-layout:fixed;width:100%;min-width:0}
 :is(.lab-parent-table,.lab-history-table) col{width:calc(100% / 9)}
 .lab-parent-table td:first-child{text-align:center}
 .lab-parent-table td strong{display:block;font-weight:400}
@@ -47,10 +46,6 @@
 .lab-history-table tbody tr.lab-history-adopted td:last-child{color:#176d3c}
 .lab-parent-table td .lab-parent-scores{display:block;font-size:11px;color:var(--muted);line-height:1.45;white-space:normal}
 .lab-scroll :is(.lab-parent-table,.lab-history-table,.lab-raw-table) :is(th,td){padding-inline:3px;white-space:normal;overflow-wrap:anywhere;text-align:center}
-@media(max-width:600px){
- .lab-scroll :is(.lab-parent-table,.lab-history-table,.lab-raw-table,.lab-historical-table) :is(th,td){font-size:10px;padding-inline:1px}
- .lab-parent-table td .lab-parent-scores{font-size:10px}
-}
 .lab-yearly-table col{width:10%}
 .lab-yearly-table td.lab-selected{font-weight:750}
 
@@ -87,11 +82,11 @@
 
 
 .lab-theory-details{display:inline;}
-.lab-theory-details>summary{display:inline;cursor:pointer;color:var(--green);font-size:12px;white-space:nowrap;list-style:none;text-decoration:underline;text-underline-offset:2px}
+.lab-theory-details>summary{display:inline;cursor:pointer;color:var(--green);font-size:inherit;white-space:nowrap;list-style:none;text-decoration:underline;text-underline-offset:2px}
 .lab-theory-details>summary::-webkit-details-marker{display:none}
 .lab-theory-details>summary::before{content:"▶";display:inline}
 .lab-theory-details[open]>summary::before{content:"▼"}
-.lab-theory-details>div{font-size:12px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere;white-space:normal}
+.lab-theory-details>div{font-size:inherit;color:var(--muted);line-height:1.5;overflow-wrap:anywhere;white-space:normal}
 .lab-theory-details>.lab-theory-features{margin-top:4px;font-weight:600}
 
 /* Compact policy explanation, matching the research dashboard palette. */
@@ -123,7 +118,7 @@
 .lab-cycle-outcomes .lab-policy-block{justify-content:center}
 @media(max-width:640px){.lab-cycle-categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.lab-cycle-outcomes{grid-template-columns:1fr}}
 .lab-policy-arrow{text-align:center;color:var(--green);font-weight:750;line-height:1.4;padding:3px 0}
-.lab-policy .lab-scroll table{white-space:normal}
+.lab-policy .lab-scroll table{white-space:normal;min-width:420px}
 .lab-policy-definitions th{width:25%;min-width:104px}
 .lab-policy-definitions td{text-align:left;font-weight:400}
 .lab-policy-formula{padding:8px 10px;background:#f4f6f5;border-left:3px solid var(--green);line-height:1.8}
