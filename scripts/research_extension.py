@@ -25,8 +25,39 @@ def validate_calendar(calendar,year):
     if not all(rid.startswith(str(year)) for rid in ids):raise ValueError("wrong-year race ID")
     return len(ids)
 
+def acquisition_status(year):
+    import raw_racing_data as raw
+    from race_grade_backfill import grade
+    folder=BASE/str(year)
+    calendar=period.load(folder/"calendar.json",{})
+    classes=period.load(folder/"classes.json",{})
+    got=complete=0
+    gaps=[]
+    for ds,ids in sorted(calendar.items()):
+        pairs=period.load(folder/"pairs"/(ds+".json"),{})
+        for rid in ids:
+            pair=pairs.get(rid)
+            if not pair:
+                gaps.append((ds,rid,"missing"))
+                continue
+            got+=1
+            try:
+                rows=raw.csv_rows(pair["result"])
+                label=next(iter(rows.values())).get("race_name")
+                if not raw.missing(rows,{"raceId":rid,"horseCount":len(rows)}) and (classes.get(rid) or grade(label)):
+                    complete+=1
+                else:gaps.append((ds,rid,"partial"))
+            except Exception:gaps.append((ds,rid,"invalid"))
+    status={"expected":period.COUNTS[year],"acquired":got,"complete":complete,
+            "calendarRaces":sum(map(len,calendar.values())),"rate":complete/period.COUNTS[year]}
+    save(folder/"coverage.json",status)
+    return status,gaps
+
 def acquire(year,minutes=20,max_web=100):
     import build_history_cache as facts
+    import raw_racing_data as raw
+    import research_extension_sources as sources
+    import pandas as pd
     folder=BASE/str(year)
     calendar_path=folder/"calendar.json"
     calendar=period.load(calendar_path,{})
@@ -41,51 +72,132 @@ def acquire(year,minutes=20,max_web=100):
         save(folder/"errors.json",errors)
     def success(key):
         if key in errors:errors.pop(key);save(folder/"errors.json",errors)
-    if "calendar-count" in errors:
-        if not due("calendar-count"):return False
-        calendar={};save(calendar_path,calendar);success("calendar-count")
-    budget=max_web
-    for day in all_dates(year):
-        ds=day.isoformat()
-        if ds in calendar or not due(ds):continue
-        if budget<=0 or time.monotonic()>=end:return False
-        budget-=1
-        try:
-            ids=facts.discover_db_race_ids(day)
-            if any(not x.startswith(str(year)) for x in ids):raise ValueError("wrong year")
-            # Cross-check official program on observed race dates where available.
-            if ids:
-                try:official,_=facts.discover_jra_calendar_race_ids(day)
-                except Exception:official=None
-                if official and set(official)!=set(ids):
-                    raise ValueError("official program and result list disagree")
-            calendar[ds]=sorted(set(ids));save(calendar_path,calendar);success(ds)
-        except Exception as exc:fail(ds,exc)
-    if len(calendar)!=len(all_dates(year)):return False
     try:validate_calendar(calendar,year)
-    except ValueError as exc:
-        fail("calendar-count",exc)
-        print("CALENDAR COVERAGE MISMATCH",exc,flush=True)
-        return False
-    for ds,ids in sorted(calendar.items()):
-        if not ids:continue
+    except (AssertionError,ValueError):
+        # Replace the failing day-by-day netkeiba scan with historical meeting
+        # lists. Annual official counts still determine whether enumeration is safe.
+        calendar=sources.meeting_calendar(year,folder,end)
+        if calendar is None:return False
+        save(calendar_path,calendar)
+    status,gaps=acquisition_status(year)
+    if status["acquired"]==period.COUNTS[year] and status["rate"]>=period.COVERAGE_THRESHOLD:return True
+    budget=max_web
+    for ds,rid,kind in sorted(gaps,key=lambda x:(x[2]=="partial",x[0],x[1])):
+        if budget<=0 or time.monotonic()>=end:break
+        if not due(rid):continue
+        budget-=1
         path=folder/"pairs"/(ds+".json")
         pairs=period.load(path,{})
-        if set(pairs)-set(ids):
-            pairs={rid:pair for rid,pair in pairs.items() if rid in ids};save(path,pairs)
-        for rid in ids:
-            if rid in pairs or not due(rid):continue
-            if budget<=0 or time.monotonic()>=end:return False
-            budget-=1
-            try:
+        try:
+            if kind=="partial":
+                original=pairs[rid]
+                rows=raw.csv_rows(original["result"])
+                rec={"rows":rows,"sources":[original["source"]]}
+                race={"raceId":rid,"horseCount":len(rows),"horseNames":{n:v["horse_name"] for n,v in rows.items()}}
+                # Try the exact result header first, then the independent source.
+                try:raw.fetch_track_condition(rid,ds,rec,race)
+                except Exception:pass
+                if raw.missing(rec["rows"],race):
+                    try:
+                        frame,other_payout,url=facts.fetch_netkeiba_result_with_fallback(rid,date.fromisoformat(ds))
+                        other=raw.normalize(frame.to_dict("records"))
+                        raw.validate(other,race,ds)
+                        if set(other)!=set(rows):raise ValueError("alternative roster mismatch")
+                        raw.merge(rec,other,url)
+                        raw.fill_race_track_condition(rec)
+                    except Exception as exc:print("PARTIAL SOURCE",rid,exc,flush=True)
+                if rec.get("conflicts"):raise ValueError("conflicting alternative result")
+                # Retain original full CSV columns; only add verified missing fields.
+                result=pd.read_csv(io.StringIO(original["result"]),dtype=str).fillna("")
+                for i,row in result.iterrows():
+                    nr=rec["rows"][str(int(row["horse_number"]))]
+                    for k,v in nr.items():
+                        if k in result.columns and not str(row[k]).strip() and v:result.at[i,k]=v
+                payout=pd.read_csv(io.StringIO(original["payout"]),dtype=str)
+                url=original["source"]
+                if raw.missing(rec["rows"],race):fail(rid,"partial fields remain")
+                else:success(rid)
+            else:
                 result,payout,url=facts.fetch_multisource_full_result(rid,date.fromisoformat(ds))
-                if facts.result_date(result,rid)!=ds:raise ValueError("date mismatch")
-                facts.synthesize_card_from_result(result,rid)
-                facts.validate_result_payout(result,payout,rid)
-                pairs[rid]={"result":result.to_csv(index=False),"payout":payout.to_csv(index=False),"source":url}
-                save(path,pairs);success(rid)
-            except Exception as exc:fail(rid,exc)
-    return all(set(period.load(folder/"pairs"/(ds+".json"),{}))==set(ids) for ds,ids in calendar.items() if ids)
+                success(rid)
+            if facts.result_date(result,rid)!=ds:raise ValueError("date mismatch")
+            facts.synthesize_card_from_result(result,rid)
+            facts.validate_result_payout(result,payout,rid)
+            pairs[rid]={"result":result.to_csv(index=False),"payout":payout.to_csv(index=False),"source":url}
+            save(path,pairs)
+        except Exception as exc:fail(rid,exc)
+    status,_=acquisition_status(year)
+    print("EXTENSION COVERAGE",year,status,flush=True)
+    return status["acquired"]==period.COUNTS[year] and status["rate"]>=period.COVERAGE_THRESHOLD
+
+def prior_history(minutes=20,max_web=300):
+    """Use actual horse-career race links, then acquire full fields for each JRA race."""
+    import build_history_cache as facts
+    import raw_racing_data as raw
+    import research_extension_sources as sources
+    folder=BASE/"prior"
+    end=time.monotonic()+minutes*60
+    horses={}
+    for path in sorted((BASE/"2020"/"pairs").glob("*.json")):
+        for pair in period.load(path,{}).values():
+            for row in raw.csv_rows(pair["result"]).values():
+                h=row.get("horse_id","")
+                if h:horses[h]=row.get("horse_name","")
+    checked=period.load(folder/"horses.json",{})
+    errors=period.load(folder/"errors.json",{})
+    def due(key):
+        try:return datetime.fromisoformat(errors[key]["at"])+RETRY_INTERVAL<=datetime.now(timezone.utc)
+        except (KeyError,ValueError,TypeError):return True
+    def failure(key,exc):
+        errors[key]={"at":datetime.now(timezone.utc).isoformat(),"error":str(exc)[:500]}
+        save(folder/"errors.json",errors)
+    budget=max_web
+    for hid in sorted(horses):
+        if hid in checked:continue
+        # Horses born in 2018 or later could not race in JRA before 2020.
+        if len(hid)==10 and hid[:4].isdigit() and int(hid[:4])>=2018:
+            checked[hid]={};continue
+        if budget<=0 or time.monotonic()>=end:break
+        if not due(hid):continue
+        budget-=1
+        try:
+            url=sources.SPORT+"/directory/horse/"+hid+"/"
+            html=facts._request_web(url,pause=.05,attempts=2)
+            checked[hid]=sources.horse_prior_links(html,hid)
+            errors.pop(hid,None)
+            save(folder/"horses.json",checked)
+        except Exception as exc:failure(hid,exc)
+    save(folder/"horses.json",checked)
+    expected={}
+    for hid,links in checked.items():
+        if hid not in horses:continue
+        for rid,ds in links.items():
+            if rid in expected and expected[rid]!=ds:raise ValueError("prior race date conflict")
+            expected[rid]=ds
+    acquired=0
+    for rid,ds in sorted(expected.items(),key=lambda kv:(kv[1],kv[0])):
+        path=folder/"pairs"/(ds+".json")
+        pairs=period.load(path,{})
+        if rid in pairs:acquired+=1;continue
+        if budget<=0 or time.monotonic()>=end or not due(rid):continue
+        budget-=1
+        try:
+            result,payout,url=facts.fetch_multisource_full_result(rid,date.fromisoformat(ds))
+            if facts.result_date(result,rid)!=ds:raise ValueError("prior date mismatch")
+            facts.validate_result_payout(result,payout,rid)
+            rows=raw.normalize(result.to_dict("records"))
+            if not any(r.get("horse_id") in horses for r in rows.values()):raise ValueError("prior race not linked to a 2020 runner")
+            pairs[rid]={"result":result.to_csv(index=False),"payout":payout.to_csv(index=False),"source":url}
+            save(path,pairs);acquired+=1
+            errors.pop(rid,None)
+        except Exception as exc:failure(rid,exc)
+    save(folder/"errors.json",errors)
+    checked_count=len(set(checked)&set(horses))
+    status={"horses":len(horses),"checked":checked_count,"expectedRaces":len(expected),"acquiredRaces":acquired,
+            "files":[str(p.relative_to(ROOT)) for p in sorted((folder/"pairs").glob("*.json"))]}
+    save(folder/"coverage.json",status)
+    print("PRIOR HISTORY", {k:v for k,v in status.items() if k!="files"},flush=True)
+    return bool(horses) and checked_count>=period.COVERAGE_THRESHOLD*len(horses) and acquired>=period.COVERAGE_THRESHOLD*len(expected)
 
 def rebuild(year):
     import pandas as pd
@@ -116,8 +228,14 @@ def rebuild(year):
                 csv(source/"data/race_payouts"/(rid+".csv"),payout)
                 csv(source/"data/race_cards"/ds.replace("-","")/(rid+".csv"),card)
                 csv(source/"data/predictions"/ds.replace("-","")/(rid+".csv"),facts.synthesize_runner_snapshot(card,rid))
-        # Reconstruct independently using earlier dates in the collected year.
-        # Missing pre-year history is a cold start.
+        # Warm up both years from all verified earlier JRA race results.
+        prior_paths=list((BASE/"prior"/"pairs").glob("*.json"))
+        if year==2021:prior_paths.extend((BASE/"2020"/"pairs").glob("*.json"))
+        for path in prior_paths:
+            for rid,pair in period.load(path,{}).items():
+                result=pd.read_csv(io.StringIO(pair["result"]),dtype=str)
+                if facts.result_date(result,rid)>=f"{year}-01-01":continue
+                csv(source/"data/race_results"/rid[:4]/(rid+".csv"),result)
         data=temp/"races.json";save(data,{"days":[]})
         cmd=[sys.executable,str(ROOT/"scripts/rebuild_history.py"),"--source-root",str(source),
              "--source-commit",subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),
@@ -138,14 +256,27 @@ def rebuild(year):
             if path.stat().st_size>=90*1024*1024:raise ValueError("monthly file too large")
             files.append(str(path.relative_to(ROOT)))
         index=period.registry()
-        if period.next_year(period.load(ROOT/period.PRODUCTION,{"events":[]}),index)!=year:
-            raise ValueError("extension year no longer eligible")
-        index["years"][str(year)]={"raceCount":count,"files":files,"verifiedAt":datetime.now(timezone.utc).isoformat()}
+        status,_=acquisition_status(year)
+        if status["rate"]<period.COVERAGE_THRESHOLD:raise ValueError("extension coverage below threshold")
+        index.setdefault("years",{})[str(year)]={"raceCount":count,"completeRaces":status["complete"],"files":files,"verifiedAt":datetime.now(timezone.utc).isoformat()}
         save(ROOT/period.INDEX,index)
         print("VERIFIED YEAR",year,count,flush=True)
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--year",type=int,required=True);p.add_argument("--minutes",type=int,default=20);p.add_argument("--max-web",type=int,default=100);a=p.parse_args()
-    if period.target()!=a.year:return
-    if acquire(a.year,a.minutes,a.max_web):rebuild(a.year)
+    p=argparse.ArgumentParser();p.add_argument("--year",type=int,nargs="+",default=list(period.EXTENSION_YEARS));p.add_argument("--minutes",type=int,default=20);p.add_argument("--max-web",type=int,default=100);a=p.parse_args()
+    if period.ready_years():return
+    ready={}
+    for year in a.year:
+        if year not in period.EXTENSION_YEARS:raise ValueError("only fixed extension years are eligible")
+        try:ready[year]=acquire(year,a.minutes,a.max_web)
+        except Exception as exc:print("YEAR ACQUISITION RETRY",year,exc,flush=True);ready[year]=False
+    prior_ready=prior_history(a.minutes,a.max_web)
+    if all(ready.get(y) for y in period.EXTENSION_YEARS) and prior_ready:
+        for year in period.EXTENSION_YEARS:rebuild(year)
+        index=period.registry()
+        if not all(period.year_ready(index,y) for y in period.EXTENSION_YEARS):raise ValueError("fixed period incomplete")
+        index.update(fixedStart=period.FIXED_START,activatedAt=datetime.now(timezone.utc).isoformat(),
+                     priorHistory=period.load(BASE/"prior"/"coverage.json",{}))
+        save(ROOT/period.INDEX,index)
+        print("FIXED RESEARCH PERIOD READY",flush=True)
 if __name__=="__main__":main()
