@@ -12,6 +12,8 @@ on:
     paths:
       - '.github/workflows/update-races.yml'
       - 'scripts/test_action_push_serialization.py'
+      - 'scripts/jra_live_fallback.py'
+      - 'scripts/recover_missing_weekend.py'
   workflow_dispatch:
     inputs:
       mode:
