@@ -200,6 +200,7 @@ async function main(){
     checkAligned(mobileAligned);
     assert.ok(!mobileAligned.fits,'mobile tables should scroll rather than compress');
     assert.ok(await evaluate(tableFonts),'mobile table typography');
+    assert.ok(await evaluate("(()=>{const cells=[...document.querySelectorAll('.lab-historical-table :is(th,td)')];return cells.length>0&&cells.every(c=>{const s=getComputedStyle(c);return s.fontSize==='13px'&&(s.textSizeAdjust||s.webkitTextSizeAdjust)==='100%'})})()"),'decision table must disable mobile text inflation');
     assert.ok(await evaluate("(()=>{const tables=[...document.querySelectorAll('.lab-scroll table')];return document.documentElement.scrollWidth<=innerWidth+1&&tables.every(t=>{const w=t.parentElement;if(w.scrollWidth<=w.clientWidth)return true;w.scrollLeft=100;const moved=w.scrollLeft>0;w.scrollLeft=0;return moved&&getComputedStyle(w).overflowX==='auto'})})()"),'all overflowing tables must be individually scrollable');
     assert.ok(await evaluate("(()=>{const a=document.querySelector('.lab-historical-table tbody td'),b=document.querySelector('.lab-history-table tbody td');return getComputedStyle(a).fontSize===getComputedStyle(b).fontSize&&!document.getElementById('lab-production-section');})()"),'mobile decision text size and retired section');
     await send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});

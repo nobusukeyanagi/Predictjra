@@ -15,8 +15,8 @@
 .lab-kpi span{display:block;font-size:11px;color:var(--muted)}
 .lab-kpi strong{display:block;font-size:22px;line-height:1.4}
 .lab-scroll{overflow-x:auto;max-width:100%;min-width:0;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
-.lab-scroll table{width:100%;border-collapse:collapse;font-size:var(--lab-table-font);white-space:nowrap}
-.lab-scroll th,.lab-scroll td{border:1px solid var(--line);padding:7px 8px;text-align:center;font-size:inherit}
+.lab-scroll table{width:100%;border-collapse:collapse;font-size:var(--lab-table-font);white-space:nowrap;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.lab-scroll th,.lab-scroll td{border:1px solid var(--line);padding:7px 8px;text-align:center;font-size:var(--lab-table-font)}
 .lab-scroll th{background:var(--green);color:#fff;font-weight:750;padding-block:4px}
 .lab-scroll td:first-child{font-weight:700}
 .lab-scroll td.lab-left{text-align:left;white-space:normal;min-width:180px}
