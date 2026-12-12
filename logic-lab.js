@@ -234,12 +234,6 @@ function renderAdoption(d){
  ],'lab-historical-table');
 }
 
-function renderRoundSummary(d){
- const host=$('lab-round-summary'),s=d.comparison?.roundSummary;
- host.replaceChildren();host.hidden=!s?.text;
- if(s?.text)host.append(node('h2','ラウンド'+s.round+' 総括'),node('p',s.text,'lab-round-summary-text'));
-}
-
 function renderRawRacing(d){
  const host=$('lab-raw-racing');host.replaceChildren();
  $('lab-raw-status').textContent='';
@@ -469,7 +463,6 @@ function render(d){
   renderHistory();chart([...(d.history||[])].sort((a,b)=>a.round-b.round));
  });
  updateSection('adoption',[d.shadow,d.comparison?.champion?.id,d.production?.events],()=>renderAdoption(d));
- updateSection('roundSummary',d.comparison?.roundSummary,()=>renderRoundSummary(d));
  updateSection('parents',d.parentPools,()=>renderParentPools(d));
  updateSection('raw',d.rawRacing,()=>renderRawRacing(d));
  updateSection('production',d.production?.events,()=>renderProduction(d));
