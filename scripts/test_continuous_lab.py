@@ -87,10 +87,13 @@ with TemporaryDirectory() as directory:
         p=lab.plan(s)
         assert len(p["specs"])==96
         assert all(list(p["categories"].values()).count(k)==24 for k in lab.RESEARCH_CATEGORIES)
+        assert p["generationPolicy"]=="shared-parents-v3"
+        assert sum(v=="fresh" for v in p["origins"].values())==48
+        assert all(not p["lineage"][k]["parentIds"] for k,c in p["categories"].items() if c.endswith("-explore"))
         assert p==lab.plan(s)
 print("PASS 96 distinct categorized research theories")
 
-# Each lineage has its own research-only elite archive, including weak lines.
+# Both generation methods feed one research-only archive per theory family.
 with TemporaryDirectory() as directory:
     root=Path(directory);store=root/"lab"
     with patch.object(lab,"ROOT",root),patch.object(lab,"STORE",store):
@@ -101,10 +104,11 @@ with TemporaryDirectory() as directory:
         records=[record(k,100-i*10,i+1) for i,k in enumerate(lab.RESEARCH_CATEGORIES)]
         lab.write(store/"rounds"/"124"/"report.json",{"ranked":records})
         pools=lab.elite_pools({"reports":[]})
-        assert all(len(pools[k])==1 for k in lab.RESEARCH_CATEGORIES)
-        assert lab.load(store/"elite_pools.json")["version"]==3
+        assert set(pools)=={"selection","index"}
+        assert all(len(pools[k])==2 for k in pools)
+        assert lab.load(store/"elite_pools.json")["version"]==4
         assert lab.elite_pools({"reports":[]})==pools
-print("PASS isolated durable research lineages")
+print("PASS merged durable research parent pools")
 
 # Changes outside the result field must invalidate the completed-day identity.
 from copy import deepcopy

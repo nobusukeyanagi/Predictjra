@@ -60,15 +60,16 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None,effective_seen=
     effective_seen.update(effective_index_identifier(s) for s in plan["specs"].values() if s.get("family")=="expanded")
     parents=parents or {}
     n=state["round"]
-    from core.research_generation import parent_for_slot
+    from core.research_generation import parent_for_slot,shared_parents,generalization_enabled
     generalized=bool(plan.get("generationPolicy"))
-    breakthrough=plan.get("generationPolicy")=="generalization-v2"
+    breakthrough=generalization_enabled(plan.get("generationPolicy"))
+    shared=shared_parents(plan.get("generationPolicy"))
     # Three models x eight policies in each index lineage. Exploration
     # alternates 1:2 and 2:1 inherited:fresh model slots (12/12 on average).
-    inherited_explore=1+n%2
+    inherited_explore=0 if shared else 1+n%2
     model_keys=set()
     for cat_no,category in enumerate(("index-evolve","index-explore")):
-        elites=parents.get(category,[])
+        elites=parents.get("index" if shared else category,[])
         for slot in range(CATEGORY_SIZE//GROUP_SIZE):
             inherit=category=="index-evolve" or slot<inherited_explore
             entry=(parent_for_slot(elites,n,slot) if generalized else elites[(n+slot)%len(elites)]) if inherit and elites else None
@@ -139,7 +140,8 @@ def advance_expanded(state,plan,read_year,root,directory,max_groups=None):
     records=saved["records"]
     capture=plan.get("researchManifest",{}).get("version",1)>=2
     evidence=saved.setdefault("predictionFingerprints",{}) if capture else {}
-    sample_enabled=plan.get("generationPolicy")=="generalization-v2"
+    from core.research_generation import generalization_enabled
+    sample_enabled=generalization_enabled(plan.get("generationPolicy"))
     samples=saved.setdefault("predictionSamples",{}) if sample_enabled else {}
     groups=defaultdict(list)
     for k,s in specs.items():

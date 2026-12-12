@@ -3,7 +3,14 @@ import math
 import random
 from core.research_metrics import mean_roi, totals
 
-VERSION = "generalization-v2"
+VERSION = "shared-parents-v3"
+PARENT_POOLS = ("selection", "index")
+
+def shared_parents(policy):
+    return policy == VERSION
+
+def generalization_enabled(policy):
+    return policy in ("generalization-v2", VERSION)
 STALL_WINDOW = 8
 STALL_GAIN = .25
 

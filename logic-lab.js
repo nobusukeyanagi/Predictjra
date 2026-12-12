@@ -258,7 +258,8 @@ function renderParentPools(d){
  const body=$('lab-parent-pools');body.replaceChildren();
  const groups=d.parentPools||{},roles=[['score',4],['temporal',2],['diversity',2]];
  const one=n=>Number.isFinite(n)?n.toFixed(1):'―';
- for(const [key,label] of RESEARCH_GROUPS){
+ const labels=('selection' in groups||'index' in groups)?[['selection','既存理論'],['index','拡張理論']]:RESEARCH_GROUPS;
+ for(const [key,label] of labels){
   const entries=groups[key]||[],cells=[label];
   for(const [role,count] of roles){
    const list=entries.filter(e=>e.parentRole===role);

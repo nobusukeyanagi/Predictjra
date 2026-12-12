@@ -18,6 +18,8 @@ fixture={"round":205,"parentEvidence":{"a":{"parentRole":"score","score":90.0,"s
 groups=current_parent_evidence(fixture,205,{"pools":{"selection-evolve":[parent]}})
 assert groups["selection-evolve"]==[{"id":"a","parentRole":"score","researchScore":90.0,"snapshot":"s"}]
 assert all(not v for v in current_parent_evidence(fixture,206,{"pools":{"selection-evolve":[parent]}}).values())
+shared={"round":206,"generationPolicy":"shared-parents-v3","parentEvidence":{"a":{"parentPool":"selection","parentRole":"score","score":90.0,"snapshot":"s"}}}
+assert current_parent_evidence(shared,206,{})=={"selection":groups["selection-evolve"],"index":[]}
 assert match_parent_record(groups["selection-evolve"][0],{"score":90.0},"s")
 assert not match_parent_record(groups["selection-evolve"][0],{"score":90.0},"wrong")
 assert not match_parent_record(groups["selection-evolve"][0],{"score":91.0},"s")
@@ -67,7 +69,7 @@ if len(sys.argv)>1:
                 assert best["round"] in {h["round"] for h in history}
                 assert re.fullmatch(r"R"+str(best["round"])+r"-\d+",best["champion"]["theoryNumber"])
     pools=data["parentPools"]
-    assert set(pools)=={"selection-evolve","selection-explore","index-evolve","index-explore"}
+    assert set(pools) in ({"selection-evolve","selection-explore","index-evolve","index-explore"},{"selection","index"})
     for entries in pools.values():
         assert len(entries)<=8
         assert all(type(e["newParent"]) is bool for e in entries)

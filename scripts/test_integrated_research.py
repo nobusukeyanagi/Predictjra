@@ -32,7 +32,20 @@ with TemporaryDirectory() as tmp:
             assert len(lab.load(path/"expanded.json")["records"])==8*(n+1)
         assert advance_expanded({"years":[2022]},plan,lambda *a:[],path,path,max_groups=1)
         assert mock.call_count==6
-print("PASS four-lineage index design, alternating fresh quota and per-model durable checkpoint")
+print("PASS historical index plans retain their original allocation and checkpoints")
+
+# The new policy reserves all three exploration model slots for fresh configurations.
+from core.research_generation import VERSION as generation_version
+for n in (219,220):
+    shared_plan={"specs":{},"generationPolicy":generation_version}
+    add_candidates(shared_plan,{"round":n},"raw-frozen",lambda *args:{},parents={"index":[entry]})
+    assert len(shared_plan["specs"])==48
+    assert list(shared_plan["origins"].values()).count("fresh")==24
+    assert list(shared_plan["origins"].values()).count("inherited")==24
+    for k,category in shared_plan["categories"].items():
+        ids=shared_plan["lineage"][k]["parentIds"]
+        assert ids==([lab.spec_id(entry["spec"])] if category=="index-evolve" else [])
+print("PASS shared parent evolution and three wholly fresh exploration models")
 
 # Raw and recalculated feature boundaries: target odds/results and scratches
 # must not affect feature vectors, and future/same-day histories are rejected.

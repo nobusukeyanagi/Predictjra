@@ -206,32 +206,33 @@ def seen_specs(s,effective=None,index_effective=None,raw_commit=None):
     return seen
 
 def elite_pools(s):
-    """Independent research-only lineages with score, temporal and diverse seeds."""
-    from core.research_generation import temporal_profile, select_parents, prediction_key, VERSION as generation_version
+    """Shared research-only parent pools, selected across both generation methods."""
+    from core.research_generation import temporal_profile, select_parents, prediction_key, PARENT_POOLS, VERSION as generation_version
     from core.index_score_cache import effective_model_config
     saved=load(STORE/"elite_pools.json",{}) or {}
     period_years=[y for y in s.get("years",[]) if research_year(y)] or list(DEV)
     same_period=saved.get("developmentYears",list(DEV))==period_years
     paths=[ROOT/r for r in prior_reports(s)]
-    if saved.get("version")!=3 or saved.get("generationPolicy")!=generation_version or not same_period:
+    if saved.get("version")!=4 or saved.get("generationPolicy")!=generation_version or not same_period:
         paths+=list((STORE/"rounds").glob("*/report.json"))+list((STORE/"epochs").glob("*/*/report.json"))
     reports=[]
     for path in sorted(set(paths)):
         report=load(path,{}) or {}
         if report.get("developmentYears",list(DEV))==period_years:
             reports.append(report)
-    pools={k:{} for k in RESEARCH_CATEGORIES}
+    pools={k:{} for k in PARENT_POOLS}
     def retain(category,entry):
         spec=entry["spec"];score=entry["score"]
         if score is None or not math.isfinite(score) or not spec.get("family"):return
         expanded=spec.get("family")=="expanded"
-        category=category or ("index-evolve" if expanded else "selection-evolve")
-        if category not in pools or category.startswith("index")!=expanded:return
+        family="index" if expanded else "selection"
+        if category and category not in (family,family+"-evolve",family+"-explore"):return
+        category=family
         key=spec_id(spec);previous=pools[category].get(key)
         item={**entry,"id":key}
         if previous is None or score>previous["score"] or (score==previous["score"] and any(item.get(k) and not previous.get(k) for k in ("temporal","predictionKey","sample"))):
             pools[category][key]=item
-    if saved.get("version") in (2,3) and (same_period or not reports):
+    if saved.get("version") in (2,3,4) and (same_period or not reports):
         for category,entries in saved.get("pools",{}).items():
             for entry in entries:retain(category,entry)
     for report in reports:
@@ -251,7 +252,7 @@ def elite_pools(s):
     for category,entries in pools.items():
         identity=(lambda spec:sha(effective_model_config(spec["config"]))) if category.startswith("index") else theory.effective_identifier
         result[category]=select_parents(list(entries.values()),identity,ELITE_LIMIT)
-    write(STORE/"elite_pools.json",{"version":3,"generationPolicy":generation_version,"developmentYears":period_years if same_period or reports else saved.get("developmentYears",list(DEV)),"pools":result})
+    write(STORE/"elite_pools.json",{"version":4,"generationPolicy":generation_version,"developmentYears":period_years if same_period or reports else saved.get("developmentYears",list(DEV)),"pools":result})
     return result
 
 def plan(s):
@@ -284,9 +285,8 @@ def plan(s):
     raw_commit=s.get("researchManifest",{}).get("codeCommit") or (head() if s["round"]>=109 else None)
     seen=seen_specs(s,effective_seen,index_effective,raw_commit)|set(controls)
     unique={};categories={};origins={};lineages={}
-    batches=[("selection-evolve","inherited",CATEGORY_SIZE,pools["selection-evolve"]),
-             ("selection-explore","inherited",CATEGORY_SIZE//2,pools["selection-explore"]),
-             ("selection-explore","fresh",CATEGORY_SIZE//2,[])]
+    batches=[("selection-evolve","inherited",CATEGORY_SIZE,pools["selection"]),
+             ("selection-explore","fresh",CATEGORY_SIZE,[])]
     for batch,(category,origin,target,parents) in enumerate(batches):
         seeds=[e["spec"] for e in parents]
         count=0
@@ -307,7 +307,7 @@ def plan(s):
     result={"version":VERSION,"sourceCommit":s["sourceCommit"],
             "round":s["round"],"specs":unique,"categories":categories,"origins":origins,"lineage":lineages,
             "generationPolicy":generation_version,"stagnation":stalls,
-            "parentEvidence":{spec_id(e["spec"]):{k:e.get(k) for k in ("score","snapshot","parentRole","temporal")} for entries in pools.values() for e in entries}}
+            "parentEvidence":{spec_id(e["spec"]):{**{k:e.get(k) for k in ("score","snapshot","parentRole","temporal")},"parentPool":pool} for pool,entries in pools.items() for e in entries}}
     if s["round"]>=109:
         from integrated_research import add_candidates
         add_candidates(result,s,raw_commit,load,parents=pools,seen=seen,effective_seen=index_effective)
@@ -484,7 +484,8 @@ def evaluate(s,p,year):
     totals={k:old.bucket() for k in ("baseline",*specs)}
     fingerprints={k:PredictionFingerprint() for k in totals}
     from core.research_sample import sample_race,sample_pick
-    sample_enabled=p.get("generationPolicy")=="generalization-v2" and research_year(year)
+    from core.research_generation import generalization_enabled
+    sample_enabled=generalization_enabled(p.get("generationPolicy")) and research_year(year)
     samples=defaultdict(list)
     monthly=defaultdict(lambda:{k:old.bucket() for k in totals})
     for (day,r),entry in zip(races,stream,strict=True):
@@ -573,7 +574,7 @@ def summarize(s,p):
             records[-1]["predictionFingerprints"]=identities
         elif p.get("researchManifest",{}).get("version",1)>=2:
             raise RuntimeError("Incomplete per-race prediction evidence: "+k)
-        if p.get("generationPolicy")=="generalization-v2":
+        if p.get("generationPolicy") in ("generalization-v2","shared-parents-v3"):
             samples=expanded_checkpoint.get("predictionSamples",{}).get(k,{}) if spec.get("family")=="expanded" else {str(y):reports[y].get("predictionSamples",{}).get(k,"") for y in dev}
             if samples and all(samples.get(str(y)) for y in dev):
                 records[-1]["researchPredictionSample"]={str(y):samples[str(y)] for y in dev}

@@ -46,9 +46,18 @@ def load(p,default=None):
 
 def current_parent_evidence(plan, current, saved):
     """Use the frozen plan to confirm parent membership and selection roles."""
-    result={category:[] for category in RESEARCH_CATEGORIES}
+    from core.research_generation import PARENT_POOLS,shared_parents
+    shared=shared_parents(plan.get("generationPolicy"))
+    result={category:[] for category in (PARENT_POOLS if shared else RESEARCH_CATEGORIES)}
     if plan.get("round")!=current:return result
     evidence=plan.get("parentEvidence") or {}
+    if shared:
+        # New plans freeze exact membership and role, independently of the mutable pool archive.
+        for key,record in evidence.items():
+            category=record.get("parentPool");role=record.get("parentRole")
+            if category not in result or role not in ("score","temporal","diversity"):continue
+            result[category].append({"id":key,"parentRole":role,"researchScore":record.get("score"),"snapshot":record.get("snapshot")})
+        return result
     for category in result:
         for item in (saved.get("pools") or {}).get(category,[]):
             key=item.get("id");record=evidence.get(key) or {}
