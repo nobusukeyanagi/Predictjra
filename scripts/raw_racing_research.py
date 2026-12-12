@@ -183,6 +183,23 @@ def walk_forward_index_scores(config,days,read_day,*,target_day=None,pending_day
     class_mode=config.get("raceClassMode")
     grade_lookup=(lambda day,race:race_class_lookup(read_day,day,race)) if class_mode else None
     pending_days=set(pending_days)
+    # Pre-2020 careers are warm-up facts, not training/evaluation outcomes.
+    # Only use them when the fixed research period actually starts in 2020.
+    if days and min(days).startswith("2020-") and hasattr(read_day,"prior_days"):
+        from race_grade_backfill import grade
+        for day,records in read_day.prior_days():
+            if day>=min(days):raise ValueError("prior history crosses research boundary")
+            completed=[]
+            for rec in records.values():
+                if rec.get("conflicts"):continue
+                rows=list(rec.get("rows",{}).values())
+                if class_mode=="transition":
+                    rows=[{**r,"_researchClass":grade(r.get("race_name"))} for r in rows]
+                if context:rows=context.enrich(rows,day);completed.extend(rows)
+                for r in rows:
+                    if r.get("date")==day and r.get("horse_name") and r.get("horse_id") and raw.integer(r.get("finish_position")) is not None:
+                        history[raw.name(r["horse_name"])].append(r)
+            if context:context.update(completed)
     for day,races in days.items():
         i=completed_count
         if len(training)>=MIN_TRAIN_ROWS and i-last_fit>=config["refit"]:
