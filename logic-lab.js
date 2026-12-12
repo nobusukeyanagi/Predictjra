@@ -146,7 +146,6 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
  }
  if(Number.isFinite(adopted)){
   add('line',{x1:x(adopted),x2:x(adopted),y1:top-4,y2:axisY,...CHART_REFERENCE_STYLE});
-  add('title',{},'採用理論 '+scoreText(adopted),marker);
  }
  groups.forEach((g,i)=>{
   const start=top+slots.slice(0,i).reduce((a,b)=>a+b,0)*step;
@@ -158,15 +157,12 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
   // Place theories in ascending theory-number order, independently of their scores.
   const ordered=[...g.plotted].sort((a,b)=>String(a.theoryNumber||a.id||'').localeCompare(String(b.theoryNumber||b.id||''),'ja',{numeric:true}));
   const points=ordered.map((c,j)=>({c,cx:x(c.score),cy:start+(j+.5)*step}));
-  const median=add('line',{x1:x(g.median),x2:x(g.median),y1:cy-12,y2:cy+12,stroke:g.color,'stroke-width':2.3});
-  add('title',{},g.label+' 中央値 '+scoreText(g.median),median);
+  add('line',{x1:x(g.median),x2:x(g.median),y1:cy-12,y2:cy+12,stroke:g.color,'stroke-width':2.3});
   for(const p of points){
-   const dot=add('circle',{cx:p.cx,cy:p.cy,r:3,fill:g.color,'fill-opacity':.85});
-   add('title',{},(p.c.theoryNumber||p.c.id||'研究理論')+' ｜ '+label+' '+scoreText(p.c.score),dot);
+   add('circle',{cx:p.cx,cy:p.cy,r:3,fill:g.color,'fill-opacity':.85});
   }
   for(const p of points.filter(p=>p.c.id===selectedId)){
-   const ring=add('circle',{cx:p.cx,cy:p.cy,r:5.7,fill:'none',stroke:'#b27b20','stroke-width':2});
-   add('title',{},'選出理論 '+(p.c.theoryNumber||'')+' ｜ '+label+' '+scoreText(p.c.score),ring);
+   add('circle',{cx:p.cx,cy:p.cy,r:5.7,fill:'none',stroke:'#b27b20','stroke-width':2});
   }
  });
  host.append(svg);
@@ -205,7 +201,7 @@ function chart(history){
  const events=data?.production?.events||[];
  history.forEach((h,i)=>{
   if(!events.some(e=>e.event==='promote'&&Number(e.reason?.round)===Number(h.round)&&e.id===h.champion?.id))return;
-  const marker=add('line',{x1:x(i),x2:x(i),y1:y(max),y2:y(min),...CHART_REFERENCE_STYLE});
+  add('line',{x1:x(i),x2:x(i),y1:y(max),y2:y(min),...CHART_REFERENCE_STYLE});
  });
  const stride=Math.max(1,Math.ceil(history.length/Math.max(4,Math.floor((right-left)/55))));
  history.forEach((h,i)=>{if(i%stride===0||i===history.length-1)add('text',{x:x(i),y:170,'text-anchor':'middle',fill:'#65716a','font-size':10},h.round);});
@@ -477,7 +473,7 @@ async function refresh(){
    render(d);
    lastDashboardText=raw;
   }else{
-   $('lab-status').removeAttribute('title');
+   $('lab-status').removeAttribute('aria-description');
    if(data)paintResearchState(data);
   }
  }catch(e){
