@@ -23,6 +23,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   grades:
+    outputs:
+      live_busy: ${{ steps.live.outputs.busy }}
+      changed: ${{ steps.save.outputs.changed }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -53,9 +56,22 @@ jobs:
           if [[ "$(python3 scripts/race_grade_backfill.py --publication-check)" != "true" ]]; then exit 0; fi
           python3 scripts/request_pages.py
 
+      - name: Yield canonical normalization to live acquisition if queued or running
+        id: live
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! RUNS=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/update-races.yml/runs?per_page=20"); then
+            echo "busy=true" >> "$GITHUB_OUTPUT"
+          elif jq -e 'any(.workflow_runs[]; .status=="in_progress" or .status=="queued" or .status=="pending" or .status=="waiting" or .status=="requested")' <<< "$RUNS" >/dev/null; then
+            echo "busy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "busy=false" >> "$GITHUB_OUTPUT"
+          fi
+
   exclude-debut:
     needs: grades
-    if: success()
+    if: success() && needs.grades.outputs.live_busy == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
