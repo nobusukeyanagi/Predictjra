@@ -266,12 +266,18 @@ def discover_race_ids_netkeiba(target: date) -> list[str]:
     url = f"{NETKEIBA_BASE}/top/race_list.html?kaisai_date={ds}"
     try:
         html = request_html(url, pause=0.3, referer="https://race.netkeiba.com/")
+        title = BeautifulSoup(html, "lxml").title
+        if not title or not re.search(rf"{target.year}年0?{target.month}月0?{target.day}日", clean(title.get_text())):
+            raise ValueError("netkeiba list target date not confirmed")
         ids = re.findall(r"race_id=(\d{12})", html)
     except Exception:
         ids = []
     if not ids:
         try:
             html = selenium_html(url, wait_seconds=3.0)
+            title = BeautifulSoup(html, "lxml").title
+            if not title or not re.search(rf"{target.year}年0?{target.month}月0?{target.day}日", clean(title.get_text())):
+                raise ValueError("netkeiba browser list target date not confirmed")
             ids = re.findall(r"race_id=(\d{12})", html)
         except Exception:
             ids = []
@@ -541,14 +547,13 @@ def parse_entries_netkeiba(html: str) -> list[dict]:
 
 def fetch_entries(race_id: str, target: date) -> tuple[list[dict], str]:
     from jra_live_fallback import fetch_official, official_entries, keibalab_url
-    if True:  # official navigation also discovers non-seeded dates
-        try:
-            html, url = fetch_official(race_id, target, request_html)
-            entries, _ = normalize_entry_frames(official_entries(html, race_id, target))
-            print(f"ENTRIES {race_id} source={url} horses={len(entries)}")
-            return entries, url
-        except Exception as exc:
-            print(f"JRA_CARD_FALLBACK {race_id}: {exc}")
+    try:
+        html, url = fetch_official(race_id, target, request_html)
+        entries, _ = normalize_entry_frames(official_entries(html, race_id, target))
+        print(f"ENTRIES {race_id} source={url} horses={len(entries)}")
+        return entries, url
+    except Exception as exc:
+        print(f"JRA_CARD_FALLBACK {race_id}: {exc}")
     attempts = [
         ("jbis", jbis_url(target, race_id), parse_entries_jbis, "https://www.jbis.or.jp/"),
         ("sportsnavi", sports_url(race_id), parse_entries_sportsnavi, "https://sports.yahoo.co.jp/keiba/"),
@@ -967,15 +972,14 @@ def confirm_cancelled_race(race_id: str, target: date) -> tuple[bool, str]:
 
 def fetch_result(race_id: str, target: date) -> tuple[dict | None, str]:
     from jra_live_fallback import fetch_official, keibalab_url
-    if True:  # official navigation also discovers non-seeded dates
-        try:
-            html, url = fetch_official(race_id, target, request_html, result=True)
-            result = parse_result_generic(html)
-            validate_result_payload(result, race_id)
-            print(f"RESULT_FETCH {race_id} source={url}")
-            return result, url
-        except Exception as exc:
-            print(f"JRA_RESULT_FALLBACK {race_id}: {exc}")
+    try:
+        html, url = fetch_official(race_id, target, request_html, result=True)
+        result = parse_result_generic(html)
+        validate_result_payload(result, race_id)
+        print(f"RESULT_FETCH {race_id} source={url}")
+        return result, url
+    except Exception as exc:
+        print(f"JRA_RESULT_FALLBACK {race_id}: {exc}")
     attempts = [
         ("jbis", jbis_url(target, race_id, result=True), parse_result_generic, "https://www.jbis.or.jp/"),
         ("sportsnavi", sports_url(race_id, result=True), parse_result_generic, "https://sports.yahoo.co.jp/keiba/"),
