@@ -187,7 +187,8 @@ def parse_track_condition(text,rid,day,rows):
         raise ValueError("result header identity mismatch")
     header=text[match.end():match.end()+350]
     header=re.split(r"払戻金|競走成績|本賞金",header,maxsplit=1)[0]
-    course=re.search(r"(ダート|芝|障害|障)\s*[・･右左内外直線\s]*?(\d{3,4})\s*m",header)
+    # Obstacle results can display a compound course, e.g. 障害・芝・外→内.
+    course=re.search(r"(障害|障|ダート|芝)(?:\s*[・･]\s*(?:芝|ダート))?\s*[・･右左内外直線→←\s]*?(\d{3,4})\s*m",header)
     cond=re.search(r"馬場(?:状態)?\s*[:：]?\s*(不良|稍重|良|重)(?![一-龯])",header)
     if not course or not cond:
         raise ValueError("result header condition unavailable")

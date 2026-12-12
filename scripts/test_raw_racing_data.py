@@ -71,6 +71,13 @@ for wrong in (header.replace("6回阪神4日","6回阪神3日"),header.replace("
     try:raw.parse_track_condition(wrong,"202209060411","2022-12-11",track_rows)
     except ValueError:pass
     else:raise AssertionError("accepted wrong race or course")
+obstacle_header="4R 2023年4月30日（日） 1回新潟2日 11:20発走 サラ系障害4歳上未勝利 障害・芝・外→内 2890m 天気：曇 馬場：重 障害4歳以上 未勝利 本賞金：790万円"
+obstacle_rows={"1":{"surface":"障","distance_m":"2890"}}
+assert raw.parse_track_condition(obstacle_header,"202304010204","2023-04-30",obstacle_rows)=="重"
+for wrong in (obstacle_header.replace("2890m","2850m"),obstacle_header.replace("1回新潟2日","1回新潟1日")):
+    try:raw.parse_track_condition(wrong,"202304010204","2023-04-30",obstacle_rows)
+    except ValueError:pass
+    else:raise AssertionError("incorrect obstacle result accepted")
 print("PASS targeted track-condition identity and course validation")
 
 # Official corrections are narrowly scoped, identity-checked, and durable.
