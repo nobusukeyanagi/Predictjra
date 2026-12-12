@@ -15,6 +15,9 @@ on:
       - 'scripts/jra_live_fallback.py'
       - 'scripts/recover_missing_weekend.py'
       - 'scripts/progressive_live_update.py'
+      - 'scripts/test_update_races_safety.py'
+      - 'scripts/update_races.py'
+      - 'scripts/update_races_v2.py'
   workflow_dispatch:
     inputs:
       mode:
@@ -69,6 +72,7 @@ jobs:
   update:
     if: github.event_name != 'workflow_dispatch' || inputs.mode != 'rebuild'
     runs-on: ubuntu-latest
+    timeout-minutes: 55
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -137,7 +141,7 @@ jobs:
           python scripts/test_popularity_v54.py
           # A race must never be published with missing/contradictory 枠番 colors.
           python scripts/test_frame_colors.py
-          # Live result updates must fail closed on partial/mismatched results.
+          # Reject incorrect results per race; progressive mode retains unresolved rows.
           python scripts/test_update_races_safety.py
           # A genuine no-race day must exit cleanly without weakening fail-closed behavior.
           python scripts/test_update_races_no_race.py
