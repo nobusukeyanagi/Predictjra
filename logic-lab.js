@@ -145,7 +145,7 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
   add('text',{x:x(v),y:axisY+15,'text-anchor':'middle',fill:'var(--muted)','font-size':10},v);
  }
  if(Number.isFinite(adopted)){
-  const marker=add('line',{x1:x(adopted),x2:x(adopted),y1:top-4,y2:axisY,...CHART_REFERENCE_STYLE});
+  add('line',{x1:x(adopted),x2:x(adopted),y1:top-4,y2:axisY,...CHART_REFERENCE_STYLE});
   add('title',{},'採用理論 '+scoreText(adopted),marker);
  }
  groups.forEach((g,i)=>{
@@ -206,7 +206,6 @@ function chart(history){
  history.forEach((h,i)=>{
   if(!events.some(e=>e.event==='promote'&&Number(e.reason?.round)===Number(h.round)&&e.id===h.champion?.id))return;
   const marker=add('line',{x1:x(i),x2:x(i),y1:y(max),y2:y(min),...CHART_REFERENCE_STYLE});
-  const title=document.createElementNS(SVG_NS,'title');title.textContent='R'+h.round+' 採用 '+(h.champion?.theoryNumber||'');marker.append(title);
  });
  const stride=Math.max(1,Math.ceil(history.length/Math.max(4,Math.floor((right-left)/55))));
  history.forEach((h,i)=>{if(i%stride===0||i===history.length-1)add('text',{x:x(i),y:170,'text-anchor':'middle',fill:'#65716a','font-size':10},h.round);});
@@ -295,7 +294,6 @@ function paintResearchState(d){
  const alive=researchAlive(d),tile=$('lab-kpis')?.firstElementChild;
  if(tile){
   tile.querySelector('strong').textContent=alive?'研究中':'停止中';
-  tile.title=d?.state==='paused'||d?.maintenance?.paused===true?'ラウンド境界で保守のため研究を停止しています。':actionsStatus===null?'Actionsの状態を直接取得できないため、直近の保存時刻から推定しています。':'GitHub Actionsの稼働状況に基づく表示です。';
  }
  // Selection shares one bar. The final index exploration action also performs adoption.
  const cells=Array.from($('lab-rounds')?.children||[]);
@@ -306,10 +304,8 @@ function paintResearchState(d){
   const active=alive&&!done&&(cell===unfinished||(cell.dataset.phase==='adoption'&&unfinished?.dataset.withAdoption==='true'));
   cell.classList.toggle('lab-stage-done',done);
   cell.classList.toggle('lab-stage-active',active);
-  const label=cell.dataset.label;
   const info=cell.dataset.info||'';
   const status=done?'完了':active?'実施中':'未完了';
-  cell.title=label+'：'+status+info;
   cell.setAttribute('aria-valuetext',status+info);
  }
  const cell=$('lab-production-progress');
@@ -320,7 +316,6 @@ function paintResearchState(d){
   cell.style.setProperty('--stage-progress',p.state==='done'?'100%':'0%');
   cell.setAttribute('aria-valuenow',p.state==='done'?'100':'0');
   cell.setAttribute('aria-valuetext',p.state==='pending'?'対象なし':p.label);
-  cell.title=p.title+'：'+(p.state==='pending'?'対象なし':p.label);
  }
 }
 async function refreshActionsState(){
@@ -393,7 +388,6 @@ function renderProgress(d){
    cell.classList.add('lab-progress-pair');
    for(const part of stage.parts){
     const label=node('span',part.label);
-    label.title=part.label+'：'+(part.done?'完了':'')+part.info;
     cell.append(label);
    }
   }else cell.append(node('span',stage.label));
@@ -455,7 +449,7 @@ function renderComparison(d){
 function render(d){
  data=d;$('lab-content').hidden=false;
  $('lab-load-status').hidden=true;
- $('lab-status').removeAttribute('title');
+ $('lab-status').removeAttribute('aria-description');
  $('lab-status').textContent='最終更新 '+dt(d.checkpointAt);
  updateSection('progress',[d.round,d.rounds.find(x=>x.round===d.round),d.years,d.candidateEvaluations,d.production,d.state,d.maintenance],()=>renderProgress(d));
  paintResearchState(d);
@@ -488,7 +482,7 @@ async function refresh(){
   }
  }catch(e){
   if(!data){$('lab-load-status').hidden=false;$('lab-load-status').textContent='研究データを取得できませんでした。自動で再取得します。';}
-  else $('lab-status').title='最新データの取得に失敗しました。直前の取得内容を表示中です。';
+  else $('lab-status').setAttribute('aria-description','最新データの取得に失敗しました。直前の取得内容を表示中です。');
  }finally{busy=false;refreshActionsState();}
 }
 $('back-to-top').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));

@@ -11,7 +11,7 @@ function horseBox(no, race, extraClass = '') {
     ? derived
     : (Number.isInteger(savedFrame) && savedFrame >= 1 && savedFrame <= 8 ? savedFrame : derived);
   const classes = [`horse-box`, `frame-${frame}`, extraClass].filter(Boolean).join(' ');
-  return `<span class="${classes}" title="馬番 ${escapeHtml(no)} / ${frame}枠">${escapeHtml(no)}</span>`;
+  return `<span class="${classes}">${escapeHtml(no)}</span>`;
 }
 
 function predictionBoxes(numbers, race) {
