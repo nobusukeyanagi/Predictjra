@@ -85,14 +85,27 @@
 .lab-policy-block span{font-size:12px;overflow-wrap:anywhere}
 .lab-policy-research{background:#f4f6f5}
 .lab-policy-promotion{background:#fff3cd}
-.lab-policy-flow{max-width:620px;margin:16px auto;padding:0}
-.lab-policy-flow-start{max-width:280px;margin:0 auto}
-.lab-policy-branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.lab-policy-branch{display:grid;grid-template-rows:auto 1fr auto 1fr;min-width:0}
+.lab-policy-flow{max-width:880px;margin:16px auto;padding:0}
+.lab-policy-flow-start{max-width:400px;margin:0 auto}
+.lab-cycle-heading{text-align:center;font-weight:750;color:var(--green);margin:4px 0 8px}
+.lab-cycle-categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.lab-cycle-categories .lab-policy-block{min-width:0;justify-content:flex-start}
+.lab-cycle-categories .lab-cycle-count{font-size:15px;font-weight:750;color:var(--green)}
+.lab-cycle-split{display:grid;grid-template-columns:1fr 1fr;height:24px;position:relative}
+.lab-cycle-split::before{content:"";position:absolute;left:50%;top:0;height:12px;border-left:1px solid var(--green)}
+.lab-cycle-split::after{content:"";position:absolute;left:25%;right:25%;top:12px;border-top:1px solid var(--green)}
+.lab-cycle-split span{position:relative}
+.lab-cycle-split span::after{content:"↓";position:absolute;left:50%;top:8px;transform:translateX(-50%);color:var(--green);font-weight:750}
+.lab-policy-branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+.lab-policy-branch{display:grid;grid-template-rows:auto 1fr auto 1.2fr auto 1fr;min-width:0}
+.lab-cycle-outcomes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.lab-cycle-outcomes .lab-policy-block{justify-content:center}
+.lab-cycle-return{display:grid;grid-template-columns:1fr 1fr;text-align:center;color:var(--green);font-weight:750}
+.lab-cycle-return span:first-child{padding:3px 0}
+.lab-cycle-repeat{text-align:center;font-weight:700;color:var(--green);margin-top:8px}
+@media(max-width:640px){.lab-cycle-categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.lab-cycle-outcomes{grid-template-columns:1fr}.lab-policy-branch{grid-template-rows:auto 1fr auto 1.2fr auto 1fr}}
 .lab-policy-arrow{text-align:center;color:var(--green);font-weight:750;line-height:1.4;padding:3px 0}
 .lab-policy .lab-scroll table{white-space:normal}
-.lab-policy-theories{min-width:480px}
-.lab-policy-theories td:nth-child(2){text-align:left}
 .lab-policy-definitions th{width:25%;min-width:104px}
 .lab-policy-definitions td{text-align:left;font-weight:400}
 .lab-policy-formula{padding:8px 10px;background:#f4f6f5;border-left:3px solid var(--green);line-height:1.8}

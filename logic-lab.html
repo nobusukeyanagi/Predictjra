@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <title>YANAGI SYSTEM FOR JRA</title>
 <link rel="stylesheet" href="./styles.css?v=20261210-1335">
-<link rel="stylesheet" href="./logic-lab.css?v=20261211-policy-layout">
+<link rel="stylesheet" href="./logic-lab.css?v=20261212-research-cycle">
 <script src="./logic-lab.js?v=20261212-round-numbering" defer></script>
 </head>
 <body>
@@ -142,28 +142,8 @@
 </dl>
 <p><strong>違い</strong>
 選馬理論は「既存の評価材料からどう選ぶか」、指数理論は「評価材料をどう作り、そこからどう選ぶか」を研究する。例えば、同じ指数でも勝率重視と期待収益重視では本命が変わり得る。一方、近走タイムの補正方法や過去成績の重みを変えると、各馬の評価そのものが変わり得る。</p>
-<dl class="lab-policy-deflist"><dt>進化</dt>
-<dd>同じ区分で蓄積した優秀理論を改良する。</dd>
-<dt>探索</dt>
-<dd>優秀理論の改良と完全新規の理論を組み合わせる。</dd></dl>
-<div class="lab-scroll">
-<table class="lab-policy-theories">
-<thead>
-<tr><th>研究区分</th><th>毎ラウンドの生成方法</th><th>理論数</th>
-</tr>
-</thead>
-<tbody>
-<tr><td>選馬理論進化</td><td>優秀な選馬理論を改良</td><td>24</td>
-</tr>
-<tr><td>選馬理論探索</td><td>改良12件＋完全新規12件</td><td>24</td>
-</tr>
-<tr><td>指数理論進化</td><td>改良3モデル × 選馬方式8種</td><td>24</td>
-</tr>
-<tr><td>指数理論探索</td><td>改良・新規の計3モデル × 選馬方式8種</td><td>24</td>
-</tr>
-</tbody>
-</table>
-</div>
+<p><strong>進化・探索</strong>
+進化では同じ区分の優秀理論を改良し、探索では改良理論と完全新規理論を組み合わせる。選馬理論探索は各12件、指数理論探索は改良・新規モデルを1対2と2対1で交互に配分する（2ラウンド平均で各12理論）。具体的な生成方法と継承の流れは以下のとおり。</p>
 <p><strong>理論の継承</strong>
 各区分で最大8件の親理論を保存する。研究評価上位4件、研究期間内の時系列分割による評価を重視する2件、多様性を重視する2件を基本とし、特定の理論に偏ることを抑える。指数理論では異なるモデルを保存し、必要な証拠が不足する場合は残りの枠を多様な理論で補う。過去に親理論がない区分では初期理論から開始する。</p>
 <p><strong>長期的な汎化性能</strong>
@@ -172,29 +152,47 @@
 同じ研究期間・データの直近8ラウンドを4ラウンドずつ比較し、区分別の最高研究評価の伸びが0.25未満なら探索を拡大する。複数の数値の大幅変更、加算型の評価式、混戦度による予想方法の切替、三連単の組合せを考慮した選馬、異なる学習方式を検証する。親理論の継承では研究期間の予想結果の重複や類似度も考慮する。研究評価・採用条件は変更しない。</p>
 <p><strong>未使用期間の検証</strong>
 研究区分ごとに研究評価首位の理論を固定し、将来の開催日前に予想を保存する。実際の結果で15開催日かつ500レース以上を検証し、本番予想と比較する。この検証は研究の再現性を確認する参考情報とし、採用条件には加えない。</p>
-<p><strong>探索の配分</strong>
-指数理論探索では改良・新規モデル数を1対2と2対1で交互に配分する（2ラウンド平均で各12理論）。</p>
-<div class="lab-policy-flow" role="group" aria-label="研究と採用の流れ">
- <div class="lab-policy-block lab-policy-flow-start"><strong>96理論を生成・検証</strong><span>研究期間の評価で順位付け</span>
-</div>
- <div class="lab-policy-branches">
-  <div class="lab-policy-branch">
-<div class="lab-policy-arrow" aria-hidden="true">↓</div>
-<div class="lab-policy-block lab-policy-research"><strong>区分別の優秀理論を保存</strong><span>4区分それぞれ最大8件</span>
-</div>
-<div class="lab-policy-arrow" aria-hidden="true">↓</div>
-<div class="lab-policy-block lab-policy-research"><strong>次ラウンドの研究へ</strong><span>採用の有無にかかわらず継承</span>
-</div>
-</div>
-  <div class="lab-policy-branch">
-<div class="lab-policy-arrow" aria-hidden="true">↓</div>
-<div class="lab-policy-block"><strong>研究評価1位を選出</strong><span>同じ期間の採用理論と比較</span>
-</div>
-<div class="lab-policy-arrow" aria-hidden="true">↓</div>
-<div class="lab-policy-block lab-policy-promotion"><strong>採用判定・本番反映</strong><span>2条件合格＋本番適用可能</span>
-</div>
-</div>
+<div class="lab-policy-flow" role="group" aria-label="4区分の研究サイクル">
+ <div class="lab-cycle-heading">当回ラウンド</div>
+ <div class="lab-cycle-categories" data-cycle="current">
+  <div class="lab-policy-block"><strong>選馬理論進化</strong><span class="lab-cycle-count">24理論</span><span>優秀理論の改良24件</span></div>
+  <div class="lab-policy-block"><strong>選馬理論探索</strong><span class="lab-cycle-count">24理論</span><span>改良12件<br>完全新規12件</span></div>
+  <div class="lab-policy-block"><strong>指数理論進化</strong><span class="lab-cycle-count">24理論</span><span>改良3モデル<br>× 選馬方式8種</span></div>
+  <div class="lab-policy-block"><strong>指数理論探索</strong><span class="lab-cycle-count">24理論</span><span>改良1・新規2モデル<br>または改良2・新規1モデル<br>× 選馬方式8種</span></div>
  </div>
+ <div class="lab-policy-arrow" aria-hidden="true">↓</div>
+ <div class="lab-policy-block lab-policy-flow-start"><strong>96理論を検証</strong><span>研究期間・判定期間で回収率を算出<br>研究評価のみで順位付け</span></div>
+ <div class="lab-cycle-split" aria-hidden="true"><span></span><span></span></div>
+ <div class="lab-policy-branches">
+  <div class="lab-policy-branch" data-cycle="inheritance">
+   <div class="lab-cycle-heading">次ラウンドの研究</div>
+   <div class="lab-policy-block lab-policy-research"><strong>区分ごとに親理論を保存</strong><span>各区分最大8件<br>研究評価4・時系列2・多様性2を基本</span></div>
+   <div class="lab-policy-arrow" aria-hidden="true">↓</div>
+   <div class="lab-policy-block lab-policy-research"><strong>次の96理論を生成</strong><span>同じ区分で継承・改良<br>探索では完全新規理論も生成<br>停滞時は大胆な構造変更を増やす</span></div>
+   <div class="lab-policy-arrow" aria-hidden="true">↓</div>
+   <div class="lab-policy-block lab-policy-research"><strong>次ラウンド開始</strong><span>採用の有無にかかわらず研究を継続</span></div>
+  </div>
+  <div class="lab-policy-branch" data-cycle="adoption">
+   <div class="lab-cycle-heading">採用判定・本番反映</div>
+   <div class="lab-policy-block"><strong>全96理論から1位を選出</strong><span>研究評価が最も高い1理論</span></div>
+   <div class="lab-policy-arrow" aria-hidden="true">↓</div>
+   <div class="lab-policy-block"><strong>採用理論と比較</strong><span>研究評価・判定評価の両方で上回るか確認<br>本番適用の事前検証</span></div>
+   <div class="lab-policy-arrow" aria-hidden="true">↓</div>
+   <div class="lab-cycle-outcomes">
+    <div class="lab-policy-block lab-policy-promotion"><strong>採用</strong><span>本番理論を更新</span></div>
+    <div class="lab-policy-block"><strong>不採用</strong><span>現行理論を継続</span></div>
+   </div>
+  </div>
+ </div>
+ <div class="lab-cycle-return" aria-hidden="true"><span>↓</span><span></span></div>
+ <div class="lab-cycle-heading">次ラウンド</div>
+ <div class="lab-cycle-categories" data-cycle="next">
+  <div class="lab-policy-block lab-policy-research"><strong>選馬理論進化</strong><span>24理論</span></div>
+  <div class="lab-policy-block lab-policy-research"><strong>選馬理論探索</strong><span>24理論</span></div>
+  <div class="lab-policy-block lab-policy-research"><strong>指数理論進化</strong><span>24理論</span></div>
+  <div class="lab-policy-block lab-policy-research"><strong>指数理論探索</strong><span>24理論</span></div>
+ </div>
+ <div class="lab-cycle-repeat">同じサイクルを繰り返す</div>
 </div>
 <p><strong>研究対象</strong>
 指数算出方法、走破タイム補正、展開・能力評価、近走の加重配分、コース適性、情報源の融合、危険馬・本命・対抗・相手・購入点数の選定方法。</p>
