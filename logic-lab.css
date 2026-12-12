@@ -37,12 +37,16 @@
 .lab-raw-table col{width:20%}
 .lab-raw-table col:first-child,.lab-raw-table col:last-child{width:10%}
 .lab-parent-section{margin-top:24px}
-.lab-scroll .lab-parent-table{table-layout:fixed;min-width:1100px}
-.lab-parent-table col{width:10%}
-.lab-parent-table col.lab-parent-category{width:20%}
+.lab-scroll :is(.lab-parent-table,.lab-history-table){table-layout:fixed;width:100%;min-width:0}
+:is(.lab-parent-table,.lab-history-table) col{width:calc(100% / 9)}
 .lab-parent-table td:first-child{text-align:center}
 .lab-parent-table td strong{display:block;font-weight:700}
-.lab-parent-table td .lab-parent-scores{display:block;font-size:11px;color:var(--muted);line-height:1.45;white-space:nowrap}
+.lab-parent-table td .lab-parent-scores{display:block;font-size:11px;color:var(--muted);line-height:1.45;white-space:normal}
+.lab-scroll :is(.lab-parent-table,.lab-history-table) :is(th,td){padding-inline:3px;white-space:normal;overflow-wrap:anywhere;text-align:center}
+@media(max-width:600px){
+ .lab-scroll :is(.lab-parent-table,.lab-history-table) :is(th,td){font-size:10px;padding-inline:1px}
+ .lab-parent-table td .lab-parent-scores{font-size:10px}
+}
 .lab-yearly-table col{width:10%}
 .lab-yearly-table td.lab-selected{font-weight:750}
 
@@ -77,9 +81,6 @@
 #lab-adoption-historical .lab-historical-table td:nth-child(1){text-align:left;white-space:normal}
 #lab-adoption-historical .lab-historical-table td:nth-child(4){text-align:center;white-space:nowrap}
 
-.lab-scroll .lab-history-table{table-layout:fixed;min-width:900px;width:100%}
-.lab-history-table col{width:11.111111%}
-.lab-scroll .lab-history-table th,.lab-scroll .lab-history-table td{text-align:center;white-space:nowrap}
 
 .lab-theory-details{display:inline;}
 .lab-theory-details>summary{display:inline;cursor:pointer;color:var(--green);font-size:12px;white-space:nowrap;list-style:none;text-decoration:underline;text-underline-offset:2px}

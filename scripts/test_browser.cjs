@@ -178,6 +178,12 @@ async function main(){
     assert.deepEqual(parentRaw.parents,Array.from({length:4},(_,i)=>[9,'R'+(i+1)+'-01','研95.3 判71.5']));
     assert.deepEqual(parentRaw.raw,['2022','100','95','4','1','95.00%']);
     assert.ok(parentRaw.widths.every((w,i)=>Math.abs(w-parentRaw.unit*([0,5].includes(i)?1:2))<1.5));
+    const alignedTables="(()=>{const h=document.querySelector('.lab-history-table'),p=document.querySelector('.lab-parent-table'),widths=t=>[...t.tBodies[0].rows[0].cells].map(x=>x.getBoundingClientRect().width),fits=t=>t.parentElement.scrollWidth<=t.parentElement.clientWidth+1;return {history:widths(h),parent:widths(p),fits:fits(h)&&fits(p)}})()";
+    const checkAligned=layout=>assert.ok(layout.fits&&layout.history.length===9&&layout.parent.length===9&&layout.parent.every((w,i)=>Math.abs(w-layout.history[i])<1),'parent and history tables must share nine columns and fit without horizontal scrolling');
+    checkAligned(await evaluate(alignedTables));
+    await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+    checkAligned(await evaluate(alignedTables));
+    await send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
     const stable=await evaluate("(()=>{const a=document.querySelector('#lab-candidates tr'),b=document.querySelector('#lab-history tr');render({...data,checkpointAt:new Date().toISOString()});return a===document.querySelector('#lab-candidates tr')&&b===document.querySelector('#lab-history tr');})()");
     assert.equal(stable,true,'unchanged research sections were replaced');
     const pausedState=await evaluate("(()=>{const previous=actionsStatus;actionsStatus=true;renderProgress({...data,state:'paused',maintenance:{paused:true}});paintResearchState({...data,state:'paused',maintenance:{paused:true}});const value=document.querySelector('#lab-kpis strong').textContent;actionsStatus=previous;renderProgress(data);return value;})()");
