@@ -56,6 +56,9 @@
 
 #lab-adoption-historical .lab-historical-table th{text-align:center}
 
+.lab-scroll .lab-candidate-table{table-layout:fixed;min-width:900px}
+.lab-candidate-table col.lab-candidate-rank{width:48px}
+.lab-candidate-table col.lab-candidate-equal{width:90px}
 #lab-candidates td:nth-child(2),#lab-candidates td:nth-child(7){font-weight:700}
 #lab-candidates td:nth-child(4){white-space:nowrap}
 #lab-candidates .lab-theory-description{white-space:nowrap}
