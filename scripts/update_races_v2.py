@@ -63,10 +63,13 @@ def pending_card(rid, source, existing=None, entries=None, entry_source=None):
                 winMain=None, result=None)
     race["dataSources"] = {**race.get("dataSources", {}), "discovery": source}
     if entries:
-        entries, _ = legacy.normalize_entry_frames(entries)
-        race.update(horseCount=len(entries), horseFrames=legacy.jra_frame_map(len(entries)),
-                    horseNames={str(e["horse"]):e["name"] for e in entries if e.get("name")})
-        race["dataSources"]["entries"] = entry_source
+        try:
+            entries, _ = legacy.normalize_entry_frames(entries)
+            race.update(horseCount=len(entries), horseFrames=legacy.jra_frame_map(len(entries)),
+                        horseNames={str(e["horse"]):e["name"] for e in entries if e.get("name")})
+            race["dataSources"]["entries"] = entry_source
+        except ValueError:
+            pass  # preserve schedule even when roster is malformed
     return race
 
 
@@ -429,6 +432,10 @@ def prepare_day(data: dict, target: date, diagnostics: dict, *, progressive=Fals
             updated=next((r for r in targets if r["raceId"]==item.get("raceId")),None)
             if updated and item.get("status") in ("prepared","single-win-upgraded"):
                 item.update(prediction=updated["prediction"],winMain=updated["winMain"])
+    if progressive and not before_race_day(target):
+        for i, row in enumerate(new_races):
+            if row.get("prediction") and not existing.get(row["raceId"], {}).get("prediction"):
+                new_races[i] = pending_card(row["raceId"], discovery_source, existing.get(row["raceId"]))
     day["races"] = new_races
     diagnostics["debutResultOnlyRaceIds"] = sorted(debut_ids)
     diagnostics["publishBlocked"] = False
