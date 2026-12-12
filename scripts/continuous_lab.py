@@ -75,6 +75,7 @@ def historical_fingerprint(commit,years):
     if extra:
         paths.append(extension.INDEX)
         paths.extend(f"{extension.REL}/{y}" for y in extra)
+        paths.append(f"{extension.REL}/prior/pairs")
     return hashlib.sha256(subprocess.check_output(
         ["git","ls-tree",commit,"--",*paths],cwd=ROOT)).hexdigest()
 
