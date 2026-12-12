@@ -43,13 +43,6 @@ def report_path(record):
 def load(p,default=None):
     return read_json(p,default)
 
-def parent_roles(next_plan, completed_round):
-    """Only publish confirmed parent roles from the immediately following plan."""
-    if not next_plan or next_plan.get("round")!=completed_round+1:
-        return {}
-    return {key:entry["parentRole"] for key,entry in next_plan.get("parentEvidence",{}).items()
-            if isinstance(entry,dict) and entry.get("parentRole") in ("score","temporal","diversity")}
-
 def compact(c,number=None):
     if not c:return None
     return {"id":c["id"],"theoryNumber":number,"spec":c.get("spec",{}),"category":c.get("category"),"origin":c.get("origin"),"score":research_score(c),
@@ -194,11 +187,7 @@ def build():
         n=round_number(latest)
         baseline=baselines(latest,rp)
         candidates=[compact(x,by_round.get(n,{}).get(x["id"]) or first_numbers.get(x["id"])) for x in ranked_for_research(latest)]
-        next_plan=load(STORE/"rounds"/str(n+1)/"plan.json",{})
-        roles=parent_roles(next_plan,n)
-        for x in candidates:
-            x["totalScore"]=total_score(x,baseline)
-            if x["id"] in roles:x["parentRole"]=roles[x["id"]]
+        for x in candidates:x["totalScore"]=total_score(x,baseline)
         champion=candidates[0] if candidates else None
         comparison={"label":f"ラウンド{public_round(n)}","champion":champion,"researchBest":research_best,
                     "overallBest":overall_best,"validationBest":validation_best,"baseline":baseline,"candidates":candidates,

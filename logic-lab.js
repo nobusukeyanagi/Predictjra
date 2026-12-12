@@ -91,8 +91,7 @@ function theoryCell(c){
 
 let data=null,showAll=false,showAllHistory=false,busy=false;
 function kpi(label,value){const div=node('div',null,'lab-kpi');div.append(node('span',label),node('strong',value));return div;}
-const PARENT_ROLE_LABELS={score:'研究評価',temporal:'時系列',diversity:'多様性'};
-function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[],years=Object.keys(data?.comparison?.baseline||{}).filter(y=>isResearchYear(y,data));if(!list.length)empty(b,7,'理論の全期間検証を待っています');else list.slice(0,showAll?list.length:3).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',{content:theoryCell(c),c:'lab-left'},PARENT_ROLE_LABELS[c.parentRole]||'',pct(overallROI(years,c.yearly,'win')),pct(overallROI(years,c.yearly,'tri')),scoreText(c.score)]));$('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'上位3件のみ表示':'すべて表示（'+list.length+'件）';}
+function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[],years=Object.keys(data?.comparison?.baseline||{}).filter(y=>isResearchYear(y,data));if(!list.length)empty(b,6,'理論の全期間検証を待っています');else list.slice(0,showAll?list.length:3).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',{content:theoryCell(c),c:'lab-left'},pct(overallROI(years,c.yearly,'win')),pct(overallROI(years,c.yearly,'tri')),scoreText(c.score)]));$('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'上位3件のみ表示':'すべて表示（'+list.length+'件）';}
 function categoryGroups(d){
  const candidates=d.comparison?.candidates||[];
  return RESEARCH_GROUPS.map(([key,label,color])=>{
@@ -212,6 +211,9 @@ function chart(history){
 function adoptionTable(host,headers,rows,tableClass){
  const wrap=node('div',null,'lab-scroll'),table=node('table'),head=node('thead'),tr=node('tr'),body=node('tbody');
  if(tableClass)table.className=tableClass;
+ if(tableClass==='lab-historical-table'){
+  const cols=node('colgroup');headers.forEach(()=>cols.append(node('col')));table.append(cols);
+ }
  headers.forEach(label=>tr.append(node('th',label)));head.append(tr);table.append(head,body);
  rows.forEach(cells=>row(body,cells));wrap.append(table);host.append(wrap);
 }
