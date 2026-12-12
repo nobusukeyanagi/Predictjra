@@ -171,6 +171,7 @@ async function main(){
     assert.equal(candidateLayout.heading,'選馬理論進化 ｜ 既存指数 ｜ ');
     assert.equal(candidateLayout.summary,'詳細');
     assert.ok(candidateLayout.closed&&candidateLayout.expanded);
+    assert.deepEqual(await evaluate("RESEARCH_GROUPS.map(g=>g[2])"),['#218477','#3268B4','#975589','#839B36'],'research colors follow hue order starting at teal');
     const ratios=await evaluate("(()=>{const widths=s=>[...document.querySelectorAll(s)].map(x=>x.getBoundingClientRect().width);const y=document.querySelector('.lab-yearly-table');return {candidate:widths('.lab-candidate-table thead th'),year:y.getBoundingClientRect().width/10,decision:widths('.lab-historical-table thead th')}})()");
     assert.ok(ratios.candidate.length===6&&ratios.candidate.every((w,i)=>Math.abs(w-ratios.year*(i===2?5:1))<1.5),'research table widths must use the yearly table unit');
     assert.ok(ratios.decision.length===4&&ratios.decision.every((w,i)=>Math.abs(w-ratios.year*(i===0?7:1))<1.5),'decision table widths must use the yearly table unit');
