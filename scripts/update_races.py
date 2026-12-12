@@ -287,26 +287,32 @@ def discover_race_ids_netkeiba(target: date) -> list[str]:
 
 
 def discover_race_ids(target: date) -> tuple[list[str], str]:
-    # Prefer sources that expose exact race IDs. If both fail, return no races rather
-    # than fabricating a conventional 1R..12R card.
-    ids = discover_race_ids_netkeiba(target)
-    if ids:
-        print(f"DISCOVERY source=netkeiba races={len(ids)}")
-        return ids, "netkeiba"
-
-    ids = discover_race_ids_jbis(target)
-    if ids:
-        print(f"DISCOVERY source=JBIS-exact-links races={len(ids)}")
-        return ids, "jbis-exact-links"
-
+    # Official program is published earlier than runner cards. Prefer exact
+    # official race numbers, then independently query the commercial list.
+    official = []
     try:
-        ids = discover_race_ids_jra(target)
-        if ids:
-            print(f"DISCOVERY source=JRA-calendar races={len(ids)}")
-            return ids, "jra-calendar"
+        official = discover_race_ids_jra(target)
     except Exception as exc:
         print(f"DISCOVERY JRA-calendar unavailable: {exc}")
-    return [], "none"
+    net = discover_race_ids_netkeiba(target)
+    if official:
+        # Avoid importing another day's races from a redirected list.
+        return official, "jra-calendar" + ("+netkeiba" if set(net)==set(official) else "")
+    if net:
+        return net, "netkeiba"
+    # Mobile list is independent of the desktop renderer.
+    try:
+        ds=target.strftime("%Y%m%d")
+        html=request_html(f"https://race.sp.netkeiba.com/?kaisai_date={ds}&pid=race_list",referer="https://race.sp.netkeiba.com/")
+        soup=BeautifulSoup(html,"lxml")
+        text=soup.get_text(" ",strip=True)
+        if f"{target.month}/{target.day}" in text or f"{target.month}月{target.day}日" in text:
+            ids={rid for rid in re.findall(r"race_id=(\d{12})",html) if rid[:4]==str(target.year) and rid[4:6] in TRACKS and 1<=int(rid[-2:])<=12}
+            if ids:return sorted(ids),"netkeiba-mobile"
+    except Exception as exc:
+        print(f"DISCOVERY mobile unavailable: {exc}")
+    ids=discover_race_ids_jbis(target)
+    return (ids,"jbis-exact-links") if ids else ([],"none")
 
 
 # ---------------------------------------------------------------------------
