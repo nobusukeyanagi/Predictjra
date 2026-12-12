@@ -118,6 +118,47 @@ def page_meta(html, rid, target):
         surface = "ダート"
     return soup, name, surface, distance
 
+
+_PRIMED = set()
+# Navigation tokens from public menu markup, including non-race selection links.
+NAV_TOKEN = re.compile(r"(?:sw|pw)01([ds])[a-z]{2}[0-9a-zA-Z]{0,60}/[0-9a-fA-F]{2}")
+
+def prime_official_links(target, request, *, result=False):
+    iso=target.strftime("%Y%m%d")
+    cache_key=(iso,result)
+    if cache_key in _PRIMED:
+        return
+    _PRIMED.add(cache_key)
+    register(" ".join(SEEDS.get(iso, ())))
+    mode="s" if result else "d"
+    page="S" if result else "D"
+    for host in HOSTS:
+        try:
+            html=request(host+"/",referer=host+"/")
+        except Exception:
+            continue
+        register(html)
+        queue=list(dict.fromkeys(m.group(0) for m in NAV_TOKEN.finditer(unquote(unescape(html))) if m.group(1)==mode and not TOKEN.fullmatch(m.group(0))))
+        visited=set()
+        while queue and len(visited)<8:
+            token=queue.pop(0)
+            if token in visited:
+                continue
+            visited.add(token)
+            try:
+                html=request(f"{host}/JRADB/access{page}.html?CNAME={token}",referer=host+"/")
+                register(html)
+                # Follow menu/meeting choices, not individual unrelated races.
+                for m in NAV_TOKEN.finditer(unquote(unescape(html))):
+                    nav=m.group(0)
+                    if m.group(1)==mode and not TOKEN.fullmatch(nav) and nav not in visited and (iso in nav or not re.search(r"20\d{6}",nav)):
+                        queue.append(nav)
+            except Exception:
+                continue
+        if any(k[1]==iso and k[2]==result for k in _LINKS):
+            break
+
+
 def fetch_official(rid, target, request, *, result=False):
     iso = target.strftime("%Y%m%d")
     key = (rid, iso, result)
@@ -125,8 +166,9 @@ def fetch_official(rid, target, request, *, result=False):
         return _PAGES[key]
     register(" ".join(SEEDS.get(iso, ())))
     # A venue's published race navigation carries the exact checksum links.
-    seeds = [t for t in SEEDS.get(iso, ()) if token_key(t)[2] == result
-             and token_key(t)[0][4:6] == rid[4:6]]
+    if not _LINKS.get(key) and not any(k[1]==iso and k[2]==result for k in _LINKS):
+        prime_official_links(target,request,result=result)
+    seeds = [t for k,links in _LINKS.items() if k[1]==iso and k[2]==result and k[0][4:6]==rid[4:6] for t in links][:3]
     candidates = list(_LINKS.get(key, []))
     errors = []
     if not candidates:
