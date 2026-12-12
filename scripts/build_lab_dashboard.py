@@ -43,6 +43,27 @@ def report_path(record):
 def load(p,default=None):
     return read_json(p,default)
 
+def current_parent_evidence(plan, current, saved):
+    """Use the frozen plan to confirm parent membership and selection roles."""
+    result={category:[] for category in RESEARCH_CATEGORIES}
+    if plan.get("round")!=current:return result
+    evidence=plan.get("parentEvidence") or {}
+    for category in result:
+        for item in (saved.get("pools") or {}).get(category,[]):
+            key=item.get("id");record=evidence.get(key) or {}
+            role=record.get("parentRole")
+            if role not in ("score","temporal","diversity"):continue
+            if role!=item.get("parentRole") or record.get("score")!=item.get("score") or record.get("snapshot")!=item.get("snapshot"):continue
+            result[category].append({"id":key,"parentRole":role,"researchScore":record.get("score"),"snapshot":record.get("snapshot")})
+    return result
+
+def match_parent_record(parent, candidate, snapshot):
+    """The displayed validation score must come from the parent's own evaluation."""
+    score=candidate.get("score");target=parent.get("researchScore")
+    return (isinstance(score,(int,float)) and isinstance(target,(int,float))
+            and math.isclose(score,target,rel_tol=1e-12,abs_tol=1e-9)
+            and (not parent.get("snapshot") or snapshot==parent["snapshot"]))
+
 def compact(c,number=None):
     if not c:return None
     return {"id":c["id"],"theoryNumber":number,"spec":c.get("spec",{}),"category":c.get("category"),"origin":c.get("origin"),"score":research_score(c),
@@ -109,6 +130,9 @@ def build():
            for p in (STORE/"epochs").glob("*/*") if p.is_dir() and p.name.isdigit() and p.parent.name.isdigit()]
     paths.extend((int(p.name),p) for p in (STORE/"rounds").glob("*") if p.is_dir() and p.name.isdigit())
     by_round={};first_numbers={};last_numbers={};champion_numbers={}
+    parent_groups=current_parent_evidence(load(STORE/"rounds"/str(current)/"plan.json",{}) or {},current,load(STORE/"elite_pools.json",{}) or {})
+    parent_by_id={e["id"]:e for entries in parent_groups.values() for e in entries}
+    parent_matches={}
     research_best=None;overall_best=None;validation_best=None
     gate_root=STORE/"promotion"
     latest=load(STORE/"latest.json")
@@ -155,6 +179,9 @@ def build():
                 entry={"round":public_round(number),"champion":candidate,"baseline":base,"sourceCommit":report.get("sourceCommit")}
                 check_years=[str(y) for y in report.get("checkYears",[])]
                 candidate["checkScore"]=total_score({"yearly":{y:candidate["yearly"].get(y) for y in check_years}})
+                parent=parent_by_id.get(item["id"])
+                if parent and match_parent_record(parent,candidate,report.get("researchManifest",{}).get("historicalFingerprint")):
+                    parent_matches[item["id"]]={"theoryNumber":candidate["theoryNumber"],"checkScore":candidate["checkScore"]}
                 if candidate["checkScore"] is not None and (validation_best is None or candidate["checkScore"]>validation_best["champion"]["checkScore"]):
                     validation_best=entry
                 if idx==0:first_compact=candidate
@@ -180,6 +207,10 @@ def build():
             progress=group_progress(plan,current_year_totals,expanded_records,years,bool(report))
             rounds.append({"round":public_round(number),"candidateCount":count,"years":ys,"complete":bool(report),"groupProgress":progress,
                            "adoptionComplete":adoption_complete,"sourceCommit":plan.get("sourceCommit"),"expandedTotal":expanded_total,"expandedDone":expanded_done})
+    parent_pools={category:[{"id":e["id"],"parentRole":e["parentRole"],"researchScore":e["researchScore"],
+                              "theoryNumber":parent_matches.get(e["id"],{}).get("theoryNumber") or first_numbers.get(e["id"]) or "旧研究理論",
+                              "checkScore":parent_matches.get(e["id"],{}).get("checkScore")} for e in entries]
+                  for category,entries in parent_groups.items()}
     completed=len(history)
     rp=report_path(latest) if latest else None
     report=latest
@@ -284,7 +315,7 @@ def build():
             "candidateYearEvaluations":year_checks,
             "state":"paused" if maintenance_paused else "research" if s else "not_started",
             "maintenance":{"paused":maintenance_paused,"pauseAfterRound":public_round(maintenance_boundary)},
-            "comparison":comparison,"history":history,"shadow":shadow_public,
+            "comparison":comparison,"history":history,"parentPools":parent_pools,"shadow":shadow_public,
             "rawRacing":{"coverage":load(ROOT/"data/history_cache/raw_racing/coverage.json")},
             "production":{"events":public_events,"monitor":load(gate_root/"monitor.json"),"automaticGate":True,
                           "replay":public_replay},

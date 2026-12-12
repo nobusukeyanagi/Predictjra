@@ -211,7 +211,7 @@ function chart(history){
 function adoptionTable(host,headers,rows,tableClass){
  const wrap=node('div',null,'lab-scroll'),table=node('table'),head=node('thead'),tr=node('tr'),body=node('tbody');
  if(tableClass)table.className=tableClass;
- if(tableClass==='lab-historical-table'){
+ if(['lab-historical-table','lab-raw-table'].includes(tableClass)){
   const cols=node('colgroup');headers.forEach(()=>cols.append(node('col')));table.append(cols);
  }
  headers.forEach(label=>tr.append(node('th',label)));head.append(tr);table.append(head,body);
@@ -241,10 +241,26 @@ function renderRawRacing(d){
  if(!coverage){host.append(node('p','競走データ取得・照合中。','lab-note'));return;}
  const entries=Object.entries(coverage.years||{}).sort((a,b)=>Number(a[0])-Number(b[0]));
  $('lab-raw-status').textContent='最終取得 '+dt(coverage.updatedAt);
- adoptionTable(host,['年','対象レース','全項目取得','一部取得','未取得'],entries.map(([year,v])=>[year,fmt(v.expected),fmt(v.complete),fmt(v.acquired-v.complete),fmt(v.expected-v.acquired)]));
+ adoptionTable(host,['年','対象レース','全項目取得','一部取得','未取得','取得率'],entries.map(([year,v])=>[year,fmt(v.expected),fmt(v.complete),fmt(v.acquired-v.complete),fmt(v.expected-v.acquired),pct(v.expected>0?100*v.complete/v.expected:null)]),'lab-raw-table');
 
 }
 
+function renderParentPools(d){
+ const body=$('lab-parent-pools');body.replaceChildren();
+ const groups=d.parentPools||{},roles=[['score',4],['temporal',2],['diversity',2]];
+ const one=n=>Number.isFinite(n)?n.toFixed(1):'―';
+ for(const [key,label] of RESEARCH_GROUPS){
+  const entries=groups[key]||[],cells=[label];
+  for(const [role,count] of roles){
+   const list=entries.filter(e=>e.parentRole===role);
+   for(let i=0;i<count;i++){
+    const e=list[i];if(!e){cells.push('');continue;}
+    const content=node('div');content.append(node('strong',e.theoryNumber||'―'),node('span','研'+one(e.researchScore)+' 判'+one(e.checkScore),'lab-parent-scores'));cells.push({content});
+   }
+  }
+  row(body,cells);
+ }
+}
 function renderHistory(){
  const hb=$('lab-history');hb.replaceChildren();const hist=[...(data?.history||[])].sort((a,b)=>b.round-a.round),more=$('lab-history-more');if(!hist.length)empty(hb,9,'継続研究の集計待ち');else hist.slice(0,showAllHistory?hist.length:3).forEach(h=>row(hb,[h.round,fmt(h.candidateCount),h.champion?.theoryNumber||'―',pct(overallROI(Object.keys(h.champion?.yearly||{}),h.champion?.yearly,'win')),pct(overallROI(Object.keys(h.champion?.yearly||{}),h.champion?.yearly,'tri')),scoreText(h.champion?.score),scoreText(periodScore(Object.keys(h.champion?.yearly||{}).filter(y=>isValidationYear(y,data)),h.champion?.yearly)),scoreText(h.champion?.totalScore),['promoted','adopted'].includes(h.adoptionStatus)?'採用':['not_qualified','implementation_pending','previously_adopted'].includes(h.adoptionStatus)?'不採用':['pending','comparison_pending'].includes(h.adoptionStatus)?'保留':'未判定']));
  more.hidden=hist.length<=3;more.textContent=showAllHistory?'最新3件のみ表示':'すべて表示（'+hist.length+'件）';more.setAttribute('aria-expanded',String(showAllHistory&&hist.length>3));
@@ -447,6 +463,7 @@ function render(d){
   renderHistory();chart([...(d.history||[])].sort((a,b)=>a.round-b.round));
  });
  updateSection('adoption',[d.shadow,d.comparison?.champion?.id,d.production?.events],()=>renderAdoption(d));
+ updateSection('parents',d.parentPools,()=>renderParentPools(d));
  updateSection('raw',d.rawRacing,()=>renderRawRacing(d));
  updateSection('production',d.production?.events,()=>renderProduction(d));
  refreshActionsState();
