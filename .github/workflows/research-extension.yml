@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/research-extension.yml','scripts/research_extension.py','scripts/research_period.py','scripts/core/**','scripts/test_research_period.py']
+    paths: ['.github/workflows/research-extension.yml','scripts/research_extension.py','scripts/research_extension_sources.py','scripts/research_period.py','scripts/core/**','scripts/test_research_period.py']
 permissions:
   contents: write
   actions: write
@@ -21,7 +21,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Determine next year from unique adopted theories
+      - name: Determine pending fixed-period acquisition
         id: target
         run: echo "year=$(python3 scripts/research_period.py)" >> "$GITHUB_OUTPUT"
       - name: Test extension policy without installing dependencies
@@ -38,15 +38,15 @@ jobs:
           pip install -r requirements.txt
           python scripts/test_research_period.py
           python scripts/test_build_history_cache_backfill.py
-      - name: Acquire and validate year in bounded checkpoints
+      - name: Acquire both years and pre-2020 histories in bounded checkpoints
         if: steps.target.outputs.year != ''
         env:
           YEAR: ${{ steps.target.outputs.year }}
           OMP_NUM_THREADS: '2'
           OPENBLAS_NUM_THREADS: '2'
           MKL_NUM_THREADS: '2'
-        run: python -u scripts/research_extension.py --year "$YEAR" --minutes 20 --max-web 100
-      - name: Persist historical checkpoints and activate verified year
+        run: python -u scripts/research_extension.py --year $YEAR --minutes 15 --max-web 350
+      - name: Persist historical checkpoints and activate fixed period
         if: always() && steps.target.outputs.year != ''
         id: save
         env:
@@ -59,7 +59,7 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Research extension: checkpoint $YEAR"
           bash scripts/push_checkpoint.sh
-          echo "activated=$(python3 -c 'import sys;sys.path.insert(0,"scripts");import research_period as p;import os;print(str(int(os.environ["YEAR"]) in p.ready_years()).lower())')" >> "$GITHUB_OUTPUT"
+          echo "activated=$(python3 -c 'import sys;sys.path.insert(0,"scripts");import research_period as p;import os;print(str(bool(p.ready_years())).lower())')" >> "$GITHUB_OUTPUT"
       - name: Refresh raw coverage and publish expanded period
         if: success() && steps.save.outputs.activated == 'true'
         env:
