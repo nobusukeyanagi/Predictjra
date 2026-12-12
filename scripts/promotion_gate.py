@@ -1,4 +1,4 @@
-"""Conservative automatic promotion and rollback of fixed, tested theories.
+"""Conservative automatic promotion of fixed, tested theories.
 
 No retrospective rewrite. Adoption uses completed research and validation
 periods only. Post-adoption paired monitoring is observational.
@@ -248,10 +248,11 @@ def apply_live(r,day,context):
     assert r["winMain"]==p["axes"][0]
 
 def new_event(cfg,chosen,previous,days,event,reason,*,preflight=None):
-    # Retried decisions must not append a second event for the same transition.
-    existing=next((e for e in cfg["events"] if e["event"]==event and
-                   ((event=="promote" and e["id"]==chosen["id"]) or
-                    (event=="rollback" and e.get("reason",{}).get("eventId")==reason.get("eventId")))),None)
+    # Only new, qualified adoptions may change the prediction theory.
+    # Keep the argument for callers, but reject every non-adoption operation.
+    if event!="promote" or chosen["id"]==LEGACY["id"] or not chosen.get("spec"):
+        raise ValueError("Only new theory adoption is supported")
+    existing=next((e for e in cfg["events"] if e["event"]=="promote" and e["id"]==chosen["id"]),None)
     if existing:return existing
     e={"id":chosen["id"],"spec":deepcopy(chosen.get("spec")),"codeDigest":chosen.get("codeDigest"),
        "eventId":lab().sha([event,chosen["id"],now()])[:16],
@@ -284,8 +285,7 @@ def monitor(cfg,days):
     already=load(GATE/"monitor.json",{})
     if already.get("eventId")==a["eventId"] and already.get("blocks",0)>=blocks and already.get("monitorOnly") is True:return already
     summary["eventId"]=a["eventId"]
-    # Retrospective degradation is evidence for review, not a promotion or
-    # rollback instruction. Subsequent candidates use the ordinary two gates.
+    # Monitoring is observational only. Subsequent candidates use the two gates.
     summary["monitorOnly"]=True
     summary["degradationDetected"]=summary["races"]>=MONITOR_MIN_RACES and any(
         v["delta"]<=-MIN_GAIN and v["upper"]<0 for v in summary["intervals"].values())
@@ -309,7 +309,7 @@ def adoption_status(champion,hist,current,cfg,day):
         years=champion.get("yearly",{})
         if not years or set(evidence)!=set(years) or any(not isinstance(v,dict) or not __import__("re").fullmatch(r"[a-f0-9]{64}",str(v.get("sha256"))) or v.get("races")!=years[y].get("n") for y,v in evidence.items()):
             return "implementation_pending"
-    # A rolled-back or previously adopted theory is not automatically recycled.
+    # A previously adopted theory is not automatically recycled.
     if any(e["event"]=="promote" and e["id"]==champion["id"] for e in cfg["events"]):
         return "previously_adopted"
     return "qualified"

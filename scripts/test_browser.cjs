@@ -187,6 +187,7 @@ async function main(){
     checkAligned(await evaluate(alignedTables));
     await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
     checkAligned(await evaluate(alignedTables));
+    assert.ok(await evaluate("(()=>{const a=document.querySelector('.lab-historical-table tbody td'),b=document.querySelector('.lab-history-table tbody td');return getComputedStyle(a).fontSize===getComputedStyle(b).fontSize&&!document.getElementById('lab-production-section');})()"),'mobile decision text size and retired section');
     await send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
     const stable=await evaluate("(()=>{const a=document.querySelector('#lab-candidates tr'),b=document.querySelector('#lab-history tr');render({...data,checkpointAt:new Date().toISOString()});return a===document.querySelector('#lab-candidates tr')&&b===document.querySelector('#lab-history tr');})()");
     assert.equal(stable,true,'unchanged research sections were replaced');

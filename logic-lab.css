@@ -44,7 +44,7 @@
 .lab-parent-table td .lab-parent-scores{display:block;font-size:11px;color:var(--muted);line-height:1.45;white-space:normal}
 .lab-scroll :is(.lab-parent-table,.lab-history-table,.lab-raw-table) :is(th,td){padding-inline:3px;white-space:normal;overflow-wrap:anywhere;text-align:center}
 @media(max-width:600px){
- .lab-scroll :is(.lab-parent-table,.lab-history-table,.lab-raw-table) :is(th,td){font-size:10px;padding-inline:1px}
+ .lab-scroll :is(.lab-parent-table,.lab-history-table,.lab-raw-table,.lab-historical-table) :is(th,td){font-size:10px;padding-inline:1px}
  .lab-parent-table td .lab-parent-scores{font-size:10px}
 }
 .lab-yearly-table col{width:10%}

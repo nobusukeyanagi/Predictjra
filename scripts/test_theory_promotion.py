@@ -44,7 +44,7 @@ assert adoption_status(candidate,{"passed":False,"checks":{"researchImprovement"
 assert adoption_status(candidate,{"passed":False,"checks":{"researchImprovement":None,"checkImprovement":True}},pending_current,pending_cfg,"2026-12-10")=="comparison_pending"
 assert adoption_status(candidate,{"passed":True,"checks":{"researchImprovement":True,"checkImprovement":True}},pending_current,pending_cfg,"2026-12-10")=="pending"
 assert adoption_status(pending_current,{"passed":False},pending_current,pending_cfg,"2026-12-10")=="pending"
-print("PASS historical-only promotion, implementation guard and rollback protection")
+print("PASS historical-only promotion, implementation guard and readoption protection")
 
 # Strict improvement in both period scores; no annual-majority or ROI floor.
 from promotion_gate import historical_gate
@@ -94,7 +94,7 @@ assert total_score({"yearly":{"2022":{"winStake":100,"triStake":200,"winROI":80,
 assert total_score({"yearly":{"2022":{"winStake":100,"triStake":200,"winROI":80,"triROI":120},"2023":{"winStake":300,"triStake":200,"winROI":100,"triROI":80}}})==97.5
 print("PASS absolute arithmetic mean and stake-weighted period totals")
 
-# Adoption and rollback retries preserve the original event IDs and schedule.
+# Adoption retries preserve the original event IDs and schedule.
 import promotion_gate as gate
 from copy import deepcopy
 with TemporaryDirectory() as tmp:
@@ -108,13 +108,14 @@ with TemporaryDirectory() as tmp:
         assert len(cfg["events"])==1
         assert gate.active_for("2026-12-10",cfg)["id"]==previous["id"]
         assert gate.active_for("2026-12-11",cfg)["id"]==chosen["id"]
-        with patch.object(gate,"today",return_value="2026-12-11"):
-            rollback=gate.new_event(cfg,previous,a,[],"rollback",{"eventId":a["eventId"]})
-            assert gate.new_event(cfg,previous,a,[],"rollback",{"eventId":a["eventId"]})==rollback
-        assert len(cfg["events"])==2
-        assert gate.active_for("2026-12-12",cfg)["id"]==previous["id"]
+        for operation,target in (("rollback",previous),("promote",previous)):
+            try:gate.new_event(cfg,target,a,[],operation,{"round":2})
+            except ValueError:pass
+            else:raise AssertionError("Old theory restoration accepted")
+        assert len(cfg["events"])==1
+        assert gate.active_for("2026-12-12",cfg)["id"]==chosen["id"]
         assert gate.load(path)==cfg
-print("PASS idempotent adoption and rollback event persistence")
+print("PASS idempotent adoption and rejection of restoration")
 
 # Dependency provenance guards file contents without rewriting any production state.
 import hashlib

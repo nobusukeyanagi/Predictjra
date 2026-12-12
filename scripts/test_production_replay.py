@@ -95,7 +95,7 @@ print("PASS immutable reconstruction snapshots and historical manifest lookup")
 
 
 # End-to-end temporary replay workspace. Inference is a deterministic fixture;
-# settlement, frozen-report verification, manifest, publication and rollback
+# settlement, frozen-report verification, manifest and publication
 # use the real code. No repository data or production event is modified.
 import shutil
 import subprocess
@@ -156,20 +156,14 @@ with TemporaryDirectory() as tmp:
             else:raise AssertionError("Research mismatch accepted")
             assert manifest_path.read_bytes() == previous_manifest
             write(report_path,report)
-        with patch.object(gate,"today",return_value="2026-01-02"):
-            gate.new_event(cfg,gate.LEGACY,event,source_days,"rollback",{"eventId":event["eventId"]})
-        # R0 replay uses actual baseline inference, not the fixture above.
-        replay_module.prepare()
-        rollback_manifest = replay_module.load(manifest_path)
-        assert rollback_manifest["id"] == gate.LEGACY["id"]
-        assert rollback_manifest["snapshotId"] != adopted_manifest["snapshotId"]
+        # Preserve the adopted snapshot and reject restoration even through the event API.
+        try:gate.new_event(cfg,gate.LEGACY,event,source_days,"rollback",{"eventId":event["eventId"]})
+        except ValueError:pass
+        else:raise AssertionError("Old theory restoration accepted")
+        assert len(cfg["events"])==1
         assert replay_module.load_snapshot(adopted_manifest["snapshotId"]) == adopted_manifest
-        shutil.copyfile(source,output/"data/races.json")
-        replay_module.publish(output)
-        restored = replay_module.load(output/"data/races.json")["days"][0]["races"][0]
-        assert restored["prediction"] == fixture["prediction"]
-        assert restored["result"] == fixture["result"] and source.read_bytes() == original_bytes
-print("PASS isolated adoption/replay/publication/rollback integration and corruption recovery")
+        assert source.read_bytes() == original_bytes
+print("PASS isolated adoption/replay/publication integration and corruption recovery")
 
 # Identical settlement is insufficient: the exact ordered selection must match.
 from core.prediction_fingerprint import PredictionFingerprint
