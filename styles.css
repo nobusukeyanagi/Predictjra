@@ -263,8 +263,7 @@ body {
 
 /* v63 result-role symbols: exact-square horse boxes and smooth vector-like badges. */
 .horse-box.result-role-main,
-.horse-box.result-role-second,
-.horse-box.result-role-danger {
+.horse-box.result-role-second {
   position: relative;
   flex: 0 0 27px;
   width: 27px;
@@ -277,8 +276,7 @@ body {
   aspect-ratio: 1 / 1;
 }
 .horse-box.result-role-main::after,
-.horse-box.result-role-second::after,
-.horse-box.result-role-danger::after {
+.horse-box.result-role-second::after {
   content: "";
   position: absolute;
   top: -5px;
@@ -295,9 +293,6 @@ body {
 .horse-box.result-role-main::after,
 .horse-box.result-role-second::after {
   color: var(--hit);
-}
-.horse-box.result-role-danger::after {
-  color: #6f42c1;
 }
 /* ◎: draw the inner ring as a true circle instead of a radial-gradient. */
 .horse-box.result-role-main::before {
@@ -316,22 +311,6 @@ body {
 /* ○: the shared 14px outer circle itself is the symbol. */
 .horse-box.result-role-second::before {
   content: none;
-}
-/* Circled ×: draw only the centered cross inside the shared outer circle. */
-.horse-box.result-role-danger::before {
-  content: "";
-  position: absolute;
-  top: -1px;
-  right: 1px;
-  z-index: 3;
-  width: 6px;
-  height: 6px;
-  background-image:
-    linear-gradient(45deg, transparent 42%, #6f42c1 43% 57%, transparent 58%),
-    linear-gradient(-45deg, transparent 42%, #6f42c1 43% 57%, transparent 58%);
-  background-position: center;
-  background-repeat: no-repeat;
-  pointer-events: none;
 }
 .empty { padding: 50px 20px; text-align: center; color: var(--muted); background: #fff; border: 1px solid var(--line); border-radius: 14px; font-size: 15px; }
 .loading { padding: 40px; text-align: center; color: var(--muted); font-size: 15px; }
@@ -575,8 +554,7 @@ body {
 /* v66: every horse-number box uses one immutable square size; all day tables share one padding/column contract. */
 .horse-box,
 .horse-box.result-role-main,
-.horse-box.result-role-second,
-.horse-box.result-role-danger {
+.horse-box.result-role-second {
   box-sizing: border-box;
   flex: 0 0 27px !important;
   width: 27px !important;
@@ -664,4 +642,5 @@ body {
 .race-table th:nth-child(7), .race-table td:nth-child(7) {width:66px !important;min-width:66px !important;max-width:66px !important}
 .race-table th:nth-child(8), .race-table td:nth-child(8) {width:90px !important;min-width:90px !important;max-width:90px !important}
 .race-table th:nth-child(9), .race-table td:nth-child(9) {width:126px !important;min-width:126px !important;max-width:126px !important}
+.race-table thead .column-row th:nth-child(2){text-align:center!important;text-indent:0}
 .race-table td.race-grade{text-align:center;font-size:13px;font-weight:700}
