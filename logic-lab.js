@@ -120,6 +120,15 @@ function svgChart(width,height,label){
  return {svg,add};
 }
 const CHART_REFERENCE_STYLE={stroke:'var(--muted)','stroke-width':1.5,'stroke-dasharray':'4 3'};
+function distributionScale(values){
+ const finite=values.filter(Number.isFinite);
+ if(!finite.length)return null;
+ const min=Math.floor(Math.min(...finite)/10)*10;
+ let max=Math.ceil(Math.max(...finite)/10)*10;
+ if(max===min)max=min+10;
+ const ticks=Array.from({length:(max-min)/10+1},(_,i)=>min+i*10);
+ return {min,max,ticks};
+}
 function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'){
  const validation=metric==='validation',label=validation?'判定評価':'研究評価';
  const host=$(validation?'lab-validation-distribution':'lab-category-distribution');if(!host)return;host.replaceChildren();
@@ -131,18 +140,18 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
  const adopted=validation?(d.shadow?.id===comparison.champion?.id?d.shadow?.historical?.incumbentCheckScore:null):periodScore(years,comparison.adopted?.yearly);
  const selectedId=comparison.champion?.id;
  if(Number.isFinite(adopted))values.push(adopted);
- // Keep 50–110 as the usual scale, extending rather than clipping exceptional results.
- const min=Math.min(50,Math.floor(Math.min(...values)/10)*10),max=Math.max(110,Math.ceil(Math.max(...values)/10)*10);
+ // Fit every score and the adopted reference within exact ten-point ticks.
+ const {min,max,ticks}=distributionScale(values);
  const width=Math.max(300,Math.round(host.clientWidth||640)),left=width<450?92:120,right=width-16;
  const categorySize=d.periods?.categorySize||24;
- const top=8,step=32/categorySize,slots=groups.map(g=>g.plotted.length||categorySize),axisY=top+slots.reduce((a,b)=>a+b,0)*step+6,height=axisY+19;
+ const denseTicks=(right-left)/(ticks.length-1)<26;
+ const top=8,step=32/categorySize,slots=groups.map(g=>g.plotted.length||categorySize),axisY=top+slots.reduce((a,b)=>a+b,0)*step+6,height=axisY+(denseTicks?37:19);
  const {svg,add}=svgChart(width,height,'4研究区分の'+label+'分布。点は各理論、実線は区分中央値、破線は採用理論、金色の輪は選出理論。');
  const x=v=>left+(v-min)/(max-min)*(right-left);
- const tickStep=Math.max(10,Math.ceil((max-min)/(width<450?6:12)/10)*10);
- const ticks=[];for(let v=min;v<=max;v+=tickStep)ticks.push(v);if(ticks.at(-1)!==max)ticks.push(max);
  for(const v of ticks){
   add('line',{x1:x(v),x2:x(v),y1:top-4,y2:axisY,stroke:'var(--line)'});
-  add('text',{x:x(v),y:axisY+15,'text-anchor':'middle',fill:'var(--muted)','font-size':10},v);
+  const tickX=x(v),tickY=axisY+12;
+  add('text',{x:tickX,y:denseTicks?tickY:axisY+15,'text-anchor':denseTicks?'end':'middle',fill:'var(--muted)','font-size':10,...(denseTicks?{transform:'rotate(-90 '+tickX+' '+tickY+')'}:{})},v);
  }
  if(Number.isFinite(adopted)){
   add('line',{x1:x(adopted),x2:x(adopted),y1:top-4,y2:axisY,...CHART_REFERENCE_STYLE});
