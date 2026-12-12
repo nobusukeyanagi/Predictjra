@@ -161,16 +161,27 @@ def prepare_day(data: dict, target: date, diagnostics: dict) -> int:
                 raise ValueError(f"incomplete horse-number sequence: {horses}")
 
             from jra_live_fallback import fetch_official, official_rich_card
-            try:
-                rich_card, rich_source = fetch_rich_card(
-                    race_id, base_entries, legacy.request_html, legacy.selenium_html,
-                )
-            except Exception as original:
+            official_error = None
+            rich_card = None
+            if entry_source.startswith(("https://sp.jra.jp/", "https://app.jra.jp/")):
                 try:
                     official, rich_source = fetch_official(race_id,target,legacy.request_html)
                     rich_card = official_rich_card(official,race_id,target,base_entries)
-                except Exception as alternate:
-                    raise RuntimeError(f"rich card: {original}; official fallback: {alternate}") from alternate
+                except Exception as exc:
+                    official_error = exc
+            if rich_card is None:
+                try:
+                    rich_card, rich_source = fetch_rich_card(
+                        race_id, base_entries, legacy.request_html, legacy.selenium_html,
+                    )
+                except Exception as original:
+                    try:
+                        if official_error:
+                            raise official_error
+                        official, rich_source = fetch_official(race_id,target,legacy.request_html)
+                        rich_card = official_rich_card(official,race_id,target,base_entries)
+                    except Exception as alternate:
+                        raise RuntimeError(f"rich card: {original}; official fallback: {alternate}") from alternate
             rich_card["targetDate"] = target.isoformat()
             race_name = str(rich_card.get("raceName") or "")
 
