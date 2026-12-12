@@ -47,13 +47,18 @@ def run(mode, explicit, phase, state_path, diagnostics):
         for target in targets(data,mode,explicit,now):
             try:
                 day=legacy.find_day(data,target,create=False)
-                if target<now.date() and day and day.get("races") and all(r.get("result") for r in day["races"]):
+                if target<now.date() and day and day.get("scheduleVerified") and day.get("races") and all(r.get("result") for r in day["races"]):
                     continue
                 ids,source=discover(target)
                 # Never erase known races when a later source gives a partial list.
                 ids=list(dict.fromkeys(ids+[r["raceId"] for r in (day or {}).get("races",[])]))
                 n=seed(data,target,ids,source)
                 changed+=n
+                if ids and source.startswith("jra-calendar"):
+                    current=legacy.find_day(data,target,create=False)
+                    if current and not current.get("scheduleVerified"):
+                        current["scheduleVerified"]=True
+                        changed+=1
                 state[target.isoformat()]={"ids":ids,"source":source}
                 reports.append({"target":target.isoformat(),"discovered":len(ids),"added":n})
             except Exception as exc:
