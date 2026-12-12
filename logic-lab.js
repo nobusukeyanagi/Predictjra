@@ -71,7 +71,7 @@ function theoryDescription(c){
 function theoryCell(c){
  const {category,source,features}=theoryDescription(c);
  const div=node('span',null,'lab-theory-description');
- if(category)div.append(node('strong',category),document.createTextNode(' ｜ '));
+ if(category)div.append(node('span',category),document.createTextNode(' ｜ '));
  div.append(document.createTextNode(source+' ｜ '));
  const details=node('details',null,'lab-theory-details');
  details.append(node('summary','詳細'));
