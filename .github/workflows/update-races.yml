@@ -5,8 +5,8 @@ on:
     # Explicit UTC: 15:00 / 19:00 JST; do not rely on timezone support.
     - cron: '0 6 * * *'
     - cron: '0 10 * * *'
-    # Retry incomplete past days, independent of today's update.
-    - cron: '17 1,4,13,16 * * *'
+    # Hourly acquisition watchdog; recheck upcoming cards and missing recent days.
+    - cron: '17 * * * *'
   push:
     branches: [main]
     paths:
@@ -14,6 +14,7 @@ on:
       - 'scripts/test_action_push_serialization.py'
       - 'scripts/jra_live_fallback.py'
       - 'scripts/recover_missing_weekend.py'
+      - 'scripts/progressive_live_update.py'
   workflow_dispatch:
     inputs:
       mode:
@@ -58,6 +59,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: predictjra-data-writer
@@ -90,7 +92,7 @@ jobs:
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             MODE="${{ inputs.mode }}"
             DATE="${{ inputs.target_date }}"
-          elif [[ "${{ github.event_name }}" == "push" || "${{ github.event.schedule }}" == "17 1,4,13,16 * * *" ]]; then
+          elif [[ "${{ github.event_name }}" == "push" || "${{ github.event.schedule }}" == "17 * * * *" ]]; then
             MODE="recovery"
             DATE=""
           elif [[ "${{ github.event.schedule }}" == "0 6 * * *" ]]; then
@@ -146,22 +148,37 @@ jobs:
           python scripts/test_discord_notification_format.py
           python scripts/test_action_push_serialization.py
 
+      - name: Discover and save verified race schedule
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          MODE="${{ steps.args.outputs.mode }}"
+          DATE="${{ steps.args.outputs.date }}"
+          ARGS=()
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && -n "${{ inputs.target_date }}" ]]; then
+            ARGS=(--date "$DATE")
+          elif [[ "${{ github.event_name }}" != "workflow_dispatch" ]]; then
+            MODE=recovery
+          fi
+          python scripts/progressive_live_update.py --mode "$MODE" "${ARGS[@]}" --phase seed \
+            --state "$RUNNER_TEMP/race-discovery.json" --diagnostics "$RUNNER_TEMP/schedule-diagnostics.json"
+          if ! git diff --quiet -- data/races.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/races.json
+            git commit -m "Publish verified JRA race schedule before full acquisition"
+            bash scripts/push_checkpoint.sh
+            python scripts/request_pages.py || echo "::warning::Early Pages request failed; final workflow publication will retry"
+          fi
+
       - name: Fetch, index and update
         shell: bash
         run: |
-          if [[ "${{ github.event_name }}" == "push" && "$(TZ=Asia/Tokyo date +%F)" == "2026-12-13" ]]; then
-            python scripts/recover_missing_weekend.py --diagnostics "$RUNNER_TEMP/update-race-diagnostics.json"
-          elif [[ "${{ steps.args.outputs.mode }}" == "recovery" ]]; then
-            # Manual recovery and workflow updates drain the current backlog in one run.
-            MAX_DAYS=3
-            if [[ "${{ github.event_name }}" != "schedule" ]]; then MAX_DAYS=120; fi
-            python scripts/recover_results.py --date "${{ steps.args.outputs.date }}" --max-days "$MAX_DAYS" --diagnostics "$RUNNER_TEMP/update-race-diagnostics.json"
-          else
-            python scripts/run_update_races_safe.py \
-              --mode "${{ steps.args.outputs.mode }}" \
-              --date "${{ steps.args.outputs.date }}" \
-              --diagnostics "$RUNNER_TEMP/update-race-diagnostics.json"
-          fi
+          MODE="${{ steps.args.outputs.mode }}"
+          if [[ "${{ github.event_name }}" != "workflow_dispatch" ]]; then MODE=recovery; fi
+          python scripts/progressive_live_update.py --mode "$MODE" --phase enrich \
+            --state "$RUNNER_TEMP/race-discovery.json" --diagnostics "$RUNNER_TEMP/update-race-diagnostics.json"
 
       - name: Verify live update completed safely
         shell: bash
@@ -182,16 +199,12 @@ jobs:
               raise SystemExit(f"update did not finish successfully: {data.get('fatalError')}")
           if data.get("publishBlocked") is True:
               raise SystemExit("publication is blocked by updater diagnostics")
-          if os.environ.get("UPDATE_MODE") == "result":
-              unresolved = data.get("unresolvedRaceIds") or []
-              if unresolved:
-                  raise SystemExit(
-                      "unresolved result races remain: " + ", ".join(unresolved)
-                  )
+          if data.get("partial"):
+              print("::warning::Some races still need acquisition; verified rows will be published and gaps retried.")
           if data.get("noRaceDay") is True:
               print(f"No JRA races on {data.get('target')}; normal no-op update.")
           else:
-              print("Updater diagnostics passed fail-closed publication checks.")
+              print("Updater diagnostics passed per-race publication checks.")
           PY
 
       - name: Exclude confirmed debut races before saving
