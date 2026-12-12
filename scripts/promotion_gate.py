@@ -353,6 +353,13 @@ def tick(days):
     champion=(ranked_for_research(latest) or [latest["champion"]])[0]
     champion={**champion,"score":research_score(champion)}
     hist=historical_gate(champion,latest,current)
+    # Re-running the originating adoption round must not replace its original
+    # successful comparison with a meaningless comparison against itself.
+    registered=next((e for e in reversed(cfg["events"])
+                     if e["event"]=="promote" and e["id"]==champion["id"]
+                     and e.get("reason",{}).get("round")==lab().report_number(latest)),None)
+    if registered and registered.get("reason",{}).get("historical"):
+        hist=registered["reason"]["historical"]
     # Preserve old trials and evidence as archives, but close the active pointer.
     pointer=load(GATE/"trial.json")
     if pointer:
@@ -369,7 +376,9 @@ def tick(days):
     if status=="qualified" and not set(ready_years()).issubset(latest.get("developmentYears",[])):
         status="comparison_pending"
     effective=None
-    if status=="qualified":
+    if registered:
+        effective=registered["effectiveDate"];status="promoted"
+    elif status=="qualified":
         runtime=runtime_manifest()
         research_runtime=latest.get("researchManifest",{}).get("runtime")
         if research_runtime:

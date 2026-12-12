@@ -430,7 +430,7 @@ function insertYearGroup(app,year,markup){
 function showReplayNote(app,data){
   const note=document.getElementById('index-theory-note');
   note.hidden=!data.productionReplay;
-  note.textContent=data.productionReplay?'表示理論 '+data.productionReplay.theoryNumber+' ｜ 過去成績は現行理論による再計算値（当時の公開予想とは異なります）'+(data.productionReplay.pending?' ｜ 新理論反映準備中':''):'';
+  note.textContent=data.productionReplay?'予想理論 '+data.productionReplay.theoryNumber+' ｜ 過去成績は現行理論による再計算値（当時の公開予想とは異なります）'+(data.productionReplay.pending?' ｜ 新理論反映準備中':''):'';
 }
 async function recentSnapshot(){
   try{
