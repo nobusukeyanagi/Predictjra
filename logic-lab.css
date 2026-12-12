@@ -91,10 +91,9 @@
 .lab-policy-flow{max-width:880px;margin:16px auto;padding:0}
 .lab-policy-flow-start{max-width:400px;margin:0 auto}
 .lab-cycle-heading{text-align:center;font-weight:750;color:var(--green);margin:4px 0 8px}
-.lab-cycle-lanes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.lab-cycle-lane{display:grid;grid-template-rows:1fr auto 1fr auto 1.5fr;min-width:0}
-.lab-cycle-lane .lab-policy-block{min-width:0;justify-content:center}
-.lab-cycle-lane .lab-cycle-count{font-size:15px;font-weight:750;color:var(--green)}
+.lab-cycle-categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.lab-cycle-categories .lab-policy-block{min-width:0;justify-content:flex-start}
+.lab-cycle-categories .lab-cycle-count{font-size:15px;font-weight:750;color:var(--green)}
 .lab-cycle-split{display:grid;grid-template-columns:1fr 1fr;height:24px;position:relative}
 .lab-cycle-split::before{content:"";position:absolute;left:50%;top:0;height:12px;border-left:1px solid var(--green)}
 .lab-cycle-split::after{content:"";position:absolute;left:25%;right:25%;top:12px;border-top:1px solid var(--green)}
@@ -105,7 +104,7 @@
 .lab-policy-branch[data-cycle="inheritance"] .lab-policy-block{flex:1;justify-content:center}
 .lab-cycle-outcomes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .lab-cycle-outcomes .lab-policy-block{justify-content:center}
-@media(max-width:640px){.lab-cycle-lanes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 6px}.lab-cycle-outcomes{grid-template-columns:1fr}}
+@media(max-width:640px){.lab-cycle-categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.lab-cycle-outcomes{grid-template-columns:1fr}}
 .lab-policy-arrow{text-align:center;color:var(--green);font-weight:750;line-height:1.4;padding:3px 0}
 .lab-policy .lab-scroll table{white-space:normal}
 .lab-policy-definitions th{width:25%;min-width:104px}

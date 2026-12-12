@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <title>YANAGI SYSTEM FOR JRA</title>
 <link rel="stylesheet" href="./styles.css?v=20261210-1335">
-<link rel="stylesheet" href="./logic-lab.css?v=20261212-parent-role">
+<link rel="stylesheet" href="./logic-lab.css?v=20261212-compact-cycle">
 <script src="./logic-lab.js?v=20261212-parent-role" defer></script>
 </head>
 <body>
@@ -127,51 +127,26 @@
 <p id="lab-extension-status" class="lab-note"></p>
 <h3>2. 4つの研究区分による進化・探索</h3>
 <div class="lab-policy-flow" role="group" aria-label="前回から当回までの研究フロー">
- <div class="lab-cycle-heading">前回までの研究成果</div>
- <div class="lab-policy-block lab-policy-flow-start lab-policy-research"><strong>区分別に親理論を保存</strong><span>各区分最大8件（研究評価4・時系列2・多様性2を基本）<br>採用の有無にかかわらず継承</span></div>
- <div class="lab-cycle-heading">前回までの親理論から当回の4区分を生成</div>
- <div class="lab-cycle-lanes">
-  <div class="lab-cycle-lane">
-   <div class="lab-policy-block lab-policy-research" data-cycle="previous"><strong>選馬理論進化</strong><span>親理論 最大8件</span></div>
-   <div class="lab-policy-arrow" aria-hidden="true">↓</div>
-   <div class="lab-policy-block" data-cycle="generation"><strong>改良</strong><span>同じ区分の親を継承</span></div>
-   <div class="lab-policy-arrow" aria-hidden="true">↓</div>
-   <div class="lab-policy-block" data-cycle="current"><strong>選馬理論進化</strong><span class="lab-cycle-count">24理論</span><span>親理論の改良24件</span></div>
-  </div>
-  <div class="lab-cycle-lane">
-   <div class="lab-policy-block lab-policy-research" data-cycle="previous"><strong>選馬理論探索</strong><span>親理論 最大8件</span></div>
-   <div class="lab-policy-arrow" aria-hidden="true">↓</div>
-   <div class="lab-policy-block" data-cycle="generation"><strong>改良・新規生成</strong><span>親の継承と完全新規の探索</span></div>
-   <div class="lab-policy-arrow" aria-hidden="true">↓</div>
-   <div class="lab-policy-block" data-cycle="current"><strong>選馬理論探索</strong><span class="lab-cycle-count">24理論</span><span>親理論の改良12件<br>完全新規12件</span></div>
-  </div>
-  <div class="lab-cycle-lane">
-   <div class="lab-policy-block lab-policy-research" data-cycle="previous"><strong>指数理論進化</strong><span>親モデル 最大8件</span></div>
-   <div class="lab-policy-arrow" aria-hidden="true">↓</div>
-   <div class="lab-policy-block" data-cycle="generation"><strong>改良</strong><span>同じ区分の親を継承</span></div>
-   <div class="lab-policy-arrow" aria-hidden="true">↓</div>
-   <div class="lab-policy-block" data-cycle="current"><strong>指数理論進化</strong><span class="lab-cycle-count">24理論</span><span>改良3モデル<br>× 選馬方式8種</span></div>
-  </div>
-  <div class="lab-cycle-lane">
-   <div class="lab-policy-block lab-policy-research" data-cycle="previous"><strong>指数理論探索</strong><span>親モデル 最大8件</span></div>
-   <div class="lab-policy-arrow" aria-hidden="true">↓</div>
-   <div class="lab-policy-block" data-cycle="generation"><strong>改良・新規生成</strong><span>親の継承と完全新規の探索</span></div>
-   <div class="lab-policy-arrow" aria-hidden="true">↓</div>
-   <div class="lab-policy-block" data-cycle="current"><strong>指数理論探索</strong><span class="lab-cycle-count">24理論</span><span>改良1・新規2モデル<br>または改良2・新規1モデル<br>× 選馬方式8種</span></div>
-  </div>
+ <div class="lab-policy-block lab-policy-flow-start lab-policy-research" data-cycle="previous"><strong>前回までの親理論</strong><span>各区分最大8件（研究評価4・時系列2・多様性2を基本）</span></div>
+ <div class="lab-policy-arrow" aria-hidden="true">↓</div>
+ <div class="lab-cycle-heading">当回ラウンドの理論生成</div>
+ <div class="lab-cycle-categories">
+  <div class="lab-policy-block" data-cycle="current"><strong>選馬理論進化</strong><span class="lab-cycle-count">24理論</span><span>親理論の改良24件</span></div>
+  <div class="lab-policy-block" data-cycle="current"><strong>選馬理論探索</strong><span class="lab-cycle-count">24理論</span><span>親理論の改良12件<br>完全新規12件</span></div>
+  <div class="lab-policy-block" data-cycle="current"><strong>指数理論進化</strong><span class="lab-cycle-count">24理論</span><span>改良3モデル<br>× 選馬方式8種</span></div>
+  <div class="lab-policy-block" data-cycle="current"><strong>指数理論探索</strong><span class="lab-cycle-count">24理論</span><span>改良1・新規2モデル<br>または改良2・新規1モデル<br>× 選馬方式8種</span></div>
  </div>
- <div class="lab-cycle-heading">当回ラウンド</div>
  <div class="lab-policy-arrow" aria-hidden="true">↓</div>
  <div class="lab-policy-block lab-policy-flow-start"><strong>96理論を検証</strong><span>研究期間・判定期間で回収率を算出<br>研究評価のみで順位付け</span></div>
  <div class="lab-cycle-split" aria-hidden="true"><span></span><span></span></div>
  <div class="lab-policy-branches">
   <div class="lab-policy-branch" data-cycle="inheritance">
    <div class="lab-cycle-heading">研究成果の継承</div>
-   <div class="lab-policy-block lab-policy-research"><strong>区分別の親理論を更新・保存</strong><span>過去の親理論と当回の研究結果を比較<br>研究評価・時系列での再現性・多様性から各区分最大8件を保存<br>採用の有無にかかわらず研究を継続</span></div>
+   <div class="lab-policy-block lab-policy-research"><strong>区分別の親理論を更新・保存</strong><span>過去の親理論と当回の研究結果を比較<br>採用の有無にかかわらず研究を継続</span></div>
   </div>
   <div class="lab-policy-branch" data-cycle="adoption">
    <div class="lab-cycle-heading">採用判定・予想公開</div>
-   <div class="lab-policy-block"><strong>全96理論から1位を選出</strong><span>研究評価が最も高い1理論</span></div>
+   <div class="lab-policy-block"><strong>研究評価1位を選出</strong><span>全96理論から1理論</span></div>
    <div class="lab-policy-arrow" aria-hidden="true">↓</div>
    <div class="lab-policy-block"><strong>採用理論と比較</strong><span>研究評価・判定評価の両方で上回るか確認<br>予想公開の事前検証</span></div>
    <div class="lab-policy-arrow" aria-hidden="true">↓</div>
