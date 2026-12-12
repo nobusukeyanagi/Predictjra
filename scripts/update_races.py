@@ -294,6 +294,38 @@ def discover_race_ids_netkeiba(target: date) -> list[str]:
     return sorted(unique, key=lambda rid: (int(rid[4:6]), int(rid[-2:])))
 
 
+def discover_race_ids_sportsnavi(target: date) -> list[str]:
+    base="https://sports.yahoo.co.jp"
+    url=f"{base}/keiba/schedule/monthly?month={target.month}&year={target.year}"
+    html=request_html(url,referer=base+"/keiba/")
+    soup=BeautifulSoup(html,"lxml")
+    prefixes=set()
+    for a in soup.find_all("a",href=True):
+        m=re.search(r"/keiba/race/list/(\d{8})(?:[/?#]|$)",a["href"])
+        if not m or not a.find_parent("tr"):
+            continue
+        row=clean(a.find_parent("tr").get_text())
+        if not re.search(rf"(?<!\d){target.day}日[（(]",row):
+            continue
+        prefix=m.group(1)
+        if prefix[:2]!=str(target.year)[-2:] or prefix[2:4] not in TRACKS:
+            continue
+        prefixes.add(prefix)
+    ids=set()
+    for prefix in sorted(prefixes):
+        try:
+            page=request_html(f"{base}/keiba/race/list/{prefix}",referer=url)
+            title=BeautifulSoup(page,"lxml").title
+            if not title or not re.search(rf"{target.year}年0?{target.month}月0?{target.day}日",clean(title.get_text())):
+                continue
+            for rid in re.findall(r"/keiba/race/(?:denma|result)/("+prefix+r"\d{2})(?:[/?#\"']|$)",page):
+                if 1<=int(rid[-2:])<=12:
+                    ids.add(str(target.year)[:2]+rid)
+        except Exception as exc:
+            print(f"DISCOVERY sportsnavi meeting {prefix}: {exc}")
+    return sorted(ids)
+
+
 def discover_race_ids(target: date) -> tuple[list[str], str]:
     # Official program is published earlier than runner cards. Prefer exact
     # official race numbers, then independently query the commercial list.
@@ -319,6 +351,11 @@ def discover_race_ids(target: date) -> tuple[list[str], str]:
             if ids:return sorted(ids),"netkeiba-mobile"
     except Exception as exc:
         print(f"DISCOVERY mobile unavailable: {exc}")
+    try:
+        ids=discover_race_ids_sportsnavi(target)
+        if ids:return ids,"sportsnavi-exact-links"
+    except Exception as exc:
+        print(f"DISCOVERY sportsnavi unavailable: {exc}")
     ids=discover_race_ids_jbis(target)
     return (ids,"jbis-exact-links") if ids else ([],"none")
 
