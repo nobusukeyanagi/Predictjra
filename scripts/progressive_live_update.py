@@ -18,6 +18,7 @@ def seed(data, target, ids, source):
         return 0
     day=legacy.find_day(data,target,create=True)
     existing={r["raceId"] for r in day["races"]}
+    ids=[rid for rid in ids if rid not in set(day.get("cancelledRaceIds",[]))]
     for rid in ids:
         if rid not in existing:
             day["races"].append(updater.pending_card(rid,source))
@@ -51,7 +52,7 @@ def run(mode, explicit, phase, state_path, diagnostics):
                     continue
                 ids,source=discover(target)
                 # Never erase known races when a later source gives a partial list.
-                ids=list(dict.fromkeys(ids+[r["raceId"] for r in (day or {}).get("races",[])]))
+                ids=[rid for rid in dict.fromkeys(ids+[r["raceId"] for r in (day or {}).get("races",[])]) if rid not in set((day or {}).get("cancelledRaceIds",[]))]
                 n=seed(data,target,ids,source)
                 changed+=n
                 if ids and source.startswith("jra-calendar"):
@@ -73,6 +74,10 @@ def run(mode, explicit, phase, state_path, diagnostics):
         state=json.loads(Path(state_path).read_text(encoding="utf-8"))
     reports=[]
     changed=0
+    recovery_path=legacy.DATA_PATH.parent/"result_recovery.json"
+    recovery=json.loads(recovery_path.read_text()) if recovery_path.exists() else {}
+    attempts=recovery.setdefault("attempts",{})
+    attempted_results=False
     # Prefer upcoming cards over past result repairs, then revisit all gaps.
     ordered=sorted(state,key=lambda d:(not updater.before_race_day(date.fromisoformat(d)),d))
     for iso in ordered:
@@ -91,6 +96,7 @@ def run(mode, explicit, phase, state_path, diagnostics):
             elif target<now.date() or (target==now.date() and now.hour>=19):
                 if all(r.get("result") for r in day["races"]):
                     continue
+                attempted_results=True
                 n=updater.result_day(data,target,diag,progressive=True)
             else:
                 continue
@@ -101,7 +107,14 @@ def run(mode, explicit, phase, state_path, diagnostics):
         except Exception as exc:
             diag.update(success=False,error=str(exc))
             data=legacy.load_data()
+        if target<now.date() or (target==now.date() and now.hour>=19):
+            attempted_results=True
+            attempts[iso]={"lastAttempt":datetime.now(legacy.JST).isoformat(timespec="seconds"),"success":diag.get("success",False) and not diag.get("partial"),"unresolvedRaceIds":diag.get("unresolvedRaceIds",[]),"error":diag.get("error","")}
         reports.append(diag)
+    if attempted_results:
+        cutoff=datetime.now(legacy.JST).date()
+        recovery.update(pendingDates=pending_days(data,cutoff,attempts),cutoff=cutoff.isoformat())
+        recovery_path.write_text(json.dumps(recovery,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     updater.write_diagnostics(diagnostics,{"success":True,"publishBlocked":False,"phase":"enrich","changedRaces":changed,
             "partial":any(r.get("partial") or not r.get("success") for r in reports),"dates":reports})
     print("PROGRESSIVE UPDATE",[(r["target"],r.get("success"),len(r.get("missingRaceIds",[])),len(r.get("unresolvedRaceIds",[]))) for r in reports],flush=True)
