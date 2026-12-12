@@ -81,10 +81,27 @@ def combined_coverage(root):
         if not path.exists():return {}
         with gzip.open(path,"rt",encoding="utf-8") as stream:return json.load(stream)
     years=combined_counts(expected_days(root),day_records,grade_for)
-    if not years:return None
+    # Show the fixed extension even before the research snapshot activates.
+    # Do not count scheduled IDs as acquired or add the same race twice.
+    import research_period as extension
+    extension_times=[]
+    for year in extension.EXTENSION_YEARS:
+        key=str(year)
+        expected=extension.COUNTS[year]
+        checkpoint=read_json(root/extension.REL/key/"coverage.json",{}) or {}
+        acquired=max(0,min(expected,int(checkpoint.get("acquired",0))))
+        complete=max(0,min(acquired,int(checkpoint.get("complete",0))))
+        current=years.get(key,{})
+        if checkpoint.get("updatedAt"):extension_times.append(checkpoint["updatedAt"])
+        # Once normal repair has caught up, retain its classification.
+        if current.get("expected")==expected and current.get("acquired",0)>=acquired and current.get("complete",0)>=complete:
+            continue
+        years[key]={"expected":expected,"acquired":acquired,"complete":complete}
     # Raw acquisition and class acquisition retain separate operational checkpoints.
     # The public table reflects the latest committed data in either source.
     result={"years":years,"includesRaceClass":True,"updatedAt":coverage.get("updatedAt")}
+    if extension_times:
+        result["updatedAt"]=max(filter(None,[result["updatedAt"],*extension_times]))
     attempts=read_json(grade/"attempts.json",{}) or {}
     if attempts:
         latest=datetime.fromtimestamp(max(attempts.values()),timezone.utc).isoformat()
