@@ -33,18 +33,18 @@
 .lab-scroll .lab-historical-table th:nth-child(3),.lab-scroll .lab-historical-table td:nth-child(3){text-align:left}
 
 
-.lab-scroll :is(.lab-yearly-table,.lab-candidate-table,.lab-historical-table,.lab-raw-table){table-layout:fixed;min-width:840px}
-.lab-raw-table col{width:20%}
-.lab-raw-table col:first-child,.lab-raw-table col:last-child{width:10%}
+.lab-scroll :is(.lab-yearly-table,.lab-candidate-table,.lab-historical-table){table-layout:fixed;min-width:840px}
+.lab-raw-table col{width:calc(200% / 9)}
+.lab-raw-table col:first-child{width:calc(100% / 9)}
 .lab-parent-section{margin-top:24px}
-.lab-scroll :is(.lab-parent-table,.lab-history-table){table-layout:fixed;width:100%;min-width:0}
+.lab-scroll :is(.lab-parent-table,.lab-history-table,.lab-raw-table){table-layout:fixed;width:100%;min-width:0}
 :is(.lab-parent-table,.lab-history-table) col{width:calc(100% / 9)}
 .lab-parent-table td:first-child{text-align:center}
 .lab-parent-table td strong{display:block;font-weight:700}
 .lab-parent-table td .lab-parent-scores{display:block;font-size:11px;color:var(--muted);line-height:1.45;white-space:normal}
-.lab-scroll :is(.lab-parent-table,.lab-history-table) :is(th,td){padding-inline:3px;white-space:normal;overflow-wrap:anywhere;text-align:center}
+.lab-scroll :is(.lab-parent-table,.lab-history-table,.lab-raw-table) :is(th,td){padding-inline:3px;white-space:normal;overflow-wrap:anywhere;text-align:center}
 @media(max-width:600px){
- .lab-scroll :is(.lab-parent-table,.lab-history-table) :is(th,td){font-size:10px;padding-inline:1px}
+ .lab-scroll :is(.lab-parent-table,.lab-history-table,.lab-raw-table) :is(th,td){font-size:10px;padding-inline:1px}
  .lab-parent-table td .lab-parent-scores{font-size:10px}
 }
 .lab-yearly-table col{width:10%}

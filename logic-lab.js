@@ -241,7 +241,7 @@ function renderRawRacing(d){
  if(!coverage){host.append(node('p','競走データ取得・照合中。','lab-note'));return;}
  const entries=Object.entries(coverage.years||{}).sort((a,b)=>Number(a[0])-Number(b[0]));
  $('lab-raw-status').textContent='最終取得 '+dt(coverage.updatedAt);
- adoptionTable(host,['年','対象レース','全項目取得','一部取得','未取得','取得率'],entries.map(([year,v])=>[year,fmt(v.expected),fmt(v.complete),fmt(v.acquired-v.complete),fmt(v.expected-v.acquired),pct(v.expected>0?100*v.complete/v.expected:null)]),'lab-raw-table');
+ adoptionTable(host,['年','対象レース','全項目取得','一部取得','未取得'],entries.map(([year,v])=>[year,fmt(v.expected),fmt(v.complete),fmt(v.acquired-v.complete),fmt(v.expected-v.acquired)]),'lab-raw-table');
 
 }
 
