@@ -233,7 +233,7 @@ def build():
         champion=candidates[0] if candidates else None
         comparison={"label":f"ラウンド{public_round(n)}","champion":champion,"researchBest":research_best,
                     "overallBest":overall_best,"validationBest":validation_best,"baseline":baseline,"candidates":candidates,
-                    "sourceCommit":latest.get("sourceCommit"),"researchYears":research_years,"gate":champion.get("gate") if champion else None}
+                    "sourceCommit":latest.get("sourceCommit"),"researchYears":research_years,"validationYears":latest.get("checkYears",[]),"gate":champion.get("gate") if champion else None}
     else:comparison=None
     if comparison:comparison["validationEnd"]=validation_end(report)
     try:
