@@ -59,12 +59,15 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Research extension: checkpoint $YEAR"
           bash scripts/push_checkpoint.sh
+          echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "activated=$(python3 -c 'import sys;sys.path.insert(0,"scripts");import research_period as p;import os;print(str(bool(p.ready_years())).lower())')" >> "$GITHUB_OUTPUT"
-      - name: Refresh raw coverage and publish expanded period
-        if: success() && steps.save.outputs.activated == 'true'
+      - name: Publish acquisition progress and refresh raw coverage when activated
+        if: always() && steps.save.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh workflow run raw-racing.yml --ref main
+          if [[ "${{ steps.save.outputs.activated }}" == "true" ]]; then
+            gh workflow run raw-racing.yml --ref main
+          fi
           python3 scripts/request_pages.py
