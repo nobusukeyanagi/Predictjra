@@ -2,7 +2,7 @@ name: 03 理論研究
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/logic-lab.yml', 'scripts/continuous_lab.py', 'scripts/run_research_slice.sh', 'scripts/research_maintenance.json', 'scripts/research_period.py', 'scripts/core/**', 'scripts/jra/**', 'scripts/test_project_layout.py', 'scripts/test_prediction_logic.py', 'scripts/test_prediction_logic_production.py', 'scripts/prediction_logic_candidate.py', 'scripts/prediction_logic_production.py', 'scripts/test_research_period.py', 'scripts/theory_lab.py', 'scripts/promotion_gate.py', 'scripts/production_replay.py', 'scripts/integrated_research.py', 'scripts/index_research.py', 'scripts/raw_racing_research.py', 'scripts/workflow_publication.py', 'scripts/test_workflow_efficiency.py', 'requirements.txt']
+    paths: ['.github/workflows/logic-lab.yml', 'scripts/continuous_lab.py', 'scripts/run_research_slice.sh', 'scripts/parallel_research.py', 'scripts/test_parallel_research.py', 'scripts/research_maintenance.json', 'scripts/research_period.py', 'scripts/core/**', 'scripts/jra/**', 'scripts/test_project_layout.py', 'scripts/test_prediction_logic.py', 'scripts/test_prediction_logic_production.py', 'scripts/prediction_logic_candidate.py', 'scripts/prediction_logic_production.py', 'scripts/test_research_period.py', 'scripts/theory_lab.py', 'scripts/promotion_gate.py', 'scripts/production_replay.py', 'scripts/integrated_research.py', 'scripts/index_research.py', 'scripts/raw_racing_research.py', 'scripts/workflow_publication.py', 'scripts/test_workflow_efficiency.py', 'requirements.txt']
   workflow_dispatch:
     inputs:
       full_regression:
@@ -80,6 +80,9 @@ jobs:
     timeout-minutes: 75
     outputs:
       active: ${{ steps.finish.outputs.active }}
+      parallel: ${{ steps.slice.outputs.parallel }}
+      matrix: ${{ steps.slice.outputs.matrix }}
+      checkpoint: ${{ steps.checkpoint.outputs.commit }}
     env:
       OMP_NUM_THREADS: '2'
       OPENBLAS_NUM_THREADS: '2'
@@ -123,6 +126,7 @@ jobs:
           python scripts/test_research_maintenance.py
           python scripts/test_research_period.py
           python scripts/test_integrated_research.py
+          python scripts/test_parallel_research.py
           python scripts/test_settlement_rules.py
           python scripts/test_theory_promotion.py
           python scripts/test_production_replay.py
@@ -153,9 +157,9 @@ jobs:
           key: ${{ runner.os }}-index-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ${{ runner.os }}-index-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-
-      - name: Freeze future predictions and checkpoint a bounded research slice
+      - name: Freeze research plan or finish legacy sequential slice
         id: slice
-        run: bash scripts/run_research_slice.sh
+        run: bash scripts/run_research_slice.sh --parallel-prepare
       - name: Save reusable scores only after successful computation
         if: success() && steps.slice.outputs.score_cache_updated == 'true'
         uses: actions/cache/save@v5
@@ -171,15 +175,18 @@ jobs:
           path: .ci-index-scores
           key: ${{ runner.os }}-index-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Save research state only, never public predictions
+        id: checkpoint
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [[ ! -d data/history_cache/continuous_lab ]]; then exit 0; fi
           git add data/history_cache/continuous_lab
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Logic Lab: checkpoint continuous research and prospective trials"
-          bash scripts/push_checkpoint.sh
+          if ! git diff --cached --quiet; then
+            git commit -m "Logic Lab: checkpoint continuous research and prospective trials"
+            bash scripts/push_checkpoint.sh
+          fi
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Request independent public reconstruction if needed
         if: success()
         env:
@@ -206,11 +213,168 @@ jobs:
       - name: Determine whether another research slice is needed
         id: finish
         run: echo "active=$(python scripts/continuous_lab.py --active)" >> "$GITHUB_OUTPUT"
+  verify:
+    name: Verify ${{ matrix.task }}
+    needs: research
+    if: needs.research.outputs.parallel == 'true'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.research.outputs.matrix || '{"include":[]}') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.research.outputs.checkpoint }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install pinned runtime
+        id: deps
+        run: |
+          python -m pip install -r requirements.txt
+          echo "hash=$(python -m pip freeze | LC_ALL=C sort | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Restore annual research scores
+        uses: actions/cache/restore@v5
+        continue-on-error: true
+        with:
+          path: .ci-research-scores
+          key: ${{ runner.os }}-research-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-${{ github.run_id }}-${{ github.run_attempt }}-parallel
+          restore-keys: |
+            ${{ runner.os }}-research-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-
+      - name: Restore expanded model scores
+        uses: actions/cache/restore@v5
+        continue-on-error: true
+        with:
+          path: .ci-index-scores
+          key: ${{ runner.os }}-index-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-${{ github.run_id }}-${{ github.run_attempt }}-parallel
+          restore-keys: |
+            ${{ runner.os }}-index-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-
+      - name: Compute one independent frozen task
+        env:
+          TASK: ${{ matrix.task }}
+        run: bash scripts/run_research_slice.sh --parallel-worker "$TASK" "$RUNNER_TEMP/research-worker"
+      - name: Preserve completed verification and new cache entries
+        uses: actions/upload-artifact@v7
+        with:
+          name: research-task-${{ matrix.task }}
+          path: ${{ runner.temp }}/research-worker
+          retention-days: 2
+          if-no-files-found: error
+  finalize:
+    needs: [research, verify]
+    if: always() && !cancelled() && needs.research.result == 'success' && needs.research.outputs.parallel == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      active: ${{ steps.finish.outputs.active }}
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.research.outputs.checkpoint }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install pinned runtime
+        id: deps
+        run: |
+          python -m pip install -r requirements.txt
+          echo "hash=$(python -m pip freeze | LC_ALL=C sort | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Restore annual research scores
+        uses: actions/cache/restore@v5
+        continue-on-error: true
+        with:
+          path: .ci-research-scores
+          key: ${{ runner.os }}-research-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-${{ github.run_id }}-${{ github.run_attempt }}-parallel
+          restore-keys: |
+            ${{ runner.os }}-research-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-
+      - name: Restore expanded model scores
+        uses: actions/cache/restore@v5
+        continue-on-error: true
+        with:
+          path: .ci-index-scores
+          key: ${{ runner.os }}-index-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-${{ github.run_id }}-${{ github.run_attempt }}-parallel
+          restore-keys: |
+            ${{ runner.os }}-index-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-
+      - name: Download every successfully completed task
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: research-task-*
+          path: ${{ runner.temp }}/research-tasks
+      - name: Merge verified checkpoints and decide only when all tasks are complete
+        id: merge
+        run: bash scripts/run_research_slice.sh --parallel-merge "$RUNNER_TEMP/research-tasks"
+      - name: Save all successful checkpoints before any retry
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history_cache/continuous_lab
+          if ! git diff --cached --quiet; then
+            git commit -m "Logic Lab: merge verified parallel research tasks"
+            bash scripts/push_checkpoint.sh
+          fi
+      - name: Save consolidated annual score cache
+        if: success()
+        uses: actions/cache/save@v5
+        continue-on-error: true
+        with:
+          path: .ci-research-scores
+          key: ${{ runner.os }}-research-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-${{ github.run_id }}-${{ github.run_attempt }}-parallel
+      - name: Save consolidated model score cache
+        if: success()
+        uses: actions/cache/save@v5
+        continue-on-error: true
+        with:
+          path: .ci-index-scores
+          key: ${{ runner.os }}-index-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-${{ github.run_id }}-${{ github.run_attempt }}-parallel
+      - name: Request independent public reconstruction if needed
+        if: success() && steps.merge.outputs.complete == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [[ "$(python3 scripts/production_replay.py --needed)" == true ]]; then
+            gh workflow run production-replay.yml --ref main || echo "::warning::Replay dispatch will retry at next checkpoint"
+          fi
+      - name: Publish saved parallel checkpoint
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [[ "$(python scripts/workflow_publication.py)" != false ]]; then
+            python3 scripts/request_pages.py || echo "::warning::Dashboard dispatch failed; next checkpoint retries."
+          fi
+      - name: Determine whether another research round is needed
+        id: finish
+        run: echo "active=$(python scripts/continuous_lab.py --active)" >> "$GITHUB_OUTPUT"
+      - name: Retry only missing tasks after bounded backoff
+        if: steps.merge.outputs.complete != 'true'
+        run: exit 1
   continue:
     permissions:
       actions: write
-    needs: research
-    if: always() && (needs.research.result == 'failure' || (needs.research.result == 'success' && needs.research.outputs.active == 'true'))
+    needs: [research, verify, finalize]
+    if: always() && !cancelled() && (needs.research.result == 'failure' || (needs.research.result == 'success' && ((needs.research.outputs.parallel != 'true' && needs.research.outputs.active == 'true') || (needs.research.outputs.parallel == 'true' && (needs.finalize.result == 'failure' || (needs.finalize.result == 'success' && needs.finalize.outputs.active == 'true'))))))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -219,7 +383,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           FAILURE_STREAK: ${{ inputs.failure_streak || '0' }}
-          JOB_RESULT: ${{ needs.research.result }}
+          JOB_RESULT: ${{ needs.research.outputs.parallel == 'true' && needs.finalize.result || needs.research.result }}
         run: |
           streak=0
           if [[ "$JOB_RESULT" != success ]]; then

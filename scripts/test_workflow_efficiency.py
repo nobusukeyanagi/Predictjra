@@ -90,3 +90,9 @@ except TimeoutError:pass
 else:raise AssertionError("Transport failure swallowed")
 assert PRODUCTION_REPLAY_VERSION=="public-replay-v1"
 print("PASS shared HTTP transport, charset, bounded read and failure propagation")
+
+research_text=(root/".github/workflows/logic-lab.yml").read_text()
+assert "max-parallel: 4" in research_text and "fail-fast: false" in research_text
+assert "--parallel-worker" in research_text and "--parallel-merge" in research_text
+assert "needs.research.outputs.checkpoint" in research_text
+print("PASS independent matrix tasks, isolated artifacts and coordinator-only checkpoint writes")

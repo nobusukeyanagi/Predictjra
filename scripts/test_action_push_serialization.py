@@ -14,7 +14,7 @@ def git(cwd,*args,check=True):
     return subprocess.run(["git",*args],cwd=cwd,check=check,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
 
 def main():
-    expected={"update-races":3,"raw-racing":1,"logic-lab":1,"production-replay":1,"research-extension":1,"race-grade":2}
+    expected={"update-races":3,"raw-racing":1,"logic-lab":2,"production-replay":1,"research-extension":1,"race-grade":2}
     for name,count in expected.items():
         text=(WORKFLOWS/(name+".yml")).read_text()
         assert text.count("bash scripts/push_checkpoint.sh")==count, name
