@@ -250,7 +250,9 @@ function renderRawRacing(d){
  if(!coverage){host.append(node('p','競走データ取得・照合中。','lab-note'));return;}
  const entries=Object.entries(coverage.years||{}).sort((a,b)=>Number(a[0])-Number(b[0]));
  $('lab-raw-status').textContent='最終取得 '+dt(coverage.updatedAt);
- adoptionTable(host,['年','対象レース','全項目取得','一部取得','未取得'],entries.map(([year,v])=>[year,fmt(v.expected),fmt(v.complete),fmt(v.acquired-v.complete),fmt(v.expected-v.acquired)]),'lab-raw-table');
+ const keys=['race','horse','people','performance','market'];
+ const rate=v=>v.expected>0&&Number.isFinite(v.complete)?(100*v.complete/v.expected).toFixed(2)+'%':'―';
+ adoptionTable(host,['年','取得率','対象','未完了','レース','出走馬','関係者','成績','市場'],entries.map(([year,v])=>[year,{t:rate(v),c:'lab-coverage-rate'},fmt(v.expected),fmt(v.expected-v.complete),...keys.map(k=>fmt(v.categoryMissing?.[k]))]),'lab-raw-table');
 
 }
 
@@ -412,7 +414,6 @@ function renderProgress(d){
 function renderPolicy(d){
  const activeYears=d.periods?.researchYears||[2022,2023,2024];
  const policy=$('lab-policy-research-years');if(policy)policy.textContent='研究期間｜'+Math.min(...activeYears)+'～'+(validationStart(d)-1)+'年';
- const ext=$('lab-extension-status');if(ext){ext.replaceChildren();if(Math.min(...activeYears)>2020){const progress=d.periods?.extensionCoverage||{};const rates=[2020,2021].map(y=>y+'年 '+((progress[y]?.rate||0)*100).toFixed(2)+'%').join(' ／ ');ext.append(node('strong','研究期間拡張'),node('span',rates+'（各98%以上・過去戦績検証後、次ラウンドから2020～2024年に固定）'));}}
 }
 function renderComparison(d){
  const c=d.comparison,b=$('lab-yearly'),v=$('lab-validation-yearly');b.replaceChildren();v.replaceChildren();

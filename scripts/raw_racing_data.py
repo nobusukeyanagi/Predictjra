@@ -16,17 +16,13 @@ import build_history_cache as facts
 from raw_acquisition_gate import source_revision
 from core.policy import BASE_RESEARCH_START, RETRY_INTERVAL
 from core.json_io import read_json, write_json, atomic_write_bytes
-from core.race_data_coverage import REQUIRED, PERFORMANCE, integer, missing, expected_days as coverage_expected_days
+from core.race_data_coverage import REQUIRED, PERFORMANCE, FIELDS, integer, missing, clean, name, normalize, csv_rows, expected_days as coverage_expected_days
 
 ROOT=Path(__file__).resolve().parents[1]
 CACHE=ROOT/"data/history_cache"
 STORE=CACHE/"raw_racing"
 VERSION=RAW_RACING_VERSION
 ARCHIVE_SCAN_VERSION=RAW_ARCHIVE_SCAN_VERSION
-FIELDS=("race_id","date","race_name","surface","distance_m","direction","weather","track_condition",
-        "finish_position","waku","horse_number","horse_name","horse_id","sex_age","weight_carried",
-        "jockey","jockey_id","trainer","trainer_id","time","margin","popularity","win_odds",
-        "last_3f","passing_order","horse_weight")
 def now():return datetime.now(timezone.utc).isoformat()
 def load(p,default=None):
     return read_json(p,default)
@@ -41,25 +37,6 @@ def save_day(day,records):
     data=gzip.compress(json.dumps(records,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False).encode(),mtime=0)
     if p.exists() and p.read_bytes()==data:return
     atomic_write_bytes(p,data)
-def clean(v):
-    if v is None:return ""
-    s=unicodedata.normalize("NFKC",str(v)).strip()
-    return "" if s.lower() in ("nan","none","null","nat","-","--") else s
-def name(v):return re.sub(r"\s+","",clean(v))
-def normalize(rows):
-    out={}
-    for raw in rows:
-        r={k:clean(raw.get(k)) for k in FIELDS}
-        n=integer(r["horse_number"])
-        if n is None or not 1<=n<=18 or str(n) in out:raise ValueError("invalid/duplicate runner number")
-        r["horse_number"]=str(n)
-        for k in ("horse_id","jockey_id","trainer_id"):
-            r[k]=re.sub(r"\.0$","",r[k])
-        r["date"]=r["date"].replace("/","-")[:10]
-        out[str(n)]=r
-    if not out:raise ValueError("empty result")
-    return out
-def csv_rows(s):return normalize(csv.DictReader(io.StringIO(s.lstrip("\ufeff"))))
 def expected_days():return coverage_expected_days(ROOT)
 def validate(rows,race,day):
     rid=race["raceId"]

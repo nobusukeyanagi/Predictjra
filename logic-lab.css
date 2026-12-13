@@ -32,8 +32,8 @@
 
 
 .lab-scroll :is(.lab-yearly-table,.lab-candidate-table,.lab-historical-table,.lab-parent-table,.lab-history-table,.lab-raw-table){table-layout:fixed;min-width:var(--lab-table-min-width)}
-.lab-raw-table col{width:calc(200% / 9)}
-.lab-raw-table col:first-child{width:calc(100% / 9)}
+.lab-raw-table col{width:calc(100% / 9)}
+.lab-raw-table td.lab-coverage-rate{font-weight:700}
 .lab-parent-section{margin-top:24px}
 :is(.lab-parent-table,.lab-history-table) col{width:calc(100% / 9)}
 .lab-parent-table td:first-child{text-align:center}
@@ -124,7 +124,6 @@
 .lab-dist-selected{color:#b27b20;font-weight:700}
 
 .lab-policy-intro{font-weight:600}
-#lab-extension-status:empty{display:none}
 .lab-policy-deflist{margin:8px 0}
 .lab-policy-deflist dt{font-weight:700;color:var(--ink)}
 .lab-policy-deflist dd{margin:0;min-width:0}
