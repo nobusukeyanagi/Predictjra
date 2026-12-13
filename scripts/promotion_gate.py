@@ -1,17 +1,16 @@
 """Conservative automatic promotion of fixed, tested theories.
 
 No retrospective rewrite. Adoption uses completed research and validation
-periods only. Post-adoption paired monitoring is observational.
+periods only.
 """
 from __future__ import annotations
-import hashlib,json,math
+import hashlib,json
 from copy import deepcopy
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
-import numpy as np
 from core.schema_versions import PROMOTION_VERSION
 import settlement_rules as settlement
-from core.policy import METRICS, REFIT_DATES, MONITOR_DATES, MONITOR_MIN_RACES, MONITOR_MIN_DROP
+from core.policy import REFIT_DATES
 
 ROOT=Path(__file__).resolve().parents[1]
 STORE=ROOT/"data/history_cache/continuous_lab"
@@ -20,7 +19,6 @@ CONFIG=GATE/"production.json"
 VERSION=PROMOTION_VERSION
 JST=timezone(timedelta(hours=9))
 LEGACY={"id":"unified-d3-main-v1","spec":None}
-MIN_GAIN=MONITOR_MIN_DROP
 
 def lab():
     import continuous_lab
@@ -123,22 +121,6 @@ def historical_gate(candidate,report,current):
             "yearCount":len(years),"researchYearCount":len(research_years),
             "policy":"period-score-v7"}
 
-
-def paired(rows,seed=47,alpha=.01):
-    """Cluster bootstrap on whole racing dates, accounting for unequal stakes."""
-    if not rows:return {"dates":0,"races":0,"baseline":None,"candidate":None,"intervals":{}}
-    a=lab().old.bucket();b=lab().old.bucket()
-    for r in rows:
-        for k in a:a[k]+=r["baseline"][k];b[k]+=r["candidate"][k]
-    av={**a,**lab().old.ratios(a)};bv={**b,**lab().old.ratios(b)}
-    arr=np.array([[r["baseline"][k] for k in ("win","tri","winStake","triStake")]+
-                  [r["candidate"][k] for k in ("win","tri","winStake","triStake")] for r in rows],dtype=float)
-    rng=np.random.default_rng(seed);draw=arr[rng.integers(0,len(rows),size=(12000,len(rows)))].sum(axis=1)
-    diff=100*(draw[:,4:6]/np.maximum(draw[:,6:8],1)-draw[:,:2]/np.maximum(draw[:,2:4],1))
-    intervals={}
-    for i,m in enumerate(METRICS[:2]):
-        intervals[m]={"delta":bv[m]-av[m],"lower":float(np.quantile(diff[:,i],alpha/2)),"upper":float(np.quantile(diff[:,i],1-alpha/2))}
-    return {"dates":len(rows),"races":a["n"],"baseline":av,"candidate":bv,"intervals":intervals,"alpha":alpha}
 
 def fitted_model(days,day,families):
     """Match annual 12-date refit schedule used by historical research."""
@@ -264,33 +246,6 @@ def new_event(cfg,chosen,previous,days,event,reason,*,preflight=None):
     cfg["events"].append(e);write(CONFIG,cfg)
     return e
 
-def monitor(cfg,days):
-    a=active_for(today(),cfg)
-    if not a.get("spec") or a["event"]!="promote":return None
-    rows=[]
-    for d in lab().live_complete(days):
-        x=lab().old.bucket();y=lab().old.bucket();complete=True
-        for r in d["races"]:
-            if lab().excluded(r):continue
-            m=(r.get("modelMeta") or {}).get("labProduction") or {}
-            if m.get("eventId")!=a["eventId"] or not m.get("previousPrediction"):complete=False;break
-            lab().old.add(x,m["previousPrediction"],r["result"]);lab().old.add(y,r["prediction"],r["result"])
-        if complete and x["n"]:rows.append({"baseline":x,"candidate":y})
-    # Fixed 15-day blocks rather than repeatedly checking the same sample.
-    blocks=len(rows)//MONITOR_DATES
-    if not blocks:return {"dates":len(rows),"races":sum(x["baseline"]["n"] for x in rows),"monitorOnly":True}
-    # Evaluate completed blocks cumulatively; use stringent bound and only new block.
-    rows=rows[:blocks*MONITOR_DATES];summary=paired(rows,seed=blocks+79,alpha=.005/(blocks*(blocks+1)))
-    summary["blocks"]=blocks
-    already=load(GATE/"monitor.json",{})
-    if already.get("eventId")==a["eventId"] and already.get("blocks",0)>=blocks and already.get("monitorOnly") is True:return already
-    summary["eventId"]=a["eventId"]
-    # Monitoring is observational only. Subsequent candidates use the two gates.
-    summary["monitorOnly"]=True
-    summary["degradationDetected"]=summary["races"]>=MONITOR_MIN_RACES and any(
-        v["delta"]<=-MIN_GAIN and v["upper"]<0 for v in summary["intervals"].values())
-    write(GATE/"monitor.json",summary);return summary
-
 def adoption_status(champion,hist,current,cfg,day):
     # Preserve already registered adoption status (including future activation).
     scheduled=[e for e in cfg["events"] if e["effectiveDate"]>day]
@@ -344,7 +299,7 @@ def record_forward_observations(days):
     if changed:write(path,ledger)
 
 def tick(days):
-    cfg=config();monitor(cfg,days)
+    cfg=config()
     record_forward_observations(days)
     current=comparison_incumbent(cfg)
     latest=load(STORE/"latest.json")

@@ -1,6 +1,6 @@
 """Synthetic checks; never make real predictions or promote a live config."""
 from theory_lab import evolve,choose,blend,genome,VERSION
-from promotion_gate import paired,active_for,effective_date,adoption_status,comparison_incumbent
+from promotion_gate import active_for,effective_date,adoption_status,comparison_incumbent
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from settlement_rules import main_horse
@@ -15,14 +15,10 @@ for spec in grid:
     assert main_horse(p)==p["axes"][0] and len(set(p["axes"]+p["opponents"]))==4+spec["delta"]
     assert not spec["danger"] or 1 not in p["axes"]+p["opponents"]
 assert len(blend({k:rows for k in ("index","components","market")}))==6
-def daily(w,t):
-    return {**bucket(),"n":40,"win":w,"tri":t,"winStake":4000,"triStake":40000,"winCapped":w,"triCapped":t}
-rows=[{"baseline":daily(3000,30000),"candidate":daily(3400,34000)} for _ in range(30)]
-assert paired(rows)['intervals']['winROI']['lower']>0
 cfg={"events":[{"effectiveDate":"2027-01-01","id":"new","spec":{},"event":"promote"}]}
 assert active_for("2026-12-31",cfg)["id"]=="unified-d3-main-v1" and active_for("2027-01-01",cfg)["id"]=="new"
 assert effective_date([{"date":"2099-01-01","races":[{}]}])=="2099-01-02"
-print("PASS deterministic evolution, joint ticket contract, paired promotion gate, future-only activation")
+print("PASS deterministic evolution, joint ticket contract, future-only activation")
 
 
 candidate={"id":"new","spec":{"family":"index"}}
@@ -132,48 +128,19 @@ with TemporaryDirectory() as tmp:
 print("PASS adopted dependency content guard")
 
 
-# Run the actual post-adoption monitor with a complete racing-date block.
-# Performance monitoring is observational, even for very large losses.
-from datetime import date, timedelta
+# Adoption no longer performs independent post-adoption degradation monitoring.
 with TemporaryDirectory() as tmp:
-    folder = Path(tmp)
-    with patch.object(gate, "GATE", folder), patch.object(gate, "CONFIG", folder/"production.json"), patch.object(gate, "today", return_value="2026-12-01"):
-        cfg = {"version": gate.VERSION, "events": []}
-        previous = deepcopy(gate.LEGACY)
-        selected = {"id": "monitor-fixture", "spec": {"family": "index"}, "codeDigest": "fixture"}
-        event = gate.new_event(cfg, selected, previous, [], "promote", {"round": 1})
-        days = []
-        old_pick = {"axes": [1,2], "opponents": [3]}
-        new_pick = {"axes": [4,5], "opponents": [6]}
-        for i in range(gate.MONITOR_DATES):
-            day = (date(2026,12,2)+timedelta(days=i)).isoformat()
-            races = []
-            for j in range((gate.MONITOR_MIN_RACES+gate.MONITOR_DATES-1)//gate.MONITOR_DATES):
-                races.append({"raceId": f"{day}-{j}", "status": "miss", "prediction": deepcopy(new_pick),
-                    "result": {"places": [[1],[2],[3]], "winPayouts": [{"horses":[1],"payout":300}],
-                               "trifectas": [{"horses":[1,2,3],"payout":1800}]},
-                    "modelMeta": {"labProduction": {"eventId":event["eventId"], "previousPrediction":deepcopy(old_pick)}}})
-            days.append({"date":day,"races":races})
-        saved = deepcopy(days)
-        with patch.object(gate, "today", return_value=days[-1]["date"]):
-            incomplete = gate.monitor(cfg, days[:-1])
-            assert incomplete["dates"] == gate.MONITOR_DATES-1 and len(cfg["events"]) == 1
-            damaged = deepcopy(days)
-            damaged[-1]["races"][0]["modelMeta"]["labProduction"]["eventId"] = "wrong"
-            assert gate.monitor(cfg, damaged)["dates"] == gate.MONITOR_DATES-1
-            summary = gate.monitor(cfg, days)
-            assert summary["monitorOnly"] and summary["degradationDetected"] and summary["races"] >= gate.MONITOR_MIN_RACES
-            assert all(v["upper"] < 0 for v in summary["intervals"].values())
-            assert "rolledBack" not in summary and len(cfg["events"]) == 1
-            assert gate.active_for(days[-1]["date"], cfg)["id"] == selected["id"]
-            assert gate.active_for("2027-01-01", cfg)["id"] == selected["id"]
-            with patch.object(gate,"new_event",side_effect=AssertionError("Monitor attempted a theory change")):
-                assert gate.monitor(cfg, days) == summary
-                gate.write(folder/"monitor.json",{**summary,"monitorOnly":False,"rolledBack":True})
-                assert gate.monitor(cfg,days)==summary
-            assert len(cfg["events"]) == 1
-            assert gate.load(folder/"production.json") == cfg and days == saved
-print("PASS observational degradation monitoring without automatic rollback")
+    folder=Path(tmp)
+    with patch.object(gate,"GATE",folder),patch.object(gate,"STORE",folder),patch.object(gate,"CONFIG",folder/"production.json"):
+        cfg={"version":gate.VERSION,"events":[]}
+        chosen={"id":"fixture","spec":{"family":"index"},"codeDigest":"fixture"}
+        gate.new_event(cfg,chosen,gate.LEGACY,[],"promote",{"round":1})
+        before=deepcopy(cfg)
+        gate.tick([])
+        assert gate.load(folder/"production.json")==before
+        assert not (folder/"monitor.json").exists()
+        assert not hasattr(gate,"monitor")
+print("PASS no independent post-adoption monitoring or restoration")
 
 # Newly adopted inference must reject mismatched numerical dependencies or Python.
 from core.research_runtime import identity

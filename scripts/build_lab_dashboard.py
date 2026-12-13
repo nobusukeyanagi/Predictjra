@@ -339,7 +339,7 @@ def build():
             "maintenance":{"paused":maintenance_paused,"pauseAfterRound":public_round(maintenance_boundary)},
             "comparison":comparison,"history":history,"parentPools":parent_pools,"shadow":shadow_public,
             "rawRacing":{"coverage":combined_coverage(ROOT)},
-            "production":{"events":public_events,"monitor":load(gate_root/"monitor.json"),"automaticGate":True,
+            "production":{"events":public_events,"automaticGate":True,
                           "replay":public_replay},
             "productionPromoted":any(e["event"]=="promote" for e in prod["events"])}
 

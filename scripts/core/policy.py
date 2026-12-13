@@ -14,9 +14,6 @@ METRICS = ("winROI", "triROI", "winCappedROI", "triCappedROI")
 MIN_TRAIN_RACES = 180
 REFIT_DATES = 12
 RETRY_INTERVAL = timedelta(hours=6)
-MONITOR_DATES = 15
-MONITOR_MIN_RACES = 500
-MONITOR_MIN_DROP = 5.0
 RESEARCH_CATEGORIES = ("selection-evolve", "selection-explore", "index-evolve", "index-explore")
 CATEGORY_SIZE = 24
 GROUP_SIZE = 8
