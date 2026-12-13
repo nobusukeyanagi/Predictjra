@@ -6,6 +6,7 @@ from __future__ import annotations
 import math,re
 from collections import defaultdict
 from datetime import date
+from functools import lru_cache
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier
 import raw_racing_data as raw
@@ -21,6 +22,21 @@ def clock(v):
     try:
         return 60*float(v.split(":")[0])+float(v.split(":")[1]) if ":" in v else num(v)
     except (ValueError,AttributeError):return math.nan
+# Historical row inputs are immutable values, independent of target date.
+# Cache only parsed prior facts, never a target outcome or fitted model.
+@lru_cache(maxsize=32768)
+def historical_vector(finish,time,distance,last_3f,weight,popularity,odds,passing,surface,condition):
+    sec=clock(time);dist=num(distance)
+    pass_order=[int(x) for x in re.findall(r"\d+",passing)]
+    return (num(finish),sec,dist,dist/sec if sec>0 else math.nan,
+            num(last_3f),num(weight),num(popularity),num(odds),
+            pass_order[0] if pass_order else math.nan,pass_order[-1] if pass_order else math.nan,
+            float("芝" in surface),float("ダ" in surface),float("障" in surface),float(condition=="良"))
+
+@lru_cache(maxsize=4096)
+def calendar_date(value):
+    return date.fromisoformat(value)
+
 def features(day,race,h,history):
     cond=(race.get("modelMeta") or {}).get("indexDetail",{}).get("raceConditions",{})
     surface=str(cond.get("surface") or "")
@@ -33,14 +49,10 @@ def features(day,race,h,history):
          num((race.get("horseFrames") or {}).get(str(no))),num(race.get("horseCount")),len(rows)]
     for r in reversed(rows):
         assert r["date"]<day
-        sec=clock(r.get("time",""));dist=num(r.get("distance_m"))
-        pass_order=[int(x) for x in re.findall(r"\d+",r.get("passing_order",""))]
-        out.extend([num(r.get("finish_position")),sec,dist,dist/sec if sec>0 else math.nan,
-                    num(r.get("last_3f")),num(r.get("weight_carried")),num(r.get("popularity")),num(r.get("win_odds")),
-                    pass_order[0] if pass_order else math.nan,pass_order[-1] if pass_order else math.nan,
-                    float("芝" in r.get("surface","")),float("ダ" in r.get("surface","")),
-                    float("障" in r.get("surface","")),float(r.get("track_condition","")=="良"),
-                    (date.fromisoformat(day)-date.fromisoformat(r["date"])).days])
+        out.extend(historical_vector(r.get("finish_position"),r.get("time",""),r.get("distance_m"),
+                    r.get("last_3f"),r.get("weight_carried"),r.get("popularity"),r.get("win_odds"),
+                    r.get("passing_order",""),r.get("surface",""),r.get("track_condition","")))
+        out.append((calendar_date(day)-calendar_date(r["date"])).days)
     out.extend([math.nan]*(15*(5-len(rows))))
     return out
 # A round trains one new model configuration, plus the incumbent configuration
@@ -134,10 +146,12 @@ def class_features(mode,current,horse,history):
 def score_index_race(config,day,race,hs,history,context,model,grade_lookup=None):
     source=config.get("source","raw")
     raw_x=[features(day,race,h,history) for h in hs]
-    xx=[feature_subset(x,config["featureMode"]) for x in raw_x]
+    # Avoid constructing unused feature branches. Keep the raw vectors for
+    # market estimation and history coverage in every source mode.
+    xx=[feature_subset(x,config["featureMode"]) for x in raw_x] if source not in ("existing","recalculated","index-blend") else None
     if source!="raw":
-        recalc=ix.recalculate(day,race,hs,history,config["index"],raw.name) if context else None
-        existing=[ix.existing(h) for h in hs]
+        recalc=ix.recalculate(day,race,hs,history,config["index"],raw.name) if context and source!="existing" else None
+        existing=[ix.existing(h) for h in hs] if source in ("existing","index-blend","full") else None
         if source=="existing":xx=[x[:7]+e for x,e in zip(raw_x,existing)]
         elif source=="recalculated":xx=[x[:7]+z for x,z in zip(raw_x,recalc)]
         elif source=="hybrid":xx=[x+z for x,z in zip(xx,recalc)]

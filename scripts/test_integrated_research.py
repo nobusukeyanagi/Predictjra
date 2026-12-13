@@ -126,3 +126,41 @@ assert raw.race_class_vector("not-known")==raw.race_class_vector(None)
 assert len(raw.class_features("transition","1勝",{"name":"test"},{}))==2*len(raw.RACE_CLASSES)
 assert len(raw.class_features("current","1勝",{"name":"test"},{}))==len(raw.RACE_CLASSES)
 print("PASS optional pre-race class features and model allocation")
+
+
+# Historical parsing is shared across appearances, but elapsed days and
+# identity ambiguity must still be evaluated for each target race.
+raw.historical_vector.cache_clear()
+past={"date":"2026-11-01","horse_id":"horse-1","finish_position":"2","time":"1:34.5",
+      "distance_m":"1600","last_3f":"34.8","weight_carried":"55","popularity":"3",
+      "win_odds":"5.2","passing_order":"4-3","surface":"芝","track_condition":"良"}
+history={raw.raw.name(horses[0]["name"]):[past]}
+first=raw.features("2026-12-01",race,horses[0],history)
+second=raw.features("2026-12-06",race,horses[0],history)
+expected=[2.,94.5,1600.,1600./94.5,34.8,55.,3.,5.2,4,3,1.,0.,0.,1.]
+np.testing.assert_array_equal(first[7:21],expected)
+np.testing.assert_array_equal(second[7:21],expected)
+assert first[21]==30 and second[21]==35
+assert raw.historical_vector.cache_info().hits==1
+changed_history={raw.raw.name(horses[0]["name"]):[{**past,"time":"1:35.5"}]}
+assert raw.features("2026-12-06",race,horses[0],changed_history)[8]==95.5
+ambiguous={raw.raw.name(horses[0]["name"]):[past,{**past,"horse_id":"other"}]}
+assert raw.features("2026-12-06",race,horses[0],ambiguous)[6]==0
+# Verify all source branches use the same exact vectors as the old composition.
+for source in ("raw","existing","recalculated","hybrid","index-blend","full"):
+    for mode in ("all","form","speed"):
+        config={**configuration(2),"source":source,"featureMode":mode,"index":cfg}
+        vectors=[raw.features(target_day,race,h,history) for h in horses]
+        subset=[raw.feature_subset(x,mode) for x in vectors]
+        existing=[ix.existing(h) for h in horses]
+        recalculated=ix.recalculate(target_day,race,horses,history,cfg,raw.raw.name)
+        expected_vectors={
+            "raw":subset,"existing":[x[:7]+e for x,e in zip(vectors,existing)],
+            "recalculated":[x[:7]+z for x,z in zip(vectors,recalculated)],
+            "hybrid":[x+z for x,z in zip(subset,recalculated)],
+            "index-blend":[x[:7]+e+z for x,e,z in zip(vectors,existing,recalculated)],
+            "full":[x+e+z for x,e,z in zip(subset,existing,recalculated)]
+        }[source]
+        _,actual=raw.score_index_race(config,target_day,race,horses,history,True,None)
+        np.testing.assert_array_equal(actual,expected_vectors)
+print("PASS cached historical feature parity and all six feature branches")
