@@ -3,7 +3,7 @@
 # Only checkpoint data and reusable caches are shared; the main checkout and
 # Git index remain untouched, including when the old action fails.
 set -euo pipefail
-python -u - <<'PY'
+python -u - "$@" <<'PY'
 import json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 root=Path.cwd().resolve()
@@ -16,12 +16,14 @@ if "epoch" in state and not state.get("legacyPath"):
 plan=json.loads(path.read_text()) if path.exists() else {}
 manifest=plan.get("researchManifest") or {}
 frozen=manifest.get("codeCommit") if manifest.get("version",1)>=2 else None
+requested=tuple(sys.argv[1:])
 head=subprocess.check_output(["git","rev-parse","HEAD"],cwd=root,text=True).strip()
 def run(where, args=()):
     env=os.environ.copy()
     env.pop("PYTHONPATH",None)
     env["PYTHONDONTWRITEBYTECODE"]="1"
-    subprocess.run([sys.executable,"-u","scripts/continuous_lab.py",*args],cwd=where,env=env,check=True)
+    script="scripts/parallel_research.py" if args and args[0].startswith("--parallel-") else "scripts/continuous_lab.py"
+    subprocess.run([sys.executable,"-u",script,*args],cwd=where,env=env,check=True)
 def frozen_run(frozen,args=()):
     if frozen==head:
         run(root,args)
@@ -49,7 +51,15 @@ def frozen_run(frozen,args=()):
         finally:
             subprocess.run(["git","worktree","remove","--force",str(work)],cwd=root,check=True)
 if frozen:
-    frozen_run(frozen)
+    args=requested
+    if requested and requested[0].startswith("--parallel-"):
+        supported=subprocess.run(["git","cat-file","-e",frozen+":scripts/parallel_research.py"],cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
+        if not supported:
+            if requested!=("--parallel-prepare",):
+                raise RuntimeError("Parallel task cannot use a legacy frozen plan")
+            print("LEGACY ROUND: complete using original sequential runtime",flush=True)
+            args=()
+    frozen_run(frozen,args)
 else:
     # If a prior round advanced its state before its final gate succeeded,
     # finish that gate under the report's own runtime before making a new plan.
@@ -61,5 +71,5 @@ else:
         decision=json.loads(decision_path.read_text()) if decision_path.exists() else {}
         if previous and previous!=head and decision.get("status") in (None,"pending","comparison_pending","implementation_pending"):
             frozen_run(previous,("--adoption-only",))
-    run(root)
+    run(root,requested)
 PY

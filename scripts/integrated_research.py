@@ -128,7 +128,7 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None,effective_seen=
                 break
             else:raise RuntimeError("Unable to generate distinct "+category+" model")
 
-def advance_expanded(state,plan,read_year,root,directory,max_groups=None):
+def advance_expanded(state,plan,read_year,root,directory,max_groups=None,group_key=None):
     """Persist each completed model immediately; resume without repeating it."""
     import raw_racing_research as raw
     from continuous_lab import sha,load,write
@@ -147,7 +147,11 @@ def advance_expanded(state,plan,read_year,root,directory,max_groups=None):
     for k,s in specs.items():
         groups[json.dumps(s["config"],sort_keys=True)].append((k,s))
     pending=[(cfg,items) for cfg,items in groups.items() if not all(k in records and (not capture or k in evidence) for k,_ in items)]
-    if not pending:return True
+    if group_key is not None:
+        selected=[(cfg,items) for cfg,items in groups.items() if sha(json.loads(cfg))==group_key]
+        if len(selected)!=1:raise ValueError("Unknown expanded model group")
+        pending=[(cfg,items) for cfg,items in pending if sha(json.loads(cfg))==group_key]
+    if not pending:return set(records)==set(specs) if group_key is not None else True
     days={d["date"]:d["races"] for y in state["years"] for d in read_year(plan["sourceCommit"],y)}
     from core.frozen_raw_days import reader
     raw_day=reader(root,plan["rawCommit"]) if plan.get("researchManifest",{}).get("version",1)>=2 else None
