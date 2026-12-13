@@ -109,7 +109,7 @@
 .lab-policy-branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,auto);column-gap:12px;row-gap:0;align-items:stretch}
 .lab-policy-branch{display:grid;grid-template-rows:subgrid;grid-row:span 4;min-width:0}
 .lab-policy-branch[data-cycle="inheritance"] .lab-policy-block{justify-content:center}
-.lab-cycle-adoption-steps{display:flex;flex-direction:column;min-width:0}
+.lab-policy-branch[data-cycle="adoption"]>.lab-policy-block{justify-content:center}
 .lab-cycle-outcomes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .lab-cycle-outcomes .lab-policy-block,.lab-cycle-next{justify-content:center}
 @media(max-width:640px){.lab-cycle-categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.lab-cycle-outcomes{gap:4px}.lab-cycle-outcomes span{overflow-wrap:anywhere}}
