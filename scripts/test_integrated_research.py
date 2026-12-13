@@ -147,6 +147,8 @@ assert raw.features("2026-12-06",race,horses[0],changed_history)[8]==95.5
 ambiguous={raw.raw.name(horses[0]["name"]):[past,{**past,"horse_id":"other"}]}
 assert raw.features("2026-12-06",race,horses[0],ambiguous)[6]==0
 # Verify all source branches use the same exact vectors as the old composition.
+# Recalculated-index models consume the enriched prior rows, as in the real chronological reader.
+history={raw.raw.name(horses[0]["name"]):ix.Context().enrich([past],past["date"])}
 for source in ("raw","existing","recalculated","hybrid","index-blend","full"):
     for mode in ("all","form","speed"):
         config={**configuration(2),"source":source,"featureMode":mode,"index":cfg}
