@@ -176,6 +176,7 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
  });
  host.append(svg);
  const legend=node('div',null,'lab-chart-legend');
+ legend.append(node('span','値は'+label));
  for(const [symbol,label,cls] of [['●','研究理論','lab-dist-dot'],['◎','選出理論','lab-dist-selected'],['┃','区分中央値','lab-dist-median'],['┊','採用理論','lab-dist-adopted']]){
   if(label==='採用理論'&&!Number.isFinite(adopted))continue;
   const item=node('span');item.append(node('span',symbol,cls),document.createTextNode(' '+label));legend.append(item);
