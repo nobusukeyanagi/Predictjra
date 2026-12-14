@@ -139,6 +139,7 @@ async function main(){
     const declared=await evaluate("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--race-table-width'))");
     assert.equal(declared,870);
     assert.ok(Math.abs(desktop-declared)<=1,'Unexpected rendered table width: '+desktop);
+    assert.ok(await evaluate("(()=>{const scrollers=[...document.querySelectorAll('#app .table-scroll')].filter(x=>x.clientWidth>0);return scrollers.length>0&&scrollers.every(x=>x.scrollWidth<=x.clientWidth&&getComputedStyle(x).scrollbarWidth==='none')})()"),'all visible desktop prediction cards fit without horizontal overflow');
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.race-table .column-row th:nth-child(2)')).textAlign"),'center');
     await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
     await load('/index.html?mobile=1');
@@ -146,6 +147,7 @@ async function main(){
     assert.ok(await evaluate('document.documentElement.scrollWidth<=window.innerWidth+1'),'mobile body overflow');
     assert.deepEqual(await evaluate(recentRowsExpr),desktopRows,'mobile and desktop race table content differs');
     assert.ok(await evaluate("document.querySelector('.race-table').getBoundingClientRect().width>window.innerWidth"),'mobile table should preserve columns in horizontal scroll');
+    assert.ok(await evaluate("(()=>{const s=document.querySelector('#app .table-scroll');s.scrollLeft=100;const ok=s.scrollLeft>0&&getComputedStyle(s).scrollbarWidth==='none'&&getComputedStyle(s).overflowX==='auto';s.scrollLeft=0;return ok})()"),'mobile prediction tables remain scrollable without visible scrollbars');
     await until(()=>evaluate("document.querySelectorAll('#app .year-group').length>=2"));
     const mobileYears=await evaluate("Array.from(document.querySelectorAll('.year-group'),g=>({year:g.dataset.year,summary:Array.from(g.querySelectorAll('.year-heading .summary-value'),v=>v.textContent.trim())}))");
     assert.deepEqual(mobileYears,actualYears,'mobile and desktop annual summaries differ');

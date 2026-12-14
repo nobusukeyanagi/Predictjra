@@ -39,7 +39,9 @@ def main():
     for n,width in enumerate(widths,1):
         pattern = rf"\.race-table th:nth-child\({n}\),\s*\.race-table td:nth-child\({n}\)\s*\{{[^}}]*?width:\s*{width}px\s*!important"
         assert re.search(pattern,CSS), (n,width)
-    assert "width:calc(var(--race-table-width) + 2px)" in CSS
+    assert "width:calc(var(--race-table-width) + 4px)" in CSS
+    assert "#app .table-scroll { scrollbar-width:none; }" in CSS
+    assert "#app .table-scroll::-webkit-scrollbar { display:none; }" in CSS
     assert ".year-days[hidden]" in CSS
     assert "DAY_METADATA" in APP and "fetchMonth" in APP
     # WCAG normal text contrast and consistent HSL saturation for chromatic frames.
