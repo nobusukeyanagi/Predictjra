@@ -18,9 +18,9 @@ RESEARCH_CATEGORIES = ("selection-evolve", "selection-explore", "index-evolve", 
 CATEGORY_SIZE = 24
 GROUP_SIZE = 8
 ELITE_LIMIT = 8
-NINE_PARENT_START = 292  # Public R184
-SPLIT_INDEX_EVOLUTION_START = 297  # Public R189
-PAIRED_INDEX_START = 300  # Public R192
+NINE_PARENT_START = 184
+SPLIT_INDEX_EVOLUTION_START = 189
+PAIRED_INDEX_START = 192
 
 def category_size(round_no):
     return 27 if round_no >= NINE_PARENT_START else CATEGORY_SIZE

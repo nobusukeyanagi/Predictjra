@@ -40,7 +40,7 @@ with TemporaryDirectory() as directory:
         next_state=lab.prepare_round(next_state,[])
         assert next_state["sameSnapshot"] and next_state["sourceCommit"]=="frozen"
         first=lab.plan(next_state)
-        assert len(first["specs"])==48 and lab.plan(next_state)==first
+        assert len(first["specs"])==96 and lab.plan(next_state)==first
         assert list(first["categories"].values()).count("selection-evolve")==24
         assert list(first["categories"].values()).count("selection-explore")==24
         next_state["round"]=23

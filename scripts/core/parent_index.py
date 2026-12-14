@@ -12,7 +12,7 @@ from pathlib import Path
 from core.research_generation import better_exploration, temporal_profile, prediction_key, PARENT_POOLS
 from core.research_metrics import ranked_for_research, research_score
 
-VERSION = 1
+VERSION = 2
 
 def encode(value):
     return json.dumps(value, separators=(",", ":"), sort_keys=True)

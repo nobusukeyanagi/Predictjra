@@ -188,7 +188,7 @@ from core.index_score_cache import effective_model_config
 from integrated_research import model_upgrade_slot
 from core.research_generation import parent_for_slot
 from collections import Counter
-assert SPLIT_INDEX_EVOLUTION_START == 297
+assert SPLIT_INDEX_EVOLUTION_START == 189
 slots=[{"parentRole":role,"parentSlot":i,
         "spec":{"family":"expanded","config":{**configuration(200+j*3+i),"window":22000+1000*(j*3+i)},
                 "policy":{"edge":.45,"place":.35,"delta":i-1,"minWinRatio":.45}},

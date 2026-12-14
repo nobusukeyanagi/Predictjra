@@ -21,12 +21,11 @@ ROOT=Path(__file__).resolve().parents[1]
 STORE=ROOT/"data/history_cache/continuous_lab"
 INITIAL=ROOT/"data/history_cache/logic_lab/report.json"
 LEGACY_ROUNDS=8
-PUBLIC_ROUND_START=109
 
 
 def public_round(number):
-    """Public numbering only; never use to locate a frozen research record."""
-    return number-PUBLIC_ROUND_START+1 if type(number) is int and number>=PUBLIC_ROUND_START else None
+    """Canonical round number (identical to the public number)."""
+    return number if type(number) is int and number>=1 else None
 
 
 def public_theory_label(label):
@@ -215,9 +214,7 @@ def build():
     maintenance_boundary=pause_after(ROOT)
     maintenance_paused=bool(s and maintenance_boundary is not None and current>maintenance_boundary)
     rounds=[];history=[];verified_candidates=0;year_checks=0
-    paths=[((int(p.parent.name)-1)*LEGACY_ROUNDS+int(p.name)+1,p)
-           for p in (STORE/"epochs").glob("*/*") if p.is_dir() and p.name.isdigit() and p.parent.name.isdigit()]
-    paths.extend((int(p.name),p) for p in (STORE/"rounds").glob("*") if p.is_dir() and p.name.isdigit())
+    paths=[(int(p.name),p) for p in (STORE/"rounds").glob("*") if p.is_dir() and p.name.isdigit()]
     by_round={};first_numbers={};last_numbers={};champion_numbers={}
     parent_plan=load(STORE/"rounds"/str(current)/"plan.json",{}) or {}
     previous_parent_plan=load(STORE/"rounds"/str(current-1)/"plan.json",{}) or {}

@@ -193,7 +193,7 @@ def seen_specs(s,effective=None,index_effective=None,raw_commit=None):
         if commit not in raw_identities:
             raw_identities[commit]=raw_snapshot_identity(ROOT,commit)
         return raw_identities[commit]
-    for path in list((STORE/"epochs").glob("*/*/plan.json"))+list((STORE/"rounds").glob("*/plan.json")):
+    for path in list((STORE/"rounds").glob("*/plan.json")):
         p=load(path,{})
         if p.get("sourceCommit")==s["sourceCommit"]:
             seen.update(p.get("specs",{}))
@@ -218,7 +218,7 @@ def elite_pools(s):
     same_period=saved.get("developmentYears",list(DEV))==period_years
     paths=[ROOT/r for r in prior_reports(s)]
     if nine or saved.get("version")!=4 or saved.get("generationPolicy")!=generation_version or not same_period:
-        paths+=list((STORE/"rounds").glob("*/report.json"))+list((STORE/"epochs").glob("*/*/report.json"))
+        paths+=list((STORE/"rounds").glob("*/report.json"))
     if nine:
         from core.parent_index import collect
         saved_entries=saved.get("pools",{}) if saved.get("version") in (2,3,4) and same_period else {}
@@ -304,12 +304,12 @@ def plan(s):
     generation_version=policy_for_round(s["round"])
     size=category_size(s["round"])
     nine=generation_version==NINE_PARENT_VERSION
-    recent=[load(STORE/"rounds"/str(n)/"report.json",{}) for n in range(max(109,s["round"]-8),s["round"])]
+    recent=[load(STORE/"rounds"/str(n)/"report.json",{}) for n in range(max(1,s["round"]-8),s["round"])]
     stalls=stagnation([x for x in recent if x],RESEARCH_CATEGORIES,[y for y in s.get("years",DEV) if research_year(y)],s.get("historicalFingerprint"))
     effective_seen={theory.effective_identifier(spec) for spec in controls.values() if spec.get("grammar")==theory.VERSION}
     from core.index_score_cache import effective_index_identifier
     index_effective={effective_index_identifier(spec) for spec in controls.values() if spec.get("family")=="expanded"}
-    raw_commit=s.get("researchManifest",{}).get("codeCommit") or (head() if s["round"]>=109 else None)
+    raw_commit=s.get("researchManifest",{}).get("codeCommit") or head()
     seen=seen_specs(s,effective_seen,index_effective,raw_commit)|set(controls)
     unique={};categories={};origins={};lineages={}
     batches=[("selection-evolve","inherited",size,pools["selection"]),
@@ -338,11 +338,10 @@ def plan(s):
             "round":s["round"],"specs":unique,"categories":categories,"origins":origins,"lineage":lineages,
             "generationPolicy":generation_version,"categorySize":size,"groupSize":group_size(s["round"]),"categoryCounts":category_counts(s["round"]),"stagnation":stalls,
             "parentEvidence":{spec_id(e["spec"]):{**{k:e.get(k) for k in ("score","snapshot","parentRole","temporal","category","parentSlot")},"parentPool":pool} for pool,entries in pools.items() for e in entries}}
-    if s["round"]>=109:
-        from integrated_research import add_candidates
-        add_candidates(result,s,raw_commit,load,parents=pools,seen=seen,effective_seen=index_effective)
-        assert len(result["specs"])==sum(result["categoryCounts"].values())
-        assert all(list(categories.values()).count(k)==v for k,v in result["categoryCounts"].items())
+    from integrated_research import add_candidates
+    add_candidates(result,s,raw_commit,load,parents=pools,seen=seen,effective_seen=index_effective)
+    assert len(result["specs"])==sum(result["categoryCounts"].values())
+    assert all(list(categories.values()).count(k)==v for k,v in result["categoryCounts"].items())
     # The production comparator remains separate from the research count.
     if controls:
         result["controls"]=list(controls)

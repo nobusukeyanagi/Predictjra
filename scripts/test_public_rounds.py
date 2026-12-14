@@ -1,4 +1,4 @@
-"""Public numbering is independent of immutable plans and evaluation totals."""
+"""Canonical round numbering and unchanged evaluation totals."""
 import json
 import re
 import sys
@@ -33,13 +33,13 @@ medians=category_check_medians(report,plan)
 assert medians[group]==50 and all(medians[k] is None for k in RESEARCH_CATEGORIES[1:])
 assert all(v is None for v in category_check_medians({"checkYears":[2025],"ranked":[validation_record("a",100)]},{}).values())
 assert category_check_medians(report,{"categories":{**plan["categories"],"missing":group},"controls":["c"]})[group] is None
-assert public_round(108) is None
-assert public_round(109)==1 and public_round(110)==2 and public_round(179)==71
+assert public_round(0) is None
+assert public_round(1)==1 and public_round(2)==2 and public_round(196)==196
 assert public_round(None) is None
 assert public_theory_label("R0")=="R0"
-assert public_theory_label("R109-85")=="R1-85"
-assert public_theory_label("R179-96")=="R71-96"
-assert theory_numbers(109,{"specs":{"a":{},"b":{}}})=={"a":"R1-01","b":"R1-02"}
+assert public_theory_label("R1-85")=="R1-85"
+assert public_theory_label("R71-96")=="R71-96"
+assert theory_numbers(1,{"specs":{"a":{},"b":{}}})=={"a":"R1-01","b":"R1-02"}
 assert round_number({"round":179})==179
 parent={"id":"a","parentRole":"score","score":90.0,"snapshot":"s"}
 fixture={"round":205,"parentEvidence":{"a":{"parentRole":"score","score":90.0,"snapshot":"s"}}}
@@ -114,7 +114,7 @@ if len(sys.argv)>1:
         assert all(v is None or isinstance(v,(int,float)) for v in values.values())
         if item["round"]<16:assert all(v is None for v in values.values())
         if item["round"] in (1,16,history[-1]["round"]):
-            rp=STORE/"rounds"/str(item["round"]+108)
+            rp=STORE/"rounds"/str(item["round"])
             report=json.loads((rp/"report.json").read_text())
             plan=json.loads((rp/"plan.json").read_text())
             assert values==category_check_medians(report,plan)
