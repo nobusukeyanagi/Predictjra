@@ -143,12 +143,21 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
  // Fit every score and the adopted reference within exact ten-point ticks.
  const {min,max,ticks}=distributionScale(values);
  const width=Math.max(300,Math.round(host.clientWidth||640)),labelFont=width<450?11:12;
- // Reserve only the actual category-label width and the gap to the plot.
- const left=Math.max(...groups.map(g=>Array.from(g.label).length),4)*labelFont+12,right=width-16;
+ // Measure the rendered SVG glyphs, including the actual fallback font and weight.
+ const {svg,add}=svgChart(width,180,'4研究区分の'+label+'分布。点は各理論、実線は区分中央値、破線は採用理論、金色の輪は選出理論。');
+ host.append(svg);
+ const labelAttrs={'text-anchor':'end',fill:'var(--ink)','font-size':labelFont};
+ const labelWidth=Math.max(0,...groups.map(g=>{
+  const probe=add('text',{x:0,y:0,...labelAttrs},g.label);
+  const extent=-probe.getBBox().x;
+  probe.remove();
+  return extent;
+ }));
+ const left=Math.ceil(labelWidth)+12,right=width-16;
  const categorySize=d.periods?.categorySize||24;
  const denseTicks=(right-left)/(ticks.length-1)<26;
  const top=8,step=32/categorySize,slots=groups.map(g=>g.plotted.length||categorySize),axisY=top+slots.reduce((a,b)=>a+b,0)*step+6,height=axisY+(denseTicks?37:19);
- const {svg,add}=svgChart(width,height,'4研究区分の'+label+'分布。点は各理論、実線は区分中央値、破線は採用理論、金色の輪は選出理論。');
+ svg.setAttribute('viewBox','0 0 '+width+' '+height);
  const x=v=>left+(v-min)/(max-min)*(right-left);
  for(const v of ticks){
   add('line',{x1:x(v),x2:x(v),y1:top-4,y2:axisY,stroke:'var(--line)'});
@@ -161,7 +170,7 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
  groups.forEach((g,i)=>{
   const start=top+slots.slice(0,i).reduce((a,b)=>a+b,0)*step;
   const cy=start+slots[i]*step/2;
-  add('text',{x:left-8,y:cy+4,'text-anchor':'end',fill:'var(--ink)','font-size':labelFont},g.label);
+  add('text',{x:left-8,y:cy+4,...labelAttrs},g.label);
   if(!g.plotted.length)return;
   add('line',{x1:x(g.plotted[0].score),x2:x(g.plotted.at(-1).score),y1:cy,y2:cy,stroke:g.color,'stroke-opacity':.35,'stroke-width':2});
   // All populated categories share a continuous, uniformly spaced vertical grid.
@@ -176,7 +185,6 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
    add('circle',{cx:p.cx,cy:p.cy,r:5.7,fill:'none',stroke:'#b27b20','stroke-width':2});
   }
  });
- host.append(svg);
  const legend=node('div',null,'lab-chart-legend');
  legend.append(node('span','値は'+label));
  for(const [symbol,label,cls] of [['●','研究理論','lab-dist-dot'],['◎','選出理論','lab-dist-selected'],['┃','区分中央値','lab-dist-median'],['┊','採用理論','lab-dist-adopted']]){
