@@ -404,7 +404,7 @@ def build():
                        "validationYears":[y for y in years if validation_year(y)],
                        "validationStartYear":VALIDATION_START,"researchFixed":min([y for y in years if research_year(y)] or research_years)==2020,
                        "categorySize":parent_plan.get("categorySize",category_size(current)),"groupSize":parent_plan.get("groupSize",group_size(current)),
-                       "categoryCounts":parent_plan.get("categoryCounts",category_counts(current)),
+                       "categoryCounts":parent_plan.get("categoryCounts") or ({k:list(parent_plan.get("categories",{}).values()).count(k) for k in RESEARCH_CATEGORIES} if parent_plan.get("categories") else category_counts(current)),
                        "targetStartYear":extension.target_start(prod),
                        "extensionYear":extension.next_year(prod,extension.registry(ROOT)),
                        "verifiedYears":extension.ready_years(ROOT),

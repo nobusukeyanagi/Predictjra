@@ -195,7 +195,7 @@ slots=[{"parentRole":role,"parentSlot":i,
         "score":90}
        for j,role in enumerate(("score","temporal","diversity")) for i in range(3)]
 visited=set()
-for round_no in range(SPLIT_INDEX_EVOLUTION_START-1,SPLIT_INDEX_EVOLUTION_START+2):
+for round_no in range(SPLIT_INDEX_EVOLUTION_START-1,SPLIT_INDEX_EVOLUTION_START+3):
     split={"specs":{}, "generationPolicy":NINE_PARENT_VERSION, "categorySize":27, "groupSize":9}
     add_candidates(split,{"round":round_no},"raw-frozen",lambda *args:{},parents={"index":slots})
     assert len(split["specs"])==54
@@ -268,4 +268,4 @@ for n in range(PAIRED_INDEX_START,PAIRED_INDEX_START+3):
     retry={"specs":{},"generationPolicy":NINE_PARENT_VERSION}
     add_candidates(retry,{"round":n},"raw-frozen",lambda *a:{},parents={"index":slots},effective_seen={effective_index_identifier(s) for s in p["specs"].values()})
     assert len(retry["specs"])==54
-print("PASS R191 nine-model pairing, matched policies and 36/18 research quotas")
+print("PASS R192 nine-model pairing, matched policies and 36/18 research quotas")
