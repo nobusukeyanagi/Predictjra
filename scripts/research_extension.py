@@ -158,6 +158,16 @@ def acquire(year,minutes=20,max_web=100,archive=None):
         save(calendar_path,calendar)
     status,gaps=acquisition_status(year)
     if status["acquired"]==period.COUNTS[year] and status["rate"]>=period.COVERAGE_THRESHOLD:return True
+    # Independent official source; no need to wait for the old source's retry window.
+    if any(kind=="partial" for _,_,kind in gaps):
+        try:
+            from probe_jra_extension_reports import probe
+            probe(year,160,apply=True,deadline=min(end,time.monotonic()+8*60))
+            status,gaps=acquisition_status(year)
+        except Exception as exc:
+            print("OFFICIAL BACKFILL",year,repr(exc),flush=True)
+            status,gaps=acquisition_status(year)
+    if status["acquired"]==period.COUNTS[year] and status["rate"]>=period.COVERAGE_THRESHOLD:return True
     budget=max_web
     for ds,rid,kind in sorted(gaps,key=lambda x:(x[2]=="partial",x[0],x[1])):
         if budget<=0 or time.monotonic()>=end:break
@@ -209,7 +219,7 @@ def acquire(year,minutes=20,max_web=100,archive=None):
             if facts.result_date(result,rid)!=ds:raise ValueError("date mismatch")
             facts.synthesize_card_from_result(result,rid)
             facts.validate_result_payout(result,payout,rid)
-            pairs[rid]={"result":result.to_csv(index=False),"payout":payout.to_csv(index=False),"source":url}
+            pairs[rid]={**pairs.get(rid,{}),"result":result.to_csv(index=False),"payout":payout.to_csv(index=False),"source":url}
             save(path,pairs)
         except Exception as exc:fail(rid,exc)
     status,_=acquisition_status(year)

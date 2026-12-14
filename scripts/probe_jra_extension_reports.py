@@ -1,6 +1,9 @@
-"""Read-only official JRA meeting-report probe for extension track gaps."""
+"""Validate official meeting reports and optionally fill verified track gaps."""
 import argparse
 import collections
+import csv
+import hashlib
+import io
 import json
 import re
 import subprocess
@@ -14,6 +17,8 @@ from html.parser import HTMLParser
 
 from core.race_data_coverage import csv_rows, missing, clean, integer
 from research_period import ROOT, REL
+from core.json_io import write_json, read_json
+from datetime import datetime, timezone, timedelta
 
 BASE = "https://www.jra.go.jp/datafile/seiseki/report/"
 VENUES = ("sapporo", "hakodate", "fukushima", "niigata", "tokyo", "nakayama", "chukyo", "kyoto", "hanshin", "kokura")
@@ -195,21 +200,72 @@ def scan(year):
                 gaps[(day,key)].append((rid,rows,miss))
     return gaps,all_rows,field_counts
 
-def probe(year, max_reports):
+def fill_pair(pair, rid, day, fact, url, digest, meeting):
+    """Only fill missing condition; preserve original CSV fields and evidence."""
+    rows=csv_rows(pair["result"])
+    if any(r["race_id"]!=rid or r["date"]!=day for r in rows.values()):
+        raise ValueError("pair identity mismatch")
+    if not matching_fact(rows,fact):
+        raise ValueError("official report conflicts with stored result")
+    if "track_condition" not in missing(rows,{"raceId":rid,"horseCount":len(rows)}):
+        return None
+    reader=csv.DictReader(io.StringIO(pair["result"].lstrip("\ufeff")))
+    fields=list(reader.fieldnames or [])
+    if "track_condition" not in fields:
+        fields.append("track_condition")
+    records=list(reader)
+    if not records or any(None in row for row in records):
+        raise ValueError("malformed result CSV")
+    for row in records:
+        if not clean(row.get("track_condition")):
+            row["track_condition"]=fact[2]
+    stream=io.StringIO()
+    writer=csv.DictWriter(stream,fieldnames=fields,lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(records)
+    result=stream.getvalue()
+    after=csv_rows(result)
+    if set(after)!=set(rows) or any(
+        after[n][k]!=v for n,r in rows.items() for k,v in r.items() if k!="track_condition" or v
+    ):
+        raise ValueError("official patch changed existing data")
+    if "track_condition" in missing(after,{"raceId":rid,"horseCount":len(after)}):
+        raise ValueError("incomplete condition patch")
+    evidence={"source":url,"sha256":digest,"date":day,"raceId":rid,
+              "meeting":list(meeting),"surface":fact[0],"distance":fact[1],
+              "condition":fact[2],"method":"full-roster" if fact[1] is None else "numeric-header",
+              "rosterSha256":hashlib.sha256("\n".join(sorted(compact_name(r["horse_name"]) for r in rows.values())).encode()).hexdigest()}
+    return {**pair,"result":result,"trackConditionEvidence":evidence}
+
+def probe(year, max_reports, *, apply=False, deadline=None):
     gaps, all_rows, fields = scan(year)
     print("GAPS",year,json.dumps(dict(fields),ensure_ascii=False),flush=True)
     links = report_links(year,download(BASE+str(year)+".html",3_000_000).decode("utf-8",errors="replace"))
     if not links:
         raise ValueError("official index returned no meeting links")
+    folder=ROOT/REL/str(year)
+    attempts_path=folder/"official_report_attempts.json"
+    attempts=read_json(attempts_path,{}) if apply else {}
     counts=collections.Counter()
     counts["meetingsWithTrackGaps"]=len(gaps)
     counts["racesWithTrackGaps"]=sum(map(len,gaps.values()))
     # Largest potential gains first.
-    for (day,key), races in sorted(gaps.items(),key=lambda x:(-len(x[1]),x[0]))[:max_reports]:
+    for (day,key), races in sorted(gaps.items(),key=lambda x:(-len(x[1]),x[0])):
+        if counts["reportsAttempted"]>=max_reports or (deadline is not None and time.monotonic()>=deadline):
+            break
         url=links.get(key)
         if not url:
             counts["unlinked"]+=1
             continue
+        try:
+            if apply and url in attempts and datetime.fromisoformat(attempts[url])+timedelta(hours=6)>datetime.now(timezone.utc):
+                continue
+        except (ValueError,TypeError):
+            pass
+        counts["reportsAttempted"]+=1
+        if apply:
+            attempts[url]=datetime.now(timezone.utc).isoformat()
+            write_json(attempts_path,attempts)
         try:
             data=download(url,20_000_000)
             raw_text=pdf_text(data)
@@ -250,12 +306,23 @@ def probe(year, max_reports):
                 counts["existingConflicts"]+=1
         if conflict:
             continue
+        path=folder/"pairs"/(day+".json")
+        pairs=read_json(path,{}) if apply else None
+        patched=0
         for rid,rows,miss in races:
             fact=facts.get(int(rid[-2:]))
             if matching_fact(rows,fact):
                 counts["fillableTrackRaces"]+=1
                 if set(miss)=={"track_condition"}:
                     counts["potentiallyCompleteRaces"]+=1
+                if apply:
+                    updated=fill_pair(pairs[rid],rid,day,fact,url,hashlib.sha256(data).hexdigest(),key)
+                    if updated is not None:
+                        pairs[rid]=updated
+                        patched+=1
+        if patched:
+            write_json(path,pairs)
+            counts["appliedRaces"]+=patched
         print("REPORT",day,key,"headers",len(facts),"target gaps",len(races),"cumulative",dict(counts),flush=True)
     print("OFFICIAL PROBE",year,json.dumps(dict(counts)),flush=True)
     return counts
@@ -280,6 +347,17 @@ def self_test():
     assert roster_facts(broken,day,key,[(rid,roster_rows)])=={6:("ダート",None,"良","晴")}
     assert not roster_facts(broken.replace(names[0],""),day,key,[(rid,roster_rows)])
     assert not roster_facts(broken,day,key,[(rid,{**roster_rows,"5":{"race_id":rid,"date":day,"surface":"ダート","horse_name":"別の馬"}})])
+    row_fields=["race_id","date","surface","distance_m","horse_number","horse_name","finish_position","track_condition"]
+    buf=io.StringIO()
+    writer=csv.DictWriter(buf,fieldnames=row_fields)
+    writer.writeheader()
+    writer.writerow({"race_id":rid,"date":day,"surface":"ダート","distance_m":"1800","horse_number":"1","horse_name":names[0],"finish_position":"1"})
+    pair={"result":buf.getvalue(),"payout":"unchanged","source":"original"}
+    result=fill_pair(pair,rid,day,("ダート",None,"良","晴"),BASE+"2020/2020-3chukyo6.pdf","fixture",key)
+    assert csv_rows(result["result"])["1"]["track_condition"]=="良"
+    assert result["payout"]==pair["payout"] and result["source"]==pair["source"]
+    assert result["trackConditionEvidence"]["method"]=="full-roster"
+    assert fill_pair(result,rid,day,("ダート",None,"良","晴"),BASE,"fixture",key) is None
     print("PASS conservative official report identity and matching")
 
 if __name__=="__main__":

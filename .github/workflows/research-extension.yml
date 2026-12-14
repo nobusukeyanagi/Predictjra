@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/research-extension.yml','scripts/research_extension.py','scripts/research_extension_sources.py','scripts/research_period.py','scripts/core/**','scripts/test_research_period.py']
+    paths: ['.github/workflows/research-extension.yml','scripts/research_extension.py','scripts/research_extension_sources.py','scripts/probe_jra_extension_reports.py','scripts/research_period.py','scripts/build_history_cache.py','scripts/test_build_history_cache_backfill.py','scripts/core/**','scripts/test_research_period.py']
 permissions:
   contents: write
   actions: write
@@ -38,6 +38,8 @@ jobs:
           pip install -r requirements.txt
           python scripts/test_research_period.py
           python scripts/test_build_history_cache_backfill.py
+          python scripts/probe_jra_extension_reports.py --self-test-only
+          command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
       - name: Acquire both years and pre-2020 histories in five independent workers
         if: steps.target.outputs.year != ''
         env:
