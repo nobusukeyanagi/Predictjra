@@ -66,6 +66,7 @@ def parse_report(text, day, meeting):
     """Accept only unambiguous exact race headers from a linked meeting report."""
     venue, session, meeting_day = meeting
     text = unicodedata.normalize("NFKC", text)
+    text = re.sub(r"(?<=[一-龯ァ-ン])\s+(?=[一-龯ァ-ン])", "", text)
     # Require the actual meeting title, not the parenthetical publication code.
     heading = rf"第\s*{session}\s*回\s*{NAMES[venue-1]}\s*競馬\s*第\s*{meeting_day}\s*日"
     if not re.search(heading, text):
@@ -105,13 +106,13 @@ def matching_fact(rows, fact):
     existing = {clean(r.get("track_condition")) for r in rows.values() if clean(r.get("track_condition"))}
     return surfaces == {surface} and distances == {distance} and (not existing or existing == {condition})
 
-def pdf_text(data):
+def pdf_text(data, mode="-raw"):
     if not data.startswith(b"%PDF-"):
         raise ValueError("not PDF")
     with tempfile.TemporaryDirectory() as tmp:
         p = Path(tmp)/"report.pdf"
         p.write_bytes(data)
-        return subprocess.check_output(["pdftotext","-raw","-enc","UTF-8",str(p),"-"],timeout=30).decode("utf-8",errors="replace")
+        return subprocess.check_output(["pdftotext",mode,"-enc","UTF-8",str(p),"-"],timeout=30).decode("utf-8",errors="replace")
 
 def scan(year):
     folder = ROOT/REL/str(year)
@@ -152,7 +153,20 @@ def probe(year, max_reports):
             counts["unlinked"]+=1
             continue
         try:
-            facts=parse_report(pdf_text(download(url,20_000_000)),day,key)
+            data=download(url,20_000_000)
+            raw_text=pdf_text(data)
+            facts=parse_report(raw_text,day,key)
+            if not facts:
+                layout=pdf_text(data,"-layout")
+                facts=parse_report(layout,day,key)
+                # One bounded diagnostic per year, including only race headers.
+                if not counts["reportsRead"]:
+                    for mode, text in (("raw",raw_text),("layout",layout)):
+                        normalized=unicodedata.normalize("NFKC",text)
+                        print("PDF DIAGNOSTIC",mode,"head",repr(normalized[:400]),flush=True)
+                        lines=[line for line in normalized.splitlines() if re.search(r"競走|競馬|月.{0,5}日|発走|ダート",line)]
+                        for line in lines[:8]:
+                            print("PDF HEADER",mode,repr(line[:180]),flush=True)
         except Exception as exc:
             counts["fetchOrParseError"]+=1
             print("REPORT FAILED",day,key,str(exc)[:200],flush=True)
