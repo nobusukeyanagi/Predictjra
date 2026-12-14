@@ -28,8 +28,8 @@ function periodScore(years,records){
  const win=overallROI(years,records,'win'),tri=overallROI(years,records,'tri');
  return Number.isFinite(win)&&Number.isFinite(tri)?(win+tri)/2:null;
 }
-const CHART_COLORS={lime:'#839B36',teal:'#218477',blue:'#3268B4',purple:'#975589'};
-const RESEARCH_GROUPS=[['selection-evolve','既存進化',CHART_COLORS.teal],['selection-explore','既存探索',CHART_COLORS.blue],['index-evolve','拡張進化',CHART_COLORS.purple],['index-explore','拡張探索',CHART_COLORS.lime]];
+const CHART_COLORS={teal:'#218477',blue:'#3268B4',purple:'#975589',indigo:'#465CB5',magenta:'#A34E85',ochre:'#B58A24'};
+const RESEARCH_GROUPS=[['selection-evolve','既存進化',CHART_COLORS.teal],['selection-explore','既存探索',CHART_COLORS.indigo],['index-evolve','拡張進化',CHART_COLORS.magenta],['index-explore','拡張探索',CHART_COLORS.ochre]];
 const RESEARCH_CATEGORY_LABELS=Object.fromEntries(RESEARCH_GROUPS.map(([key,label])=>[key,label]));
 function theoryDescription(c){
  const s=c?.spec||{};
@@ -248,9 +248,9 @@ function renderAdoption(d){
  const chartHost=node('div',null,'lab-category-distribution');chartHost.id='lab-validation-distribution';hist.append(chartHost);
  renderCategoryDistribution(d,categoryGroups(d,'validation'),'validation');
  const h=s?.historical||{},c=h.checks||{};
- adoptionTable(hist,['項番','判定','結果','基準','判定項目'],[
- ['1',decision(c.researchImprovement),decisionScore(h.researchScore,c.researchImprovement),scoreText(h.incumbentResearchScore),'研究評価が採用理論を上回る'],
- ['2',decision(c.checkImprovement),decisionScore(h.checkScore,c.checkImprovement),scoreText(h.incumbentCheckScore),'判定評価が採用理論を上回る']
+ adoptionTable(hist,['評価','判定','選出','採用','判定項目'],[
+ ['研究評価',decision(c.researchImprovement),decisionScore(h.researchScore,c.researchImprovement),scoreText(h.incumbentResearchScore),'選出理論の研究評価が採用理論を上回る'],
+ ['判定評価',decision(c.checkImprovement),decisionScore(h.checkScore,c.checkImprovement),scoreText(h.incumbentCheckScore),'選出理論の判定評価が採用理論を上回る']
  ],'lab-historical-table');
 }
 
