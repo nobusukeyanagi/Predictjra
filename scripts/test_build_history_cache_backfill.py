@@ -400,6 +400,35 @@ def test_cancelled_missing_result_is_removed_not_unresolved() -> None:
         assert rid not in sum(info["expectedByDate"].values(), [])
 
 
+def test_web_request_permanent_http_errors_do_not_retry() -> None:
+    from unittest.mock import patch
+    import requests
+    for status in (401, 403, 404, 410):
+        response = requests.Response()
+        response.status_code = status
+        response.url = "https://example.test/result"
+        with patch.object(bhc.WEB_SESSION, "get", return_value=response) as get, patch.object(bhc.time, "sleep") as sleep:
+            try:
+                bhc._request_web(response.url)
+            except RuntimeError as exc:
+                assert f"1 attempts" in str(exc) and str(status) in str(exc)
+            else:
+                raise AssertionError("invalid HTTP response accepted")
+            assert get.call_count == 1
+            sleep.assert_not_called()
+    response = requests.Response()
+    response.status_code = 500
+    response.url = "https://example.test/result"
+    with patch.object(bhc.WEB_SESSION, "get", return_value=response) as get, patch.object(bhc.time, "sleep") as sleep:
+        try:
+            bhc._request_web(response.url, attempts=2)
+        except RuntimeError as exc:
+            assert "2 attempts" in str(exc)
+        else:
+            raise AssertionError("server error accepted")
+        assert get.call_count == 2 and sleep.call_count == 1
+
+
 def main() -> int:
     tests = [v for k, v in globals().items() if k.startswith("test_") and callable(v)]
     for test in sorted(tests, key=lambda f: f.__name__):

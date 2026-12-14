@@ -383,9 +383,16 @@ def _request_web(url: str, *, pause: float = 0.10, attempts: int = 5) -> str:
             return html
         except Exception as exc:  # noqa: BLE001
             last = exc
+            # Authorization denial or a permanent missing resource must not
+            # consume five immediate attempts. The caller retains its normal
+            # checkpoint retry policy; transient server errors still retry.
+            if isinstance(exc, requests.exceptions.HTTPError):
+                status = exc.response.status_code if exc.response is not None else None
+                if status in (401, 403, 404, 410):
+                    break
             if attempt + 1 < attempts:
                 time.sleep(min(10.0, 0.8 * (2 ** attempt)))
-    raise RuntimeError(f"GET failed after {attempts} attempts: {url}: {last}")
+    raise RuntimeError(f"GET failed after {attempt + 1 if attempts else 0} attempts: {url}: {last}")
 
 
 def is_central_jra_race_id(race_id: str) -> bool:
