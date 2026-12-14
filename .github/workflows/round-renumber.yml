@@ -1,0 +1,70 @@
+name: 07 ラウンド番号統一
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/migrate_public_round_numbers.py', '.github/workflows/round-renumber.yml']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: predictjra-logic-lab
+  cancel-in-progress: false
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - name: Prepare and verify atomic round migration
+        run: |
+          python -m pip install -r requirements.txt
+          python -u scripts/migrate_public_round_numbers.py
+      - name: Verify public dashboard, research and production contracts
+        run: |
+          python scripts/test_public_rounds.py
+          python scripts/test_continuous_lab.py
+          python scripts/test_integrated_research.py
+          python scripts/test_research_generation.py
+          python scripts/test_parent_index.py
+          python scripts/test_research_maintenance.py
+          python scripts/test_theory_promotion.py
+          python scripts/test_production_replay.py
+          python scripts/test_research_handoff.py
+          python scripts/test_parallel_research.py
+          python scripts/build_lab_dashboard.py --output "$RUNNER_TEMP/lab.json"
+          python scripts/test_public_rounds.py "$RUNNER_TEMP/lab.json"
+          python scripts/audit_dependencies.py
+          python - <<'PY'
+          import json, sys
+          sys.path.insert(0,"scripts")
+          from research_maintenance import current_pause
+          from pathlib import Path
+          p=Path("data/history_cache/continuous_lab")
+          assert current_pause()
+          assert json.loads((p/"state.json").read_text())["round"]==196
+          assert sorted(int(d.name) for d in (p/"rounds").iterdir())==list(range(1,196))
+          PY
+      - name: Commit verified migration only
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          git add -A -- data/history_cache/continuous_lab data/history_cache/production_replay scripts/core/policy.py scripts/core/parent_index.py scripts/continuous_lab.py scripts/build_lab_dashboard.py scripts/test_public_rounds.py scripts/test_integrated_research.py scripts/test_continuous_lab.py scripts/research_maintenance.json docs/RESEARCH-RENEWAL-R201.md
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Unify internal research numbering with public R196 and retire deleted rounds"
+          bash scripts/push_checkpoint.sh
+          python scripts/request_pages.py
