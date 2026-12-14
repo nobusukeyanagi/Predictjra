@@ -166,3 +166,18 @@ for source in ("raw","existing","recalculated","hybrid","index-blend","full"):
         _,actual=raw.score_index_race(config,target_day,race,horses,history,True,None)
         np.testing.assert_array_equal(actual,expected_vectors)
 print("PASS cached historical feature parity and all six feature branches")
+
+# The new policy uses six models, each with all nine edge/place pairs.
+from core.research_generation import NINE_PARENT_VERSION
+from core.policy import NINE_PARENT_START
+p9={"specs":{},"generationPolicy":NINE_PARENT_VERSION,"categorySize":27,"groupSize":9}
+add_candidates(p9,{"round":NINE_PARENT_START},"raw-frozen",lambda *args:{},parents={"index":[entry]})
+assert len(p9["specs"])==54
+for cat in ("index-evolve","index-explore"):
+    specs=[v for k,v in p9["specs"].items() if p9["categories"][k]==cat]
+    assert len(specs)==27
+    configs={lab.sha(v["config"]) for v in specs}
+    assert len(configs)==3
+    for config in configs:
+        assert {(v["policy"]["edge"],v["policy"]["place"]) for v in specs if lab.sha(v["config"])==config}=={(e,p) for e in (0.,.45,.7) for p in (0.,.35,.7)}
+print("PASS R184 six models and nine policies each")

@@ -157,7 +157,7 @@ def prepare_round(s,days):
               s.get("historicalFingerprint")==historical and s.get("years")==years)
     manifest=research_manifest(commit)
     from core.policy import category_size
-    manifest["policy"]["categorySize"]=category_size(s["round"])
+    manifest.setdefault("policy",{})["categorySize"]=category_size(s["round"])
     return {**s,"sourceCommit":s["sourceCommit"] if same else commit,
             "fingerprint":fp,"historicalFingerprint":historical,"years":years,"sameSnapshot":same,
             "researchManifest":manifest,"startedAt":datetime.now(timezone.utc).isoformat()}

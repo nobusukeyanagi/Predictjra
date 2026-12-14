@@ -59,7 +59,7 @@ def current_parent_evidence(plan, current, saved):
         for key,record in evidence.items():
             category=record.get("parentPool");role=record.get("parentRole")
             if category not in result or role not in ("score","temporal","diversity"):continue
-            result[category].append({"id":key,"parentRole":role,"researchScore":record.get("score"),"snapshot":record.get("snapshot"),"category":record.get("category"),"parentSlot":record.get("parentSlot")})
+            result[category].append({"id":key,"parentRole":role,"researchScore":record.get("score"),"snapshot":record.get("snapshot"),**{k:record[k] for k in ("category","parentSlot") if k in record}})
         return result
     for category in result:
         for item in (saved.get("pools") or {}).get(category,[]):

@@ -91,3 +91,27 @@ assert visited=={e["id"] for e in priority[:4]}
 assert shared_parents("shared-parents-v3") and generalization_enabled("shared-parents-v3")
 assert shared_parents(VERSION) and generalization_enabled(VERSION)
 print("PASS exploration leader priority, historical retention, equivalent fallback and parent rotation")
+
+# The R184 policy preserves separate generation-origin quotas and rotates
+# exactly one exploration parent per expanded-evolution round.
+from core.policy import NINE_PARENT_START,category_size,group_size
+assert category_size(NINE_PARENT_START-1)==24 and group_size(NINE_PARENT_START-1)==8
+assert category_size(NINE_PARENT_START)==27 and group_size(NINE_PARENT_START)==9
+assert policy_for_round(NINE_PARENT_START-1)==VERSION
+assert policy_for_round(NINE_PARENT_START)==NINE_PARENT_VERSION
+nine_entries=[{**e,"category":"selection-explore" if k%3==2 else "selection-evolve"} for k,e in enumerate(entries)]
+nine_pool=select_nine_parents(nine_entries,theory.effective_identifier)
+assert len(nine_pool)==9
+assert len({e["id"] for e in nine_pool})==9
+for role in ("score","temporal","diversity"):
+    role_pool=[e for e in nine_pool if e["parentRole"]==role]
+    assert [e["parentSlot"] for e in role_pool]==[0,1,2]
+    assert [e["category"] for e in role_pool]==["selection-evolve","selection-evolve","selection-explore"]
+visits=[]
+for n in range(NINE_PARENT_START,NINE_PARENT_START+3):
+    used=[parent_for_slot(nine_pool,n,k,NINE_PARENT_VERSION) for k in range(3)]
+    assert len({e["parentRole"] for e in used})==3
+    assert sum(e["category"].endswith("-explore") for e in used)==1
+    visits.extend(e["id"] for e in used)
+assert len(set(visits))==9
+print("PASS R184 balanced nine-parent selection and three-round rotation")

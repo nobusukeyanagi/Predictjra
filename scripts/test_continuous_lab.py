@@ -264,3 +264,26 @@ assert not paired_month_variation(reports,"unknown",[2022])["available"]
 bad=deepcopy(reports);bad[2022]["totals"]["candidate"]["win"]+=1
 assert not paired_month_variation(bad,"candidate",[2022])["available"]
 print("PASS paired monthly sensitivity, coverage checks and deterministic resampling")
+
+# Generate a complete R184 plan with all nine existing parents, and verify
+# that every parent is the primary seed of exactly three distinct theories.
+from core.research_generation import NINE_PARENT_VERSION,select_nine_parents
+from core.policy import NINE_PARENT_START
+from collections import Counter
+with TemporaryDirectory() as directory:
+    root=Path(directory);store=root/"lab"
+    entries=[]
+    for k in range(18):
+        spec=lab.theory.genome({"family":lab.theory.FAMILIES[k%4],"main":"balanced"})
+        spec["winPower"]=round(.3+k*.06,2)
+        entries.append({"id":lab.spec_id(spec),"spec":spec,"score":100-k,"temporal":{"score":80+k},"category":"selection-explore" if k%3==2 else "selection-evolve"})
+    parents=select_nine_parents(entries,lab.theory.effective_identifier)
+    assert len(parents)==9
+    with patch("promotion_gate.config",return_value={"events":[]}),patch.object(lab,"ROOT",root),patch.object(lab,"STORE",store),patch.object(lab,"head",return_value="raw-frozen"),patch.object(lab,"elite_pools",return_value={"selection":parents,"index":[]}):
+        state={"round":NINE_PARENT_START,"sourceCommit":"frozen","reports":[]}
+        plan=lab.plan(state)
+        assert plan["generationPolicy"]==NINE_PARENT_VERSION
+        assert len(plan["specs"])==108 and Counter(plan["categories"].values())=={k:27 for k in lab.RESEARCH_CATEGORIES}
+        assert Counter(plan["lineage"][k]["parentIds"][0] for k,v in plan["categories"].items() if v=="selection-evolve")=={e["id"]:3 for e in parents}
+        assert plan==lab.plan(state)
+print("PASS R184 108-theory plan, per-parent quota and frozen resume")
