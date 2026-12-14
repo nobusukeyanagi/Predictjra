@@ -51,15 +51,18 @@ const scores=vm.runInContext('fixtures.map(f=>periodScore(Object.keys(f.rows),f.
 parity.cases.forEach((f,i)=>{if(f.score===null)assert.equal(scores[i],null);else assert.ok(Math.abs(scores[i]-f.score)<1e-9);});
 console.log('PASS Python/JavaScript settlement and stake-weighted research score parity');
 for(const [values,expected] of [
- [[72.1,89.9],{min:70,max:90,ticks:[70,80,90]}],
- [[100,100],{min:100,max:110,ticks:[100,110]}],
+ [[72.1,89.9],{min:50,max:110,ticks:[50,60,70,80,90,100,110]}],
+ [[100,100],{min:50,max:110,ticks:[50,60,70,80,90,100,110]}],
+ [[50,110],{min:50,max:110,ticks:[50,60,70,80,90,100,110]}],
+ [[49.9,110],{min:40,max:110,ticks:[40,50,60,70,80,90,100,110]}],
+ [[50,110.1],{min:50,max:120,ticks:[50,60,70,80,90,100,110,120]}],
  [[0,121.2],{min:0,max:130,ticks:Array.from({length:14},(_,i)=>i*10)}],
- [[-1,0,29.9],{min:-10,max:30,ticks:[-10,0,10,20,30]}]
+ [[-1,0,29.9],{min:-10,max:110,ticks:Array.from({length:13},(_,i)=>-10+i*10)}]
 ]){
  labCtx.values=values;
  assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(distributionScale(values))',labCtx)),expected);
 }
-console.log('PASS both point charts use exact 10-unit automatic scales');
+console.log('PASS both point charts retain the standard 50–110 scale and extend by ten for outliers');
 
 
 // Missing prediction metadata must never fall back to a hard-coded race sample.
