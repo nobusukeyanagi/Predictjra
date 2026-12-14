@@ -38,14 +38,14 @@ jobs:
           pip install -r requirements.txt
           python scripts/test_research_period.py
           python scripts/test_build_history_cache_backfill.py
-      - name: Acquire both years and pre-2020 histories in bounded checkpoints
+      - name: Acquire both years and pre-2020 histories in four independent workers
         if: steps.target.outputs.year != ''
         env:
           YEAR: ${{ steps.target.outputs.year }}
           OMP_NUM_THREADS: '2'
           OPENBLAS_NUM_THREADS: '2'
           MKL_NUM_THREADS: '2'
-        run: python -u scripts/research_extension.py --year $YEAR --minutes 15 --max-web 350
+        run: python -u scripts/research_extension.py --year $YEAR --minutes 25 --max-web 600
       - name: Persist historical checkpoints and activate fixed period
         if: always() && steps.target.outputs.year != ''
         id: save
@@ -57,17 +57,30 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/history_cache/research_extension
           if git diff --cached --quiet; then exit 0; fi
+          # Retry/error timestamps alone do not justify another run or publication.
+          if git diff --cached --name-only | grep -Eq '/(pairs/|years/|calendar\.json$|meetings\.json$|meeting_races\.json$|classes\.json$|horses\.json$|coverage\.json$|index\.json$)'; then
+            echo "progress=true" >> "$GITHUB_OUTPUT"
+          fi
           git commit -m "Research extension: checkpoint $YEAR"
           bash scripts/push_checkpoint.sh
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "activated=$(python3 -c 'import sys;sys.path.insert(0,"scripts");import research_period as p;import os;print(str(bool(p.ready_years())).lower())')" >> "$GITHUB_OUTPUT"
       - name: Publish acquisition progress and refresh raw coverage when activated
-        if: always() && steps.save.outputs.changed == 'true'
+        if: always() && steps.save.outputs.progress == 'true' && steps.save.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
           if [[ "${{ steps.save.outputs.activated }}" == "true" ]]; then
             gh workflow run raw-racing.yml --ref main
+            gh workflow run production-replay.yml --ref main
           fi
           python3 scripts/request_pages.py
+
+      - name: Continue promptly while acquisition advances
+        if: success() && steps.save.outputs.progress == 'true' && steps.save.outputs.changed == 'true' && steps.save.outputs.activated != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh workflow run research-extension.yml --ref main

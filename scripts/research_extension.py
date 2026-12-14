@@ -1,7 +1,8 @@
-"""Collect one historical year incrementally; activate only a full verified year.
-Checkpoints are kept apart from live predictions and normal raw repair.
+"""Collect fixed-period facts concurrently, then activate both verified years atomically.
+Only the coordinator activates the period; workers own disjoint checkpoint files.
 """
-import argparse, json, subprocess, sys, tempfile, time, gzip, io
+import argparse, json, subprocess, sys, tempfile, time, gzip, io, tarfile, re, hashlib, multiprocessing
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import date,timedelta,datetime,timezone
 from pathlib import Path
 import research_period as period
@@ -62,7 +63,74 @@ def acquisition_status(year):
     save(folder/"coverage.json",status)
     return status,gaps
 
-def acquire(year,minutes=20,max_web=100):
+def prepare_local_archive(destination):
+    """Extract only historical CSV facts from the verified local archive.
+    No network access and no modification of the source archive.
+    """
+    cache=ROOT/"data/history_cache"
+    manifest=period.load(cache/"manifest.json",{})
+    archive=manifest.get("archive") or {}
+    names=[archive["path"]] if archive.get("path") else archive.get("parts",[])
+    if not names or not archive.get("sha256"):return None
+    sources=[cache/name for name in names]
+    if not all(p.is_file() and p.resolve().is_relative_to(cache.resolve()) for p in sources):return None
+    destination=Path(destination)
+    destination.mkdir(parents=True,exist_ok=True)
+    combined=destination/"source.tar.gz"
+    digest=hashlib.sha256()
+    with combined.open("wb") as dst:
+        for source in sources:
+            with source.open("rb") as src:
+                for chunk in iter(lambda:src.read(1024*1024),b""):
+                    digest.update(chunk);dst.write(chunk)
+    if digest.hexdigest()!=archive["sha256"]:
+        print("LOCAL ARCHIVE hash mismatch; using independent sources",flush=True)
+        return None
+    count=0
+    with tarfile.open(combined,"r:gz") as tf:
+        for member in tf:
+            if not member.isfile():continue
+            path=member.name.removeprefix("./")
+            match=re.fullmatch(r"data/race_results/(20[0-9]{2})/(20[0-9]{10})\.csv",path)
+            payout=re.fullmatch(r"data/race_payouts/(20[0-9]{10})\.csv",path)
+            if match:
+                if match[1]!=match[2][:4] or int(match[1])>2021:continue
+            elif payout:
+                if int(payout[1][:4])>2021:continue
+            else:continue
+            if member.size>5*1024*1024:continue
+            source=tf.extractfile(member)
+            if source is None:continue
+            target=destination/path
+            target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_bytes(source.read());count+=1
+    print("LOCAL ARCHIVE historical CSV files",count,flush=True)
+    return destination
+
+def cached_pair(archive,rid,ds,require_complete=False):
+    """Reuse a result/payout pair only if the original validation still passes."""
+    if archive is None:return None
+    import build_history_cache as facts
+    import raw_racing_data as raw
+    import pandas as pd
+    result_path=Path(archive)/"data/race_results"/rid[:4]/(rid+".csv")
+    payout_path=Path(archive)/"data/race_payouts"/(rid+".csv")
+    if not result_path.is_file() or not payout_path.is_file():return None
+    try:
+        result=pd.read_csv(result_path,dtype=str).fillna("")
+        payout=pd.read_csv(payout_path,dtype=str).fillna("")
+        if facts.result_date(result,rid)!=ds:return None
+        facts.synthesize_card_from_result(result,rid)
+        facts.validate_result_payout(result,payout,rid)
+        rows=raw.normalize(result.to_dict("records"))
+        raw.validate(rows,{"raceId":rid},ds)
+        if require_complete and raw.missing(rows,{"raceId":rid,"horseCount":len(rows)}):return None
+        return result,payout,"verified-local-history-archive"
+    except Exception as exc:
+        print("LOCAL PAIR REJECTED",rid,str(exc)[:160],flush=True)
+        return None
+
+def acquire(year,minutes=20,max_web=100,archive=None):
     import build_history_cache as facts
     import raw_racing_data as raw
     import research_extension_sources as sources
@@ -94,11 +162,15 @@ def acquire(year,minutes=20,max_web=100):
     for ds,rid,kind in sorted(gaps,key=lambda x:(x[2]=="partial",x[0],x[1])):
         if budget<=0 or time.monotonic()>=end:break
         if not due(rid):continue
-        budget-=1
         path=folder/"pairs"/(ds+".json")
         pairs=period.load(path,{})
         try:
-            if kind=="partial":
+            cached=cached_pair(archive,rid,ds,require_complete=True) if kind!="partial" else None
+            if cached is not None:
+                result,payout,url=cached
+                success(rid)
+            elif kind=="partial":
+                budget-=1
                 original=pairs[rid]
                 rows=raw.csv_rows(original["result"])
                 rec={"rows":rows,"sources":[original["source"]]}
@@ -118,15 +190,20 @@ def acquire(year,minutes=20,max_web=100):
                 if rec.get("conflicts"):raise ValueError("conflicting alternative result")
                 # Retain original full CSV columns; only add verified missing fields.
                 result=pd.read_csv(io.StringIO(original["result"]),dtype=str).fillna("")
+                # A source can omit an entire column. Persist verified additions
+                # rather than silently losing them on every retry.
+                for k in raw.FIELDS:
+                    if k not in result.columns:result[k]=""
                 for i,row in result.iterrows():
                     nr=rec["rows"][str(int(row["horse_number"]))]
                     for k,v in nr.items():
-                        if k in result.columns and not str(row[k]).strip() and v:result.at[i,k]=v
+                        if k in result.columns and not raw.clean(row[k]) and v:result.at[i,k]=v
                 payout=pd.read_csv(io.StringIO(original["payout"]),dtype=str)
                 url=original["source"]
                 if raw.missing(rec["rows"],race):fail(rid,"partial fields remain")
                 else:success(rid)
             else:
+                budget-=1
                 result,payout,url=facts.fetch_multisource_full_result(rid,date.fromisoformat(ds))
                 success(rid)
             if facts.result_date(result,rid)!=ds:raise ValueError("date mismatch")
@@ -139,35 +216,59 @@ def acquire(year,minutes=20,max_web=100):
     print("EXTENSION COVERAGE",year,status,flush=True)
     return status["acquired"]==period.COUNTS[year] and status["rate"]>=period.COVERAGE_THRESHOLD
 
-def prior_history(minutes=20,max_web=300):
-    """Use actual horse-career race links, then acquire full fields for each JRA race."""
-    import build_history_cache as facts
+def prior_horses():
     import raw_racing_data as raw
-    import research_extension_sources as sources
-    folder=BASE/"prior"
-    end=time.monotonic()+minutes*60
     horses={}
     for path in sorted((BASE/"2020"/"pairs").glob("*.json")):
         for pair in period.load(path,{}).values():
             for row in raw.csv_rows(pair["result"]).values():
                 h=row.get("horse_id","")
                 if h:horses[h]=row.get("horse_name","")
+    return horses
+
+def prior_expected(horses,checked):
+    expected={}
+    for hid,links in checked.items():
+        if hid not in horses:continue
+        for rid,ds in links.items():
+            if rid in expected and expected[rid]!=ds:raise ValueError("prior race date conflict")
+            expected[rid]=ds
+    return expected
+
+def prior_errors(folder,kind):
+    path=folder/(kind+"_errors.json")
+    if path.exists():return period.load(path,{})
+    old=period.load(folder/"errors.json",{})
+    length=10 if kind=="horse" else 12
+    return {k:v for k,v in old.items() if len(k)==length}
+
+def retry_due(errors,key):
+    try:return datetime.fromisoformat(errors[key]["at"])+RETRY_INTERVAL<=datetime.now(timezone.utc)
+    except (KeyError,ValueError,TypeError):return True
+
+def record_error(path,errors,key,exc):
+    errors[key]={"at":datetime.now(timezone.utc).isoformat(),"error":str(exc)[:500]}
+    save(path,errors)
+
+def discover_prior_horses(minutes=20,max_web=300):
+    import build_history_cache as facts
+    import research_extension_sources as sources
+    folder=BASE/"prior"
+    end=time.monotonic()+minutes*60
+    horses=prior_horses()
     checked=period.load(folder/"horses.json",{})
-    errors=period.load(folder/"errors.json",{})
-    def due(key):
-        try:return datetime.fromisoformat(errors[key]["at"])+RETRY_INTERVAL<=datetime.now(timezone.utc)
-        except (KeyError,ValueError,TypeError):return True
-    def failure(key,exc):
-        errors[key]={"at":datetime.now(timezone.utc).isoformat(),"error":str(exc)[:500]}
-        save(folder/"errors.json",errors)
+    error_path=folder/"horse_errors.json"
+    errors=prior_errors(folder,"horse")
+    # Mark provably ineligible young horses immediately, independent of web budget.
+    for hid in horses:
+        if hid not in checked and len(hid)==10 and hid[:4].isdigit() and int(hid[:4])>=2018:
+            checked[hid]={}
+    save(folder/"horses.json",checked)
     budget=max_web
     for hid in sorted(horses):
         if hid in checked:continue
-        # Horses born in 2018 or later could not race in JRA before 2020.
-        if len(hid)==10 and hid[:4].isdigit() and int(hid[:4])>=2018:
-            checked[hid]={};continue
         if budget<=0 or time.monotonic()>=end:break
-        if not due(hid):continue
+        if not retry_due(errors,hid):continue
         budget-=1
         try:
             url=sources.SPORT+"/directory/horse/"+hid+"/"
@@ -175,38 +276,87 @@ def prior_history(minutes=20,max_web=300):
             checked[hid]=sources.horse_prior_links(html,hid)
             errors.pop(hid,None)
             save(folder/"horses.json",checked)
-        except Exception as exc:failure(hid,exc)
-    save(folder/"horses.json",checked)
-    expected={}
-    for hid,links in checked.items():
-        if hid not in horses:continue
-        for rid,ds in links.items():
-            if rid in expected and expected[rid]!=ds:raise ValueError("prior race date conflict")
-            expected[rid]=ds
-    acquired=0
+        except Exception as exc:record_error(error_path,errors,hid,exc)
+    save(error_path,errors)
+    print("PRIOR HORSES",len(set(checked)&set(horses)),len(horses),flush=True)
+
+def acquire_prior_results(minutes=20,max_web=300,archive=None):
+    import build_history_cache as facts
+    import raw_racing_data as raw
+    folder=BASE/"prior"
+    end=time.monotonic()+minutes*60
+    horses=prior_horses()
+    checked=period.load(folder/"horses.json",{})
+    expected=prior_expected(horses,checked)
+    error_path=folder/"race_errors.json"
+    errors=prior_errors(folder,"race")
+    budget=max_web
+    day_cache={}
     for rid,ds in sorted(expected.items(),key=lambda kv:(kv[1],kv[0])):
-        path=folder/"pairs"/(ds+".json")
-        pairs=period.load(path,{})
-        if rid in pairs:acquired+=1;continue
-        if budget<=0 or time.monotonic()>=end or not due(rid):continue
-        budget-=1
+        if ds not in day_cache:
+            day_cache[ds]=period.load(folder/"pairs"/(ds+".json"),{})
+        pairs=day_cache[ds]
+        if rid in pairs:continue
+        if time.monotonic()>=end:break
+        if not retry_due(errors,rid):continue
         try:
-            result,payout,url=facts.fetch_multisource_full_result(rid,date.fromisoformat(ds))
+            cached=cached_pair(archive,rid,ds)
+            if cached is not None:result,payout,url=cached
+            else:
+                if budget<=0:continue
+                budget-=1
+                result,payout,url=facts.fetch_multisource_full_result(rid,date.fromisoformat(ds))
             if facts.result_date(result,rid)!=ds:raise ValueError("prior date mismatch")
             facts.validate_result_payout(result,payout,rid)
             rows=raw.normalize(result.to_dict("records"))
             if not any(r.get("horse_id") in horses for r in rows.values()):raise ValueError("prior race not linked to a 2020 runner")
             pairs[rid]={"result":result.to_csv(index=False),"payout":payout.to_csv(index=False),"source":url}
-            save(path,pairs);acquired+=1
+            save(folder/"pairs"/(ds+".json"),pairs)
             errors.pop(rid,None)
-        except Exception as exc:failure(rid,exc)
-    save(folder/"errors.json",errors)
+        except Exception as exc:record_error(error_path,errors,rid,exc)
+    save(error_path,errors)
+    print("PRIOR RESULTS",sum(len(v) for v in day_cache.values()),"checked targets",len(expected),flush=True)
+
+def prior_status():
+    """The coordinator calculates coverage from the latest atomic checkpoints."""
+    folder=BASE/"prior"
+    horses=prior_horses()
+    checked=period.load(folder/"horses.json",{})
+    expected=prior_expected(horses,checked)
+    acquired=0
+    day_cache={}
+    for rid,ds in expected.items():
+        if ds not in day_cache:day_cache[ds]=period.load(folder/"pairs"/(ds+".json"),{})
+        acquired+=rid in day_cache[ds]
     checked_count=len(set(checked)&set(horses))
     status={"horses":len(horses),"checked":checked_count,"expectedRaces":len(expected),"acquiredRaces":acquired,
             "files":[str(p.relative_to(ROOT)) for p in sorted((folder/"pairs").glob("*.json"))]}
     save(folder/"coverage.json",status)
-    print("PRIOR HISTORY", {k:v for k,v in status.items() if k!="files"},flush=True)
+    print("PRIOR HISTORY",{k:v for k,v in status.items() if k!="files"},flush=True)
     return bool(horses) and checked_count>=period.COVERAGE_THRESHOLD*len(horses) and acquired>=period.COVERAGE_THRESHOLD*len(expected)
+
+def prior_history(minutes=20,max_web=300):
+    discover_prior_horses(minutes,max_web)
+    acquire_prior_results(minutes,max_web)
+    return prior_status()
+
+def collect_parallel(years,minutes,max_web,archive=None):
+    """Use separate processes, HTTP sessions and error checkpoints; one writer per shard."""
+    tasks={}
+    failed=[]
+    with ProcessPoolExecutor(max_workers=4,mp_context=multiprocessing.get_context("spawn")) as pool:
+        for year in years:tasks[pool.submit(acquire,year,minutes,max_web,archive)]=str(year)
+        tasks[pool.submit(discover_prior_horses,minutes,max_web)]="prior-horses"
+        tasks[pool.submit(acquire_prior_results,minutes,max_web,archive)]="prior-results"
+        for future in as_completed(tasks):
+            label=tasks[future]
+            try:
+                future.result()
+                print("EXTENSION WORKER DONE",label,flush=True)
+            except Exception as exc:
+                print("EXTENSION WORKER FAILED",label,repr(exc),flush=True)
+                failed.append(label)
+    return failed
 
 def rebuild(year):
     import pandas as pd
@@ -274,14 +424,23 @@ def rebuild(year):
 def main():
     p=argparse.ArgumentParser();p.add_argument("--year",type=int,nargs="+",default=list(period.EXTENSION_YEARS));p.add_argument("--minutes",type=int,default=20);p.add_argument("--max-web",type=int,default=100);a=p.parse_args()
     if period.ready_years():return
+    if any(y not in period.EXTENSION_YEARS for y in a.year):raise ValueError("only fixed extension years are eligible")
+    # Reuse local verified facts where available, but keep the original independent
+    # source validation and the fixed-period activation criteria unchanged.
+    with tempfile.TemporaryDirectory(prefix="extension-local-facts-") as tmp:
+        archive=None
+        try:archive=prepare_local_archive(tmp)
+        except Exception as exc:print("LOCAL ARCHIVE unavailable",repr(exc),flush=True)
+        failed=collect_parallel(tuple(dict.fromkeys(a.year)),a.minutes,a.max_web,archive)
+    prior_ready=prior_status()
     ready={}
-    for year in a.year:
-        if year not in period.EXTENSION_YEARS:raise ValueError("only fixed extension years are eligible")
-        try:ready[year]=acquire(year,a.minutes,a.max_web)
-        except Exception as exc:print("YEAR ACQUISITION RETRY",year,exc,flush=True);ready[year]=False
-    prior_ready=prior_history(a.minutes,a.max_web)
-    if all(ready.get(y) for y in period.EXTENSION_YEARS) and prior_ready:
-        for year in period.EXTENSION_YEARS:rebuild(year)
+    for year in period.EXTENSION_YEARS:
+        status,_=acquisition_status(year)
+        ready[year]=status["calendarRaces"]==period.COUNTS[year] and status["acquired"]==period.COUNTS[year] and status["rate"]>=period.COVERAGE_THRESHOLD
+    if failed:raise RuntimeError("extension workers failed: "+", ".join(failed))
+    if all(ready.values()) and prior_ready:
+        for year in period.EXTENSION_YEARS:
+            if not period.year_ready(period.registry(),year):rebuild(year)
         index=period.registry()
         if not all(period.year_ready(index,y) for y in period.EXTENSION_YEARS):raise ValueError("fixed period incomplete")
         index.update(fixedStart=period.FIXED_START,activatedAt=datetime.now(timezone.utc).isoformat(),

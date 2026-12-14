@@ -261,11 +261,11 @@
 <dt><span class="lab-program-name">03 理論研究</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">自動継続・6時間ごと</span></dt>
 <dd>既存進化・既存探索・拡張進化・拡張探索の各24理論を生成し、計96理論を研究期間と判定期間で検証する。既存理論は年別、拡張理論はモデル別に分け、最大4処理を並列実行する。研究評価による順位付け、親理論の継承、採用判定を行い、次回ラウンドを自動起動する。01のデータ更新時と3:23、9:23、15:23、21:23にも起動する。研究結果を保存し、必要に応じて04・05を起動する。失敗時は保存済みの検証結果を再利用する。</dd>
 <dt><span class="lab-program-name">04 予想再構築</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">採用・データ更新時等</span></dt>
-<dd>採用理論の変更や競走データの更新に応じて、全期間・全予想対象レースの予想・精算を再構築する。01のデータ更新時と02・06の正常終了後にも起動し、再構築が必要な場合に処理を行う。検証済みの結果を保存し、05を起動する。03とは独立して進行する。</dd>
+<dd>採用理論の変更や競走データの更新に応じて、全期間・全予想対象レースの予想・精算を再構築する。01のデータ更新時、02の正常終了後、06の研究期間拡張適用時にも起動し、再構築が必要な場合に処理を行う。検証済みの結果を保存し、05を起動する。03とは独立して進行する。</dd>
 <dt><span class="lab-program-name">05 ページ公開</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">公開対象の変更時等</span></dt>
 <dd>予想ページと研究ラボの公開用データを生成し、データの整合性や表示・動作を検証したうえで公開する。01のデータ更新時、各実行プログラムからの公開要求時、公開対象のファイル変更時などに起動する。検証に失敗した場合は公開せず、従来の公開内容を維持する。必要に応じて公開完了後にDiscordへ通知する。</dd>
-<dt><span class="lab-program-name">06 研究期間拡張</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">毎時7分・37分</span></dt>
-<dd>2020年・2021年の競走データと2019年以前の必要な戦績を取得・検証する。研究期間を2020～2024年の5年間に固定するため、第1項の適用条件を満たすまで取得を継続する。拡張が適用可能になった場合は02の起動を要求し、取得状況に変更があれば05を起動する。正常終了後は04を起動する。</dd>
+<dt><span class="lab-program-name">06 研究期間拡張</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">自動継続・毎時7分・37分</span></dt>
+<dd>2020年・2021年の競走データ取得、2019年以前の過去戦績調査・結果取得を最大4処理で並列実行する。保存済みデータを検証して再利用し、研究期間を2020～2024年の5年間に固定するため、第1項の適用条件を満たすまで取得を継続する。取得が進んだ場合は次回実行を自動起動し、取得状況に変更があれば05を起動する。研究期間拡張の適用後は02・04を起動する。</dd>
 <dt><span class="lab-program-name">07 競走格補完</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">毎時13分・43分</span></dt>
 <dd>競走データのクラスを取得・補完し、新馬戦が予想対象から除外されていることを確認する。必要に応じて04・05を起動する。また、01～07の実行状況やデータの保存容量を監視し、公開失敗時の再実行、異常時のDiscord通知を行う。</dd>
 <dt><span class="lab-program-name">08 将来検証</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">毎日16:43・01更新時</span></dt>
