@@ -314,9 +314,11 @@ function paintRoundTime(d,now=Date.now()){
  const average=timing?.averageSeconds,enabled=timing?.round===d?.round&&timing.sampleCount===10&&Number.isFinite(average)&&average>0;
  const animate=enabled&&track.classList.contains('lab-time-progress')&&roundClock.round===d.round&&roundClock.startedAt===timing.startedAt;
  track.classList.toggle('lab-time-animate',animate);
+ // Cancel any in-flight registered-property transition before replacing the round.
+ if(!animate){track.style.transition='none';void getComputedStyle(track).getPropertyValue('--round-progress');}
  track.classList.toggle('lab-time-progress',enabled);
  note.hidden=!enabled;
- if(!enabled){track.style.removeProperty('--round-progress');track.removeAttribute('aria-description');return;}
+ if(!enabled){track.style.removeProperty('--round-progress');track.removeAttribute('aria-description');void getComputedStyle(track).getPropertyValue('--round-progress');track.style.removeProperty('transition');return;}
  const start=Date.parse(timing.startedAt||''),valid=Number.isFinite(start);
  if(roundClock.round!==d.round||roundClock.startedAt!==timing.startedAt){
   roundClock={round:d.round,startedAt:timing.startedAt,elapsed:0};
@@ -327,6 +329,7 @@ function paintRoundTime(d,now=Date.now()){
  if(valid&&researchAlive(d)&&!complete)roundClock.elapsed=Math.max(0,(now-start)/1000);
  const fraction=roundTimeFraction(roundClock.elapsed,average,complete);
  track.style.setProperty('--round-progress',(fraction*100).toFixed(4)+'%');
+ if(!animate){void getComputedStyle(track).getPropertyValue('--round-progress');track.style.removeProperty('transition');}
  note.textContent='経過時間 '+clockText(roundClock.elapsed);
  track.setAttribute('aria-description','時間による進捗目安 '+Math.floor(fraction*100)+'%。各工程の完了状態とは独立した推定値。');
 }
