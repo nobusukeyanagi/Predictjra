@@ -68,3 +68,17 @@ with TemporaryDirectory() as tmp:
     merge_prior_result_errors(folder)
     assert e.period.load(folder/"race_errors.json",{})=={keys[1]:original[keys[1]]}
 print("PASS disjoint prior race day shards and resumable retry checkpoints")
+
+# Period acquisition may finish during the last five three-year rounds.
+with TemporaryDirectory() as tmp:
+    root=Path(tmp)
+    maintenance=root/"scripts/research_maintenance.json"
+    assert not p.activation_deferred(root)
+    maintenance.parent.mkdir()
+    maintenance.write_text(json.dumps({"pauseAfterRound":200,"deferExtensionActivation":True}))
+    assert p.activation_deferred(root)
+    assert not p.ready_years(root)
+    assert p.target(root)==2020
+    maintenance.write_text(json.dumps({"pauseAfterRound":200}))
+    assert not p.activation_deferred(root)
+print("PASS independent acquisition and explicit period activation hold")

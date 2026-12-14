@@ -33,6 +33,11 @@ def verified_years(index):
 def next_year(config,index):
     return None if verified_years(index) else next((y for y in EXTENSION_YEARS if not year_ready(index,y)),FIXED_START)
 
+def activation_deferred(root=ROOT):
+    """Operational hold: collect facts, but do not activate a new research period."""
+    config=load(root/"scripts/research_maintenance.json",{})
+    return config.get("deferExtensionActivation") is True
+
 def registry(root=ROOT):
     return load(root/INDEX,{"years":{}})
 def ready_years(root=ROOT):

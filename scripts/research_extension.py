@@ -506,6 +506,11 @@ def main():
         ready[year]=calendar_ready and status["acquired"]==period.COUNTS[year] and status["rate"]>=period.COVERAGE_THRESHOLD
     if failed:raise RuntimeError("extension workers failed: "+", ".join(failed))
     if all(ready.values()) and prior_ready:
+        # Keep the old research period intact through the explicitly held
+        # R201 boundary, regardless of when acquisition reaches its target.
+        if period.activation_deferred():
+            print("FIXED RESEARCH PERIOD READY FOR REBUILD; activation deliberately deferred",flush=True)
+            return
         for year in period.EXTENSION_YEARS:
             rebuild(year)
         index=period.registry()
