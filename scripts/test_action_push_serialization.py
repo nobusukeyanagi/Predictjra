@@ -22,6 +22,10 @@ def main():
         assert "git push origin HEAD:main" not in text
     text=(WORKFLOWS/"update-races.yml").read_text()
     assert "group: predictjra-data-writer" in text
+    import re
+    assert re.findall(r"^\s*- cron: '([^']+)'", text, re.M)==["17 * * * *"]
+    assert 'MODE=recovery' in text and 'notify_mode=$NOTIFY_MODE' in text
+    assert '--mode "$NOTIFY_MODE"' in text and '--date "$NOTIFY_DATE"' in text
     assert "inputs.mode != 'rebuild'" in text and "inputs.mode == 'rebuild'" in text
     assert "git add -A -- data/history_cache/manifest.json" in text
     assert "cp scripts/prediction_logic_candidate.py scripts/prediction_logic_production.py" not in text

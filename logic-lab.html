@@ -254,8 +254,8 @@
  <div class="lab-program-support"><span>07 競走格補完<br>01～07の稼働監視</span><span>09 データ復元訓練<br>独立した復元検証</span></div>
 </div>
 <dl class="lab-policy-deflist lab-policy-programs">
-<dt><span class="lab-program-name">01 最新データ取得</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">毎時17分・15:00・19:00</span></dt>
-<dd>最新の開催情報、出馬表、指数、予想、着順・払戻を取得・更新する。開催情報を先行して保存し、詳細情報を順次補完する。毎時の実行では直近の未取得データを再取得する。新馬戦は予想対象から除外し、取得・更新したデータを保存する。正常終了後は02・03・04・05・08を起動する。</dd>
+<dt><span class="lab-program-name">01 最新データ取得</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">毎時17分</span></dt>
+<dd>予想公開に必要な当日・翌日の開催情報、出馬表、指数、予想を取得・更新し、当日の着順・払戻は19時以降に取得する。過去3日間およびそれ以前の未取得データも順次補完する。開催情報を先行して保存し、詳細情報を順次補完する。新馬戦は予想対象から除外し、取得・更新したデータを保存する。正常終了後は02・03・04・05・08を起動する。</dd>
 <dt><span class="lab-program-name">02 競走データ補完</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">毎時17分・47分</span></dt>
 <dd>研究に必要な5分類27項目の競走データを取得・検証する。保存済みデータを再利用し、未取得レース・欠損馬を優先して補完する。01の正常終了後にも起動し、未補完データがある場合は自動継続する。取得状況に変更があれば05を起動し、正常終了後は04を起動する。</dd>
 <dt><span class="lab-program-name">03 理論研究</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">自動継続・6時間ごと</span></dt>
