@@ -91,7 +91,7 @@ function theoryCell(c){
 
 let data=null,showAll=false,showAllHistory=false,busy=false;
 function kpi(label,value){const div=node('div',null,'lab-kpi');div.append(node('span',label),node('strong',value));return div;}
-function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[],years=Object.keys(data?.comparison?.baseline||{}).filter(y=>isResearchYear(y,data));if(!list.length)empty(b,6,'理論の全期間検証を待っています');else list.slice(0,showAll?list.length:3).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',scoreText(c.score),pct(overallROI(years,c.yearly,'win')),pct(overallROI(years,c.yearly,'tri')),{content:theoryCell(c),c:'lab-left'}]));$('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'上位3理論のみ表示':list.length+'理論すべて表示';}
+function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[],years=Object.keys(data?.comparison?.baseline||{}).filter(y=>isResearchYear(y,data));if(!list.length)empty(b,6,'理論の全期間検証を待っています');else list.slice(0,showAll?list.length:3).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',scoreText(c.score),pct(overallROI(years,c.yearly,'win')),pct(overallROI(years,c.yearly,'tri')),{content:theoryCell(c),c:'lab-left'}]));$('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'上位3理論表示':'全'+list.length+'理論表示';}
 function categoryGroups(d,metric='research'){
  const comparison=d.comparison||{};
  const years=(comparison.validationYears||Object.keys(comparison.baseline||{}).filter(y=>isValidationYear(y,d))).map(String);
@@ -307,7 +307,7 @@ function renderHistory(){
   const champion=h.champion,check=periodScore(Object.keys(champion?.yearly||{}).filter(y=>isValidationYear(y,data)),champion?.yearly);
   row(hb,[champion?.theoryNumber||'―',decision,scoreText(champion?.score),scoreText(check),scoreText(champion?.totalScore),...RESEARCH_GROUPS.map(([key])=>scoreText(h.categoryCheckMedians?.[key]))],adopted?'lab-history-adopted':null);
  });
- more.hidden=hist.length<=3;more.textContent=showAllHistory?'最新3件のみ表示':'すべて表示（'+hist.length+'件）';more.setAttribute('aria-expanded',String(showAllHistory&&hist.length>3));
+ more.hidden=hist.length<=3;more.textContent=showAllHistory?'最新3ラウンド表示':'全'+hist.length+'ラウンド表示';more.setAttribute('aria-expanded',String(showAllHistory&&hist.length>3));
 }
 // Public Actions status is independent of the last published research checkpoint.
 let actionsStatus=null,actionsCheckedAt=0,actionsCheckBusy=false;
@@ -453,7 +453,7 @@ function renderComparison(d){
   const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(a)-Number(b));
   const previous=c.champion,adopted=c.adopted,researchBest=c.researchBest?.champion,validationBest=c.validationBest?.champion;
   const research=ys.filter(y=>isResearchYear(y,d)),validation=ys.filter(y=>isValidationYear(y,d));
-  const periods=[...research.map(y=>[y,[y],false,b]),['研究期間',research,true,b],...validation.map(y=>[y,[y],false,v]),['判定期間',validation,false,v],['全期間',ys,false,v]];
+  const periods=[...research.map(y=>[y,[y],false,b]),['研究期間',research,true,b],...validation.map(y=>[y,[y],false,v]),['判定期間',validation,true,v],['全期間',ys,false,v]];
   for(const [label,subset,official,target] of periods){
    if(!subset.length)continue;
    const values=(theory,selected=false)=>{
@@ -465,10 +465,9 @@ function renderComparison(d){
      const cell=compare(value,reference);
      return {t:formatted,c:['lab-selected',cell.c].filter(Boolean).join(' ')};
     };
-    return [highlight(sc,periodScore(subset,base),scoreText(sc)),highlight(w,overallROI(subset,base,'win'),pct(w)),highlight(t,overallROI(subset,base,'tri'),pct(t))];
+    return [highlight(sc,periodScore(subset,base),scoreText(sc)),pct(w),pct(t)];
    };
-   row(target,[label,...values(previous,true),...values(adopted),...values(target===b?researchBest:validationBest)]);
-   if(subset.length>1)target.lastElementChild.style.fontWeight='700';
+   row(target,[label,...values(previous,true),...values(adopted),...values(target===b?researchBest:validationBest)],official?'lab-period-highlight':undefined);
   }
   if(!b.children.length)empty(b,10,'集計待ち');
   if(!v.children.length)empty(v,10,'集計待ち');

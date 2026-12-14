@@ -204,6 +204,14 @@ async function main(){
     assert.equal(candidateLayout.summary,'詳細');
     assert.ok(candidateLayout.closed&&candidateLayout.expanded);
     assert.deepEqual(await evaluate("RESEARCH_GROUPS.map(g=>g[2])"),['#218477','#3268B4','#975589','#839B36'],'research colors follow hue order starting at teal');
+    const yearlyStyle=await evaluate("(()=>{const saved=data,all=showAll,historyAll=showAllHistory;const make=(w,t)=>({yearly:Object.fromEntries([2022,2023,2025,2026].map(y=>[y,{winStake:100,triStake:100,winROI:w,triROI:t}]))});const selected=make(100,80),adopted=make(70,60);const fixture={...data,comparison:{...data.comparison,baseline:{2022:{},2023:{},2025:{},2026:{}},champion:selected,adopted,researchBest:{champion:selected},validationBest:{champion:selected},candidates:Array.from({length:108},(_,i)=>({...selected,id:'test-'+i,category:'selection-evolve',theoryNumber:'R184-'+(i+1)}))},history:Array.from({length:183},(_,i)=>({round:i+1,champion:{}}))};data=fixture;showAll=false;showAllHistory=false;renderComparison(fixture);renderHistory();const buttons=[document.getElementById('lab-more').textContent,document.getElementById('lab-history-more').textContent];const read=id=>[...document.getElementById(id).rows].map(r=>({label:r.cells[0].textContent,height:r.getBoundingClientRect().height,weights:[...r.cells].map(c=>getComputedStyle(c).fontWeight),colors:[...r.cells].map(c=>getComputedStyle(c).color),fill:[...r.cells].map(c=>getComputedStyle(c).backgroundColor)}));const research=read('lab-yearly'),validation=read('lab-validation-yearly');showAll=true;showAllHistory=true;renderCandidates();renderHistory();buttons.push(document.getElementById('lab-more').textContent,document.getElementById('lab-history-more').textContent);data=saved;showAll=all;showAllHistory=historyAll;renderComparison(saved);renderHistory();return {research,validation,buttons}})()");
+    assert.deepEqual(yearlyStyle.buttons,['全108理論表示','全183ラウンド表示','上位3理論表示','最新3ラウンド表示']);
+    for(const r of [...yearlyStyle.research,...yearlyStyle.validation]){
+        assert.deepEqual(r.weights,Array.from({length:10},(_,i)=>i===0||i%3===1?'700':'400'));
+        assert.deepEqual(r.colors,Array.from({length:10},(_,i)=>i===1?'rgb(179, 38, 30)':'rgb(24, 32, 28)'));
+        assert.ok(r.fill.every(c=>c===(['研究期間','判定期間'].includes(r.label)?'rgb(255, 246, 214)':'rgba(0, 0, 0, 0)')));
+        assert.ok(Math.abs(r.height-yearlyStyle.research[0].height)<1);
+    }
     const ratios=await evaluate("(()=>{const widths=s=>[...document.querySelectorAll(s)].map(x=>x.getBoundingClientRect().width);const y=document.querySelector('.lab-yearly-table');return {candidate:widths('.lab-candidate-table thead th'),year:y.getBoundingClientRect().width/10,decision:widths('.lab-historical-table thead th')}})()");
     assert.ok(ratios.candidate.length===6&&ratios.candidate.every((w,i)=>Math.abs(w-ratios.year*(i===5?5:1))<1.5),'research table widths must use the yearly table unit');
     assert.ok(ratios.decision.length===5&&ratios.decision.every((w,i)=>Math.abs(w-ratios.year*(i===4?6:1))<1.5),'decision table widths must use the yearly table unit');
@@ -218,7 +226,7 @@ async function main(){
     assert.deepEqual(nineLayout.count,Array(6).fill(10));
     assert.deepEqual(nineLayout.values,['R184-01','95.32','71.45']);
     assert.deepEqual(nineLayout.headers,Array.from({length:3},()=>['理論番号','研究評価','判定評価']).flat());
-    assert.equal(nineLayout.weight,'700');assert.equal(nineLayout.normal,'400');assert.equal(nineLayout.highlight,'rgb(179, 38, 30)');
+    assert.equal(nineLayout.weight,'700');assert.equal(nineLayout.normal,'700');assert.equal(nineLayout.highlight,'rgb(179, 38, 30)');
     assert.deepEqual(parentRaw.raw,['2022','95.00%','100','5','1','2','3','4','5']);
     const emphasis=await evaluate("(()=>{const saved=data,all=showAllHistory;const pools=Object.fromEntries(['selection','index'].map((k,i)=>[k,[{theoryNumber:'R1-01',parentRole:'score',researchScore:90,newParent:i===0}]]));renderParentPools({parentPools:pools});const parents=[...document.querySelectorAll('#lab-parent-pools strong')].map(x=>[getComputedStyle(x).fontWeight,getComputedStyle(x).color]);data={...saved,history:[{round:2,candidateCount:96,adoptionStatus:'promoted',champion:{theoryNumber:'R2-01',score:90,totalScore:80,yearly:{2025:{winStake:100,triStake:100,winROI:70,triROI:90}}},categoryCheckMedians:Object.fromEntries(RESEARCH_GROUPS.map(([k],i)=>[k,60+i+.25]))},{round:1,candidateCount:96,adoptionStatus:'not_qualified',champion:{theoryNumber:'R1-02'}}]};showAllHistory=true;renderHistory();const rows=[...document.querySelectorAll('#lab-history tr')];const result={parents,adopted:rows[0].classList.contains('lab-history-adopted'),normal:!rows[1].classList.contains('lab-history-adopted'),fill:[...rows[0].cells].every(x=>getComputedStyle(x).backgroundColor==='rgb(255, 246, 214)'),weights:rows.map(r=>[...r.cells].map(c=>getComputedStyle(c).fontWeight)),green:getComputedStyle(rows[0].cells[1]).color,normalColor:getComputedStyle(rows[1].cells[1]).color,otherColors:[...rows[0].cells].filter((_,i)=>i!==1).map(c=>getComputedStyle(c).color),values:rows.map(r=>[...r.cells].map(c=>c.textContent))};data=saved;showAllHistory=all;renderHistory();renderParentPools(saved);return result})()");
     assert.ok(emphasis.adopted&&emphasis.normal&&emphasis.fill);
@@ -227,7 +235,7 @@ async function main(){
     assert.deepEqual(emphasis.values,[['R2-01','採用','90.00','80.00','80.00','60.25','61.25','62.25','63.25'],['R1-02','不採用',...Array(7).fill('―')]]);
     assert.ok(emphasis.otherColors.every(x=>x===emphasis.normalColor),'only adopted decision is red');
     assert.equal(emphasis.green,'rgb(179, 38, 30)');
-    assert.deepEqual(emphasis.parents.map(x=>x[0]),['700','400']);
+    assert.deepEqual(emphasis.parents.map(x=>x[0]),['700','700']);
     assert.equal(emphasis.parents[0][1],emphasis.green);
     assert.ok(parentRaw.widths.length===9&&parentRaw.widths.every(w=>Math.abs(w-parentRaw.unit)<1.5));
     const alignedTables="(()=>{const h=document.querySelector('.lab-history-table'),p=document.querySelector('.lab-parent-table'),widths=t=>[...t.tBodies[0].rows[0].cells].map(x=>x.getBoundingClientRect().width),fits=t=>t.parentElement.scrollWidth<=t.parentElement.clientWidth+1;const r=document.querySelector('.lab-raw-table');return {history:widths(h),parent:widths(p),raw:r?[...r.tHead.rows[0].cells].map(x=>x.getBoundingClientRect().width):null,fits:fits(h)&&fits(p)&&(!r||fits(r))}})()";

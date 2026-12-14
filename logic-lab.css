@@ -1,4 +1,4 @@
-.lab-shell{--lab-table-font:13px;--lab-table-min-width:840px;max-width:980px;padding-bottom:30px}
+.lab-shell{--lab-table-font:13px;--lab-table-min-width:840px;--lab-table-row-height:34px;--lab-table-body-line-height:19px;--lab-table-period-fill:#fff6d6;max-width:980px;padding-bottom:30px}
 .lab-panel-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .lab-panel .lab-panel-heading h2{margin:0;flex-shrink:0}
 .lab-panel .lab-panel-heading .lab-status{margin:0 0 0 auto;text-align:right;flex:0 1 auto}
@@ -18,6 +18,7 @@
 .lab-scroll table{width:100%;border-collapse:collapse;font-size:var(--lab-table-font);white-space:nowrap;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .lab-scroll th,.lab-scroll td{border:1px solid var(--line);padding:7px 8px;text-align:center;font-size:var(--lab-table-font)}
 .lab-scroll th{background:var(--green);color:#fff;font-weight:750;padding-block:4px}
+.lab-scroll tbody td{height:var(--lab-table-row-height);line-height:var(--lab-table-body-line-height);padding-block:7px;vertical-align:middle}
 .lab-scroll td:first-child{font-weight:700}
 .lab-scroll td.lab-left{text-align:left;white-space:normal;min-width:180px}
 .lab-up,.lab-down{font-weight:750}
@@ -37,7 +38,7 @@
 .lab-parent-section{margin-top:24px}
 :is(.lab-parent-table,.lab-history-table) col{width:calc(100% / 9)}
 .lab-parent-table td:first-child{text-align:center}
-.lab-parent-table td strong{display:block;font-weight:400}
+.lab-parent-table td strong{display:block;font-weight:700}
 .lab-parent-table td strong.lab-new-parent{font-weight:700;color:var(--hit)}
 .lab-history-table tbody td{font-weight:400}
 .lab-history-table tbody td:is(:first-child,:nth-child(2)){font-weight:700}
@@ -47,7 +48,9 @@
 .lab-parent-table td .lab-parent-scores{display:block;font-size:11px;color:var(--muted);line-height:1.45;white-space:normal}
 .lab-scroll :is(.lab-parent-table,.lab-history-table,.lab-raw-table) :is(th,td){padding-inline:3px;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .lab-yearly-table col{width:10%}
-.lab-yearly-table td.lab-selected{font-weight:750}
+.lab-yearly-table tbody td{font-weight:400}
+.lab-yearly-table tbody td:is(:first-child,:nth-child(3n+2)){font-weight:700}
+.lab-yearly-table tbody tr.lab-period-highlight td{background:var(--lab-table-period-fill)}
 
 /* One continuous progress bar, with elapsed time outside the fill. */
 .lab-progress-track{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;width:100%;min-width:0}
