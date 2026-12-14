@@ -137,6 +137,19 @@
 .lab-policy-deflist dt{font-weight:700;color:var(--ink)}
 .lab-policy-deflist dd{margin:0;min-width:0}
 .lab-policy-deflist dd+dt{margin-top:8px}
+/* Program documentation: compact relationship diagram and right-aligned schedules. */
+.lab-program-flow{max-width:880px;margin:16px auto;display:grid;gap:8px}
+.lab-program-route{display:grid;grid-template-columns:minmax(0,1fr) minmax(76px,.38fr) minmax(0,1.5fr);gap:8px;align-items:center}
+.lab-program-nodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:4px;min-width:0}
+.lab-program-nodes>span,.lab-program-support>span{display:block;border:1px solid var(--line);border-radius:5px;padding:5px 6px;color:var(--green);font-size:12px;font-weight:700;text-align:center;line-height:1.5;overflow-wrap:anywhere;background:var(--surface)}
+.lab-program-arrow{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;color:var(--muted);font-size:10px;line-height:1.4}
+.lab-program-arrow>span:last-child{font-size:18px;line-height:1;color:var(--green)}
+.lab-program-support{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
+.lab-program-support>span{border-style:dashed;color:var(--muted);font-weight:600}
+.lab-policy-programs dt{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+.lab-program-timing{margin-inline-start:auto;font-size:12px;font-weight:400;color:var(--muted);text-align:right}
+.lab-policy-programs dd+dt{margin-top:12px}
+@media(max-width:480px){.lab-program-route{grid-template-columns:minmax(0,1fr) 66px minmax(0,1fr);gap:4px}.lab-program-nodes>span,.lab-program-support>span{font-size:11px;padding:4px 3px}.lab-program-timing{font-size:11px}}
 .lab-policy-conditions{margin:8px 0;padding-left:1.6em;font-weight:700;color:var(--ink)}
 .lab-policy-conditions li+li{margin-top:4px}
 
