@@ -182,13 +182,22 @@ for cat in ("index-evolve","index-explore"):
         assert {(v["policy"]["edge"],v["policy"]["place"]) for v in specs if lab.sha(v["config"])==config}=={(e,p) for e in (0.,.45,.7) for p in (0.,.35,.7)}
 print("PASS R184 six models and nine policies each")
 
-# Public R189: keep the untouched component exactly equal to the parent.
+# Public R189: 24 selection-only theories and three theories on one new model.
 from core.policy import SPLIT_INDEX_EVOLUTION_START
 from core.index_score_cache import effective_model_config
+from integrated_research import model_upgrade_slot
+from core.research_generation import parent_for_slot
+from collections import Counter
 assert SPLIT_INDEX_EVOLUTION_START == 297
-for round_no in (SPLIT_INDEX_EVOLUTION_START-1, SPLIT_INDEX_EVOLUTION_START, SPLIT_INDEX_EVOLUTION_START+1):
+slots=[{"parentRole":role,"parentSlot":i,
+        "spec":{"family":"expanded","config":{**configuration(200+j*3+i),"window":22000+1000*(j*3+i)},
+                "policy":{"edge":.45,"place":.35,"delta":i-1,"minWinRatio":.45}},
+        "score":90}
+       for j,role in enumerate(("score","temporal","diversity")) for i in range(3)]
+visited=set()
+for round_no in range(SPLIT_INDEX_EVOLUTION_START-1,SPLIT_INDEX_EVOLUTION_START+9):
     split={"specs":{}, "generationPolicy":NINE_PARENT_VERSION, "categorySize":27, "groupSize":9}
-    add_candidates(split,{"round":round_no},"raw-frozen",lambda *args:{},parents={"index":[entry]})
+    add_candidates(split,{"round":round_no},"raw-frozen",lambda *args:{},parents={"index":slots})
     assert len(split["specs"])==54
     assert len({effective_index_identifier(v) for v in split["specs"].values()})==54
     evolved=[(v,split["lineage"][k]) for k,v in split["specs"].items() if split["categories"][k]=="index-evolve"]
@@ -196,30 +205,42 @@ for round_no in (SPLIT_INDEX_EVOLUTION_START-1, SPLIT_INDEX_EVOLUTION_START, SPL
     if round_no < SPLIT_INDEX_EVOLUTION_START:
         assert all(l["generationProfile"] not in ("selection-only","index-only","joint") for _,l in evolved)
         continue
-    for mode in ("selection-only","index-only","joint"):
-        group=[v for v,l in evolved if l["generationProfile"]==mode]
-        assert len(group)==9
-        for v in group:
-            assert (effective_model_config(v["config"])==effective_model_config(parent)) == (mode=="selection-only")
-            assert (v["policy"]==entry["spec"]["policy"]) == (mode=="index-only")
-            if mode=="selection-only":
-                assert v["config"]==parent
-        assert len({lab.sha(effective_model_config(v["config"])) for v in group})==(9 if mode=="index-only" else 1)
+    chosen=[parent_for_slot(slots,round_no,i,NINE_PARENT_VERSION) for i in range(3)]
+    by_id={lab.spec_id(e["spec"]):e["spec"] for e in chosen}
+    upgraded=lab.spec_id(chosen[model_upgrade_slot(round_no)]["spec"])
+    visited.add(upgraded)
+    assert Counter(l["generationProfile"] for _,l in evolved)=={"selection-only":24,"index-only":1,"joint":2}
+    assert Counter(l["parentIds"][0] for _,l in evolved if l["generationProfile"]=="selection-only")=={k:8 for k in by_id}
+    new_models=set()
+    for v,l in evolved:
+        k=l["parentIds"][0]
+        original=by_id[k]
+        mode=l["generationProfile"]
+        same_model=effective_model_config(v["config"])==effective_model_config(original["config"])
+        assert same_model == (mode=="selection-only")
+        assert (v["policy"]==original["policy"]) == (mode=="index-only")
+        if mode=="selection-only":
+            assert v["config"]==original["config"]
+        else:
+            assert k==upgraded
+            new_models.add(lab.sha(effective_model_config(v["config"])))
+    assert len(new_models)==1
+    assert len({lab.sha(effective_model_config(v["config"])) for v,_ in evolved})==4
+    assert len({lab.sha(effective_model_config(v["config"])) for v in split["specs"].values()})==7
     assert sum(c=="index-explore" for c in split["categories"].values())==27
     retry={"specs":{}, "generationPolicy":NINE_PARENT_VERSION, "categorySize":27, "groupSize":9}
-    add_candidates(retry,{"round":round_no},"raw-frozen",lambda *args:{},parents={"index":[entry]})
+    add_candidates(retry,{"round":round_no},"raw-frozen",lambda *args:{},parents={"index":slots})
     assert split==retry
+    # All previous theories can be excluded without abandoning the quotas.
+    retry={"specs":{}, "generationPolicy":NINE_PARENT_VERSION, "categorySize":27, "groupSize":9}
+    add_candidates(retry,{"round":round_no},"raw-frozen",lambda *args:{},parents={"index":slots},
+                   effective_seen={effective_index_identifier(v) for v in split["specs"].values()})
+    assert len(retry["specs"])==54
+    assert not {effective_index_identifier(v) for v in split["specs"].values()} & {effective_index_identifier(v) for v in retry["specs"].values()}
+assert visited=={lab.spec_id(e["spec"]) for e in slots}
+for entries in ([],[entry]):
     bootstrap={"specs":{}, "generationPolicy":NINE_PARENT_VERSION, "categorySize":27, "groupSize":9}
-    add_candidates(bootstrap,{"round":round_no},"raw-frozen",lambda *args:{})
+    add_candidates(bootstrap,{"round":SPLIT_INDEX_EVOLUTION_START},"raw-frozen",lambda *args:{},parents={"index":entries})
     assert len(bootstrap["specs"])==54
-print("PASS R189 separated expanded evolution, exact inheritance, deterministic generation and bootstrap")
-
-from integrated_research import split_parent_slot
-from core.research_generation import parent_for_slot
-slots=[{"parentRole":role,"parentSlot":i,"id":(role,i)}
-       for role in ("score","temporal","diversity") for i in range(3)]
-for mode_slot in range(3):
-    visited={parent_for_slot(slots,n,split_parent_slot(n,mode_slot),NINE_PARENT_VERSION)["id"]
-             for n in range(SPLIT_INDEX_EVOLUTION_START,SPLIT_INDEX_EVOLUTION_START+9)}
-    assert visited=={e["id"] for e in slots}
-print("PASS every stable parent slot receives all three mutation modes over nine rounds")
+    assert Counter(l["generationProfile"] for k,l in bootstrap["lineage"].items() if bootstrap["categories"][k]=="index-evolve")=={"selection-only":24,"index-only":1,"joint":2}
+print("PASS R189 selection-focused evolution, one upgraded model, exact inheritance, deterministic generation, deduplication, bootstrap and nine-slot rotation")
