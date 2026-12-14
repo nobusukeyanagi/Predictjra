@@ -10,7 +10,7 @@ import argparse, json, subprocess, math, re, os
 from urllib.request import Request, urlopen
 from urllib.parse import urlencode
 from statistics import median
-from core.policy import BASE_RESEARCH_YEARS, VALIDATION_START, LIVE_HISTORY_START, GROUP_SIZE, CATEGORY_SIZE, RESEARCH_CATEGORIES, research_year, validation_year
+from core.policy import BASE_RESEARCH_YEARS, VALIDATION_START, LIVE_HISTORY_START, GROUP_SIZE, CATEGORY_SIZE, RESEARCH_CATEGORIES, research_year, validation_year, category_size, group_size
 from core.json_io import read_json
 from core.schema_versions import DASHBOARD_VERSION
 from core.race_data_coverage import combined_coverage
@@ -59,7 +59,7 @@ def current_parent_evidence(plan, current, saved):
         for key,record in evidence.items():
             category=record.get("parentPool");role=record.get("parentRole")
             if category not in result or role not in ("score","temporal","diversity"):continue
-            result[category].append({"id":key,"parentRole":role,"researchScore":record.get("score"),"snapshot":record.get("snapshot")})
+            result[category].append({"id":key,"parentRole":role,"researchScore":record.get("score"),"snapshot":record.get("snapshot"),"category":record.get("category"),"parentSlot":record.get("parentSlot")})
         return result
     for category in result:
         for item in (saved.get("pools") or {}).get(category,[]):
@@ -150,8 +150,9 @@ def group_progress(plan,year_totals,expanded_records,years,complete=False):
     for category in categories:
         keys=[k for k in plan.get("specs",{}) if k not in controls and plan.get("categories",{}).get(k)==category]
         entries=[]
-        for offset in range(0,len(keys),GROUP_SIZE):
-            chunk=keys[offset:offset+GROUP_SIZE]
+        size=plan.get("groupSize",GROUP_SIZE)
+        for offset in range(0,len(keys),size):
+            chunk=keys[offset:offset+size]
             checks=sum(1 for k in chunk for y in years if complete or
                        (str(y) in expanded_records.get(k,{}) if category.startswith("index") else k in year_totals.get(y,{})))
             total=len(chunk)*len(years)
@@ -300,7 +301,7 @@ def build():
             rounds.append({"round":public_round(number),"candidateCount":count,"years":ys,"complete":bool(report),"groupProgress":progress,
                            "adoptionComplete":adoption_complete,"sourceCommit":plan.get("sourceCommit"),"expandedTotal":expanded_total,"expandedDone":expanded_done})
     parent_pools={category:[{"id":e["id"],"parentRole":e["parentRole"],"researchScore":e["researchScore"],
-                              "newParent":e["id"] in new_parents,
+                              "newParent":e["id"] in new_parents,"category":e.get("category"),"parentSlot":e.get("parentSlot"),
                               "theoryNumber":parent_matches.get(e["id"],{}).get("theoryNumber") or first_numbers.get(e["id"]) or "旧研究理論",
                               "checkScore":parent_matches.get(e["id"],{}).get("checkScore")} for e in entries]
                   for category,entries in parent_groups.items()}
@@ -401,7 +402,7 @@ def build():
             "periods":{"researchYears":[y for y in years if research_year(y)] or research_years,
                        "validationYears":[y for y in years if validation_year(y)],
                        "validationStartYear":VALIDATION_START,"researchFixed":min([y for y in years if research_year(y)] or research_years)==2020,
-                       "categorySize":CATEGORY_SIZE,"groupSize":GROUP_SIZE,
+                       "categorySize":parent_plan.get("categorySize",category_size(current)),"groupSize":parent_plan.get("groupSize",group_size(current)),
                        "targetStartYear":extension.target_start(prod),
                        "extensionYear":extension.next_year(prod,extension.registry(ROOT)),
                        "verifiedYears":extension.ready_years(ROOT),

@@ -259,7 +259,30 @@ function renderRawRacing(d){
 
 function renderParentPools(d){
  const body=$('lab-parent-pools');body.replaceChildren();
- const groups=d.parentPools||{},roles=[['score',4],['temporal',2],['diversity',2]];
+ const groups=d.parentPools||{},nine=Number(d.round)>=184;
+ const table=body.closest('table'),head=table.tHead,cols=table.querySelector('colgroup');
+ table.classList.toggle('lab-parent-nine',nine);
+ cols.replaceChildren();const col=node('col');col.span=nine?10:9;cols.append(col);
+ head.replaceChildren();
+ const top=node('tr'),name=node('th','研究区分');if(nine)name.rowSpan=2;top.append(name);
+ for(const [label,n] of [['高評価',nine?3:4],['安定性',nine?3:2],['多様性',nine?3:2]]){const th=node('th',label);th.colSpan=n;top.append(th);}head.append(top);
+ if(nine){
+  const sub=node('tr');for(let k=0;k<3;k++)for(const label of ['理論番号','研究評価','判定評価'])sub.append(node('th',label));head.append(sub);
+  for(const [family,label] of [['selection','既存'],['index','拡張']]){
+   const entries=groups[family]||[];
+   for(let slot=0;slot<3;slot++){
+    const cells=[{t:label+(slot===2?'探索':'進化'),c:'lab-parent-category'}];
+    for(const role of ['score','temporal','diversity']){
+     const e=entries.find(x=>x.parentRole===role&&x.parentSlot===slot);
+     const expected=family+(slot===2?'-explore':'-evolve');
+     const id=node('strong',e?(e.theoryNumber||'―')+(e.category!==expected?'※':''):'―',e?.newParent?'lab-new-parent':null);
+     if(e&&e.category!==expected)id.title='生成区分：'+(RESEARCH_CATEGORY_LABELS[e.category]||'未特定');
+     cells.push({content:id},scoreText(e?.researchScore),scoreText(e?.checkScore));
+    }row(body,cells);
+   }
+  }return;
+ }
+ const roles=[['score',4],['temporal',2],['diversity',2]];
  const one=n=>Number.isFinite(n)?n.toFixed(1):'―';
  const labels=('selection' in groups||'index' in groups)?[['selection','既存理論'],['index','拡張理論']]:RESEARCH_GROUPS;
  for(const [key,label] of labels){
@@ -464,7 +487,7 @@ function render(d){
   renderHistory();chart([...(d.history||[])].sort((a,b)=>a.round-b.round));
  });
  updateSection('adoption',[d.shadow,d.comparison?.champion?.id,d.comparison?.candidates,d.comparison?.validationYears,d.production?.events],()=>renderAdoption(d));
- updateSection('parents',d.parentPools,()=>renderParentPools(d));
+ updateSection('parents',[d.round>=184,d.parentPools],()=>renderParentPools(d));
  updateSection('raw',d.rawRacing,()=>renderRawRacing(d));
  refreshActionsState();
 }

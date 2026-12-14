@@ -156,6 +156,8 @@ def prepare_round(s,days):
     same=bool(s.get("sourceCommit") and s.get("fingerprint")==fp and
               s.get("historicalFingerprint")==historical and s.get("years")==years)
     manifest=research_manifest(commit)
+    from core.policy import category_size
+    manifest["policy"]["categorySize"]=category_size(s["round"])
     return {**s,"sourceCommit":s["sourceCommit"] if same else commit,
             "fingerprint":fp,"historicalFingerprint":historical,"years":years,"sameSnapshot":same,
             "researchManifest":manifest,"startedAt":datetime.now(timezone.utc).isoformat()}
@@ -207,13 +209,15 @@ def seen_specs(s,effective=None,index_effective=None,raw_commit=None):
 
 def elite_pools(s):
     """Shared research-only parent pools, selected across both generation methods."""
-    from core.research_generation import temporal_profile, select_parents, prediction_key, better_exploration, PARENT_POOLS, VERSION as generation_version
+    from core.research_generation import temporal_profile, select_parents, select_nine_parents, prediction_key, better_exploration, PARENT_POOLS, policy_for_round, NINE_PARENT_VERSION
+    generation_version=policy_for_round(s.get("round",0))
+    nine=generation_version==NINE_PARENT_VERSION
     from core.index_score_cache import effective_model_config
     saved=load(STORE/"elite_pools.json",{}) or {}
     period_years=[y for y in s.get("years",[]) if research_year(y)] or list(DEV)
     same_period=saved.get("developmentYears",list(DEV))==period_years
     paths=[ROOT/r for r in prior_reports(s)]
-    if saved.get("version")!=4 or saved.get("generationPolicy")!=generation_version or not same_period:
+    if nine or saved.get("version")!=4 or saved.get("generationPolicy")!=generation_version or not same_period:
         paths+=list((STORE/"rounds").glob("*/report.json"))+list((STORE/"epochs").glob("*/*/report.json"))
     reports=[]
     for path in sorted(set(paths)):
@@ -259,7 +263,7 @@ def elite_pools(s):
     result={}
     for category,entries in pools.items():
         identity=(lambda spec:sha(effective_model_config(spec["config"]))) if category.startswith("index") else theory.effective_identifier
-        result[category]=select_parents(list(entries.values()),identity,ELITE_LIMIT,exploration_best=exploration[category])
+        result[category]=select_nine_parents(list(entries.values()),identity) if nine else select_parents(list(entries.values()),identity,ELITE_LIMIT,exploration_best=exploration[category])
     write(STORE/"elite_pools.json",{"version":4,"generationPolicy":generation_version,"developmentYears":period_years,"pools":result,"explorationBest":exploration})
     return result
 
@@ -284,7 +288,11 @@ def plan(s):
             controls[event["id"]]=spec
             if event.get("runtimeManifest"):control_events[event["id"]]=event
     pools=elite_pools(s)
-    from core.research_generation import VERSION as generation_version, selection_candidates, stagnation
+    from core.research_generation import policy_for_round, NINE_PARENT_VERSION, selection_candidates, stagnation
+    from core.policy import category_size, group_size
+    generation_version=policy_for_round(s["round"])
+    size=category_size(s["round"])
+    nine=generation_version==NINE_PARENT_VERSION
     recent=[load(STORE/"rounds"/str(n)/"report.json",{}) for n in range(max(109,s["round"]-8),s["round"])]
     stalls=stagnation([x for x in recent if x],RESEARCH_CATEGORIES,[y for y in s.get("years",DEV) if research_year(y)],s.get("historicalFingerprint"))
     effective_seen={theory.effective_identifier(spec) for spec in controls.values() if spec.get("grammar")==theory.VERSION}
@@ -293,34 +301,37 @@ def plan(s):
     raw_commit=s.get("researchManifest",{}).get("codeCommit") or (head() if s["round"]>=109 else None)
     seen=seen_specs(s,effective_seen,index_effective,raw_commit)|set(controls)
     unique={};categories={};origins={};lineages={}
-    batches=[("selection-evolve","inherited",CATEGORY_SIZE,pools["selection"]),
-             ("selection-explore","fresh",CATEGORY_SIZE,[])]
+    batches=[("selection-evolve","inherited",size,pools["selection"]),
+             ("selection-explore","fresh",size,[])]
     for batch,(category,origin,target,parents) in enumerate(batches):
         seeds=[e["spec"] for e in parents]
         count=0
-        for attempt in range(64):
-            generated={}
-            for spec in selection_candidates(s["round"],attempt,batch,seeds,CATEGORY_SIZE,origin,generated,stalled=stalls[category]["stalled"]):
-                key=spec_id(spec)
-                effective=theory.effective_identifier(spec)
-                if key in seen or key in unique or effective in effective_seen:continue
-                effective_seen.add(effective)
-                unique[key]=spec;categories[key]=category
-                lineages[key]=generated[key]
-                origins[key]=origin if seeds or origin=="fresh" else "bootstrap"
-                count+=1
-                if count==target:break
-            if count==target:break
-        if count!=target:raise RuntimeError("Unable to generate distinct "+category+" theories")
+        targets=[(seed,target//len(seeds)+(pos<target%len(seeds))) for pos,seed in enumerate(seeds)] if nine and seeds else [(None,target)]
+        for pos,(first_parent,quota) in enumerate(targets):
+            end=count+quota
+            for attempt in range(64):
+                generated={}
+                for spec in selection_candidates(s["round"],attempt,batch*32+pos if nine else batch,seeds,size,origin,generated,stalled=stalls[category]["stalled"],first_parent=first_parent):
+                    key=spec_id(spec)
+                    effective=theory.effective_identifier(spec)
+                    if key in seen or key in unique or effective in effective_seen:continue
+                    effective_seen.add(effective)
+                    unique[key]=spec;categories[key]=category
+                    lineages[key]=generated[key]
+                    origins[key]=origin if seeds or origin=="fresh" else "bootstrap"
+                    count+=1
+                    if count==end:break
+                if count==end:break
+            if count!=end:raise RuntimeError("Unable to generate distinct "+category+" theories for parent quota")
     result={"version":VERSION,"sourceCommit":s["sourceCommit"],
             "round":s["round"],"specs":unique,"categories":categories,"origins":origins,"lineage":lineages,
-            "generationPolicy":generation_version,"stagnation":stalls,
-            "parentEvidence":{spec_id(e["spec"]):{**{k:e.get(k) for k in ("score","snapshot","parentRole","temporal")},"parentPool":pool} for pool,entries in pools.items() for e in entries}}
+            "generationPolicy":generation_version,"categorySize":size,"groupSize":group_size(s["round"]),"stagnation":stalls,
+            "parentEvidence":{spec_id(e["spec"]):{**{k:e.get(k) for k in ("score","snapshot","parentRole","temporal","category","parentSlot")},"parentPool":pool} for pool,entries in pools.items() for e in entries}}
     if s["round"]>=109:
         from integrated_research import add_candidates
         add_candidates(result,s,raw_commit,load,parents=pools,seen=seen,effective_seen=index_effective)
-        assert len(result["specs"])==len(RESEARCH_CATEGORIES)*CATEGORY_SIZE
-        assert all(list(categories.values()).count(k)==CATEGORY_SIZE for k in RESEARCH_CATEGORIES)
+        assert len(result["specs"])==len(RESEARCH_CATEGORIES)*size
+        assert all(list(categories.values()).count(k)==size for k in RESEARCH_CATEGORIES)
     # The production comparator remains separate from the research count.
     if controls:
         result["controls"]=list(controls)

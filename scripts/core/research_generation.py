@@ -4,13 +4,18 @@ import random
 from core.research_metrics import mean_roi, totals
 
 VERSION = "shared-parents-v4"
+NINE_PARENT_VERSION = "shared-parents-v5"
+
+def policy_for_round(round_no):
+    from core.policy import NINE_PARENT_START
+    return NINE_PARENT_VERSION if round_no >= NINE_PARENT_START else VERSION
 PARENT_POOLS = ("selection", "index")
 
 def shared_parents(policy):
-    return policy in ("shared-parents-v3", VERSION)
+    return policy in ("shared-parents-v3", VERSION, NINE_PARENT_VERSION)
 
 def generalization_enabled(policy):
-    return policy in ("generalization-v2", "shared-parents-v3", VERSION)
+    return policy in ("generalization-v2", "shared-parents-v3", VERSION, NINE_PARENT_VERSION)
 STALL_WINDOW = 8
 STALL_GAIN = .25
 
@@ -194,7 +199,47 @@ def select_parents(entries, identity, limit=8, exploration_best=None):
     return selected
 
 
-def selection_candidates(round_no, attempt, batch, parents, count, origin, lineage, *, stalled=False):
+def select_nine_parents(entries, identity):
+    """Three roles, each with two evolution and one exploration slots."""
+    ranked=sorted(entries,key=lambda e:(-e["score"],e["id"],e.get("category") or ""))
+    selected=[];used=set();predictions=set()
+    def pkey(e):
+        return (e["snapshot"],e["predictionKey"]) if e.get("snapshot") and e.get("predictionKey") else None
+    def available(e):
+        return identity(e["spec"]) not in used and (pkey(e) is None or pkey(e) not in predictions)
+    def origin(e):
+        return (e.get("category") or "").rsplit("-",1)[-1]
+    def robustness(e):
+        return e["temporal"]["score"]-min(15.,e.get("neighborGap",0.))/2
+    short={}
+    for kind in ("evolve","explore"):
+        seen=set();items=[]
+        for e in ranked:
+            k=identity(e["spec"])
+            if origin(e)!=kind or k in seen:continue
+            seen.add(k);items.append(e)
+            if len(items)==64:break
+        short[kind]=items
+    for role in ("score","temporal","diversity"):
+        for slot in range(3):
+            kind="explore" if slot==2 else "evolve"
+            source=short[kind] if role=="diversity" else ranked
+            candidates=[e for e in source if origin(e)==kind and available(e) and (role!="temporal" or e.get("temporal"))]
+            if not candidates:
+                candidates=[e for e in ranked if available(e) and (role!="temporal" or e.get("temporal"))]
+            if not candidates and role=="temporal":
+                candidates=[e for e in ranked if available(e)]
+            if not candidates:continue
+            if role=="score":entry=candidates[0]
+            elif role=="temporal":entry=max(candidates,key=lambda e:(robustness(e) if e.get("temporal") else -math.inf,e["score"],e["id"]))
+            else:entry=max(candidates,key=lambda e:(min((diversity_distance(e,x) for x in selected),default=1.),e["score"],e["id"]))
+            selected.append({**entry,"parentRole":role,"parentSlot":slot})
+            used.add(identity(entry["spec"]))
+            if pkey(entry) is not None:predictions.add(pkey(entry))
+    return selected
+
+
+def selection_candidates(round_no, attempt, batch, parents, count, origin, lineage, *, stalled=False, first_parent=None):
     """Deterministic local probes, simple variants, cross-family and fresh search."""
     import theory_lab as theory
     seed = 63017 + round_no*100003 + attempt*1009 + batch*313
@@ -203,7 +248,7 @@ def selection_candidates(round_no, attempt, batch, parents, count, origin, linea
     for i in range(count*8):
         profiles=("local","breakout","structural","fusion","breakout","structural") if stalled else ("local","simple","broad","local","structural","fusion","breakout","local")
         profile = profiles[i % len(profiles)] if parents else "fresh"
-        original = parents[(i+attempt+round_no) % len(parents)] if parents else None
+        original = (first_parent if first_parent is not None else parents[(i+attempt+round_no) % len(parents)]) if parents else None
         if original is None:
             c = theory.genome({"family": rng.choice(theory.FAMILIES), "main": "balanced"})
             for key, (lo, hi) in theory.GENES.items():
@@ -286,6 +331,10 @@ def parent_for_slot(entries, round_no, slot, policy=None):
     # One slot per role each round. Rotate the parent within the role by
     # round, rather than by the moving slot index, so all four high-score
     # parents (including the exploration leader) get an opportunity.
+    if policy==NINE_PARENT_VERSION:
+        from core.policy import NINE_PARENT_START
+        target=(round_no-NINE_PARENT_START+("score","temporal","diversity").index(role))%3
+        return next((e for e in pool if e.get("parentSlot")==target),pool[target%len(pool)])
     index=round_no if policy==VERSION else round_no+slot
     return pool[index % len(pool)]
 

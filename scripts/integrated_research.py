@@ -64,13 +64,17 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None,effective_seen=
     generalized=bool(plan.get("generationPolicy"))
     breakthrough=generalization_enabled(plan.get("generationPolicy"))
     shared=shared_parents(plan.get("generationPolicy"))
+    from core.research_generation import NINE_PARENT_VERSION
+    nine=plan.get("generationPolicy")==NINE_PARENT_VERSION
+    size=plan.get("categorySize",27 if nine else CATEGORY_SIZE)
+    group=plan.get("groupSize",9 if nine else GROUP_SIZE)
     # Three models x eight policies in each index lineage. Exploration
     # alternates 1:2 and 2:1 inherited:fresh model slots (12/12 on average).
     inherited_explore=0 if shared else 1+n%2
     model_keys=set()
     for cat_no,category in enumerate(("index-evolve","index-explore")):
         elites=parents.get("index" if shared else category,[])
-        for slot in range(CATEGORY_SIZE//GROUP_SIZE):
+        for slot in range(size//group):
             inherit=category=="index-evolve" or slot<inherited_explore
             entry=(parent_for_slot(elites,n,slot,plan.get("generationPolicy")) if generalized else elites[(n+slot)%len(elites)]) if inherit and elites else None
             parent=entry["spec"] if entry else None
@@ -97,13 +101,15 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None,effective_seen=
                 model_key=lab.sha(effective_model_config(cfg))
                 if model_key in model_keys:continue
                 rng=random.Random(seed+771)
-                grid=raw.policy_grid()
+                edges=(0.,.45,.7) if nine else (0.,.2,.45,.7)
+                places=(0.,.35,.7) if nine else (0.,.35)
+                grid=[{"edge":e,"place":p,"delta":delta} for e in edges for p in places for delta in (-1,0,1)]
                 # Cover all eight edge/place pairs; vary delta, and preserve
                 # the parent's policy pair and delta when possible.
                 pp=parent.get("policy",{}) if parent else {}
                 policies=[]
-                for edge in (0.,.2,.45,.7):
-                    for place in (0.,.35):
+                for edge in edges:
+                    for place in places:
                         choices=[p for p in grid if p["edge"]==edge and p["place"]==place]
                         preferred=next((p for p in choices if p["edge"]==pp.get("edge") and p["place"]==pp.get("place") and p["delta"]==pp.get("delta")),None)
                         policy={**(preferred or rng.choice(choices)),"minWinRatio":cfg["minWinRatio"]}
@@ -114,7 +120,7 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None,effective_seen=
                 specs=[{"family":"expanded","config":cfg,"policy":p} for p in policies]
                 candidates={lab.spec_id(spec):spec for spec in specs}
                 identities={effective_index_identifier(spec) for spec in specs}
-                if len(candidates)!=GROUP_SIZE or len(identities)!=GROUP_SIZE or set(candidates)&seen or identities&effective_seen:continue
+                if len(candidates)!=group or len(identities)!=group or set(candidates)&seen or identities&effective_seen:continue
                 plan["specs"].update(candidates)
                 categories.update({k:category for k in candidates})
                 origins.update({k:("inherited" if parent else "bootstrap") if inherit else "fresh" for k in candidates})

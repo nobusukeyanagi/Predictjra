@@ -133,9 +133,10 @@ if len(sys.argv)>1:
     pools=data["parentPools"]
     assert set(pools) in ({"selection-evolve","selection-explore","index-evolve","index-explore"},{"selection","index"})
     for entries in pools.values():
-        assert len(entries)<=8
+        nine=data["round"]>=184
+        assert len(entries)<=(9 if nine else 8)
         assert all(type(e["newParent"]) is bool for e in entries)
-        assert all(sum(e["parentRole"]==role for e in entries)<=limit for role,limit in (("score",4),("temporal",2),("diversity",2)))
+        assert all(sum(e["parentRole"]==role for e in entries)<=limit for role,limit in ((("score",3),("temporal",3),("diversity",3)) if nine else (("score",4),("temporal",2),("diversity",2))))
         assert all(e["theoryNumber"] and isinstance(e["researchScore"],(int,float)) and (e["checkScore"] is None or isinstance(e["checkScore"],(int,float))) for e in entries)
     assert "research" not in data["rawRacing"]
     coverage=data["rawRacing"]["coverage"]
