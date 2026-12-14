@@ -130,6 +130,10 @@ def cached_pair(archive,rid,ds,require_complete=False):
         print("LOCAL PAIR REJECTED",rid,str(exc)[:160],flush=True)
         return None
 
+def acquisition_finished(status,year):
+    """Acquisition aims at full coverage; activation retains its separate 98% gate."""
+    return status["acquired"]==status["complete"]==period.COUNTS[year]
+
 def acquire(year,minutes=20,max_web=100,archive=None):
     import build_history_cache as facts
     import raw_racing_data as raw
@@ -157,7 +161,7 @@ def acquire(year,minutes=20,max_web=100,archive=None):
         if calendar is None:return False
         save(calendar_path,calendar)
     status,gaps=acquisition_status(year)
-    if status["acquired"]==period.COUNTS[year] and status["rate"]>=period.COVERAGE_THRESHOLD:return True
+    if acquisition_finished(status,year):return True
     # Independent official source; no need to wait for the old source's retry window.
     if any(kind=="partial" for _,_,kind in gaps):
         try:
@@ -167,7 +171,7 @@ def acquire(year,minutes=20,max_web=100,archive=None):
         except Exception as exc:
             print("OFFICIAL BACKFILL",year,repr(exc),flush=True)
             status,gaps=acquisition_status(year)
-    if status["acquired"]==period.COUNTS[year] and status["rate"]>=period.COVERAGE_THRESHOLD:return True
+    if acquisition_finished(status,year):return True
     budget=max_web
     for ds,rid,kind in sorted(gaps,key=lambda x:(x[2]=="partial",x[0],x[1])):
         if budget<=0 or time.monotonic()>=end:break

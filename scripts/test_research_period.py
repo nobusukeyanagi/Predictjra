@@ -82,3 +82,12 @@ with TemporaryDirectory() as tmp:
     maintenance.write_text(json.dumps({"pauseAfterRound":200}))
     assert not p.activation_deferred(root)
 print("PASS independent acquisition and explicit period activation hold")
+
+# Meeting the activation threshold must not stop the acquisition of missing fields.
+assert not e.acquisition_finished({"acquired":3456,"complete":3404,"rate":3404/3456},2021)
+assert not e.acquisition_finished({"acquired":3455,"complete":3455,"rate":3455/3456},2020)
+assert e.acquisition_finished({"acquired":3456,"complete":3456,"rate":1.0},2021)
+# The two early exits in acquire must both use the acquisition goal, not the gate.
+import inspect
+assert inspect.getsource(e.acquire).count("if acquisition_finished(status,year):return True")==2
+print("PASS continue collection beyond activation threshold")
