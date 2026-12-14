@@ -181,3 +181,35 @@ for cat in ("index-evolve","index-explore"):
     for config in configs:
         assert {(v["policy"]["edge"],v["policy"]["place"]) for v in specs if lab.sha(v["config"])==config}=={(e,p) for e in (0.,.45,.7) for p in (0.,.35,.7)}
 print("PASS R184 six models and nine policies each")
+
+# Public R189: keep the untouched component exactly equal to the parent.
+from core.policy import SPLIT_INDEX_EVOLUTION_START
+from core.index_score_cache import effective_model_config
+assert SPLIT_INDEX_EVOLUTION_START == 297
+for round_no in (SPLIT_INDEX_EVOLUTION_START-1, SPLIT_INDEX_EVOLUTION_START, SPLIT_INDEX_EVOLUTION_START+1):
+    split={"specs":{}, "generationPolicy":NINE_PARENT_VERSION, "categorySize":27, "groupSize":9}
+    add_candidates(split,{"round":round_no},"raw-frozen",lambda *args:{},parents={"index":[entry]})
+    assert len(split["specs"])==54
+    assert len({effective_index_identifier(v) for v in split["specs"].values()})==54
+    evolved=[(v,split["lineage"][k]) for k,v in split["specs"].items() if split["categories"][k]=="index-evolve"]
+    assert len(evolved)==27
+    if round_no < SPLIT_INDEX_EVOLUTION_START:
+        assert all(l["generationProfile"] not in ("selection-only","index-only","joint") for _,l in evolved)
+        continue
+    for mode in ("selection-only","index-only","joint"):
+        group=[v for v,l in evolved if l["generationProfile"]==mode]
+        assert len(group)==9
+        for v in group:
+            assert (effective_model_config(v["config"])==effective_model_config(parent)) == (mode=="selection-only")
+            assert (v["policy"]==entry["spec"]["policy"]) == (mode=="index-only")
+            if mode=="selection-only":
+                assert v["config"]==parent
+        assert len({lab.sha(effective_model_config(v["config"])) for v in group})==(9 if mode=="index-only" else 1)
+    assert sum(c=="index-explore" for c in split["categories"].values())==27
+    retry={"specs":{}, "generationPolicy":NINE_PARENT_VERSION, "categorySize":27, "groupSize":9}
+    add_candidates(retry,{"round":round_no},"raw-frozen",lambda *args:{},parents={"index":[entry]})
+    assert split==retry
+    bootstrap={"specs":{}, "generationPolicy":NINE_PARENT_VERSION, "categorySize":27, "groupSize":9}
+    add_candidates(bootstrap,{"round":round_no},"raw-frozen",lambda *args:{})
+    assert len(bootstrap["specs"])==54
+print("PASS R189 separated expanded evolution, exact inheritance, deterministic generation and bootstrap")

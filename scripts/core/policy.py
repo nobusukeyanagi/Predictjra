@@ -19,6 +19,7 @@ CATEGORY_SIZE = 24
 GROUP_SIZE = 8
 ELITE_LIMIT = 8
 NINE_PARENT_START = 292  # Public R184
+SPLIT_INDEX_EVOLUTION_START = 297  # Public R189
 
 def category_size(round_no):
     return 27 if round_no >= NINE_PARENT_START else CATEGORY_SIZE

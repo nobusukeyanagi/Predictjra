@@ -3,7 +3,7 @@ from collections import defaultdict
 import gzip,json,subprocess
 from pathlib import Path
 from time import perf_counter
-from core.policy import CATEGORY_SIZE, GROUP_SIZE
+from core.policy import CATEGORY_SIZE, GROUP_SIZE, SPLIT_INDEX_EVOLUTION_START
 from core.index_score_cache import effective_model_config, effective_index_identifier
 
 def evolve_config(parent,seed,profile=None):
@@ -46,6 +46,101 @@ def evolve_config(parent,seed,profile=None):
         key=rng.choice(keys);cfg[key]=rng.choice([v for v in choices[key] if v!=cfg[key]])
     return cfg
 
+def evolve_policy(parent, seed):
+    """Mutate selection only, independently of the learned model settings."""
+    import copy, random
+    rng = random.Random(seed)
+    policy = copy.deepcopy(parent)
+    policy.setdefault("edge", 0.)
+    policy.setdefault("place", 0.)
+    policy.setdefault("delta", 0)
+    policy.setdefault("minWinRatio", .45)
+    keys = ("edge", "place", "delta", "minWinRatio", "structure")
+    for key in rng.sample(keys, 1 if rng.random() < .65 else 2):
+        if key == "structure":
+            structure = rng.choice([s for s in (None, "race-switch", "portfolio", "additive") if s != policy.get(key)])
+            policy.pop("portfolioMix", None)
+            if structure is None:
+                policy.pop(key, None)
+            else:
+                policy[key] = structure
+                if structure == "portfolio":
+                    policy["portfolioMix"] = rng.choice((.35, .45, .55, .65, .75, .85))
+        else:
+            values = {"edge": [i/20 for i in range(21)],
+                      "place": [i/20 for i in range(21)],
+                      "delta": [-2, -1, 0, 1, 2],
+                      "minWinRatio": [i/20 for i in range(4, 19)]}[key]
+            policy[key] = rng.choice([v for v in values if v != policy[key]])
+    return policy
+
+
+def split_index_evolution(plan, n, elites, seen, effective_seen, model_keys):
+    """R189+: nine selection-only, nine model-only, nine joint mutations."""
+    import copy
+    import raw_racing_research as raw
+    import continuous_lab as lab
+    from core.research_generation import parent_for_slot
+    modes = ("selection-only", "index-only", "joint")
+    profiles = ("local", "adaptive", "simple", "fusion", "algorithm", "breakout")
+    for slot, mode in enumerate(modes):
+        entry = parent_for_slot(elites, n, slot, plan.get("generationPolicy"))
+        if entry:
+            parent = entry["spec"]
+        else:
+            cfg = raw.configuration(n*1009+slot*10007+3)
+            parent = {"family":"expanded", "config":cfg,
+                      "policy":{"edge":.45, "place":.35, "delta":0, "minWinRatio":cfg["minWinRatio"]}}
+        parent_cfg, parent_policy = parent["config"], parent["policy"]
+        parent_model = lab.sha(effective_model_config(parent_cfg))
+        parent_identity = effective_index_identifier(parent)
+        joint_cfg = None
+        count = 0
+        for attempt in range(4096):
+            seed = n*1000003 + slot*100003 + attempt*17
+            profile = profiles[attempt % len(profiles)]
+            if mode == "selection-only":
+                cfg = copy.deepcopy(parent_cfg)
+            elif mode == "joint" and joint_cfg is not None:
+                cfg = joint_cfg
+            else:
+                cfg = evolve_config(parent_cfg, seed, profile)
+                # Class is part of the model, never a selection-only change.
+                if attempt % 5 == 4:
+                    cfg["raceClassMode"] = ("current", "transition")[attempt % 2]
+            model = lab.sha(effective_model_config(cfg))
+            if mode != "selection-only" and (model == parent_model or
+                    (model in model_keys and not (mode == "joint" and joint_cfg is not None))):
+                continue
+            policy = copy.deepcopy(parent_policy) if mode == "index-only" else evolve_policy(parent_policy, seed+771)
+            if mode != "index-only" and policy == parent_policy:
+                continue
+            spec = {"family":"expanded", "config":cfg, "policy":policy}
+            key, identity = lab.spec_id(spec), effective_index_identifier(spec)
+            if key in seen or identity in effective_seen or identity == parent_identity:
+                continue
+            if mode == "joint" and joint_cfg is None:
+                joint_cfg = cfg
+            plan["specs"][key] = spec
+            plan["categories"][key] = "index-evolve"
+            plan["origins"][key] = "inherited" if entry else "bootstrap"
+            plan["lineage"][key] = {
+                "parentIds": [lab.spec_id(parent)] if entry else [],
+                "generationSeed": seed,
+                "changesFromParent": lab.theory.changes_from(parent,spec) if entry else {},
+                "generationProfile": mode,
+                "localPerturbation": bool(entry and mode == "index-only" and
+                    len(lab.theory.changes_from(parent_cfg,cfg)) == 1)}
+            seen.add(key)
+            effective_seen.add(identity)
+            model_keys.add(model)
+            count += 1
+            if count == 9:
+                break
+        if count != 9:
+            raise RuntimeError("Unable to generate nine distinct expanded " + mode + " theories")
+
+
 def add_candidates(plan,state,commit,load,parents=None,seen=None,effective_seen=None):
     import random
     import raw_racing_research as raw
@@ -74,6 +169,9 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None,effective_seen=
     model_keys=set()
     for cat_no,category in enumerate(("index-evolve","index-explore")):
         elites=parents.get("index" if shared else category,[])
+        if nine and n >= SPLIT_INDEX_EVOLUTION_START and category == "index-evolve":
+            split_index_evolution(plan,n,elites,seen,effective_seen,model_keys)
+            continue
         for slot in range(size//group):
             inherit=category=="index-evolve" or slot<inherited_explore
             entry=(parent_for_slot(elites,n,slot,plan.get("generationPolicy")) if generalized else elites[(n+slot)%len(elites)]) if inherit and elites else None
