@@ -312,6 +312,8 @@ function paintRoundTime(d,now=Date.now()){
  const track=$('lab-rounds'),note=$('lab-round-time'),timing=d?.roundTiming;
  if(!track||!note)return;
  const average=timing?.averageSeconds,enabled=timing?.round===d?.round&&timing.sampleCount===10&&Number.isFinite(average)&&average>0;
+ const animate=enabled&&track.classList.contains('lab-time-progress')&&roundClock.round===d.round&&roundClock.startedAt===timing.startedAt;
+ track.classList.toggle('lab-time-animate',animate);
  track.classList.toggle('lab-time-progress',enabled);
  note.hidden=!enabled;
  if(!enabled){track.style.removeProperty('--round-progress');track.removeAttribute('aria-description');return;}
@@ -320,11 +322,6 @@ function paintRoundTime(d,now=Date.now()){
   roundClock={round:d.round,startedAt:timing.startedAt,elapsed:0};
   const checkpoint=Date.parse(d.checkpointAt||'');
   if(valid&&Number.isFinite(checkpoint))roundClock.elapsed=Math.max(0,(Math.min(checkpoint,now)-start)/1000);
-  track.style.transition='none';
-  track.style.setProperty('--round-progress','0%');
-  // Force the zero-width state before the new round animates forward.
-  void track.offsetWidth;
-  track.style.removeProperty('transition');
  }
  const complete=Boolean(d.rounds?.find(r=>r.round===d.round)?.adoptionComplete);
  if(valid&&researchAlive(d)&&!complete)roundClock.elapsed=Math.max(0,(now-start)/1000);
