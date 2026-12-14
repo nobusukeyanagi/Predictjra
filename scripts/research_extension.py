@@ -284,7 +284,34 @@ def discover_prior_horses(minutes=20,max_web=300):
     save(error_path,errors)
     print("PRIOR HORSES",len(set(checked)&set(horses)),len(horses),flush=True)
 
-def acquire_prior_results(minutes=20,max_web=300,archive=None):
+# Split by complete race day so workers never modify the same pair file.
+PRIOR_RESULT_SHARDS=2
+
+def prior_result_shard(ds):
+    return date.fromisoformat(ds).toordinal()%PRIOR_RESULT_SHARDS
+
+def prior_race_error_path(folder,shard):
+    return folder/f"race_errors_shard_{shard}.json"
+
+def prepare_prior_result_shards(folder,expected):
+    """One-time migration of retry records, before starting any writer."""
+    previous=prior_errors(folder,"race")
+    for shard in range(PRIOR_RESULT_SHARDS):
+        path=prior_race_error_path(folder,shard)
+        if not path.exists():
+            save(path,{rid:err for rid,err in previous.items()
+                       if rid in expected and prior_result_shard(expected[rid])==shard})
+
+def merge_prior_result_errors(folder):
+    """Only the coordinator writes the combined diagnostic file."""
+    errors={}
+    for shard in range(PRIOR_RESULT_SHARDS):
+        part=period.load(prior_race_error_path(folder,shard),{})
+        if set(errors)&set(part):raise ValueError("overlapping prior race error shards")
+        errors.update(part)
+    save(folder/"race_errors.json",errors)
+
+def acquire_prior_results(minutes=20,max_web=300,archive=None,shard=None):
     import build_history_cache as facts
     import raw_racing_data as raw
     folder=BASE/"prior"
@@ -292,8 +319,13 @@ def acquire_prior_results(minutes=20,max_web=300,archive=None):
     horses=prior_horses()
     checked=period.load(folder/"horses.json",{})
     expected=prior_expected(horses,checked)
-    error_path=folder/"race_errors.json"
-    errors=prior_errors(folder,"race")
+    if shard is None:
+        error_path=folder/"race_errors.json"
+        errors=prior_errors(folder,"race")
+    else:
+        error_path=prior_race_error_path(folder,shard)
+        errors=period.load(error_path,{})
+        expected={rid:ds for rid,ds in expected.items() if prior_result_shard(ds)==shard}
     budget=max_web
     day_cache={}
     for rid,ds in sorted(expected.items(),key=lambda kv:(kv[1],kv[0])):
@@ -316,10 +348,12 @@ def acquire_prior_results(minutes=20,max_web=300,archive=None):
             if not any(r.get("horse_id") in horses for r in rows.values()):raise ValueError("prior race not linked to a 2020 runner")
             pairs[rid]={"result":result.to_csv(index=False),"payout":payout.to_csv(index=False),"source":url}
             save(folder/"pairs"/(ds+".json"),pairs)
-            errors.pop(rid,None)
+            if rid in errors:
+                errors.pop(rid,None)
+                save(error_path,errors)
         except Exception as exc:record_error(error_path,errors,rid,exc)
     save(error_path,errors)
-    print("PRIOR RESULTS",sum(len(v) for v in day_cache.values()),"checked targets",len(expected),flush=True)
+    print("PRIOR RESULTS",sum(len(v) for v in day_cache.values()),"checked targets",len(expected),"shard",shard,flush=True)
 
 def prior_status():
     """The coordinator calculates coverage from the latest atomic checkpoints."""
@@ -341,17 +375,30 @@ def prior_status():
 
 def prior_history(minutes=20,max_web=300):
     discover_prior_horses(minutes,max_web)
-    acquire_prior_results(minutes,max_web)
+    folder=BASE/"prior"
+    expected=prior_expected(prior_horses(),period.load(folder/"horses.json",{}))
+    prepare_prior_result_shards(folder,expected)
+    for shard in range(PRIOR_RESULT_SHARDS):
+        acquire_prior_results(minutes,max_web//PRIOR_RESULT_SHARDS+(shard<max_web%PRIOR_RESULT_SHARDS),shard=shard)
+    merge_prior_result_errors(folder)
     return prior_status()
 
 def collect_parallel(years,minutes,max_web,archive=None):
     """Use separate processes, HTTP sessions and error checkpoints; one writer per shard."""
     tasks={}
     failed=[]
-    with ProcessPoolExecutor(max_workers=4,mp_context=multiprocessing.get_context("spawn")) as pool:
+    folder=BASE/"prior"
+    horses=prior_horses()
+    expected=prior_expected(horses,period.load(folder/"horses.json",{}))
+    prepare_prior_result_shards(folder,expected)
+    # Keep the same total request budget, per-source retry interval and
+    # validation. Two disjoint result workers make use of idle year workers.
+    with ProcessPoolExecutor(max_workers=3+PRIOR_RESULT_SHARDS,mp_context=multiprocessing.get_context("spawn")) as pool:
         for year in years:tasks[pool.submit(acquire,year,minutes,max_web,archive)]=str(year)
         tasks[pool.submit(discover_prior_horses,minutes,max_web)]="prior-horses"
-        tasks[pool.submit(acquire_prior_results,minutes,max_web,archive)]="prior-results"
+        for shard in range(PRIOR_RESULT_SHARDS):
+            budget=max_web//PRIOR_RESULT_SHARDS+(shard<max_web%PRIOR_RESULT_SHARDS)
+            tasks[pool.submit(acquire_prior_results,minutes,budget,archive,shard)]=f"prior-results-{shard}"
         for future in as_completed(tasks):
             label=tasks[future]
             try:
@@ -360,6 +407,7 @@ def collect_parallel(years,minutes,max_web,archive=None):
             except Exception as exc:
                 print("EXTENSION WORKER FAILED",label,repr(exc),flush=True)
                 failed.append(label)
+    merge_prior_result_errors(folder)
     return failed
 
 def rebuild(year):

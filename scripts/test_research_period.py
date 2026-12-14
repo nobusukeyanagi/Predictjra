@@ -50,3 +50,21 @@ assert "--minutes 25 --max-web 600" in workflow
 assert "steps.save.outputs.progress == 'true'" in workflow and "gh workflow run research-extension.yml --ref main" in workflow
 assert "gh workflow run production-replay.yml --ref main" in workflow
 print("PASS independent extension worker checkpoints and conditional continuation")
+
+# Prior result workers own disjoint dates and persist separate retry records.
+from research_extension import prior_result_shard, prepare_prior_result_shards, merge_prior_result_errors, prior_race_error_path
+with TemporaryDirectory() as tmp:
+    folder=Path(tmp)
+    days={"201901010101":"2019-01-05","201901010201":"2019-01-06"}
+    keys=list(days)
+    assert prior_result_shard(days[keys[0]])!=prior_result_shard(days[keys[1]])
+    original={k:{"at":"fixture","error":"fixture"} for k in keys}
+    e.save(folder/"race_errors.json",original)
+    prepare_prior_result_shards(folder,days)
+    for k in keys:
+        assert e.period.load(prior_race_error_path(folder,prior_result_shard(days[k])),{})=={k:original[k]}
+    e.save(prior_race_error_path(folder,prior_result_shard(days[keys[0]])),{})
+    prepare_prior_result_shards(folder,days)
+    merge_prior_result_errors(folder)
+    assert e.period.load(folder/"race_errors.json",{})=={keys[1]:original[keys[1]]}
+print("PASS disjoint prior race day shards and resumable retry checkpoints")

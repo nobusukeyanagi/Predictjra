@@ -38,7 +38,7 @@ jobs:
           pip install -r requirements.txt
           python scripts/test_research_period.py
           python scripts/test_build_history_cache_backfill.py
-      - name: Acquire both years and pre-2020 histories in four independent workers
+      - name: Acquire both years and pre-2020 histories in five independent workers
         if: steps.target.outputs.year != ''
         env:
           YEAR: ${{ steps.target.outputs.year }}
