@@ -12,6 +12,9 @@ on:
       - 'scripts/jra_live_fallback.py'
       - 'scripts/recover_missing_weekend.py'
       - 'scripts/progressive_live_update.py'
+      - 'scripts/recover_missing_predictions.py'
+      - 'scripts/recover_results.py'
+      - 'scripts/test_recover_missing_predictions.py'
       - 'scripts/test_update_races_safety.py'
       - 'scripts/update_races.py'
       - 'scripts/update_races_v2.py'
@@ -141,6 +144,7 @@ jobs:
           python scripts/test_frame_colors.py
           # Reject incorrect results per race; progressive mode retains unresolved rows.
           python scripts/test_update_races_safety.py
+          python scripts/test_recover_missing_predictions.py
           # A genuine no-race day must exit cleanly without weakening fail-closed behavior.
           python scripts/test_update_races_no_race.py
           python scripts/test_v55_returns_display.py

@@ -13,7 +13,7 @@ from race_grade_backfill import stored, known, verified_grade, compare_grade
 RACE_FIELDS = (
     "raceId", "horseCount", "horseNames", "horseFrames", "venue", "raceNo",
     "raceName", "raceGrade", "grade", "classHint", "raceClass", "danger", "prediction", "result", "predictionDisabledReason",
-    "predictionDisabled", "status",
+    "predictionDisabled", "status", "predictionRecovery",
 )
 
 def omit_redundant_frames(race, detail=None):

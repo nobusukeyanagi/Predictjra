@@ -8,6 +8,8 @@ from pathlib import Path
 import update_races as legacy
 import update_races_v2 as updater
 from recover_results import pending_days
+from recover_missing_predictions import needs_prediction, recover_day
+import raw_racing_data as raw
 
 def discover(target):
     ids, source = legacy.discover_race_ids(target)
@@ -35,7 +37,7 @@ def targets(data, mode, explicit, now):
     recent=[today,today+timedelta(days=1),today-timedelta(days=1),today-timedelta(days=2),today-timedelta(days=3)]
     state=legacy.DATA_PATH.parent/"result_recovery.json"
     attempts=json.loads(state.read_text()).get("attempts",{}) if state.exists() else {}
-    older=[date.fromisoformat(d) for d in pending_days(data,today-timedelta(days=1),attempts)]
+    older=[date.fromisoformat(d) for d in pending_days(data,today-timedelta(days=1),attempts,predictions=True)]
     return list(dict.fromkeys(recent+older[:3]+([explicit] if explicit else [])))
 
 def run(mode, explicit, phase, state_path, diagnostics):
@@ -48,9 +50,20 @@ def run(mode, explicit, phase, state_path, diagnostics):
         for target in targets(data,mode,explicit,now):
             try:
                 day=legacy.find_day(data,target,create=False)
-                if target<now.date() and day and day.get("scheduleVerified") and day.get("races") and all(r.get("result") for r in day["races"]):
-                    continue
-                ids,source=discover(target)
+                if target<now.date() and day and day.get("races") and all(r.get("result") for r in day["races"]):
+                    if any(needs_prediction(r) for r in day["races"]):
+                        state[target.isoformat()]={"ids":[r["raceId"] for r in day["races"]],"source":"stored-results"}
+                    if day.get("scheduleVerified") or target.isoformat() in state:continue
+                try:
+                    ids,source=discover(target)
+                except Exception:
+                    if not day and not target<now.date():raise
+                    ids,source=[],"stored-results"
+                if target<now.date():
+                    records=raw.read_day(target.isoformat())
+                    known=[rid for rid,record in records.items() if record.get("sources") and record.get("rows") and all(r.get("race_id")==rid and r.get("date")==target.isoformat() for r in record["rows"].values())]
+                    ids=list(dict.fromkeys(ids+known))
+                    if known and source=="stored-results":source="verified-raw-calendar"
                 # Never erase known races when a later source gives a partial list.
                 ids=[rid for rid in dict.fromkeys(ids+[r["raceId"] for r in (day or {}).get("races",[])]) if rid not in set((day or {}).get("cancelledRaceIds",[]))]
                 n=seed(data,target,ids,source)
@@ -94,10 +107,18 @@ def run(mode, explicit, phase, state_path, diagnostics):
                     continue
                 n=updater.prepare_day(data,target,diag,progressive=True,discovery=(info["ids"],info["source"]))
             elif target<now.date() or (target==now.date() and now.hour>=19):
-                if all(r.get("result") for r in day["races"]):
+                if all(r.get("result") for r in day["races"]) and not any(needs_prediction(r) for r in day["races"]):
                     continue
                 attempted_results=True
-                n=updater.result_day(data,target,diag,progressive=True)
+                n=0
+                if not all(r.get("result") for r in day["races"]):
+                    n=updater.result_day(data,target,diag,progressive=True)
+                    if n:legacy.save_data(data)
+                n+=recover_day(data,day,diag)
+                unresolved=[r["raceId"] for r in day["races"] if needs_prediction(r)]
+                if unresolved:
+                    diag["missingRaceIds"]=unresolved
+                    diag["partial"]=True
             else:
                 continue
             if n:
@@ -113,7 +134,7 @@ def run(mode, explicit, phase, state_path, diagnostics):
         reports.append(diag)
     if attempted_results:
         cutoff=datetime.now(legacy.JST).date()
-        recovery.update(pendingDates=pending_days(data,cutoff,attempts),cutoff=cutoff.isoformat())
+        recovery.update(pendingDates=pending_days(data,cutoff,attempts,predictions=True),cutoff=cutoff.isoformat())
         recovery_path.write_text(json.dumps(recovery,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     updater.write_diagnostics(diagnostics,{"success":True,"publishBlocked":False,"phase":"enrich","changedRaces":changed,
             "partial":any(r.get("partial") or not r.get("success") for r in reports),"dates":reports})

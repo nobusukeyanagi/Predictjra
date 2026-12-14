@@ -32,14 +32,16 @@ def needs_result(race):
     return False
 
 
-def pending_days(data, cutoff, attempts, start=START):
+def pending_days(data, cutoff, attempts, start=START, *, predictions=False):
     pending = []
+    if predictions:
+        from recover_missing_predictions import needs_prediction
     for day in data.get("days", []):
         try:
             target = date.fromisoformat(day["date"])
         except (ValueError, KeyError):
             continue
-        if start <= target <= cutoff and any(needs_result(r) for r in day.get("races", [])):
+        if start <= target <= cutoff and any(needs_result(r) or (predictions and needs_prediction(r)) for r in day.get("races", [])):
             pending.append(target.isoformat())
     return sorted(set(pending), key=lambda d: (attempts.get(d, {}).get("lastAttempt", ""), d))
 

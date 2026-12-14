@@ -269,7 +269,8 @@ function renderRaceTable(day) {
     </tr>`;
   }).join('');
 
-  return `      <div class="table-scroll">
+  const recovered=races.filter(r=>r.predictionRecovery?.originallyPublished===false&&r.prediction).length;
+  return `      ${recovered ? `<p class="recovery-note">事前予想未公開の${recovered}レースは事後に再構築した予想です。</p>` : ''}<div class="table-scroll">
         <table class="race-table">
           <thead>
             <tr class="column-row"><th>レース</th><th>クラス</th><th>本命</th><th>対抗</th><th>相手</th><th>結果</th><th>判定</th><th>単勝</th><th>三連単</th></tr>
