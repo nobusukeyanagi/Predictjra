@@ -125,6 +125,8 @@
 
 .lab-policy-intro{font-weight:600}
 .lab-policy-deflist{margin:8px 0}
+/* Subheadings within a prose heading, aligned with their descriptions. */
+.lab-policy-deflist.lab-policy-nested{margin-inline-start:1em}
 .lab-policy-deflist dt{font-weight:700;color:var(--ink)}
 .lab-policy-deflist dd{margin:0;min-width:0}
 .lab-policy-deflist dd+dt{margin-top:8px}
