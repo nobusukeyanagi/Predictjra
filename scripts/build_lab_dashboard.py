@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 import argparse, json, subprocess, math, re, os
 from urllib.request import Request, urlopen
 from urllib.parse import urlencode
+from statistics import median
 from core.policy import BASE_RESEARCH_YEARS, VALIDATION_START, LIVE_HISTORY_START, GROUP_SIZE, CATEGORY_SIZE, RESEARCH_CATEGORIES, research_year, validation_year
 from core.json_io import read_json
 from core.schema_versions import DASHBOARD_VERSION
@@ -88,6 +89,27 @@ def compact(c,number=None):
             "gate":c.get("gate"),"development":totals(c.get("development")),
             "check":totals(c.get("check")),
             "yearly":{str(y):totals(t) for y,t in c.get("yearly",{}).items()}}
+
+def category_check_medians(report,plan):
+    """Compute medians from the actual round's validation results, never infer legacy categories."""
+    groups={category:[] for category in RESEARCH_CATEGORIES}
+    categories=plan.get("categories") or {}
+    controls=set(plan.get("controls",[]))
+    check_years=[str(y) for y in report.get("checkYears",[])]
+    seen=set()
+    for item in report.get("ranked") or []:
+        key=item["id"]
+        category=item.get("category") or categories.get(key)
+        if key in controls or key in seen or category not in groups:
+            continue
+        seen.add(key)
+        records=item.get("yearly",{})
+        score=total_score({"yearly":{y:totals(records.get(y)) for y in check_years}})
+        groups[category].append(score)
+    # A category with an incomplete result must not appear as a complete median.
+    return {category:median(scores) if scores and all(v is not None and math.isfinite(v) for v in scores)
+            and (not categories or len(scores)==sum(c==category and k not in controls for k,c in categories.items()))
+            else None for category,scores in groups.items()}
 
 def baselines(report,round_path=None):
     if not report:return {}
@@ -266,6 +288,7 @@ def build():
                     first_compact["totalScore"]=total_score(first_compact,base)
             history.append({"round":public_round(number),"candidateCount":report.get("candidateCount"),
                             "champion":first_compact,"sourceCommit":report.get("sourceCommit"),
+                            "categoryCheckMedians":category_check_medians(report,plan),
                             "adoptionStatus":decision.get("status") if first_compact and decision.get("id")==first_compact["id"] else None})
         if number==current:
             decision=load(gate_root/"decisions"/f"{number}.json",{})

@@ -5,7 +5,8 @@ import sys
 from pathlib import Path
 from build_lab_dashboard import public_round, public_theory_label, theory_numbers, round_number, STORE, current_parent_evidence, match_parent_record
 
-from build_lab_dashboard import recent_round_durations
+from build_lab_dashboard import recent_round_durations, category_check_medians
+from core.policy import RESEARCH_CATEGORIES
 from datetime import datetime, timezone, timedelta
 def timing_commit(message, seconds):
     return {"commit":{"message":message,"author":{"date":(datetime(2026,12,14,tzinfo=timezone.utc)+timedelta(seconds=seconds)).isoformat()}}}
@@ -18,6 +19,20 @@ timings.append(timing_commit(starts,12000))
 assert recent_round_durations(timings[::-1])==list(range(102,112))
 assert recent_round_durations([timing_commit(ends,10)])==[]
 assert recent_round_durations([timing_commit(ends,30),timing_commit(starts,20),timing_commit(starts,10)])==[20]
+# Medians use each theory's stake-weighted validation score; old rounds have no categories.
+def validation_record(key,value,category=None):
+    row={"id":key,"yearly":{"2024":{"win":99999,"tri":99999,"winStake":100,"triStake":100},
+        "2025":{"win":value,"tri":value,"winStake":100,"triStake":100},
+        "2026":{"win":value*3,"tri":value*3,"winStake":300,"triStake":300}}}
+    if category:row["category"]=category
+    return row
+group=RESEARCH_CATEGORIES[0]
+report={"checkYears":[2025,2026],"ranked":[validation_record("a",20,group),validation_record("b",80),validation_record("c",1000,group)]}
+plan={"categories":{"a":group,"b":group,"c":group},"controls":["c"]}
+medians=category_check_medians(report,plan)
+assert medians[group]==50 and all(medians[k] is None for k in RESEARCH_CATEGORIES[1:])
+assert all(v is None for v in category_check_medians({"checkYears":[2025],"ranked":[validation_record("a",100)]},{}).values())
+assert category_check_medians(report,{"categories":{**plan["categories"],"missing":group},"controls":["c"]})[group] is None
 assert public_round(108) is None
 assert public_round(109)==1 and public_round(110)==2 and public_round(179)==71
 assert public_round(None) is None
@@ -94,6 +109,16 @@ if len(sys.argv)>1:
     assert data["candidateEvaluations"]==sum(h["candidateCount"] for h in history)
     for item in history:
         assert re.fullmatch(r"R"+str(item["round"])+r"-\d+",item["champion"]["theoryNumber"])
+        values=item["categoryCheckMedians"]
+        assert set(values)==set(RESEARCH_CATEGORIES)
+        assert all(v is None or isinstance(v,(int,float)) for v in values.values())
+        if item["round"]<16:assert all(v is None for v in values.values())
+        if item["round"] in (1,16,history[-1]["round"]):
+            rp=STORE/"rounds"/str(item["round"]+108)
+            report=json.loads((rp/"report.json").read_text())
+            plan=json.loads((rp/"plan.json").read_text())
+            assert values==category_check_medians(report,plan)
+            if item["round"]>=16:assert all(v is not None for v in values.values())
     for item in data["rounds"]:
         assert item["round"]==data["round"]
     comparison=data["comparison"]

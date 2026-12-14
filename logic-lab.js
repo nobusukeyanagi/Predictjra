@@ -275,7 +275,15 @@ function renderParentPools(d){
  }
 }
 function renderHistory(){
- const hb=$('lab-history');hb.replaceChildren();const hist=[...(data?.history||[])].sort((a,b)=>b.round-a.round),more=$('lab-history-more');if(!hist.length)empty(hb,9,'継続研究の集計待ち');else hist.slice(0,showAllHistory?hist.length:3).forEach(h=>{const adopted=['promoted','adopted'].includes(h.adoptionStatus);row(hb,[h.round,fmt(h.candidateCount),h.champion?.theoryNumber||'―',pct(overallROI(Object.keys(h.champion?.yearly||{}),h.champion?.yearly,'win')),pct(overallROI(Object.keys(h.champion?.yearly||{}),h.champion?.yearly,'tri')),scoreText(h.champion?.score),scoreText(periodScore(Object.keys(h.champion?.yearly||{}).filter(y=>isValidationYear(y,data)),h.champion?.yearly)),scoreText(h.champion?.totalScore),adopted?'採用':['not_qualified','implementation_pending','previously_adopted'].includes(h.adoptionStatus)?'不採用':['pending','comparison_pending'].includes(h.adoptionStatus)?'保留':'未判定'],adopted?'lab-history-adopted':null);});
+ const hb=$('lab-history');hb.replaceChildren();
+ const hist=[...(data?.history||[])].sort((a,b)=>b.round-a.round),more=$('lab-history-more');
+ if(!hist.length)empty(hb,9,'継続研究の集計待ち');
+ else hist.slice(0,showAllHistory?hist.length:3).forEach(h=>{
+  const adopted=['promoted','adopted'].includes(h.adoptionStatus);
+  const decision=adopted?'採用':['not_qualified','implementation_pending','previously_adopted'].includes(h.adoptionStatus)?'不採用':['pending','comparison_pending'].includes(h.adoptionStatus)?'保留':'未判定';
+  const champion=h.champion,check=periodScore(Object.keys(champion?.yearly||{}).filter(y=>isValidationYear(y,data)),champion?.yearly);
+  row(hb,[champion?.theoryNumber||'―',decision,scoreText(champion?.score),scoreText(check),scoreText(champion?.totalScore),...RESEARCH_GROUPS.map(([key])=>scoreText(h.categoryCheckMedians?.[key]))],adopted?'lab-history-adopted':null);
+ });
  more.hidden=hist.length<=3;more.textContent=showAllHistory?'最新3件のみ表示':'すべて表示（'+hist.length+'件）';more.setAttribute('aria-expanded',String(showAllHistory&&hist.length>3));
 }
 // Public Actions status is independent of the last published research checkpoint.
