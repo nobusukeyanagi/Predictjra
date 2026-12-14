@@ -158,6 +158,7 @@ def prepare_round(s,days):
     manifest=research_manifest(commit)
     from core.policy import category_size
     manifest.setdefault("policy",{})["categorySize"]=category_size(s["round"])
+    manifest["policy"]["developmentStart"]=min(y for y in years if research_year(y))
     return {**s,"sourceCommit":s["sourceCommit"] if same else commit,
             "fingerprint":fp,"historicalFingerprint":historical,"years":years,"sameSnapshot":same,
             "researchManifest":manifest,"startedAt":datetime.now(timezone.utc).isoformat()}
@@ -219,6 +220,10 @@ def elite_pools(s):
     paths=[ROOT/r for r in prior_reports(s)]
     if nine or saved.get("version")!=4 or saved.get("generationPolicy")!=generation_version or not same_period:
         paths+=list((STORE/"rounds").glob("*/report.json"))
+    if period_years==list(range(2020,2025)):
+        from prepare_five_year_research import seed_for,SEED
+        seed=seed_for(STORE,s,required=s.get("round")==196)
+        if seed:paths.append(STORE/SEED)
     if nine:
         from core.parent_index import collect
         saved_entries=saved.get("pools",{}) if saved.get("version") in (2,3,4) and same_period else {}

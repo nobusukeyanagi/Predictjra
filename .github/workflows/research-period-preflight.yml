@@ -1,0 +1,54 @@
+name: 08 5か年化事前検証
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/prepare_five_year_research.py','.github/workflows/research-period-preflight.yml']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: predictjra-five-year-preflight
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Verify period and frozen control contracts
+        run: |
+          python scripts/test_research_period.py
+          python scripts/test_continuous_lab.py
+          python scripts/test_parent_index.py
+          python scripts/test_production_replay.py
+          python scripts/test_public_rounds.py
+      - name: Verify rebuild inputs and shortlist; evaluate only after activation
+        run: python -u scripts/prepare_five_year_research.py --evaluate
+      - name: Save verified separate parent evidence only
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          FILE=data/history_cache/continuous_lab/parent_period_seed.json
+          if [[ ! -f "$FILE" ]]; then exit 0; fi
+          git add "$FILE"
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Verify five-year parent and incumbent re-evaluation without starting R196"
+          bash scripts/push_checkpoint.sh
+          python scripts/request_pages.py

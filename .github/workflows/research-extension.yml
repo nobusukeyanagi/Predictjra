@@ -76,6 +76,7 @@ jobs:
           if [[ "${{ steps.save.outputs.activated }}" == "true" ]]; then
             gh workflow run raw-racing.yml --ref main
             gh workflow run production-replay.yml --ref main
+            gh workflow run research-period-preflight.yml --ref main
           fi
           python3 scripts/request_pages.py
 

@@ -297,6 +297,14 @@ def build():
             progress=group_progress(plan,current_year_totals,expanded_records,years,bool(report))
             rounds.append({"round":public_round(number),"candidateCount":count,"years":ys,"complete":bool(report),"groupProgress":progress,
                            "adoptionComplete":adoption_complete,"sourceCommit":plan.get("sourceCommit"),"expandedTotal":expanded_total,"expandedDone":expanded_done})
+    # Five-year seed scores are separate evidence, never a historical round.
+    seed=load(STORE/"parent_period_seed.json",{}) or {}
+    for item in seed.get("ranked",[]):
+        parent=parent_by_id.get(item["id"])
+        candidate=compact(item,first_numbers.get(item["id"]))
+        if parent and match_parent_record(parent,candidate,seed.get("researchManifest",{}).get("historicalFingerprint")):
+            candidate["checkScore"]=total_score({"yearly":{str(y):candidate["yearly"].get(str(y)) for y in seed.get("checkYears",[])}})
+            parent_matches[item["id"]]={"theoryNumber":candidate["theoryNumber"],"checkScore":candidate["checkScore"]}
     used_parents={key for lineage in (parent_plan.get("lineage") or {}).values() for key in lineage.get("parentIds",[])}
     parent_pools={category:[{"id":e["id"],"parentRole":e["parentRole"],"researchScore":e["researchScore"],
                               "newParent":e["id"] in new_parents,"usedParent":e["id"] in used_parents,"category":e.get("category"),"parentSlot":e.get("parentSlot"),
