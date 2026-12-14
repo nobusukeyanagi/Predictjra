@@ -18,7 +18,7 @@ from research_period import ROOT, REL
 BASE = "https://www.jra.go.jp/datafile/seiseki/report/"
 VENUES = ("sapporo", "hakodate", "fukushima", "niigata", "tokyo", "nakayama", "chukyo", "kyoto", "hanshin", "kokura")
 NAMES = ("札幌", "函館", "福島", "新潟", "東京", "中山", "中京", "京都", "阪神", "小倉")
-HEADER = re.compile(r"(?<!\d)(\d{1,2})月\s*(\d{1,2})日\s*(晴|曇|小雨|雨|小雪|雪)\s*(不良|稍重|重|良)\s*\([^()\n]{1,24}\)\s*第\s*(\d{1,2})日\s*第\s*(\d{1,2})競走")
+HEADER = re.compile(r"(?<!\d)(?:\d{5}\s*)?(\d{1,2})月\s*(\d{1,2})日\s*(晴|曇|小雨|雨|小雪|雪)\s*(不良|稍重|重|良)\s*\([^()\n]{1,24}\)\s*第\s*(\d{1,2})日\s*第\s*(\d{1,2})競走")
 COURSE = re.compile(r"\(\s*(障害|障|ダート|芝)(?:\s*[・･]\s*(?:芝|ダート))?\s*[・･右左内外直線→←\s]*\)")
 DISTANCE = re.compile(r"(?<![\d,])(\d{1,2},\d{3}|\d{3,4})\s*(?:メートル|m|[\x00-\x1f\ufffd]|$)", re.M)
 
@@ -184,7 +184,7 @@ def probe(year, max_reports):
 
 def self_test():
     day="2020-12-20"; key=(7,3,6)
-    sample="第3回 中京競馬 第6日\n12月20日 晴良 (2中京3) 第6日 第6競走 2歳新馬 1,800\x02\n発走12時45分 (ダート・左)\n負担重量は馬齢重量"
+    sample="第3回 中京競馬 第6日\n3506612月20日 晴良 (2中京3) 第6日 第6競走 2歳新馬 1,800\x02\n発走12時45分 (ダート・左)\n負担重量は馬齢重量"
     fact=("ダート",1800,"良","晴")
     assert parse_report(sample,day,key)=={6:fact}
     assert not parse_report(sample,"2020-12-21",key)
