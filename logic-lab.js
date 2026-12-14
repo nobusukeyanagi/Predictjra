@@ -330,7 +330,7 @@ function paintRoundTime(d,now=Date.now()){
  if(valid&&researchAlive(d)&&!complete)roundClock.elapsed=Math.max(0,(now-start)/1000);
  const fraction=roundTimeFraction(roundClock.elapsed,average,complete);
  track.style.setProperty('--round-progress',(fraction*100).toFixed(4)+'%');
- note.textContent='経過時間 '+clockText(roundClock.elapsed)+' / 直近10ラウンド平均 '+clockText(average);
+ note.textContent='経過時間 '+clockText(roundClock.elapsed);
  track.setAttribute('aria-description','時間による進捗目安 '+Math.floor(fraction*100)+'%。各工程の完了状態とは独立した推定値。');
 }
 function paintResearchState(d){
