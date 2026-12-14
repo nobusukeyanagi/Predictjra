@@ -97,6 +97,64 @@ def parse_report(text, day, meeting):
         out[race] = item
     return {k:v for k,v in out.items() if k not in rejected}
 
+# Some historical PDFs have no usable digit mapping. Identify the race
+# independently by its complete runner roster, never by the order of headers.
+ROSTER_HEADER = re.compile(r"(?:\d{1,2})?\s*月\s*(?:\d{1,2})?\s*日\s*(晴|曇|小雨|雨|小雪|雪)\s*(不良|稍重|重|良)\s*\(\s*([^()\n]+?)\s*\)\s*第\s*(?:\d{1,2})?\s*日\s*第\s*(?:\d{1,2})?\s*競走")
+def compact_name(text):
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC",text))
+
+def roster_facts(text,day,meeting,races):
+    venue,session,meeting_day=meeting
+    text=unicodedata.normalize("NFKC",text)
+    heading=rf"第\s*{session}\s*回\s*{NAMES[venue-1]}\s*競馬\s*第\s*{meeting_day}\s*日"
+    if not re.search(heading,text):
+        return {}
+    rosters={}
+    for rid,rows in races:
+        if any(r["date"]!=day or r["race_id"]!=rid for r in rows.values()):
+            raise ValueError("roster identity mismatch")
+        if (int(rid[4:6]),int(rid[6:8]),int(rid[8:10]))!=meeting:
+            raise ValueError("roster meeting mismatch")
+        names={compact_name(r.get("horse_name","")) for r in rows.values()}
+        if "" in names or len(names)!=len(rows) or len(names)<4:
+            continue
+        if sum(len(n)>=4 for n in names)<4:
+            continue
+        rosters[rid]=(names,rows)
+    # Match complete rosters to the text between exact headers. Require the
+    # roster to be unique among all races that day, and reject ambiguous blocks.
+    matches=list(ROSTER_HEADER.finditer(text))
+    out,rejected={},set()
+    for i,m in enumerate(matches):
+        weather,condition,place=m.groups()
+        if compact_name(place)!=NAMES[venue-1]:
+            continue
+        block=text[m.end():matches[i+1].start() if i+1<len(matches) else len(text)]
+        course_header=block[:350]
+        course_header=re.split(r"負担重量|本\s*賞|コースレコード|中央レコード",course_header,maxsplit=1)[0]
+        courses=list(COURSE.finditer(course_header))
+        if len(courses)!=1:
+            continue
+        surface={"障害":"障"}.get(courses[0][1],courses[0][1])
+        if surface not in ("芝","ダート"):
+            continue
+        normalized=compact_name(block)
+        eligible=[rid for rid,(names,rows) in rosters.items() if all(n in normalized for n in names)]
+        if len(eligible)!=1:
+            continue
+        rid=eligible[0]
+        rows=rosters[rid][1]
+        surfaces={clean(r.get("surface")) for r in rows.values()}
+        if surfaces!={surface}:
+            continue
+        race=int(rid[-2:])
+        # No numeric distance has been read. Preserve that distinction.
+        item=(surface,None,condition,weather)
+        if race in out and out[race]!=item:
+            rejected.add(race)
+        out[race]=item
+    return {k:v for k,v in out.items() if k not in rejected}
+
 def matching_fact(rows, fact):
     if not rows or not fact:
         return False
@@ -104,7 +162,7 @@ def matching_fact(rows, fact):
     surfaces = {{"障害":"障","ダ":"ダート"}.get(clean(r.get("surface")),clean(r.get("surface"))) for r in rows.values()}
     distances = {integer(r.get("distance_m")) for r in rows.values()}
     existing = {clean(r.get("track_condition")) for r in rows.values() if clean(r.get("track_condition"))}
-    return surfaces == {surface} and distances == {distance} and (not existing or existing == {condition})
+    return surfaces == {surface} and (distance is None or distances == {distance}) and (not existing or existing == {condition})
 
 def pdf_text(data, mode="-raw"):
     if not data.startswith(b"%PDF-"):
@@ -156,6 +214,12 @@ def probe(year, max_reports):
             data=download(url,20_000_000)
             raw_text=pdf_text(data)
             facts=parse_report(raw_text,day,key)
+            roster=roster_facts(raw_text,day,key,all_rows[(day,key)])
+            # Cross-check independent paths where both succeed.
+            for race,fact in roster.items():
+                if race in facts and facts[race][0]!=fact[0] or race in facts and facts[race][2:]!=fact[2:]:
+                    raise ValueError("numeric and roster extraction disagree")
+                facts.setdefault(race,fact)
             if not facts:
                 layout=pdf_text(data,"-layout")
                 facts=parse_report(layout,day,key)
@@ -209,6 +273,13 @@ def self_test():
     assert not matching_fact({"6":{**rows["6"],"track_condition":"重"}},fact)
     assert report_links(2020,'<a href="2020/2020-3chukyo6.pdf">x</a>') == {key:BASE+"2020/2020-3chukyo6.pdf"}
     assert not report_links(2020,'<a href="https://example.com/datafile/seiseki/report/2020/2020-3chukyo6.pdf">x</a>')
+    names=["タイセイアーメット","サムハンター","テーオーシリウス","ミッキーヌチバナ"]
+    rid="202007030606"
+    roster_rows={str(i):{"race_id":rid,"date":day,"surface":"ダート","horse_name":n} for i,n in enumerate(names,1)}
+    broken="第3回 中京競馬 第6日\n月 日 晴 良 ( 中京 ) 第 日 第 競走\n発走 時 分 (ダート ・ 左)\n負担重量は馬齢重量\n"+"\n".join(names)
+    assert roster_facts(broken,day,key,[(rid,roster_rows)])=={6:("ダート",None,"良","晴")}
+    assert not roster_facts(broken.replace(names[0],""),day,key,[(rid,roster_rows)])
+    assert not roster_facts(broken,day,key,[(rid,{**roster_rows,"5":{"race_id":rid,"date":day,"surface":"ダート","horse_name":"別の馬"}})])
     print("PASS conservative official report identity and matching")
 
 if __name__=="__main__":
