@@ -123,9 +123,9 @@ const CHART_REFERENCE_STYLE={stroke:'var(--muted)','stroke-width':1.5,'stroke-da
 function distributionScale(values){
  const finite=values.filter(Number.isFinite);
  if(!finite.length)return null;
- const min=Math.floor(Math.min(...finite)/10)*10;
- let max=Math.ceil(Math.max(...finite)/10)*10;
- if(max===min)max=min+10;
+ // Keep the standard evaluation range even when all theories cluster.
+ const min=Math.min(50,Math.floor(Math.min(...finite)/10)*10);
+ const max=Math.max(110,Math.ceil(Math.max(...finite)/10)*10);
  const ticks=Array.from({length:(max-min)/10+1},(_,i)=>min+i*10);
  return {min,max,ticks};
 }
