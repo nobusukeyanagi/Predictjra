@@ -114,6 +114,7 @@ jobs:
           python scripts/test_prediction_logic_production.py
           python scripts/test_continuous_lab.py
           python scripts/test_research_generation.py
+          python scripts/test_parent_index.py
           python scripts/test_research_handoff.py
           python scripts/test_research_runtime.py
           python scripts/test_frozen_inference.py
@@ -154,9 +155,30 @@ jobs:
           key: ${{ runner.os }}-index-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ${{ runner.os }}-index-scores-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt') }}-
+      - name: Restore incremental parent index
+        uses: actions/cache/restore@v5
+        continue-on-error: true
+        with:
+          path: .ci-parent-index
+          key: ${{ runner.os }}-parent-index-v1-${{ hashFiles('scripts/core/parent_index.py', 'scripts/core/research_metrics.py', 'scripts/core/research_generation.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-parent-index-v1-${{ hashFiles('scripts/core/parent_index.py', 'scripts/core/research_metrics.py', 'scripts/core/research_generation.py') }}-
       - name: Freeze research plan or finish legacy sequential slice
         id: slice
-        run: bash scripts/run_research_slice.sh --parallel-prepare
+        run: |
+          before=$(stat -c %y .ci-parent-index/parents.sqlite3 2>/dev/null || true)
+          bash scripts/run_research_slice.sh --parallel-prepare
+          after=$(stat -c %y .ci-parent-index/parents.sqlite3 2>/dev/null || true)
+          if [[ -n "$after" && "$before" != "$after" ]]; then
+            echo "parent_index_updated=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save updated parent index
+        if: success() && steps.slice.outputs.parent_index_updated == 'true'
+        uses: actions/cache/save@v5
+        continue-on-error: true
+        with:
+          path: .ci-parent-index
+          key: ${{ runner.os }}-parent-index-v1-${{ hashFiles('scripts/core/parent_index.py', 'scripts/core/research_metrics.py', 'scripts/core/research_generation.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Save reusable scores only after successful computation
         if: success() && steps.slice.outputs.score_cache_updated == 'true'
         uses: actions/cache/save@v5

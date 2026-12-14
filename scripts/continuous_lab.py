@@ -219,6 +219,17 @@ def elite_pools(s):
     paths=[ROOT/r for r in prior_reports(s)]
     if nine or saved.get("version")!=4 or saved.get("generationPolicy")!=generation_version or not same_period:
         paths+=list((STORE/"rounds").glob("*/report.json"))+list((STORE/"epochs").glob("*/*/report.json"))
+    if nine:
+        from core.parent_index import collect
+        saved_entries=saved.get("pools",{}) if saved.get("version") in (2,3,4) and same_period else {}
+        saved_exploration=saved.get("explorationBest",{}) if same_period and saved.get("generationPolicy")==generation_version else {}
+        candidates,exploration=collect(ROOT,sorted(set(paths)),period_years,DEV,load,spec_id,saved_entries,saved_exploration)
+        result={}
+        for category,entries in candidates.items():
+            identity=(lambda spec:sha(effective_model_config(spec["config"]))) if category=="index" else theory.effective_identifier
+            result[category]=select_nine_parents(entries,identity,presorted=True)
+        write(STORE/"elite_pools.json",{"version":4,"generationPolicy":generation_version,"developmentYears":period_years,"pools":result,"explorationBest":exploration})
+        return result
     reports=[]
     for path in sorted(set(paths)):
         report=load(path,{}) or {}

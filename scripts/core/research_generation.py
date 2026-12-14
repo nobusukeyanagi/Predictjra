@@ -199,14 +199,19 @@ def select_parents(entries, identity, limit=8, exploration_best=None):
     return selected
 
 
-def select_nine_parents(entries, identity):
+def select_nine_parents(entries, identity, *, presorted=False):
     """Three roles, each with two evolution and one exploration slots."""
-    ranked=sorted(entries,key=lambda e:(-e["score"],e["id"],e.get("category") or ""))
+    ranked=list(entries) if presorted else sorted(entries,key=lambda e:(-e["score"],e["id"],e.get("category") or ""))
+    identities={}
+    def model_identity(e):
+        key=e["id"]
+        if key not in identities:identities[key]=identity(e["spec"])
+        return identities[key]
     selected=[];used=set();predictions=set()
     def pkey(e):
         return (e["snapshot"],e["predictionKey"]) if e.get("snapshot") and e.get("predictionKey") else None
     def available(e):
-        return identity(e["spec"]) not in used and (pkey(e) is None or pkey(e) not in predictions)
+        return model_identity(e) not in used and (pkey(e) is None or pkey(e) not in predictions)
     def origin(e):
         return (e.get("category") or "").rsplit("-",1)[-1]
     def robustness(e):
@@ -215,7 +220,7 @@ def select_nine_parents(entries, identity):
     for kind in ("evolve","explore"):
         seen=set();items=[]
         for e in ranked:
-            k=identity(e["spec"])
+            k=model_identity(e)
             if origin(e)!=kind or k in seen:continue
             seen.add(k);items.append(e)
             if len(items)==64:break
@@ -234,7 +239,7 @@ def select_nine_parents(entries, identity):
             elif role=="temporal":entry=max(candidates,key=lambda e:(robustness(e) if e.get("temporal") else -math.inf,e["score"],e["id"]))
             else:entry=max(candidates,key=lambda e:(min((diversity_distance(e,x) for x in selected),default=1.),e["score"],e["id"]))
             selected.append({**entry,"parentRole":role,"parentSlot":slot})
-            used.add(identity(entry["spec"]))
+            used.add(model_identity(entry))
             if pkey(entry) is not None:predictions.add(pkey(entry))
     return selected
 
