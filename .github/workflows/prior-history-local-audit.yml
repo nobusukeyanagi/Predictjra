@@ -1,0 +1,96 @@
+name: 06 過去走ローカル補完検証
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/prior-history-local-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Audit missing horses against verified race pairs (read only)
+        run: |
+          python3 - <<'PY'
+          import collections, csv, io, json, re, sys, unicodedata
+          from pathlib import Path
+          from datetime import date
+          sys.path.insert(0, "scripts")
+          import research_period as policy
+
+          base = Path("data/history_cache/research_extension")
+          checked = json.loads((base / "prior/horses.json").read_text())
+          errors = json.loads((base / "prior/horse_errors.json").read_text())
+          def normal(s):
+              return "".join(unicodedata.normalize("NFKC", s or "").split())
+          def rows(pair):
+              return list(csv.DictReader(io.StringIO(pair["result"])))
+          horses = collections.defaultdict(set)
+          for path in sorted((base / "2020/pairs").glob("*.json")):
+              for pair in json.loads(path.read_text()).values():
+                  for row in rows(pair):
+                      hid = row.get("horse_id", "")
+                      if re.fullmatch(r"\d{10}", hid):
+                          horses[hid].add(normal(row.get("horse_name")))
+          missing = set(horses) - set(checked)
+          print("MISSING HORSES", len(missing), "WITH SAVED ERROR", len(missing & set(errors)))
+          counts = collections.Counter()
+          for hid in missing:
+              value = errors.get(hid, {}).get("error", "")
+              match = re.search(r"\b(403|429|500|404|502|503)\b", value)
+              counts[match.group(1) if match else "other"] += 1
+          print("ERROR CLASSES", dict(counts))
+          years = set()
+          for hid in missing:
+              years.update(range(int(hid[:4]) + 2, 2020))
+          seen = collections.defaultdict(dict)
+          found = collections.defaultdict(dict)
+          conflicts = collections.Counter()
+          cross = collections.defaultdict(dict)
+          for path in sorted((base / "prior/pairs").glob("*.json")):
+              ds = path.stem
+              y = date.fromisoformat(ds).year
+              if y not in years:
+                  continue
+              for rid, pair in json.loads(path.read_text()).items():
+                  rr = rows(pair)
+                  if not (re.fullmatch(r"\d{12}", rid) and rid[:4] == str(y)
+                          and 1 <= int(rid[4:6]) <= 10 and 1 <= int(rid[-2:]) <= 12
+                          and rr and all(r.get("race_id") == rid and r.get("date") == ds for r in rr)
+                          and rid not in seen[y]):
+                      conflicts[y] += 1
+                      continue
+                  seen[y][rid] = ds
+                  for row in rr:
+                      hid = row.get("horse_id", "")
+                      if hid in missing:
+                          name = normal(row.get("horse_name"))
+                          age = re.fullmatch(r"[牡牝セ騸](\d+)", normal(row.get("sex_age")))
+                          if (len(horses[hid]) == 1 and name in horses[hid]
+                                  and age and int(age.group(1)) == y - int(hid[:4])):
+                              found[hid][rid] = ds
+                          else:
+                              conflicts[y] += 1
+                      elif hid in checked and hid in horses:
+                          cross[hid][rid] = ds
+          for y in sorted(years):
+              actual = len(seen[y])
+              expected = policy.COUNTS[y]
+              mismatch = sum(1 for hid, rr in cross.items() for rid, ds in rr.items()
+                             if rid.startswith(str(y)) and checked[hid].get(rid) != ds)
+              print("YEAR", y, "LOCAL RACES", actual, "OFFICIAL COUNT", expected,
+                    "GAP", expected - actual, "CONFLICTS", conflicts[y],
+                    "KNOWN HORSE HISTORY MISMATCH", mismatch)
+          print("MISSING HORSES WITH EXACT LOCAL MATCHES", len(found))
+          print("LOCAL PRIOR LINKS FOUND", sum(map(len, found.values())))
+          for y in sorted(years):
+              print("LOCAL MATCHES BY YEAR", y, sum(any(r.startswith(str(y)) for r in rr) for rr in found.values()))
+          # A partial local race set cannot prove a complete horse history.
+          # No data, research state, or coverage is written by this workflow.
+          print("READ ONLY: no coverage changes; independent completeness verification required")
+          PY
