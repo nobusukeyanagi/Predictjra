@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const fmt=n=>n==null||!Number.isFinite(Number(n))?'―':Number(n).toLocaleString('ja-JP');
 const pct=n=>n==null||!Number.isFinite(Number(n))?'―':Number(n).toFixed(2)+'%';
 const scoreText=n=>Number.isFinite(n)?n.toFixed(2):'―';
-const dt=x=>x?new Date(x).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',hour12:false}):'―';
+const dt=x=>x?new Date(x).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).replace(', ',' '):'―';
 const node=(tag,t,cls)=>{const e=document.createElement(tag);if(t!=null)e.textContent=t;if(cls)e.className=cls;return e;};
 const replace=(id,...items)=>$(id).replaceChildren(...items);
 function row(body,cells,rowClass){const tr=node('tr',null,rowClass);for(const v of cells){const td=node('td',typeof v==='object'?v.t:v,typeof v==='object'?v.c:null);if(v&&typeof v==='object'&&v.content)td.append(v.content);tr.append(td);}body.append(tr);}
@@ -307,7 +307,7 @@ function productionProgress(d){
  if(round===Number(d.round))return {label:'完了',state:'done',title};
  return {label:'―',state:'pending',title:'予想公開'};
 }
-// The continuous fill is a time estimate; per-stage accessibility retains actual checkpoints.
+// The continuous fill is a time estimate, with checkpoint-based fallback.
 let roundClock={round:null,startedAt:null,elapsed:0};
 function roundTimeFraction(elapsed,average,complete=false){
  return complete?1:Math.min(.99,Math.max(0,elapsed/average));
@@ -326,7 +326,14 @@ function paintRoundTime(d,now=Date.now()){
  if(!animate){track.style.transition='none';void getComputedStyle(track).getPropertyValue('--round-progress');}
  track.classList.toggle('lab-time-progress',enabled);
  note.hidden=!enabled;
- if(!enabled){track.style.removeProperty('--round-progress');track.removeAttribute('aria-description');void getComputedStyle(track).getPropertyValue('--round-progress');track.style.removeProperty('transition');return;}
+ if(!enabled){
+  const fraction=checkpointFraction(d);
+  track.style.setProperty('--round-progress',(fraction*100).toFixed(4)+'%');
+  track.setAttribute('aria-valuenow',String(Math.round(fraction*100)));
+  track.setAttribute('aria-valuetext','検証進捗 '+Math.round(fraction*100)+'%');
+  track.removeAttribute('aria-description');
+  void getComputedStyle(track).getPropertyValue('--round-progress');track.style.removeProperty('transition');return;
+ }
  const start=Date.parse(timing.startedAt||''),valid=Number.isFinite(start);
  if(roundClock.round!==d.round||roundClock.startedAt!==timing.startedAt){
   roundClock={round:d.round,startedAt:timing.startedAt,elapsed:0};
@@ -339,34 +346,19 @@ function paintRoundTime(d,now=Date.now()){
  track.style.setProperty('--round-progress',(fraction*100).toFixed(4)+'%');
  if(!animate){void getComputedStyle(track).getPropertyValue('--round-progress');track.style.removeProperty('transition');}
  note.textContent='経過時間 '+clockText(roundClock.elapsed);
- track.setAttribute('aria-description','時間による進捗目安 '+Math.floor(fraction*100)+'%。各工程の完了状態とは独立した推定値。');
+ track.setAttribute('aria-valuenow',String(Math.floor(fraction*100)));
+ track.setAttribute('aria-valuetext','時間による進捗目安 '+Math.floor(fraction*100)+'%');
+ track.setAttribute('aria-description','各工程の完了状態とは独立した推定値。');
 }
 function paintResearchState(d){
  const alive=researchAlive(d),tile=$('lab-kpis')?.firstElementChild;
  if(tile){
   tile.querySelector('strong').textContent=alive?'研究中':'停止中';
  }
- // Selection shares one bar. The final index exploration action also performs adoption.
- const cells=Array.from($('lab-rounds')?.children||[]);
- const unfinished=cells.find(cell=>cell.dataset.done!=='true');
- const phase=unfinished?.dataset.phase;
- for(const cell of cells){
-  const done=cell.dataset.done==='true';
-  const active=alive&&!done&&(cell===unfinished||(cell.dataset.phase==='adoption'&&unfinished?.dataset.withAdoption==='true'));
-  cell.classList.toggle('lab-stage-done',done);
-  cell.classList.toggle('lab-stage-active',active);
-  const info=cell.dataset.info||'';
-  const status=done?'完了':active?'実施中':'未完了';
-  cell.setAttribute('aria-valuetext',status+info);
- }
- const cell=$('lab-production-progress');
- if(cell){
-  const p=productionProgress(d);
-  cell.classList.toggle('lab-stage-done',p.state==='done');
-  cell.classList.toggle('lab-stage-active',p.state==='active');
-  cell.style.setProperty('--stage-progress',p.state==='done'?'100%':'0%');
-  cell.setAttribute('aria-valuenow',p.state==='done'?'100':'0');
-  cell.setAttribute('aria-valuetext',p.state==='pending'?'対象なし':p.label);
+ const status=$('lab-status');
+ if(status){
+  const active=productionProgress(d).state==='active';
+  status.textContent=(active?'予想公開作業中・':'')+'最終更新 '+dt(d.checkpointAt);
  }
  paintRoundTime(d);
 }
@@ -396,63 +388,27 @@ function updateSection(name,value,draw){
  draw();
  sectionKeys.set(name,key);
 }
+function checkpointFraction(d){
+ const r=d.rounds?.find(x=>x.round===d.round);
+ if(!r)return 0;
+ if(r.adoptionComplete)return 1;
+ const years=[...new Set((d.years?.length?d.years:[2022,2023,2024,2025,2026]).map(Number))];
+ const finishedYears=new Set((r.years||[]).map(y=>Number(y.year)));
+ const categorySize=d.periods?.categorySize||24;
+ let sum=1; // Generation, four research categories, adoption: six equally weighted stages.
+ RESEARCH_GROUPS.forEach(([key],group)=>{
+  const checkpoints=r.groupProgress?.[key]||[];
+  const total=checkpoints.length?checkpoints.reduce((n,x)=>n+Number(x.total||0),0):categorySize*years.length;
+  const completed=checkpoints.length?checkpoints.reduce((n,x)=>n+Number(x.done||0),0):
+   key.startsWith('selection')?categorySize*finishedYears.size:
+   Math.min(categorySize,Math.max(0,(r.expandedDone||0)-(group%2)*categorySize))*years.length;
+  sum+=r.complete?1:total?Math.max(0,Math.min(1,completed/total)):0;
+ });
+ return Math.min(.99,sum/6);
+}
 function renderProgress(d){
- const r=d.rounds.find(x=>x.round===d.round);
  const progressStatus=researchAlive(d)?'研究中':'停止中';
  replace('lab-kpis',kpi('状態',progressStatus),kpi('当回ラウンド',fmt(d.round)),kpi('累計研究理論数',fmt(d.candidateEvaluations)),kpi('採用研究理論数',fmt(new Set((d.production?.events||[]).filter(e=>e.event==='promote').map(e=>e.id)).size)));
- const rbody=$('lab-rounds');rbody.replaceChildren();
- const years=[...new Set((d.years?.length?d.years:[2022,2023,2024,2025,2026]).map(Number))];
- const finishedYears=new Set((r?.years||[]).map(y=>Number(y.year)));
- const groupSize=d.periods?.groupSize||8,categorySize=d.periods?.categorySize||24;
- const stages=[{label:'理論生成',phase:'generation',done:Boolean(r),fraction:r?1:0}];
- RESEARCH_GROUPS.forEach(([key,label],group)=>{
-  const phase=key.split('-')[0];
-  const checkpoints=r?.groupProgress?.[key]||[];
-  let total=categorySize*years.length,completed=0;
-  if(checkpoints.length){
-   total=checkpoints.reduce((n,x)=>n+Number(x.total||0),0);
-   completed=checkpoints.reduce((n,x)=>n+Number(x.done||0),0);
-  }else if(r){
-   completed=phase==='selection'?categorySize*finishedYears.size:
-    Math.min(categorySize,Math.max(0,(r.expandedDone||0)-(group%2)*categorySize))*years.length;
-  }
-  const fraction=r?.complete?1:total?Math.max(0,Math.min(1,completed/total)):0;
-  const doneCount=r?.complete?total:Math.max(0,Math.min(total,completed));
-  // One index action evaluates a model (normally eight theories) across all years.
-  // Its last exploration model also summarizes the round and runs the adoption gate.
-  const withAdoption=key==='index-explore'&&fraction<1&&(checkpoints.length?
-   checkpoints.slice(0,-1).every(x=>Number(x.total)>0&&Number(x.done)>=Number(x.total)):
-   doneCount>=Math.max(0,categorySize-groupSize)*years.length);
-  stages.push({label,phase,done:fraction===1,fraction,completed:doneCount,total,withAdoption,info:'（'+doneCount+'/'+total+' 理論年検証）'});
- });
- stages.push({label:'採用判定',phase:'adoption',done:Boolean(r?.adoptionComplete),fraction:r?.adoptionComplete?1:0});
- const selection=stages.filter(stage=>stage.phase==='selection');
- const selectionTotal=selection.reduce((n,s)=>n+s.total,0);
- const selectionCompleted=selection.reduce((n,s)=>n+s.completed,0);
- const selectionDone=selection.every(s=>s.done);
- const selectionPair={label:selection.map(s=>s.label).join('・'),phase:'selection',
-  done:selectionDone,fraction:selectionDone?1:selectionTotal?selectionCompleted/selectionTotal:0,
-  info:'（'+selectionCompleted+'/'+selectionTotal+' 理論年検証）',parts:selection};
- const displayStages=[stages[0],selectionPair,...stages.filter(s=>s.phase!=='generation'&&s.phase!=='selection')];
- for(const stage of displayStages){
-  const cell=node('div','', 'lab-progress-stage');
-  if(stage.parts){
-   cell.classList.add('lab-progress-pair');
-   for(const part of stage.parts){
-    const label=node('span',part.label);
-    cell.append(label);
-   }
-  }else cell.append(node('span',stage.label));
-  cell.dataset.phase=stage.phase;cell.dataset.done=String(stage.done);
-  if(stage.withAdoption)cell.dataset.withAdoption='true';
-  cell.dataset.label=stage.label;cell.dataset.info=stage.info||'';
-  const percent=Math.round(stage.fraction*10000)/100;
-  cell.style.setProperty('--stage-progress',percent+'%');
-  cell.setAttribute('role','progressbar');cell.setAttribute('aria-label',stage.label);
-  cell.setAttribute('aria-valuemin','0');cell.setAttribute('aria-valuemax','100');
-  cell.setAttribute('aria-valuenow',String(percent));
-  rbody.append(cell);
- }
  paintResearchState(d);
 }
 function renderPolicy(d){
@@ -500,7 +456,6 @@ function render(d){
  data=d;$('lab-content').hidden=false;
  $('lab-load-status').hidden=true;
  $('lab-status').removeAttribute('aria-description');
- $('lab-status').textContent='最終更新 '+dt(d.checkpointAt);
  updateSection('progress',[d.round,d.rounds.find(x=>x.round===d.round),d.years,d.candidateEvaluations,d.production,d.state,d.maintenance],()=>renderProgress(d));
  paintResearchState(d);
  updateSection('policy',d.periods,()=>renderPolicy(d));
