@@ -20,6 +20,7 @@ GROUP_SIZE = 8
 ELITE_LIMIT = 8
 NINE_PARENT_START = 292  # Public R184
 SPLIT_INDEX_EVOLUTION_START = 297  # Public R189
+PAIRED_INDEX_START = 299  # Public R191
 
 def category_size(round_no):
     return 27 if round_no >= NINE_PARENT_START else CATEGORY_SIZE
@@ -32,3 +33,8 @@ def research_year(year):
 
 def validation_year(year):
     return int(year) >= VALIDATION_START
+
+
+def category_counts(round_no):
+    size = category_size(round_no)
+    return dict(zip(RESEARCH_CATEGORIES, (27,27,36,18) if round_no >= PAIRED_INDEX_START else (size,)*4))

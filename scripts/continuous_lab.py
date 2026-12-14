@@ -289,7 +289,7 @@ def plan(s):
             if event.get("runtimeManifest"):control_events[event["id"]]=event
     pools=elite_pools(s)
     from core.research_generation import policy_for_round, NINE_PARENT_VERSION, selection_candidates, stagnation
-    from core.policy import category_size, group_size
+    from core.policy import category_size, group_size, category_counts
     generation_version=policy_for_round(s["round"])
     size=category_size(s["round"])
     nine=generation_version==NINE_PARENT_VERSION
@@ -325,13 +325,13 @@ def plan(s):
             if count!=end:raise RuntimeError("Unable to generate distinct "+category+" theories for parent quota")
     result={"version":VERSION,"sourceCommit":s["sourceCommit"],
             "round":s["round"],"specs":unique,"categories":categories,"origins":origins,"lineage":lineages,
-            "generationPolicy":generation_version,"categorySize":size,"groupSize":group_size(s["round"]),"stagnation":stalls,
+            "generationPolicy":generation_version,"categorySize":size,"groupSize":group_size(s["round"]),"categoryCounts":category_counts(s["round"]),"stagnation":stalls,
             "parentEvidence":{spec_id(e["spec"]):{**{k:e.get(k) for k in ("score","snapshot","parentRole","temporal","category","parentSlot")},"parentPool":pool} for pool,entries in pools.items() for e in entries}}
     if s["round"]>=109:
         from integrated_research import add_candidates
         add_candidates(result,s,raw_commit,load,parents=pools,seen=seen,effective_seen=index_effective)
-        assert len(result["specs"])==len(RESEARCH_CATEGORIES)*size
-        assert all(list(categories.values()).count(k)==size for k in RESEARCH_CATEGORIES)
+        assert len(result["specs"])==sum(result["categoryCounts"].values())
+        assert all(list(categories.values()).count(k)==v for k,v in result["categoryCounts"].items())
     # The production comparator remains separate from the research count.
     if controls:
         result["controls"]=list(controls)

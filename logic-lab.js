@@ -156,7 +156,7 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
  const left=Math.ceil(labelWidth)+12,right=width-16;
  const categorySize=d.periods?.categorySize||24;
  const denseTicks=(right-left)/(ticks.length-1)<26;
- const top=8,step=1,slots=groups.map(g=>g.plotted.length||categorySize),axisY=top+slots.reduce((a,b)=>a+b,0)*step+6,height=axisY+(denseTicks?37:19);
+ const top=8,step=1,slots=groups.map(g=>g.plotted.length||d.periods?.categoryCounts?.[g.key]||categorySize),axisY=top+slots.reduce((a,b)=>a+b,0)*step+6,height=axisY+(denseTicks?37:19);
  svg.setAttribute('viewBox','0 0 '+width+' '+height);
  const x=v=>left+(v-min)/(max-min)*(right-left);
  for(const v of ticks){
@@ -274,7 +274,7 @@ function renderParentPools(d){
  table.classList.toggle('lab-parent-nine',nine);
  cols.replaceChildren();const col=node('col');col.span=nine?10:9;cols.append(col);
  head.replaceChildren();
- const top=node('tr'),name=node('th','研究区分');if(nine)name.rowSpan=2;top.append(name);
+ const top=node('tr'),name=node('th','出身区分');if(nine)name.rowSpan=2;top.append(name);
  for(const [label,n] of [['高評価',nine?3:4],['安定性',nine?3:2],['多様性',nine?3:2]]){const th=node('th',label);th.colSpan=n;top.append(th);}head.append(top);
  if(nine){
   const sub=node('tr');for(let k=0;k<3;k++)for(const label of ['理論番号','研究評価','判定評価'])sub.append(node('th',label));head.append(sub);
@@ -287,7 +287,7 @@ function renderParentPools(d){
      const expected=family+(slot===2?'-explore':'-evolve');
      const id=node('strong',e?(e.theoryNumber||'―')+(e.category!==expected?'※':''):'―',e?.newParent?'lab-new-parent':null);
      if(e&&e.category!==expected)id.title='生成区分：'+(RESEARCH_CATEGORY_LABELS[e.category]||'未特定');
-     cells.push({content:id},scoreText(e?.researchScore),scoreText(e?.checkScore));
+     cells.push({content:id,c:e?.usedParent?'lab-used-parent':null},scoreText(e?.researchScore),scoreText(e?.checkScore));
     }row(body,cells);
    }
   }return;
@@ -301,7 +301,7 @@ function renderParentPools(d){
    const list=entries.filter(e=>e.parentRole===role);
    for(let i=0;i<count;i++){
     const e=list[i];if(!e){cells.push('');continue;}
-    const content=node('div');content.append(node('strong',e.theoryNumber||'―',e.newParent?'lab-new-parent':null),node('span','研'+one(e.researchScore)+' 判'+one(e.checkScore),'lab-parent-scores'));cells.push({content});
+    const content=node('div');content.append(node('strong',e.theoryNumber||'―',e.newParent?'lab-new-parent':null),node('span','研'+one(e.researchScore)+' 判'+one(e.checkScore),'lab-parent-scores'));cells.push({content,c:e.usedParent?'lab-used-parent':null});
    }
   }
   row(body,cells);
@@ -427,14 +427,15 @@ function checkpointFraction(d){
  if(r.adoptionComplete)return 1;
  const years=[...new Set((d.years?.length?d.years:[2022,2023,2024,2025,2026]).map(Number))];
  const finishedYears=new Set((r.years||[]).map(y=>Number(y.year)));
- const categorySize=d.periods?.categorySize||24;
+ const defaultSize=d.periods?.categorySize||24;
  let sum=1; // Generation, four research categories, adoption: six equally weighted stages.
  RESEARCH_GROUPS.forEach(([key],group)=>{
+  const categorySize=d.periods?.categoryCounts?.[key]||defaultSize;
   const checkpoints=r.groupProgress?.[key]||[];
   const total=checkpoints.length?checkpoints.reduce((n,x)=>n+Number(x.total||0),0):categorySize*years.length;
   const completed=checkpoints.length?checkpoints.reduce((n,x)=>n+Number(x.done||0),0):
    key.startsWith('selection')?categorySize*finishedYears.size:
-   Math.min(categorySize,Math.max(0,(r.expandedDone||0)-(group%2)*categorySize))*years.length;
+   Math.min(categorySize,Math.max(0,(r.expandedDone||0)-(group%2)*(d.periods?.categoryCounts?.['index-evolve']||defaultSize)))*years.length;
   sum+=r.complete?1:total?Math.max(0,Math.min(1,completed/total)):0;
  });
  return Math.min(.99,sum/6);

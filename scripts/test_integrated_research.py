@@ -195,7 +195,7 @@ slots=[{"parentRole":role,"parentSlot":i,
         "score":90}
        for j,role in enumerate(("score","temporal","diversity")) for i in range(3)]
 visited=set()
-for round_no in range(SPLIT_INDEX_EVOLUTION_START-1,SPLIT_INDEX_EVOLUTION_START+9):
+for round_no in range(SPLIT_INDEX_EVOLUTION_START-1,SPLIT_INDEX_EVOLUTION_START+2):
     split={"specs":{}, "generationPolicy":NINE_PARENT_VERSION, "categorySize":27, "groupSize":9}
     add_candidates(split,{"round":round_no},"raw-frozen",lambda *args:{},parents={"index":slots})
     assert len(split["specs"])==54
@@ -237,10 +237,35 @@ for round_no in range(SPLIT_INDEX_EVOLUTION_START-1,SPLIT_INDEX_EVOLUTION_START+
                    effective_seen={effective_index_identifier(v) for v in split["specs"].values()})
     assert len(retry["specs"])==54
     assert not {effective_index_identifier(v) for v in split["specs"].values()} & {effective_index_identifier(v) for v in retry["specs"].values()}
-assert visited=={lab.spec_id(e["spec"]) for e in slots}
+assert {lab.spec_id(parent_for_slot(slots,n,model_upgrade_slot(n),NINE_PARENT_VERSION)["spec"]) for n in range(SPLIT_INDEX_EVOLUTION_START,SPLIT_INDEX_EVOLUTION_START+9)}=={lab.spec_id(e["spec"]) for e in slots}
 for entries in ([],[entry]):
     bootstrap={"specs":{}, "generationPolicy":NINE_PARENT_VERSION, "categorySize":27, "groupSize":9}
     add_candidates(bootstrap,{"round":SPLIT_INDEX_EVOLUTION_START},"raw-frozen",lambda *args:{},parents={"index":entries})
     assert len(bootstrap["specs"])==54
     assert Counter(l["generationProfile"] for k,l in bootstrap["lineage"].items() if bootstrap["categories"][k]=="index-evolve")=={"selection-only":24,"index-only":1,"joint":2}
 print("PASS R189 selection-focused evolution, one upgraded model, exact inheritance, deterministic generation, deduplication, bootstrap and nine-slot rotation")
+
+from core.policy import PAIRED_INDEX_START, category_counts
+assert category_counts(PAIRED_INDEX_START)=={"selection-evolve":27,"selection-explore":27,"index-evolve":36,"index-explore":18}
+assert category_counts(PAIRED_INDEX_START-1)==dict.fromkeys(category_counts(PAIRED_INDEX_START),27)
+for n in range(PAIRED_INDEX_START,PAIRED_INDEX_START+3):
+    p={"specs":{},"generationPolicy":NINE_PARENT_VERSION,"categorySize":27,"groupSize":9}
+    add_candidates(p,{"round":n},"raw-frozen",lambda *a:{},parents={"index":slots})
+    assert Counter(p["categories"].values())=={"index-evolve":36,"index-explore":18}
+    assert Counter(l["generationProfile"] for l in p["lineage"].values())=={"selection-only":18,"index-only":3,"joint":15,"fresh":18}
+    assert len({lab.sha(effective_model_config(s["config"])) for s in p["specs"].values()})==9
+    by_id={lab.spec_id(e["spec"]):e["spec"] for e in slots}
+    for k,s in p["specs"].items():
+        l=p["lineage"][k]
+        if l["generationProfile"]=="fresh":assert not l["parentIds"];continue
+        parent=by_id[l["parentIds"][0]]
+        assert (s["config"]==parent["config"])==(l["generationProfile"]=="selection-only")
+        assert (s["policy"]==parent["policy"])==(l["generationProfile"]=="index-only")
+    for parent_id in {l["parentIds"][0] for l in p["lineage"].values() if l["parentIds"]}:
+        group=[(p["specs"][k],l["generationProfile"]) for k,l in p["lineage"].items() if l["parentIds"]==[parent_id]]
+        assert Counter(mode for _,mode in group)=={"selection-only":6,"index-only":1,"joint":5}
+        assert all(s["policy"] in [t["policy"] for t,m in group if m=="selection-only"] for s,m in group if m=="joint")
+    retry={"specs":{},"generationPolicy":NINE_PARENT_VERSION}
+    add_candidates(retry,{"round":n},"raw-frozen",lambda *a:{},parents={"index":slots},effective_seen={effective_index_identifier(s) for s in p["specs"].values()})
+    assert len(retry["specs"])==54
+print("PASS R191 nine-model pairing, matched policies and 36/18 research quotas")

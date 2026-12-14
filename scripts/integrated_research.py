@@ -3,7 +3,7 @@ from collections import defaultdict
 import gzip,json,subprocess
 from pathlib import Path
 from time import perf_counter
-from core.policy import CATEGORY_SIZE, GROUP_SIZE, SPLIT_INDEX_EVOLUTION_START
+from core.policy import CATEGORY_SIZE, GROUP_SIZE, SPLIT_INDEX_EVOLUTION_START, PAIRED_INDEX_START
 from core.index_score_cache import effective_model_config, effective_index_identifier
 
 def evolve_config(parent,seed,profile=None):
@@ -179,6 +179,103 @@ def split_index_evolution(plan, n, elites, seen, effective_seen, model_keys):
         raise RuntimeError("Unable to generate a distinct upgraded expanded model and two policies")
 
 
+def paired_index_candidates(plan,n,elites,seen,effective_seen):
+    """Public R191+: three preserved, three improved, three fresh models."""
+    import copy, random
+    import raw_racing_research as raw
+    import continuous_lab as lab
+    from core.research_generation import parent_for_slot
+    parents=[]
+    model_keys=set()
+    for slot in range(3):
+        entry=parent_for_slot(elites,n,slot,plan.get("generationPolicy"))
+        if entry:
+            parent=entry["spec"]
+        else:
+            cfg=raw.configuration(n*1009+slot*10007+3)
+            parent={"family":"expanded","config":cfg,"policy":{"edge":.45,"place":.35,"delta":0,"minWinRatio":cfg["minWinRatio"]}}
+        parents.append((entry,parent))
+        model_keys.add(lab.sha(effective_model_config(parent["config"])))
+
+    def spec(cfg,policy):
+        return {"family":"expanded","config":cfg,"policy":policy}
+
+    def available(s, extra=()):
+        return lab.spec_id(s) not in seen and effective_index_identifier(s) not in effective_seen and effective_index_identifier(s) not in extra
+
+    def record(s,entry,parent,seed,mode,category):
+        key=lab.spec_id(s)
+        plan["specs"][key]=s
+        plan["categories"][key]=category
+        plan["origins"][key]="inherited" if entry else "fresh" if parent is None else "bootstrap"
+        plan["lineage"][key]={"parentIds":[lab.spec_id(parent)] if entry else [],
+            "generationSeed":seed,"generationProfile":mode,
+            "changesFromParent":lab.theory.changes_from(parent,s) if entry else {},
+            "localPerturbation":bool(entry and mode=="index-only" and len(lab.theory.changes_from(parent["config"],s["config"]))==1)}
+        seen.add(key);effective_seen.add(effective_index_identifier(s))
+
+    profiles=("local","adaptive","simple","fusion","algorithm","breakout")
+    for slot,(entry,parent) in enumerate(parents):
+        pc,pp=parent["config"],parent["policy"]
+        # Six maintained policies; five of these also run on the upgraded
+        # model. The sixth upgraded theory keeps the original parent policy.
+        preserved=[]
+        ids={effective_index_identifier(parent)}
+        for probe in range(4096):
+            seed=n*1000003+slot*100003+probe*17
+            policy=evolve_policy(pp,seed+771)
+            s=spec(copy.deepcopy(pc),policy)
+            if policy==pp or not available(s,ids):continue
+            ids.add(effective_index_identifier(s));preserved.append((s,seed))
+            if len(preserved)==6:break
+        if len(preserved)!=6:raise RuntimeError("Unable to generate six distinct preserved-model theories")
+        for s,seed in preserved:record(s,entry,parent,seed,"selection-only","index-evolve")
+        for attempt in range(4096):
+            seed=n*1000003+400009+slot*100003+attempt*17
+            profile=profiles[((n-PAIRED_INDEX_START)+slot+attempt)%len(profiles)]
+            cfg=evolve_config(pc,seed,profile)
+            if attempt%5==4:cfg["raceClassMode"]=("current","transition")[attempt%2]
+            if "minWinRatio" in pc:cfg["minWinRatio"]=pc["minWinRatio"]
+            model=lab.sha(effective_model_config(cfg))
+            if model in model_keys:continue
+            variants=[spec(cfg,copy.deepcopy(pp))]+[spec(cfg,copy.deepcopy(s["policy"])) for s,_ in preserved[:5]]
+            identities={effective_index_identifier(s) for s in variants}
+            if len(identities)!=6 or not all(available(s) for s in variants):continue
+            for i,s in enumerate(variants):record(s,entry,parent,seed,"index-only" if i==0 else "joint","index-evolve")
+            model_keys.add(model);break
+        else:raise RuntimeError("Unable to generate distinct paired improved model")
+
+    for slot in range(3):
+        for attempt in range(4096):
+            seed=n*1009+900001+slot*10007+attempt*17
+            cfg=raw.configuration(seed+1)
+            algorithm=("histogram","logistic","extra-trees")[(n+slot+1)%3]
+            if algorithm!="histogram":
+                cfg["algorithm"]=algorithm
+                cfg["window"]=min(cfg["window"],22000 if algorithm=="extra-trees" else 40000)
+                cfg["refit"]=16 if algorithm=="extra-trees" else max(cfg["refit"],12)
+            if slot==1:cfg["raceClassMode"]="current"
+            elif slot==2:cfg["raceClassMode"]="transition"
+            model=lab.sha(effective_model_config(cfg))
+            if model in model_keys:continue
+            rng=random.Random(seed+771)
+            # Rotate the omitted place coefficient; all nine grid pairs are
+            # covered over three rounds, with six policies per fresh model.
+            places=[p for i,p in enumerate((0.,.35,.7)) if i!=(n+slot)%3]
+            variants=[]
+            for edge in (0.,.45,.7):
+                for place in places:
+                    policy={"edge":edge,"place":place,"delta":rng.choice((-1,0,1)),"minWinRatio":cfg["minWinRatio"]}
+                    if slot and len(variants)%2:
+                        policy["structure"]=("race-switch","portfolio","additive")[(n+slot+len(variants))%3]
+                        if policy["structure"]=="portfolio":policy["portfolioMix"]=rng.choice((.45,.65,.85))
+                    variants.append(spec(cfg,policy))
+            if len({effective_index_identifier(s) for s in variants})!=6 or not all(available(s) for s in variants):continue
+            for s in variants:record(s,None,None,seed,"fresh","index-explore")
+            model_keys.add(model);break
+        else:raise RuntimeError("Unable to generate six distinct fresh-model theories")
+
+
 def add_candidates(plan,state,commit,load,parents=None,seen=None,effective_seen=None):
     import random
     import raw_racing_research as raw
@@ -201,6 +298,9 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None,effective_seen=
     nine=plan.get("generationPolicy")==NINE_PARENT_VERSION
     size=plan.get("categorySize",27 if nine else CATEGORY_SIZE)
     group=plan.get("groupSize",9 if nine else GROUP_SIZE)
+    if nine and n >= PAIRED_INDEX_START:
+        paired_index_candidates(plan,n,parents.get("index",[]),seen,effective_seen)
+        return
     # Three models x eight policies in each index lineage. Exploration
     # alternates 1:2 and 2:1 inherited:fresh model slots (12/12 on average).
     inherited_explore=0 if shared else 1+n%2

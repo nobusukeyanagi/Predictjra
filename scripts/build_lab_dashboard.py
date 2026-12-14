@@ -10,7 +10,7 @@ import argparse, json, subprocess, math, re, os
 from urllib.request import Request, urlopen
 from urllib.parse import urlencode
 from statistics import median
-from core.policy import BASE_RESEARCH_YEARS, VALIDATION_START, LIVE_HISTORY_START, GROUP_SIZE, CATEGORY_SIZE, RESEARCH_CATEGORIES, research_year, validation_year, category_size, group_size
+from core.policy import BASE_RESEARCH_YEARS, VALIDATION_START, LIVE_HISTORY_START, GROUP_SIZE, CATEGORY_SIZE, RESEARCH_CATEGORIES, research_year, validation_year, category_size, group_size, category_counts, PAIRED_INDEX_START
 from core.json_io import read_json
 from core.schema_versions import DASHBOARD_VERSION
 from core.race_data_coverage import combined_coverage
@@ -150,7 +150,7 @@ def group_progress(plan,year_totals,expanded_records,years,complete=False):
     for category in categories:
         keys=[k for k in plan.get("specs",{}) if k not in controls and plan.get("categories",{}).get(k)==category]
         entries=[]
-        size=plan.get("groupSize",GROUP_SIZE)
+        size=6 if category.startswith("index") and plan.get("round",0)>=PAIRED_INDEX_START and plan.get("categoryCounts",{}).get("index-evolve")==36 else plan.get("groupSize",GROUP_SIZE)
         for offset in range(0,len(keys),size):
             chunk=keys[offset:offset+size]
             checks=sum(1 for k in chunk for y in years if complete or
@@ -300,8 +300,9 @@ def build():
             progress=group_progress(plan,current_year_totals,expanded_records,years,bool(report))
             rounds.append({"round":public_round(number),"candidateCount":count,"years":ys,"complete":bool(report),"groupProgress":progress,
                            "adoptionComplete":adoption_complete,"sourceCommit":plan.get("sourceCommit"),"expandedTotal":expanded_total,"expandedDone":expanded_done})
+    used_parents={key for lineage in (parent_plan.get("lineage") or {}).values() for key in lineage.get("parentIds",[])}
     parent_pools={category:[{"id":e["id"],"parentRole":e["parentRole"],"researchScore":e["researchScore"],
-                              "newParent":e["id"] in new_parents,"category":e.get("category"),"parentSlot":e.get("parentSlot"),
+                              "newParent":e["id"] in new_parents,"usedParent":e["id"] in used_parents,"category":e.get("category"),"parentSlot":e.get("parentSlot"),
                               "theoryNumber":parent_matches.get(e["id"],{}).get("theoryNumber") or first_numbers.get(e["id"]) or "旧研究理論",
                               "checkScore":parent_matches.get(e["id"],{}).get("checkScore")} for e in entries]
                   for category,entries in parent_groups.items()}
@@ -403,6 +404,7 @@ def build():
                        "validationYears":[y for y in years if validation_year(y)],
                        "validationStartYear":VALIDATION_START,"researchFixed":min([y for y in years if research_year(y)] or research_years)==2020,
                        "categorySize":parent_plan.get("categorySize",category_size(current)),"groupSize":parent_plan.get("groupSize",group_size(current)),
+                       "categoryCounts":parent_plan.get("categoryCounts",category_counts(current)),
                        "targetStartYear":extension.target_start(prod),
                        "extensionYear":extension.next_year(prod,extension.registry(ROOT)),
                        "verifiedYears":extension.ready_years(ROOT),
