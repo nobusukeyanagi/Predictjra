@@ -87,7 +87,8 @@ with TemporaryDirectory() as directory:
         p=lab.plan(s)
         assert len(p["specs"])==96
         assert all(list(p["categories"].values()).count(k)==24 for k in lab.RESEARCH_CATEGORIES)
-        assert p["generationPolicy"]=="shared-parents-v3"
+        from core.research_generation import VERSION as generation_version
+        assert p["generationPolicy"]==generation_version
         assert sum(v=="fresh" for v in p["origins"].values())==48
         assert all(not p["lineage"][k]["parentIds"] for k,c in p["categories"].items() if c.endswith("-explore"))
         assert p==lab.plan(s)
