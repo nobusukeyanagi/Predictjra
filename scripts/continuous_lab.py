@@ -207,7 +207,7 @@ def seen_specs(s,effective=None,index_effective=None,raw_commit=None):
 
 def elite_pools(s):
     """Shared research-only parent pools, selected across both generation methods."""
-    from core.research_generation import temporal_profile, select_parents, prediction_key, PARENT_POOLS, VERSION as generation_version
+    from core.research_generation import temporal_profile, select_parents, prediction_key, better_exploration, PARENT_POOLS, VERSION as generation_version
     from core.index_score_cache import effective_model_config
     saved=load(STORE/"elite_pools.json",{}) or {}
     period_years=[y for y in s.get("years",[]) if research_year(y)] or list(DEV)
@@ -221,18 +221,26 @@ def elite_pools(s):
         if report.get("developmentYears",list(DEV))==period_years:
             reports.append(report)
     pools={k:{} for k in PARENT_POOLS}
+    # Separate research-only exploration record survives parent replacement.
+    exploration={k:None for k in PARENT_POOLS}
+    if same_period and saved.get("generationPolicy")==generation_version:
+        for k,v in saved.get("explorationBest",{}).items():
+            if k in exploration:exploration[k]=better_exploration(None,v)
     def retain(category,entry):
         spec=entry["spec"];score=entry["score"]
         if score is None or not math.isfinite(score) or not spec.get("family"):return
         expanded=spec.get("family")=="expanded"
         family="index" if expanded else "selection"
         if category and category not in (family,family+"-evolve",family+"-explore"):return
+        source_category=category if category in (family+"-evolve",family+"-explore") else entry.get("category")
+        if source_category not in (family+"-evolve",family+"-explore"):source_category=None
         category=family
         key=spec_id(spec);previous=pools[category].get(key)
-        item={**entry,"id":key}
-        if previous is None or score>previous["score"] or (score==previous["score"] and any(item.get(k) and not previous.get(k) for k in ("temporal","predictionKey","sample"))):
+        item={**entry,"id":key,"category":source_category}
+        exploration[category]=better_exploration(exploration[category],item)
+        if previous is None or score>previous["score"] or (score==previous["score"] and any(item.get(k) and not previous.get(k) for k in ("temporal","predictionKey","sample","category"))):
             pools[category][key]=item
-    if saved.get("version") in (2,3,4) and (same_period or not reports):
+    if saved.get("version") in (2,3,4) and same_period:
         for category,entries in saved.get("pools",{}).items():
             for entry in entries:retain(category,entry)
     for report in reports:
@@ -251,8 +259,8 @@ def elite_pools(s):
     result={}
     for category,entries in pools.items():
         identity=(lambda spec:sha(effective_model_config(spec["config"]))) if category.startswith("index") else theory.effective_identifier
-        result[category]=select_parents(list(entries.values()),identity,ELITE_LIMIT)
-    write(STORE/"elite_pools.json",{"version":4,"generationPolicy":generation_version,"developmentYears":period_years if same_period or reports else saved.get("developmentYears",list(DEV)),"pools":result})
+        result[category]=select_parents(list(entries.values()),identity,ELITE_LIMIT,exploration_best=exploration[category])
+    write(STORE/"elite_pools.json",{"version":4,"generationPolicy":generation_version,"developmentYears":period_years,"pools":result,"explorationBest":exploration})
     return result
 
 def plan(s):
@@ -574,7 +582,8 @@ def summarize(s,p):
             records[-1]["predictionFingerprints"]=identities
         elif p.get("researchManifest",{}).get("version",1)>=2:
             raise RuntimeError("Incomplete per-race prediction evidence: "+k)
-        if p.get("generationPolicy") in ("generalization-v2","shared-parents-v3"):
+        from core.research_generation import generalization_enabled
+        if generalization_enabled(p.get("generationPolicy")):
             samples=expanded_checkpoint.get("predictionSamples",{}).get(k,{}) if spec.get("family")=="expanded" else {str(y):reports[y].get("predictionSamples",{}).get(k,"") for y in dev}
             if samples and all(samples.get(str(y)) for y in dev):
                 records[-1]["researchPredictionSample"]={str(y):samples[str(y)] for y in dev}

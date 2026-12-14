@@ -3,14 +3,14 @@ import math
 import random
 from core.research_metrics import mean_roi, totals
 
-VERSION = "shared-parents-v3"
+VERSION = "shared-parents-v4"
 PARENT_POOLS = ("selection", "index")
 
 def shared_parents(policy):
-    return policy == VERSION
+    return policy in ("shared-parents-v3", VERSION)
 
 def generalization_enabled(policy):
-    return policy in ("generalization-v2", VERSION)
+    return policy in ("generalization-v2", "shared-parents-v3", VERSION)
 STALL_WINDOW = 8
 STALL_GAIN = .25
 
@@ -116,8 +116,21 @@ def diversity_distance(a,b):
     return d if observed is None else (d+observed)/2
 
 
-def select_parents(entries, identity, limit=8):
-    """Four score, two temporal, two diversity slots; no validation inputs."""
+def better_exploration(previous, entry):
+    """Keep the best explicitly recorded exploration result, research-only."""
+    if not entry or entry.get("category") not in ("selection-explore", "index-explore"):
+        return previous
+    if not previous or (-entry["score"],entry["id"])<(-previous["score"],previous["id"]):
+        return entry
+    if entry["id"]==previous["id"] and entry["score"]==previous["score"]:
+        return {**previous,**{k:v for k,v in entry.items() if v is not None}}
+    return previous
+
+
+def select_parents(entries, identity, limit=8, exploration_best=None):
+    """Three unrestricted score slots, one historical exploration priority,
+    two temporal and two diversity slots; no validation inputs.
+    """
     ranked = sorted(entries, key=lambda e: (-e["score"], e["id"]))
     selected, used, predictions = [], set(), set()
     def pkey(e):
@@ -131,9 +144,21 @@ def select_parents(entries, identity, limit=8):
         if pkey(entry) is not None:predictions.add(pkey(entry))
         return True
     for entry in ranked:
-        if len(selected) >= min(4, limit):
+        if len(selected) >= min(3, limit):
             break
         take(entry, "score")
+    # The historical exploration leader is held even if it fell out of the
+    # preceding parent pool. If it already occupies a common slot (or an
+    # equivalent model/prediction does), retain the ordinary fourth score slot.
+    best=exploration_best
+    for entry in ranked:
+        best=better_exploration(best,entry)
+    if len(selected)<min(4,limit) and best is not None:
+        take(best,"score")
+    for entry in ranked:
+        if len(selected)>=min(4,limit):
+            break
+        take(entry,"score")
     def robustness(e):
         t = e.get("temporal")
         if not t:
@@ -253,12 +278,16 @@ def selection_candidates(round_no, attempt, batch, parents, count, origin, linea
     return list(result.values())
 
 
-def parent_for_slot(entries, round_no, slot):
+def parent_for_slot(entries, round_no, slot, policy=None):
     if not entries:
         return None
     role = ("score", "temporal", "diversity")[(slot + round_no) % 3]
     pool = [e for e in entries if e.get("parentRole") == role] or entries
-    return pool[(round_no + slot) % len(pool)]
+    # One slot per role each round. Rotate the parent within the role by
+    # round, rather than by the moving slot index, so all four high-score
+    # parents (including the exploration leader) get an opportunity.
+    index=round_no if policy==VERSION else round_no+slot
+    return pool[index % len(pool)]
 
 
 def local_evidence(plan, records, snapshot):

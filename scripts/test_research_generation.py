@@ -64,3 +64,30 @@ for structure in ("additive","race-switch","portfolio"):
     p=select([{"no":j} for j in range(1,7)],np.array([.24,.22,.17,.15,.13,.09]),np.array([.7,.6,.5,.45,.4,.35]),np.ones(6)/6,{"opponents":[3,4]},{"edge":.45,"place":.35,"delta":0,"minWinRatio":.45,"structure":structure})
     assert len(set(p["axes"]+p["opponents"]))==4
 print("PASS breakthrough profiles, research-only stagnation and alternative inference contracts")
+
+# The fourth score slot reserves the best exploration result, even when
+# it is no longer in the active parent pool. Research scores alone rank it.
+labelled=[{**e,"category":"selection-evolve"} for e in entries]
+labelled[10]={**labelled[10],"category":"selection-explore"}
+labelled[12]={**labelled[12],"category":"selection-explore"}
+priority=select_parents(labelled,theory.effective_identifier)
+assert [e["id"] for e in priority[:4]]==[e["id"] for e in labelled[:3]]+[labelled[10]["id"]]
+assert [e["parentRole"] for e in priority]==["score"]*4+["temporal"]*2+["diversity"]*2
+assert select_parents(list(reversed(labelled)),theory.effective_identifier)==priority
+archived={**labelled[10],"score":95}
+assert better_exploration(labelled[12],archived)==archived
+assert select_parents(labelled[:10],theory.effective_identifier,exploration_best=archived)[3]["id"]==archived["id"]
+already=[{**e,"category":"selection-explore" if i==1 else "selection-evolve"} for i,e in enumerate(entries)]
+assert [e["id"] for e in select_parents(already,theory.effective_identifier)[:4]]==[e["id"] for e in entries[:4]]
+equivalent={**entries[0],"id":"exploration-duplicate","category":"selection-explore","score":50}
+assert [e["id"] for e in select_parents(entries,theory.effective_identifier,exploration_best=equivalent)[:4]]==[e["id"] for e in entries[:4]]
+# Every score parent is used over four consecutive rounds if the pool is stable.
+visited=set()
+for n in range(200,204):
+    for slot in range(3):
+        if ("score","temporal","diversity")[(n+slot)%3]=="score":
+            visited.add(parent_for_slot(priority,n,slot,VERSION)["id"])
+assert visited=={e["id"] for e in priority[:4]}
+assert shared_parents("shared-parents-v3") and generalization_enabled("shared-parents-v3")
+assert shared_parents(VERSION) and generalization_enabled(VERSION)
+print("PASS exploration leader priority, historical retention, equivalent fallback and parent rotation")

@@ -72,7 +72,7 @@ def add_candidates(plan,state,commit,load,parents=None,seen=None,effective_seen=
         elites=parents.get("index" if shared else category,[])
         for slot in range(CATEGORY_SIZE//GROUP_SIZE):
             inherit=category=="index-evolve" or slot<inherited_explore
-            entry=(parent_for_slot(elites,n,slot) if generalized else elites[(n+slot)%len(elites)]) if inherit and elites else None
+            entry=(parent_for_slot(elites,n,slot,plan.get("generationPolicy")) if generalized else elites[(n+slot)%len(elites)]) if inherit and elites else None
             parent=entry["spec"] if entry else None
             stalled=plan.get("stagnation",{}).get(category,{}).get("stalled",False)
             profile=("local","algorithm","breakout")[slot] if breakthrough and inherit and stalled else ("local",("algorithm" if breakthrough and n%2 else "adaptive"),("fusion" if n%2 else "simple"))[slot] if generalized and inherit else "fresh" if generalized else None
