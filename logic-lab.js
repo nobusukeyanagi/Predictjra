@@ -29,7 +29,7 @@ function periodScore(years,records){
  return Number.isFinite(win)&&Number.isFinite(tri)?(win+tri)/2:null;
 }
 const CHART_COLORS={lime:'#839B36',teal:'#218477',blue:'#3268B4',purple:'#975589'};
-const RESEARCH_GROUPS=[['selection-evolve','既存理論進化',CHART_COLORS.teal],['selection-explore','既存理論探索',CHART_COLORS.blue],['index-evolve','拡張理論進化',CHART_COLORS.purple],['index-explore','拡張理論探索',CHART_COLORS.lime]];
+const RESEARCH_GROUPS=[['selection-evolve','既存進化',CHART_COLORS.teal],['selection-explore','既存探索',CHART_COLORS.blue],['index-evolve','拡張進化',CHART_COLORS.purple],['index-explore','拡張探索',CHART_COLORS.lime]];
 const RESEARCH_CATEGORY_LABELS=Object.fromEntries(RESEARCH_GROUPS.map(([key,label])=>[key,label]));
 function theoryDescription(c){
  const s=c?.spec||{};
