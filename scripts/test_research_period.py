@@ -43,10 +43,8 @@ with TemporaryDirectory() as tmp:
     # Cached data without a verified pair never substitutes for the result source.
     assert e.cached_pair(None,"202001010101","2020-01-05") is None
     assert e.cached_pair(folder,"202001010101","2020-01-05") is None
-    # Fresh horse lookup marks young runners even with no network budget.
-    with patch.object(e,"BASE",folder),patch.object(e,"prior_horses",return_value={"2017000001":"A","2018000001":"B"}):
-        # Exercise the logic without real requests in the dependency-equipped test below.
-        assert e.prior_expected({"2018000001":"B"},{})=={}
+    # Young runners are marked independently of the web acquisition budget.
+    assert e.mark_young_horses({"2017000001":"A","2018000001":"B","2019000001":"C"},{"2018000001":{"fixture":"saved"}})=={"2018000001":{"fixture":"saved"},"2019000001":{}}
 workflow=(Path(__file__).resolve().parents[1]/".github/workflows/research-extension.yml").read_text()
 assert "--minutes 25 --max-web 600" in workflow
 assert "steps.save.outputs.progress == 'true'" in workflow and "gh workflow run research-extension.yml --ref main" in workflow

@@ -110,12 +110,12 @@ def prepare_local_archive(destination):
 def cached_pair(archive,rid,ds,require_complete=False):
     """Reuse a result/payout pair only if the original validation still passes."""
     if archive is None:return None
-    import build_history_cache as facts
-    import raw_racing_data as raw
-    import pandas as pd
     result_path=Path(archive)/"data/race_results"/rid[:4]/(rid+".csv")
     payout_path=Path(archive)/"data/race_payouts"/(rid+".csv")
     if not result_path.is_file() or not payout_path.is_file():return None
+    import build_history_cache as facts
+    import raw_racing_data as raw
+    import pandas as pd
     try:
         result=pd.read_csv(result_path,dtype=str).fillna("")
         payout=pd.read_csv(payout_path,dtype=str).fillna("")
@@ -250,6 +250,12 @@ def record_error(path,errors,key,exc):
     errors[key]={"at":datetime.now(timezone.utc).isoformat(),"error":str(exc)[:500]}
     save(path,errors)
 
+def mark_young_horses(horses,checked):
+    for hid in horses:
+        if hid not in checked and len(hid)==10 and hid[:4].isdigit() and int(hid[:4])>=2018:
+            checked[hid]={}
+    return checked
+
 def discover_prior_horses(minutes=20,max_web=300):
     import build_history_cache as facts
     import research_extension_sources as sources
@@ -260,9 +266,7 @@ def discover_prior_horses(minutes=20,max_web=300):
     error_path=folder/"horse_errors.json"
     errors=prior_errors(folder,"horse")
     # Mark provably ineligible young horses immediately, independent of web budget.
-    for hid in horses:
-        if hid not in checked and len(hid)==10 and hid[:4].isdigit() and int(hid[:4])>=2018:
-            checked[hid]={}
+    mark_young_horses(horses,checked)
     save(folder/"horses.json",checked)
     budget=max_web
     for hid in sorted(horses):
@@ -436,11 +440,16 @@ def main():
     ready={}
     for year in period.EXTENSION_YEARS:
         status,_=acquisition_status(year)
-        ready[year]=status["calendarRaces"]==period.COUNTS[year] and status["acquired"]==period.COUNTS[year] and status["rate"]>=period.COVERAGE_THRESHOLD
+        try:
+            validate_calendar(period.load(BASE/str(year)/"calendar.json",{}),year)
+            calendar_ready=True
+        except (AssertionError,ValueError):
+            calendar_ready=False
+        ready[year]=calendar_ready and status["acquired"]==period.COUNTS[year] and status["rate"]>=period.COVERAGE_THRESHOLD
     if failed:raise RuntimeError("extension workers failed: "+", ".join(failed))
     if all(ready.values()) and prior_ready:
         for year in period.EXTENSION_YEARS:
-            if not period.year_ready(period.registry(),year):rebuild(year)
+            rebuild(year)
         index=period.registry()
         if not all(period.year_ready(index,y) for y in period.EXTENSION_YEARS):raise ValueError("fixed period incomplete")
         index.update(fixedStart=period.FIXED_START,activatedAt=datetime.now(timezone.utc).isoformat(),
