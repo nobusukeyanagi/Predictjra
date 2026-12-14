@@ -91,7 +91,7 @@ function theoryCell(c){
 
 let data=null,showAll=false,showAllHistory=false,busy=false;
 function kpi(label,value){const div=node('div',null,'lab-kpi');div.append(node('span',label),node('strong',value));return div;}
-function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[],years=Object.keys(data?.comparison?.baseline||{}).filter(y=>isResearchYear(y,data));if(!list.length)empty(b,6,'理論の全期間検証を待っています');else list.slice(0,showAll?list.length:3).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',{content:theoryCell(c),c:'lab-left'},pct(overallROI(years,c.yearly,'win')),pct(overallROI(years,c.yearly,'tri')),scoreText(c.score)]));$('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'上位3件のみ表示':'すべて表示（'+list.length+'件）';}
+function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[],years=Object.keys(data?.comparison?.baseline||{}).filter(y=>isResearchYear(y,data));if(!list.length)empty(b,6,'理論の全期間検証を待っています');else list.slice(0,showAll?list.length:3).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',{content:theoryCell(c),c:'lab-left'},pct(overallROI(years,c.yearly,'win')),pct(overallROI(years,c.yearly,'tri')),scoreText(c.score)]));$('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'上位3理論のみ表示':'すべて表示（'+list.length+'理論）';}
 function categoryGroups(d,metric='research'){
  const comparison=d.comparison||{};
  const years=(comparison.validationYears||Object.keys(comparison.baseline||{}).filter(y=>isValidationYear(y,d))).map(String);
@@ -185,7 +185,7 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
 function renderCategoryResults(d){
  const groups=categoryGroups(d);
  const unclassified=(d.comparison?.candidates||[]).filter(c=>!RESEARCH_GROUPS.some(([key])=>key===c.category)).length;
- const note=$('lab-category-note');note.hidden=!unclassified;note.textContent=unclassified?'区分記録なし：'+fmt(unclassified)+'件（集計対象外）。':'';
+ const note=$('lab-category-note');note.hidden=!unclassified;note.textContent=unclassified?'区分記録なし：'+fmt(unclassified)+'理論（集計対象外）。':'';
  renderCategoryDistribution(d,groups);
 }
 function chart(history){
@@ -422,7 +422,6 @@ function renderComparison(d){
  $('lab-overall-best-label').textContent='最高'+(c?.validationBest?.champion?.theoryNumber?'（'+c.validationBest.champion.theoryNumber+'）':'');
  $('lab-validation-adopted-label').textContent='採用'+(c?.adopted?.theoryNumber?'（'+c.adopted.theoryNumber+'）':'');
  $('lab-research-highest-label').textContent='最高'+(c?.researchBest?.champion?.theoryNumber?'（'+c.researchBest.champion.theoryNumber+'）':'');
- $('lab-overall-period').textContent=c?.validationBest&&c.validationBest.sourceCommit!==c?.sourceCommit?'最高理論は記録時点の判定期間の集計結果を表示。':'';
  $('lab-previous-label').textContent="選出"+(c?.champion?.theoryNumber?"（"+c.champion.theoryNumber+"）":"");
  $('lab-best-label').textContent="採用"+(c?.adopted?.theoryNumber?"（"+c.adopted.theoryNumber+"）":"");
  $('lab-selected-heading').textContent='選出理論'+(c?.champion?.theoryNumber?'：'+c.champion.theoryNumber:'');
