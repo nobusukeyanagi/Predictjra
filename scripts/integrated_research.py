@@ -75,6 +75,12 @@ def evolve_policy(parent, seed):
     return policy
 
 
+def split_parent_slot(n, mode_slot):
+    # Every three rounds rotate mode assignments as well as parent roles.
+    # Over nine rounds each stable parent slot receives every mutation mode.
+    return (mode_slot + (n-SPLIT_INDEX_EVOLUTION_START)//3) % 3
+
+
 def split_index_evolution(plan, n, elites, seen, effective_seen, model_keys):
     """R189+: nine selection-only, nine model-only, nine joint mutations."""
     import copy
@@ -84,7 +90,7 @@ def split_index_evolution(plan, n, elites, seen, effective_seen, model_keys):
     modes = ("selection-only", "index-only", "joint")
     profiles = ("local", "adaptive", "simple", "fusion", "algorithm", "breakout")
     for slot, mode in enumerate(modes):
-        entry = parent_for_slot(elites, n, slot, plan.get("generationPolicy"))
+        entry = parent_for_slot(elites, n, split_parent_slot(n, slot), plan.get("generationPolicy"))
         if entry:
             parent = entry["spec"]
         else:

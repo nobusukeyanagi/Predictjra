@@ -213,3 +213,13 @@ for round_no in (SPLIT_INDEX_EVOLUTION_START-1, SPLIT_INDEX_EVOLUTION_START, SPL
     add_candidates(bootstrap,{"round":round_no},"raw-frozen",lambda *args:{})
     assert len(bootstrap["specs"])==54
 print("PASS R189 separated expanded evolution, exact inheritance, deterministic generation and bootstrap")
+
+from integrated_research import split_parent_slot
+from core.research_generation import parent_for_slot
+slots=[{"parentRole":role,"parentSlot":i,"id":(role,i)}
+       for role in ("score","temporal","diversity") for i in range(3)]
+for mode_slot in range(3):
+    visited={parent_for_slot(slots,n,split_parent_slot(n,mode_slot),NINE_PARENT_VERSION)["id"]
+             for n in range(SPLIT_INDEX_EVOLUTION_START,SPLIT_INDEX_EVOLUTION_START+9)}
+    assert visited=={e["id"] for e in slots}
+print("PASS every stable parent slot receives all three mutation modes over nine rounds")
