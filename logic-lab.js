@@ -156,7 +156,7 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
  const left=Math.ceil(labelWidth)+12,right=width-16;
  const categorySize=d.periods?.categorySize||24;
  const denseTicks=(right-left)/(ticks.length-1)<26;
- const top=8,step=32/categorySize,slots=groups.map(g=>g.plotted.length||categorySize),axisY=top+slots.reduce((a,b)=>a+b,0)*step+6,height=axisY+(denseTicks?37:19);
+ const top=8,step=1,slots=groups.map(g=>g.plotted.length||categorySize),axisY=top+slots.reduce((a,b)=>a+b,0)*step+6,height=axisY+(denseTicks?37:19);
  svg.setAttribute('viewBox','0 0 '+width+' '+height);
  const x=v=>left+(v-min)/(max-min)*(right-left);
  for(const v of ticks){
