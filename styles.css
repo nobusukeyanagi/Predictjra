@@ -320,7 +320,7 @@ body {
   .page-shell { width: calc(100% - 12px); padding: 52px 0 40px; }
   .site-header { margin: 0; padding: 5px 6px; }
   .site-title { font-size: clamp(24px, 7vw, 34px); line-height: 1; }
-  .day-card { border-radius: 12px; margin-bottom: 8px; }
+  .day-card { width: 100%; border-radius: 12px; margin-bottom: 8px; }
   .overall-card { border-radius: 0; }
   .day-top {
     grid-template-columns: minmax(0, 1fr) 30px;
@@ -345,6 +345,14 @@ body {
   .day-toggle-spacer { grid-area: toggle; }
   .summary-item { gap: 3px; }
   .date-label { font-size: 15px; }
+
+  /* Keep both result-ring layers below the opaque, sticky race column.
+     The badge stays outside the horse box; only its stacking is isolated. */
+  .horse-box.result-role-main,
+  .horse-box.result-role-second {
+    z-index: 0;
+    isolation: isolate;
+  }
 
   .race-table thead .column-row th:first-child {
     position: sticky;

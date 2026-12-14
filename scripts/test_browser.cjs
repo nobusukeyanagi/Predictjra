@@ -149,6 +149,14 @@ async function main(){
     await until(()=>evaluate("document.querySelectorAll('#app .year-group').length>=2"));
     const mobileYears=await evaluate("Array.from(document.querySelectorAll('.year-group'),g=>({year:g.dataset.year,summary:Array.from(g.querySelectorAll('.year-heading .summary-value'),v=>v.textContent.trim())}))");
     assert.deepEqual(mobileYears,actualYears,'mobile and desktop annual summaries differ');
+    // Unopened lazy day cards and opened/collapsed cards must fill their parent equally.
+    await until(()=>evaluate("document.querySelectorAll('#app .day-card[data-day-date]').length>=2"));
+    const cardWidths=await evaluate("(()=>{const cards=[...document.querySelectorAll('#app .day-card[data-day-date]')].filter(c=>c.getBoundingClientRect().width>0);return {count:cards.length,collapsed:cards.some(c=>c.classList.contains('is-collapsed')),full:cards.every(c=>Math.abs(c.getBoundingClientRect().width-c.parentElement.clientWidth)<=1)}})()");
+    assert.ok(cardWidths.count>=2&&cardWidths.collapsed&&cardWidths.full,'every visible mobile day card must fill its parent');
+    assert.ok(await evaluate("(()=>{const c=document.querySelector('#app .day-card[data-day-date]:not(.is-collapsed)'),b=c.querySelector('.day-toggle'),before=c.getBoundingClientRect().width;b.click();const after=c.getBoundingClientRect().width;b.click();return Math.abs(before-after)<=1&&Math.abs(c.getBoundingClientRect().width-before)<=1})()"),'mobile collapse must not change card width');
+    // A deterministic badge fixture tests the stacking contract even before results arrive.
+    const ringLayers=await evaluate("(()=>{const sc=document.querySelector('.race-table tbody tr'),cell=sc.cells[5],badge=document.createElement('span');badge.className='horse-box result-role-main frame-1';badge.textContent='1';cell.append(badge);const s=getComputedStyle(badge),fixed=getComputedStyle(sc.cells[0]),r={badge:Number(s.zIndex),fixed:Number(fixed.zIndex),isolated:s.isolation,inner:getComputedStyle(badge,'::before').content,outer:getComputedStyle(badge,'::after').content,opaque:fixed.backgroundColor!=='rgba(0, 0, 0, 0)'};badge.remove();return r})()");
+    assert.ok(ringLayers.isolated==='isolate'&&ringLayers.badge<ringLayers.fixed&&ringLayers.inner!=='none'&&ringLayers.outer!=='none'&&ringLayers.opaque,'both rings must stay behind the sticky race column');
     await send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
     failRecent=true;
     await load('/index.html?recent-outage=1');
