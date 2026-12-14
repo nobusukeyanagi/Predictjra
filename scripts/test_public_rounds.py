@@ -5,6 +5,19 @@ import sys
 from pathlib import Path
 from build_lab_dashboard import public_round, public_theory_label, theory_numbers, round_number, STORE, current_parent_evidence, match_parent_record
 
+from build_lab_dashboard import recent_round_durations
+from datetime import datetime, timezone, timedelta
+def timing_commit(message, seconds):
+    return {"commit":{"message":message,"author":{"date":(datetime(2026,12,14,tzinfo=timezone.utc)+timedelta(seconds=seconds)).isoformat()}}}
+starts="Logic Lab: checkpoint continuous research and prospective trials"
+ends="Logic Lab: merge verified parallel research tasks"
+timings=[]
+for i in range(12):
+    timings.extend([timing_commit(starts,i*1000),timing_commit(ends,i*1000+100+i)])
+timings.append(timing_commit(starts,12000))
+assert recent_round_durations(timings[::-1])==list(range(102,112))
+assert recent_round_durations([timing_commit(ends,10)])==[]
+assert recent_round_durations([timing_commit(ends,30),timing_commit(starts,20),timing_commit(starts,10)])==[20]
 assert public_round(108) is None
 assert public_round(109)==1 and public_round(110)==2 and public_round(179)==71
 assert public_round(None) is None
@@ -69,6 +82,9 @@ if len(sys.argv)>1:
     data=json.loads(Path(sys.argv[1]).read_text())
     state=json.loads((STORE/"state.json").read_text())
     assert data["round"]==public_round(round_number(state))
+    timing=data.get("roundTiming")
+    assert timing["round"]==data["round"] and 0<=timing["sampleCount"]<=10
+    assert (timing["averageSeconds"] is None and timing["sampleCount"]<10) or (timing["sampleCount"]==10 and timing["averageSeconds"]>0)
     history=data["history"]
     assert all(h["round"]>=1 for h in history)
     assert [h["round"] for h in history]==sorted({h["round"] for h in history})

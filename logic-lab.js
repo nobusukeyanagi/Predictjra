@@ -299,6 +299,40 @@ function productionProgress(d){
  if(round===Number(d.round))return {label:'完了',state:'done',title};
  return {label:'―',state:'pending',title:'予想公開'};
 }
+// The continuous fill is a time estimate; per-stage accessibility retains actual checkpoints.
+let roundClock={round:null,startedAt:null,elapsed:0};
+function roundTimeFraction(elapsed,average,complete=false){
+ return complete?1:Math.min(.99,Math.max(0,elapsed/average));
+}
+function clockText(seconds){
+ const s=Math.max(0,Math.floor(seconds)),m=Math.floor(s/60);
+ return m+':'+String(s%60).padStart(2,'0');
+}
+function paintRoundTime(d,now=Date.now()){
+ const track=$('lab-rounds'),note=$('lab-round-time'),timing=d?.roundTiming;
+ if(!track||!note)return;
+ const average=timing?.averageSeconds,enabled=timing?.round===d?.round&&timing.sampleCount===10&&Number.isFinite(average)&&average>0;
+ track.classList.toggle('lab-time-progress',enabled);
+ note.hidden=!enabled;
+ if(!enabled){track.style.removeProperty('--round-progress');track.removeAttribute('aria-description');return;}
+ const start=Date.parse(timing.startedAt||''),valid=Number.isFinite(start);
+ if(roundClock.round!==d.round||roundClock.startedAt!==timing.startedAt){
+  roundClock={round:d.round,startedAt:timing.startedAt,elapsed:0};
+  const checkpoint=Date.parse(d.checkpointAt||'');
+  if(valid&&Number.isFinite(checkpoint))roundClock.elapsed=Math.max(0,(Math.min(checkpoint,now)-start)/1000);
+  track.style.transition='none';
+  track.style.setProperty('--round-progress','0%');
+  // Force the zero-width state before the new round animates forward.
+  void track.offsetWidth;
+  track.style.removeProperty('transition');
+ }
+ const complete=Boolean(d.rounds?.find(r=>r.round===d.round)?.adoptionComplete);
+ if(valid&&researchAlive(d)&&!complete)roundClock.elapsed=Math.max(0,(now-start)/1000);
+ const fraction=roundTimeFraction(roundClock.elapsed,average,complete);
+ track.style.setProperty('--round-progress',(fraction*100).toFixed(4)+'%');
+ note.textContent='経過時間 '+clockText(roundClock.elapsed)+' / 直近10ラウンド平均 '+clockText(average);
+ track.setAttribute('aria-description','時間による進捗目安 '+Math.floor(fraction*100)+'%。各工程の完了状態とは独立した推定値。');
+}
 function paintResearchState(d){
  const alive=researchAlive(d),tile=$('lab-kpis')?.firstElementChild;
  if(tile){
@@ -326,6 +360,7 @@ function paintResearchState(d){
   cell.setAttribute('aria-valuenow',p.state==='done'?'100':'0');
   cell.setAttribute('aria-valuetext',p.state==='pending'?'対象なし':p.label);
  }
+ paintRoundTime(d);
 }
 async function refreshActionsState(){
  if(actionsCheckBusy||Date.now()-actionsCheckedAt<180000)return;
@@ -493,8 +528,8 @@ async function refresh(){
  }finally{busy=false;refreshActionsState();}
 }
 $('back-to-top').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
-$('lab-more').addEventListener('click',()=>{showAll=!showAll;renderCandidates();});$('lab-history-more').addEventListener('click',()=>{showAllHistory=!showAllHistory;renderHistory();});refresh();setInterval(refresh,60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+$('lab-more').addEventListener('click',()=>{showAll=!showAll;renderCandidates();});$('lab-history-more').addEventListener('click',()=>{showAllHistory=!showAllHistory;renderHistory();});refresh();setInterval(refresh,60000);setInterval(()=>{if(data&&!document.hidden)paintRoundTime(data);},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(data)paintRoundTime(data);refresh();}});
 
 let chartResizeFrame=0,lastChartWidths='';
 window.addEventListener('resize',()=>{

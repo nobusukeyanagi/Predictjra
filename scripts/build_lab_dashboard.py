@@ -6,7 +6,9 @@ The dashboard never edits the research or production data.
 """
 from pathlib import Path
 from datetime import datetime, timezone
-import argparse, json, subprocess, math, re
+import argparse, json, subprocess, math, re, os
+from urllib.request import Request, urlopen
+from urllib.parse import urlencode
 from core.policy import BASE_RESEARCH_YEARS, VALIDATION_START, LIVE_HISTORY_START, GROUP_SIZE, CATEGORY_SIZE, RESEARCH_CATEGORIES, research_year, validation_year
 from core.json_io import read_json
 from core.schema_versions import DASHBOARD_VERSION
@@ -134,6 +136,54 @@ def group_progress(plan,year_totals,expanded_records,years,complete=False):
             entries.append({"done":checks,"total":total,"complete":bool(total and checks==total)})
         groups[category]=entries
     return groups
+
+def recent_round_durations(commits, limit=10):
+    """Use committed state transitions, not workflow queue or page publication times."""
+    durations=[]
+    started=None
+    for item in reversed(commits):
+        commit=item.get("commit",{})
+        message=commit.get("message","")
+        try:
+            timestamp=datetime.fromisoformat(commit["author"]["date"].replace("Z","+00:00"))
+        except (KeyError,TypeError,ValueError,AttributeError):
+            started=None
+            continue
+        if message.startswith("Logic Lab: checkpoint continuous research"):
+            if started is None:
+                started=timestamp
+        elif message.startswith("Logic Lab: merge verified parallel research tasks"):
+            if started is not None and timestamp>started:
+                durations.append((timestamp-started).total_seconds())
+            started=None
+        else:
+            # A different state transition is not evidence of a completed parallel round.
+            started=None
+    return durations[-limit:]
+
+
+def round_timing(state, number, current_plan, current_round):
+    started=state.get("startedAt") if current_plan and current_plan.get("round")==number else None
+    result={"round":public_round(number) or 1,"startedAt":started,"averageSeconds":None,"sampleCount":0}
+    token=os.environ.get("GH_TOKEN")
+    repo=os.environ.get("GITHUB_REPOSITORY")
+    if not token or not repo:
+        return result
+    try:
+        head=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
+        query=urlencode({"sha":head,"path":"data/history_cache/continuous_lab/state.json","per_page":60})
+        request=Request("https://api.github.com/repos/"+repo+"/commits?"+query,
+                        headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json"})
+        with urlopen(request,timeout=8) as response:
+            commits=json.load(response)
+        durations=recent_round_durations(commits)
+        result["sampleCount"]=len(durations)
+        if len(durations)==10:
+            result["averageSeconds"]=round(sum(durations)/10,3)
+    except (OSError,ValueError,TypeError,subprocess.SubprocessError) as exc:
+        print("Round timing unavailable:",type(exc).__name__)
+    return result
+
 
 def build():
     s=load(STORE/"state.json",{})
@@ -323,6 +373,7 @@ def build():
     tasks=len(current_round["years"]) if current_round else 0
     return {"version":DASHBOARD_VERSION,"publishedAt":datetime.now(timezone.utc).isoformat(),"checkpointAt":updated,
             "round":display_round,"completedRounds":completed,
+            "roundTiming":round_timing(s,current,parent_plan,current_round),
             "years":years,"completedTasks":tasks,"totalTasks":len(years)+1,
             "periods":{"researchYears":[y for y in years if research_year(y)] or research_years,
                        "validationYears":[y for y in years if validation_year(y)],

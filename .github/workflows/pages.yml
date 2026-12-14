@@ -91,6 +91,8 @@ jobs:
 
       - name: Build static artifact
         shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           rm -rf _site
           mkdir -p _site
