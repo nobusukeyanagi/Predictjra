@@ -142,7 +142,9 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
  if(Number.isFinite(adopted))values.push(adopted);
  // Fit every score and the adopted reference within exact ten-point ticks.
  const {min,max,ticks}=distributionScale(values);
- const width=Math.max(300,Math.round(host.clientWidth||640)),left=width<450?92:120,right=width-16;
+ const width=Math.max(300,Math.round(host.clientWidth||640)),labelFont=width<450?11:12;
+ // Reserve only the actual category-label width and the gap to the plot.
+ const left=Math.max(...groups.map(g=>Array.from(g.label).length),4)*labelFont+12,right=width-16;
  const categorySize=d.periods?.categorySize||24;
  const denseTicks=(right-left)/(ticks.length-1)<26;
  const top=8,step=32/categorySize,slots=groups.map(g=>g.plotted.length||categorySize),axisY=top+slots.reduce((a,b)=>a+b,0)*step+6,height=axisY+(denseTicks?37:19);
@@ -159,7 +161,7 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
  groups.forEach((g,i)=>{
   const start=top+slots.slice(0,i).reduce((a,b)=>a+b,0)*step;
   const cy=start+slots[i]*step/2;
-  add('text',{x:left-8,y:cy+4,'text-anchor':'end',fill:'var(--ink)','font-size':width<450?11:12},g.label);
+  add('text',{x:left-8,y:cy+4,'text-anchor':'end',fill:'var(--ink)','font-size':labelFont},g.label);
   if(!g.plotted.length)return;
   add('line',{x1:x(g.plotted[0].score),x2:x(g.plotted.at(-1).score),y1:cy,y2:cy,stroke:g.color,'stroke-opacity':.35,'stroke-width':2});
   // All populated categories share a continuous, uniformly spaced vertical grid.
