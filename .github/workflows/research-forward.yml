@@ -9,9 +9,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '43 7 * * *'
-  workflow_run:
-    workflows: ['01 最新データ取得']
-    types: [completed]
 permissions:
   contents: write
 concurrency:
@@ -19,7 +16,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   observe:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 110
     env:

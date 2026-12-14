@@ -2,8 +2,8 @@ name: 01 最新データ取得
 
 on:
   schedule:
-    # Unified hourly acquisition: today, tomorrow and unresolved past races.
-    - cron: '17 * * * *'
+    # JST 07:17, 15:17, 19:17; one common acquisition procedure.
+    - cron: '17 6,10,22 * * *'
   push:
     branches: [main]
     paths:
@@ -151,6 +151,7 @@ jobs:
           python scripts/test_action_push_serialization.py
 
       - name: Discover and save verified race schedule
+        id: seed
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -165,7 +166,9 @@ jobs:
           fi
           python scripts/progressive_live_update.py --mode "$MODE" "${ARGS[@]}" --phase seed \
             --state "$RUNNER_TEMP/race-discovery.json" --diagnostics "$RUNNER_TEMP/schedule-diagnostics.json"
+          echo 'changed=false' >> "$GITHUB_OUTPUT"
           if ! git diff --quiet -- data/races.json; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add data/races.json
@@ -234,7 +237,15 @@ jobs:
       - name: Detect data changes
         id: changes
         shell: bash
+        env:
+          SEED_CHANGED: ${{ steps.seed.outputs.changed }}
         run: |
+          # Retry timestamps are operational metadata, not new racing data.
+          if [[ "$SEED_CHANGED" == true || -n "$(git status --porcelain -- data/races.json data/history_years data/market_history.json)" ]]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
           if [[ -z "$(git status --porcelain -- data/races.json data/history_years data/market_history.json data/result_recovery.json)" ]]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "No race-data changes."
@@ -262,7 +273,7 @@ jobs:
           printf '%s\n' '{"send": false}' > "$RUNNER_TEMP/discord-notification/notification.json"
           NOTIFY_MODE="${{ steps.args.outputs.notify_mode }}"
           NOTIFY_DATE="${{ steps.args.outputs.notify_date }}"
-          if [[ "${{ steps.changes.outputs.changed }}" == "true" && -n "$NOTIFY_MODE" ]]; then
+          if [[ "${{ steps.changes.outputs.publish }}" == "true" && -n "$NOTIFY_MODE" ]]; then
             # No notification on a non-race day, or before the day's information exists.
             if python -c 'import json,sys;sys.exit(not any(d.get("date")==sys.argv[1] and d.get("races") for d in json.load(open("data/races.json")).get("days",[])))' "$NOTIFY_DATE"; then
               python scripts/build_discord_notification.py \
@@ -278,6 +289,36 @@ jobs:
           name: discord-notification
           path: ${{ runner.temp }}/discord-notification/notification.json
           retention-days: 1
+
+      - name: Dispatch dependent workflows only after saved race data changes
+        if: steps.changes.outputs.publish == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          request_workflow() {
+            for attempt in 1 2 3; do
+              if gh workflow run "$@" --ref main; then return 0; fi
+              if [[ "$attempt" != 3 ]]; then sleep "$((attempt * 5))"; fi
+            done
+            return 1
+          }
+          failed=0
+          # Preserve the post-deployment notification from this exact acquisition run.
+          if [[ "$(jq -r '.send // false' "$RUNNER_TEMP/discord-notification/notification.json")" == true ]]; then
+            request_workflow pages.yml -f "source_run_id=$GITHUB_RUN_ID" || failed=1
+          else
+            python3 scripts/request_pages.py || failed=1
+          fi
+          request_workflow raw-racing.yml -f live_update=true || failed=1
+          request_workflow logic-lab.yml || failed=1
+          request_workflow production-replay.yml || failed=1
+          request_workflow research-forward.yml || failed=1
+          if [[ "$failed" != 0 ]]; then
+            echo "::error::One or more dependent workflows could not be requested after retries."
+            exit 1
+          fi
 
   rebuild:
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'rebuild'

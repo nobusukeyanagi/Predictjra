@@ -23,9 +23,21 @@ def main():
     text=(WORKFLOWS/"update-races.yml").read_text()
     assert "group: predictjra-data-writer" in text
     import re
-    assert re.findall(r"^\s*- cron: '([^']+)'", text, re.M)==["17 * * * *"]
+    assert re.findall(r"^\s*- cron: '([^']+)'", text, re.M)==["17 6,10,22 * * *"]
     assert 'MODE=recovery' in text and 'notify_mode=$NOTIFY_MODE' in text
     assert '--mode "$NOTIFY_MODE"' in text and '--date "$NOTIFY_DATE"' in text
+    assert "if: steps.changes.outputs.publish == 'true'" in text
+    assert "steps.seed.outputs.changed" in text
+    assert 'git status --porcelain -- data/races.json data/history_years data/market_history.json)' in text
+    assert 'git status --porcelain -- data/races.json data/history_years data/market_history.json data/result_recovery.json)' in text
+    for name in ("raw-racing", "logic-lab", "production-replay", "pages", "research-forward"):
+        downstream=(WORKFLOWS/(name+".yml")).read_text()
+        assert "01 最新データ取得" not in downstream.split("permissions:",1)[0], name
+        assert "request_workflow "+name+".yml" in text, name
+    assert 'request_workflow raw-racing.yml -f live_update=true' in text
+    assert 'LIVE_UPDATE: ${{ inputs.live_update }}' in (WORKFLOWS/"raw-racing.yml").read_text()
+    assert 'source_run_id=$GITHUB_RUN_ID' in text
+    assert 'run-id: ${{ inputs.source_run_id }}' in (WORKFLOWS/"pages.yml").read_text()
     assert "inputs.mode != 'rebuild'" in text and "inputs.mode == 'rebuild'" in text
     assert "git add -A -- data/history_cache/manifest.json" in text
     assert "cp scripts/prediction_logic_candidate.py scripts/prediction_logic_production.py" not in text

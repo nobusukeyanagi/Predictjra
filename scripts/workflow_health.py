@@ -10,11 +10,11 @@ from pathlib import Path
 
 # On-demand replay has no regular interval; only actual failures are relevant.
 WORKFLOWS={
-    "update-races.yml":("01 最新データ取得",12,150),
+    "update-races.yml":("01 最新データ取得",18,150),
     "raw-racing.yml":("02 競走データ補完",3,90),
     "logic-lab.yml":("03 理論研究",8,100),
     "production-replay.yml":("04 予想再構築",None,100),
-    "pages.yml":("05 ページ公開",6,60),
+    "pages.yml":("05 ページ公開",None,60),
     "research-extension.yml":("06 研究期間拡張",4,180),
     "race-grade.yml":("07 競走格補完",3,30),
 }

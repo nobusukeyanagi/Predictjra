@@ -10,11 +10,13 @@ on:
         required: false
         type: string
         default: '0'
+      live_update:
+        description: '最新データ更新による自動起動'
+        required: false
+        type: boolean
+        default: false
   schedule:
     - cron: '17,47 * * * *'
-  workflow_run:
-    workflows: ['01 最新データ取得']
-    types: [completed]
 permissions:
   contents: write
   actions: write
@@ -23,7 +25,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   raw:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 65
     outputs:
@@ -43,9 +44,10 @@ jobs:
         id: gate
         env:
           EVENT: ${{ github.event_name }}
+          LIVE_UPDATE: ${{ inputs.live_update }}
         run: |
           needed=true
-          if [[ "$EVENT" == schedule || "$EVENT" == workflow_run ]]; then
+          if [[ "$EVENT" == schedule || "$LIVE_UPDATE" == true ]]; then
             if ! needed=$(python3 scripts/raw_acquisition_gate.py); then needed=true; fi
           fi
           if [[ "$needed" != false ]]; then needed=true; fi

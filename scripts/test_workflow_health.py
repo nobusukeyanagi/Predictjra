@@ -14,5 +14,8 @@ assert not inspect("pages.yml",[run(2,"cancelled",1),run(1)],at)["alerts"]
 assert any(a["kind"]=="stall" for a in inspect("logic-lab.yml",[run(1,None,120,"in_progress")],at)["alerts"])
 assert any(a["kind"]=="stale" for a in inspect("logic-lab.yml",[run(1,age=600)],at)["alerts"])
 assert not inspect("production-replay.yml",[run(1,age=600)],at)["alerts"]
+assert not inspect("pages.yml",[run(1,age=24*60)],at)["alerts"]
+assert not inspect("update-races.yml",[run(1,age=13*60)],at)["alerts"]
+assert any(a["kind"]=="stale" for a in inspect("update-races.yml",[run(1,age=19*60)],at)["alerts"])
 assert not inspect("race-grade.yml",[run(2,None,0,"in_progress"),run(1)],at,2)["alerts"]
 print("PASS workflow health, cancelled-run handling, bounded publication recovery and stall detection")
