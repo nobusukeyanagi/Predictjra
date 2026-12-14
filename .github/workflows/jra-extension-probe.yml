@@ -1,0 +1,24 @@
+name: 06 補完元検証（JRA公式）
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/probe_jra_extension_reports.py', '.github/workflows/jra-extension-probe.yml']
+permissions:
+  contents: read
+concurrency:
+  group: predictjra-jra-extension-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+      - name: Install PDF text extractor
+        run: command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+      - name: Validate parser and scan real missing fields without writing data
+        run: python -u scripts/probe_jra_extension_reports.py --max-reports 12
