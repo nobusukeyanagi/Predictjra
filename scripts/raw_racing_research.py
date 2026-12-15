@@ -163,10 +163,28 @@ def score_index_race(config,day,race,hs,history,context,model,grade_lookup=None)
         xx=[x+class_features(mode,current,h,history) for x,h in zip(xx,hs)]
     probabilities=None
     if model:
-        w,p=model;x=np.asarray(xx);pw=w.predict_proba(x)[:,1];pp=p.predict_proba(x)[:,1];market=market_proxy(raw_x)
+        w,p=model;x=np.asarray(xx)
+        pw=canonical_index_probabilities(w,x)
+        pp=canonical_index_probabilities(p,x)
+        market=market_proxy(raw_x)
         probabilities=[pw.tolist(),pp.tolist(),market.tolist()]
     return {"date":day,"id":race["raceId"],"horses":[int(h["no"]) for h in hs],
             "rawHistoryRunners":sum(x[6]>0 for x in raw_x),"probabilities":probabilities},xx
+
+
+def canonical_index_probabilities(estimator,x):
+    """Use a deterministic tree reduction and stable probability precision.
+
+    Parallel ExtraTrees predict_proba accumulates trees as worker threads
+    acquire a lock; that summation order can differ between independent
+    workers and flip exact selection ties. Fit remains parallel. Prediction
+    sums trees in their fixed estimator order. Canonicalize the numerical
+    noise at the scoring boundary, before any rule sees the probabilities.
+    """
+    final=estimator.steps[-1][1] if hasattr(estimator,"steps") else estimator
+    if hasattr(final,"estimators_") and hasattr(final,"n_jobs"):
+        final.n_jobs=1
+    return np.round(estimator.predict_proba(x)[:,1],12)
 
 
 def index_estimators(config):

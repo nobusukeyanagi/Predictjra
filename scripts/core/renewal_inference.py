@@ -97,7 +97,10 @@ def verify_replay(model,rule,days,expected,read_day=None):
             if lab.excluded(r):continue
             rid=r["raceId"];p=picks[rid];ids=coverage.setdefault(y,[]);i=len(ids)
             if str(rid)!=expected["coverage"][y][i] or [*p["axes"],*p["opponents"]]!=expected["predictions"][y][i]:
-                raise ValueError("research/replay prediction mismatch "+str(rid))
+                raise ValueError("research/replay prediction mismatch "+str(rid)
+                    +" model="+str(model.get("modelId"))+" algorithm="+str(model.get("spec",{}).get("config",{}).get("algorithm","histogram/default"))
+                    +" theory="+expected["id"]+" expected="+str(expected["predictions"][y][i])
+                    +" replay="+str([*p["axes"],*p["opponents"]]))
             ids.append(str(rid));old.add(t,p,r["result"]);fp.add(day,rid,p)
     if coverage!=expected["coverage"] or totals!=expected["yearly"]:
         raise ValueError("research/replay coverage or settlement mismatch")

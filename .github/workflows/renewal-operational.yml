@@ -45,6 +45,7 @@ jobs:
           python scripts/test_renewal_rules.py
           python scripts/test_renewal_boundary.py
           python scripts/test_renewal_resume.py
+          python scripts/test_renewal_deterministic_scores.py
       - id: plan
         run: python scripts/renewal_operational.py prepare
       - id: checkpoint

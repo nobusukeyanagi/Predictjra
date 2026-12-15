@@ -138,6 +138,8 @@ def complete(session,result,control,state,current):
     expected=read_envelope(session.path(mid))["result"]["records"][winner["id"]]
     model=plan["tasks"][mid]["model"];rule=winner["bestRule"]
     days=[d for y in plan["years"] for d in lab.read_year(plan["sourceCommit"],y)]
+    print("INDEPENDENT REPLAY",n if (n:=plan["round"]) else plan["round"],mid,winner["id"],
+          model.get("spec",{}).get("config",{}).get("algorithm","histogram/default"),flush=True)
     proof=verify_replay(model,rule,days,expected,reader(ROOT,plan["rawCommit"]))
     proof.update(planIdentity=plan["identity"],boundaryDigest=fingerprint(result),modelId=mid,productionPromoted=False)
     baseline={}
