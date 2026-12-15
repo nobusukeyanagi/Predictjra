@@ -53,7 +53,7 @@ for name in PACKAGES:
     assert name in requirements, "Unpinned numerical dependency: "+name
     if __import__("os").environ.get("GITHUB_ACTIONS")=="true":
         assert version(name)==requirements[name], (name,version(name),requirements[name])
-workflows=("logic-lab","production-replay","update-races","raw-racing","research-extension")
+workflows=("renewal-operational","production-replay","update-races","raw-racing","maintenance")
 versions=set()
 for name in workflows:
     text=(root/".github/workflows"/(name+".yml")).read_text()
