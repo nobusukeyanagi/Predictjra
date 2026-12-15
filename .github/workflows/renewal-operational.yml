@@ -20,12 +20,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write
     outputs:
       enabled: ${{ steps.plan.outputs.enabled }}
       round: ${{ steps.plan.outputs.round }}
       plan: ${{ steps.plan.outputs.plan }}
       runtime: ${{ steps.plan.outputs.runtime }}
       matrix: ${{ steps.plan.outputs.matrix }}
+      has_workers: ${{ steps.plan.outputs.has_workers }}
       checkpoint: ${{ steps.checkpoint.outputs.commit }}
     steps:
       - uses: actions/checkout@v7
@@ -42,17 +44,23 @@ jobs:
       - id: checkpoint
         if: steps.plan.outputs.enabled == 'true'
         run: |
-          git add data/history_cache/continuous_lab/renewal_sessions
+          git add "data/history_cache/continuous_lab/renewal_sessions/${{ steps.plan.outputs.round }}/plan.json.gz"
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "Freeze new research session"
-            bash scripts/push_checkpoint.sh
+            bash scripts/push_renewal_transaction.sh plan "${{ steps.plan.outputs.round }}"
           fi
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Publish frozen-plan progress
+        if: steps.plan.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: python scripts/request_pages.py || echo "::warning::Progress publication will retry"
   worker:
     needs: prepare
-    if: needs.prepare.outputs.enabled == 'true'
+    if: needs.prepare.outputs.enabled == 'true' && needs.prepare.outputs.has_workers == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -126,7 +134,7 @@ jobs:
           ROUND: ${{ needs.prepare.outputs.round }}
         run: |
           git fetch --no-tags origin main
-          test "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)"
+          git merge --ff-only FETCH_HEAD
           python -u scripts/renewal_operational.py finish "$ROUND" "$RUNNER_TEMP/workers"
       - name: Commit entire verified round atomically
         if: success() && steps.merge.outputs.complete == 'true'
@@ -138,10 +146,7 @@ jobs:
           base=data/history_cache/continuous_lab
           git add "$base/rounds/$ROUND" "$base/latest.json" "$base/state.json" "$base/promotion/production.json" "$base/promotion/summary.json" "$base/promotion/decisions/$ROUND.json" "$base/renewal_sessions/$ROUND/plan.json.gz" "$base/renewal_sessions/$ROUND/boundary.json.gz" "$base/renewal_sessions/$ROUND/handoff.json.gz"
           git commit -m "Renewal: complete research round $ROUND"
-          # Never rebase a completed transaction across a concurrent stop,
-          # adoption, source update or state change. A retry recomputes from
-          # the current checkout using verified worker caches.
-          git push origin HEAD:main
+          bash scripts/push_renewal_transaction.sh final "$ROUND"
       - name: Preserve only verified worker checkpoints on incomplete merge
         if: failure() && steps.merge.outputs.complete != 'true'
         env:
@@ -154,7 +159,7 @@ jobs:
               git config user.name "github-actions[bot]"
               git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
               git commit -m "Preserve verified renewal worker checkpoints"
-              git push origin HEAD:main
+              bash scripts/push_renewal_transaction.sh partial "$ROUND"
             fi
           fi
       - name: Request public replay or dashboard and next round independently
@@ -168,7 +173,13 @@ jobs:
           else
             python scripts/request_pages.py &
           fi
+          publication=$!
+          next=0
           if [[ "$(python scripts/renewal_operational.py active)" == true ]]; then
             gh workflow run renewal-operational.yml --ref main &
+            next=$!
           fi
-          wait
+          result=0
+          wait "$publication" || result=1
+          if (( next != 0 )); then wait "$next" || result=1; fi
+          exit "$result"

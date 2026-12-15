@@ -12,7 +12,9 @@ def review_candidate(shared,bank,mids):
     mids=set(mids)
     if len(mids)!=9:raise ValueError("nine candidate models required")
     def score(row):return period_research_score(row["yearly"],RESEARCH_YEARS)
-    weakest=min((bank[fingerprint(r)] for r in shared[4:]),key=lambda item:(math.fsum(score(x) for x in item["scores"].values())/9,fingerprint(item["rule"])))
+    candidates=[bank[fingerprint(r)] for r in shared[4:]]
+    if any(set(item["scores"])!=mids for item in candidates):raise ValueError("missing updated common evidence")
+    weakest=min(enumerate(candidates),key=lambda x:(math.fsum(score(x[1]["scores"][m]) for m in sorted(mids))/9,x[0]))[1]
     common={fingerprint(r) for r in shared}
     choices=[]
     for key,item in bank.items():

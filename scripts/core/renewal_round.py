@@ -17,7 +17,7 @@ from .renewal_envelope import read_envelope,write_envelope
 
 VERSION="renewal-round-v1"
 
-def make_plan(round_no,parents,*,source_commit,raw_commit,years,runtime,updated=INITIAL_UPDATED_RULES,seen_models=(),seen_theories=(),retired=None):
+def make_plan(round_no,parents,*,source_commit,raw_commit,years,runtime,updated=INITIAL_UPDATED_RULES,seen_models=(),seen_theories=(),retired=None,pair_cache=None):
     layout=generate(round_no,parents,updated=updated,seen_models=seen_models,seen_theories=seen_theories,retired=retired)
     shared=common_rules(updated)
     tasks={}
@@ -41,7 +41,7 @@ def make_plan(round_no,parents,*,source_commit,raw_commit,years,runtime,updated=
     p={"version":VERSION,"round":round_no,"sourceCommit":source_commit,"rawCommit":raw_commit,
        "years":list(years),"runtime":runtime,"parents":deepcopy(parents),"layout":layout,
        "updated":deepcopy(list(updated)),"tasks":tasks,"parentRefs":parent_refs,"reviewPortable":True,
-       "retired":deepcopy(retired or {"A":[],"B":[],"C":[]})}
+       "retired":deepcopy(retired or {"A":[],"B":[],"C":[]}),"pairCache":deepcopy(pair_cache or {})}
     p["identity"]=fingerprint(p)
     return p
 
@@ -119,10 +119,12 @@ def merge(plan,envelopes,incumbent):
         rows=by_model[mid]["records"][tid]["predictions"]
         return encode([p for y in RESEARCH_YEARS for p in rows[str(y)]])
     pair_evidence={}
+    from .renewal_pair_cache import PairCache
+    pair_cache=PairCache(snapshot,plan.get("pairCache"))
     @lru_cache(None)
     def pair(a,b):
         st,parts=structural(plan["tasks"][a]["model"]["structure"],plan["tasks"][b]["model"]["structure"])
-        by_rule=[rule_difference(vectors(a,i),vectors(b,i)) for i in range(8)]
+        by_rule=[pair_cache.value(a,b,shared[i],lambda i=i:rule_difference(vectors(a,i),vectors(b,i))) for i in range(8)]
         pr=math.fsum(by_rule)/8
         val=pair_originality(st,pr)
         pair_evidence[a+":"+b]={"structure":st,"classes":parts,"rules":by_rule,"prediction":pr,"distance":val}
@@ -135,6 +137,7 @@ def merge(plan,envelopes,incumbent):
     result["commonReview"]["reviewedRule"]=reviewed
     result.update({"planIdentity":plan["identity"],"workerCount":len(by_model),
                    "candidateModelCount":9,"raceCounts":counts,"pairEvidence":pair_evidence,
+                   "pairCache":pair_cache.export(),"pairCacheHits":pair_cache.hits,
                    "incumbentProvenance":incumbent["provenance"],
                    "workerDigests":{m:fingerprint(r) for m,r in sorted(by_model.items())}})
     return result

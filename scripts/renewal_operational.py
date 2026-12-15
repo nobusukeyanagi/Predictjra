@@ -61,7 +61,10 @@ def prepare():
         commit=lab.head()
         if data["years"][:5]!=list(range(2020,2025)):raise ValueError("five-year source not ready")
         plan=make_plan(n,source_commit=data["sourceCommit"],raw_commit=commit,years=data["years"],
-                       runtime=identity(ROOT),seen_models=seen_models,seen_theories=seen_theories,**args)
+                       runtime=identity(ROOT),seen_models=seen_models,seen_theories=seen_theories,
+                       pair_cache=previous.get("pairCache") if previous else None,**args)
+        from datetime import datetime,timezone
+        plan["startedAt"]=datetime.now(timezone.utc).isoformat()
         plan["codeCommit"]=commit
         plan["incumbentEvent"]=current
         plan["identity"]=fingerprint({k:v for k,v in plan.items() if k!="identity"})
@@ -76,7 +79,10 @@ def prepare():
     out("round",n)
     out("plan",plan["identity"])
     out("runtime",fingerprint(plan["runtime"]))
-    out("matrix",json.dumps({"include":[{"model":m} for m in sorted(plan["tasks"])]},separators=(",",":")))
+    # Durable worker checkpoints already present are not launched again.
+    missing=session.pending()
+    out("matrix",json.dumps({"include":[{"model":m} for m in missing]},separators=(",",":")))
+    out("has_workers","true" if missing else "false")
 
 def prune_cache(path):
     files=sorted(path.rglob("*.json.gz"),key=lambda p:p.stat().st_mtime_ns,reverse=True)

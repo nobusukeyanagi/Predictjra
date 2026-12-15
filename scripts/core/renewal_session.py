@@ -33,6 +33,9 @@ def check_worker(plan,mid,envelope):
             picks=row["predictions"][y]
             if len(picks)!=len(ids) or any(len(p)<3 or len(set(p))!=len(p) or any(type(h) is not int or not 1<=h<=63 for h in p) for p in picks):
                 raise ValueError("invalid prediction coverage")
+    if plan.get("reviewPortable") and mid in {m["modelIdentity"] for m in plan["layout"]["models"]}:
+        from .renewal_review import verify_inputs
+        verify_inputs(r["reviewInputs"],coverage)
     return envelope
 
 class Session:

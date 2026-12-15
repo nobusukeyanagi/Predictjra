@@ -18,6 +18,8 @@ records={t["id"]:{"id":t["id"],"snapshot":"fixture","coverage":coverage,
     "predictions":{str(y):[[1,2,3]] for y in years}} for t in plan["tasks"][mid]["theories"]}
 env={"planIdentity":plan["identity"],"result":{"modelId":mid,"sourceCommit":"fixture","rawCommit":"fixture",
      "runtime":{"fixture":True},"coverage":coverage,"snapshot":"fixture","records":records}}
+if mid in {m["modelIdentity"] for m in plan["layout"]["models"]}:
+    env["result"]["reviewInputs"]={str(y):[[coverage[str(y)][0],[1,2,3],[.4,.3,.3],[.4,.3,.3],[.4,.3,.3],1]] for y in RESEARCH_YEARS}
 with TemporaryDirectory() as d:
     session=Session(d,plan)
     assert len(session.pending())==len(plan["tasks"])
@@ -36,3 +38,10 @@ with TemporaryDirectory() as d:
     except ValueError:pass
     else:raise AssertionError("incomplete session finalized")
 print("PASS durable session checkpoint recovery, stale rejection, missing-model gate")
+
+from core.renewal_pair_cache import PairCache
+c=PairCache("snapshot");rules=[{"rule":i} for i in range(8)]
+assert [c.value("a","b",r,lambda:.25) for r in rules]==[.25]*8
+c=PairCache("snapshot",c.export());rules[-1]={"rule":9}
+assert [c.value("b","a",r,lambda:.5) for r in rules]==[.25]*7+[.5] and c.hits==7
+assert PairCache("changed",c.export()).value("a","b",rules[0],lambda:.75)==.75

@@ -187,7 +187,7 @@ def recent_round_durations(commits, limit=10):
 
 
 def round_timing(state, number, current_plan, current_round):
-    started=state.get("startedAt") if current_plan and current_plan.get("round")==number else None
+    started=(current_plan.get("startedAt") or state.get("startedAt")) if current_plan and current_plan.get("round")==number else None
     result={"round":public_round(number) or 1,"startedAt":started,"averageSeconds":None,"sampleCount":0}
     token=os.environ.get("GH_TOKEN")
     repo=os.environ.get("GITHUB_REPOSITORY")
@@ -423,6 +423,26 @@ def build():
             role:[{"id":e["id"],"modelId":e["modelId"],"theoryNumber":first_numbers.get(e["id"]) or last_numbers.get(e["id"]) or "旧研究理論",
                    "researchScore":e["researchScore"],"checkScore":e.get("validationScore")} for e in p[role]] for role in ROLES},
             "heatRounds":{r["heat"]:{"round":r["round"],"active":r["active"]} for r in heat_round_rows(completed_new,active)}}
+    if renewal and active is not None:
+        # Only the real, committed renewal session supplies current progress.
+        from core.renewal_layout import GROUPS,fingerprint
+        path=STORE/"renewal_sessions"/str(current)
+        plan=read_envelope(path/"plan.json.gz")
+        if plan["round"]!=current or plan["identity"]!=fingerprint({k:v for k,v in plan.items() if k!="identity"}):raise ValueError("invalid active renewal plan")
+        years=plan["years"]
+        parent_plan={"round":current,"startedAt":plan.get("startedAt"),"categorySize":36,"categoryCounts":{g:36 for g in GROUPS},"groupSize":12}
+        progress={g:[] for g in GROUPS}
+        for m in plan["layout"]["models"]:
+            saved=path/"workers"/(m["modelIdentity"]+".json.gz")
+            complete=False
+            if saved.exists():
+                try:
+                    w=read_envelope(saved);r=w["result"]
+                    complete=(w["planIdentity"]==plan["identity"] and r["modelId"]==m["modelIdentity"] and all(t["id"] in r["records"] for t in m["theories"]))
+                except (OSError,EOFError,ValueError,KeyError,TypeError):pass
+            progress[m["group"]].append({"done":12*len(years) if complete else 0,"total":12*len(years),"complete":complete})
+        rounds=[r for r in rounds if r["round"]!=current]
+        rounds.append({"round":current,"candidateCount":108,"years":[],"complete":False,"groupProgress":progress,"adoptionComplete":False,"sourceCommit":plan["sourceCommit"]})
     display_round=public_round(current) or 1
     current_round=next((x for x in rounds if x["round"]==display_round),None)
     tasks=len(current_round["years"]) if current_round else 0
