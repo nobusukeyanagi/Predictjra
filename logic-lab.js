@@ -243,7 +243,7 @@ function chart(history){
 function adoptionTable(host,headers,rows,tableClass){
  const wrap=node('div',null,'lab-scroll'),table=node('table'),head=node('thead'),tr=node('tr'),body=node('tbody');
  if(tableClass)table.className=tableClass;
- if(['lab-historical-table','lab-raw-table'].includes(tableClass)){
+ if(tableClass==='lab-historical-table'){
   const cols=node('colgroup');headers.forEach(()=>cols.append(node('col')));table.append(cols);
  }
  headers.forEach(label=>tr.append(node('th',label)));head.append(tr);table.append(head,body);
@@ -267,16 +267,16 @@ function renderAdoption(d){
 }
 
 function renderRawRacing(d){
- const host=$('lab-raw-racing');host.replaceChildren();
- $('lab-raw-status').textContent='';
+ const host=$('lab-raw-racing');
  const coverage=d.rawRacing?.coverage;
- if(!coverage){host.append(node('p','競走データ取得・照合中。','lab-note'));return;}
- const entries=Object.entries(coverage.years||{}).sort((a,b)=>Number(a[0])-Number(b[0]));
- $('lab-raw-status').textContent='最終取得 '+dt(coverage.updatedAt);
- const keys=['race','horse','people','performance','market'];
- const rate=v=>v.expected>0&&Number.isFinite(v.complete)?(100*v.complete/v.expected).toFixed(2)+'%':'―';
- adoptionTable(host,['年','取得率','対象','未完了','レース','出走馬','関係者','成績','市場'],entries.map(([year,v])=>[year,{t:rate(v),c:'lab-coverage-rate'},fmt(v.expected),fmt(v.expected-v.complete),...keys.map(k=>fmt(v.categoryMissing?.[k]))]),'lab-raw-table');
-
+ const prior=d.periods?.priorHistory||{};
+ const rate=(n,total)=>Number.isFinite(n)&&Number.isFinite(total)&&total>0&&n>=0&&n<=total?pct(100*n/total):'―';
+ const lines=[node('div','更新日時：'+dt(d.publishedAt||coverage?.updatedAt))];
+ const years=Object.entries(coverage?.years||{}).sort((a,b)=>Number(a[0])-Number(b[0]));
+ for(const [year,v] of years)lines.push(node('div',year+'年：'+rate(v.complete,v.expected)));
+ lines.push(node('div','過去走競走馬情報：'+rate(prior.checked,prior.horses)));
+ lines.push(node('div','過去走競走結果：'+rate(prior.acquiredRaces,prior.expectedRaces)));
+ host.replaceChildren(...lines);
 }
 
 function renderParentPools(d){
@@ -510,7 +510,7 @@ function render(d){
  });
  updateSection('adoption',[d.shadow,d.comparison?.champion?.id,d.comparison?.candidates,d.comparison?.validationYears,d.comparison?.baseline,d.production?.events],()=>renderAdoption(d));
  updateSection('parents',[d.round>=184,d.parentPools],()=>renderParentPools(d));
- updateSection('raw',d.rawRacing,()=>renderRawRacing(d));
+ updateSection('raw',[d.rawRacing,d.periods?.priorHistory,d.publishedAt],()=>renderRawRacing(d));
  refreshActionsState();
 }
 let lastDashboardText=null;

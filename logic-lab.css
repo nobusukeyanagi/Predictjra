@@ -32,9 +32,7 @@
 
 
 
-.lab-scroll :is(.lab-yearly-table,.lab-candidate-table,.lab-historical-table,.lab-parent-table,.lab-history-table,.lab-raw-table){table-layout:fixed;min-width:var(--lab-table-min-width)}
-.lab-raw-table col{width:calc(100% / 9)}
-.lab-raw-table td.lab-coverage-rate{font-weight:700}
+.lab-scroll :is(.lab-yearly-table,.lab-candidate-table,.lab-historical-table,.lab-parent-table,.lab-history-table){table-layout:fixed;min-width:var(--lab-table-min-width)}
 .lab-parent-section{margin-top:24px}
 :is(.lab-parent-table,.lab-history-table) col{width:calc(100% / 9)}
 .lab-parent-table td:first-child{text-align:center}
@@ -46,7 +44,7 @@
 .lab-history-table tbody tr.lab-history-adopted td{background:#fff6d6}
 .lab-history-table tbody tr.lab-history-adopted td:nth-child(2){color:var(--hit)}
 .lab-parent-table td .lab-parent-scores{display:block;font-size:11px;color:var(--muted);line-height:1.45;white-space:normal}
-.lab-scroll :is(.lab-parent-table,.lab-history-table,.lab-raw-table) :is(th,td){padding-inline:3px;white-space:normal;overflow-wrap:anywhere;text-align:center}
+.lab-scroll :is(.lab-parent-table,.lab-history-table) :is(th,td){padding-inline:3px;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .lab-yearly-table col{width:10%}
 .lab-yearly-table tbody td{font-weight:400}
 .lab-yearly-table tbody td:is(:first-child,:nth-child(3n+2)){font-weight:700}
@@ -87,6 +85,7 @@
 .lab-policy{font-size:13px;line-height:1.65}
 .lab-policy h3{font-size:14px;color:var(--green);margin:24px 0 10px;padding-top:12px;border-top:1px solid var(--line);font-weight:750}
 .lab-policy p{margin:8px 0;line-height:1.65}
+.lab-coverage-text{margin:8px 0;line-height:1.65;font-variant-numeric:tabular-nums}
 .lab-policy p>strong:first-child{display:block;font-weight:700;color:var(--ink)}
 .lab-policy-block{display:flex;flex-direction:column;gap:3px;padding:9px 10px;border:1px solid var(--line);border-radius:5px;background:var(--surface);text-align:center;line-height:1.5}
 .lab-policy-block strong{font-size:13px;color:var(--green)}
