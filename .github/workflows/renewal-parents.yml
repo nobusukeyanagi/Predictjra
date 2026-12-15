@@ -1,0 +1,60 @@
+name: R201 初期親モデル選定
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/select_renewal_parents.py','.github/workflows/renewal-parents.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: renewal-parent-selection
+  cancel-in-progress: false
+env:
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+jobs:
+  select:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Verify completed source run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh api repos/$GH_REPO/actions/runs/49469671021 --jq '.conclusion + " " + .head_sha' | grep -Fx 'success fde03b75c4949c26cee0757a222d2707ae287de1'
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 49469671021
+          pattern: renewal-model-*
+          path: ${{ runner.temp }}/evidence
+          merge-multiple: true
+      - name: Reverify artifacts using exact original code and inputs
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/source" fde03b75c4949c26cee0757a222d2707ae287de1
+          cmp data/history_cache/continuous_lab/parent_period_seed.json "$RUNNER_TEMP/source/data/history_cache/continuous_lab/parent_period_seed.json"
+          (cd "$RUNNER_TEMP/source" && python scripts/prepare_renewal_evidence.py verify "$RUNNER_TEMP/evidence")
+      - name: Select nine distinct parents without starting R201
+        run: |
+          python scripts/select_renewal_parents.py --test
+          python scripts/select_renewal_parents.py "$RUNNER_TEMP/evidence" data/history_cache/continuous_lab/renewal_initial_parents.json
+      - name: Save separate verified parent selection
+        run: |
+          git add data/history_cache/continuous_lab/renewal_initial_parents.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Save nine verified initial parent models without starting R201"
+          bash scripts/push_checkpoint.sh
