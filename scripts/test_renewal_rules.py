@@ -20,6 +20,13 @@ for pick in pred:
     assert set(pick["axes"]+pick["opponents"])<=set(names)
 assert abs(_ordered_probability(np.array(w)).sum()-1)<1e-10
 assert pred==evaluate_common(names[::-1],w[::-1],p[::-1],m[::-1],2)
+# Check every ordering, not just reversal; include exact ties.
+from itertools import permutations
+for vectors in ((w,p,m),([.2]*5,[.6]*5,[.2]*5)):
+    expected=evaluate_common(names,*vectors,2)
+    for order in permutations(range(5)):
+        def reorder(v):return [v[i] for i in order]
+        assert evaluate_common(reorder(names),*(reorder(v) for v in vectors),2)==expected
 rows=[{"horse_number":h,"d3_win_prob":a,"d3_top3_prob":b,"d3_market_prob":c,
        "win_payout":999999,"is_winner":True} for h,a,b,c in zip(names,w,p,m)]
 assert evaluate_common(*selection_inputs(rows),2)==pred

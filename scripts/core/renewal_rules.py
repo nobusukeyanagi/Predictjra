@@ -74,7 +74,12 @@ def evaluate_common(horses,win,top3,market,opponent_count,updated=INITIAL_UPDATE
         raise ValueError("invalid runners or ticket count")
     order=np.argsort(horses,kind="stable")
     names=np.asarray(horses)[order]
-    w,p,m=(_normalized(v,n)[order] for v in (win,top3,market))
+    # Sort before normalization so floating-point reductions have a fixed order.
+    def canonical(values):
+        v=np.asarray(values,dtype=float)
+        if v.shape!=(n,):raise ValueError("invalid pre-race probability vector")
+        return _normalized(v[order],n)
+    w,p,m=(canonical(v) for v in (win,top3,market))
     # The blend matches the existing joint-probability approximation.
     joint=_ordered_probability(.55*w+.45*p)
     market_joint=_ordered_probability(m)
