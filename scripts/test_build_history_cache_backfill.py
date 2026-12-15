@@ -450,8 +450,18 @@ for _rid,_ev in _post.POST_SETTLEMENT_DISQUALIFICATIONS.items():
     _pay=pd.DataFrame([{"race_id":_rid,"bet_type":"単勝","combination":"3","amount":_ev["win"]},
        {"race_id":_rid,"bet_type":"三連単","combination":"-".join(map(str,_ev["settled"])),"amount":_ev["tri"]}])
     _post.validate_result_payout(_res,_pay,_rid)
+    from rebuild_history import build_result_from_frames
+    from settlement_rules import amounts
+    from audit_race_integrity import check_race
+    _built,_=build_result_from_frames(_rid,_res,_pay)
+    assert _built["places"]==[[n] for n in _ev["top"]]
+    assert _built["settledPlaces"]==[[n] for n in _ev["settled"]]
+    assert amounts({"axes":list(_ev["settled"][:2]),"opponents":[_ev["settled"][2]]},_built)==(3,_ev["win"],_ev["tri"])
     _bad=_pay.copy();_bad.loc[1,"amount"]+=1
     try:_post.validate_result_payout(_res,_bad,_rid)
     except ValueError:pass
     else:raise AssertionError("incorrect post-settlement payout accepted")
+    try:build_result_from_frames(_rid,_res,_bad)
+    except ValueError:pass
+    else:raise AssertionError("reconstruction accepted incorrect post-settlement payout")
 print("PASS exact JRA post-settlement exceptions")

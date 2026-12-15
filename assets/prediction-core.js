@@ -243,7 +243,7 @@ function singleWinMain(race, prediction) {
 function mainHorseWon(race, prediction) {
   const main = singleWinMain(race, prediction);
   if (!Number.isFinite(main)) return false;
-  const firstPlace = race?.result?.places?.[0] || [];
+  const firstPlace = race?.result?.settledPlaces?.[0] || race?.result?.places?.[0] || [];
   return firstPlace.map(Number).includes(main);
 }
 

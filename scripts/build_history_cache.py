@@ -269,12 +269,7 @@ def parse_win_payout_rows(soup: BeautifulSoup, race_id: str) -> list[dict]:
 # JRA records explicitly document these two post-settlement disqualifications.
 # Preserve the amended sporting result and the original settled payout separately.
 # This is an exact evidence check, not a general exception to result validation.
-POST_SETTLEMENT_DISQUALIFICATIONS = {
-    "202005050104": {"date":"2020-11-07","horse":"ソーヴァリアント","top":(5,6,10),"settled":(3,5,6),"win":170,"tri":2720,"roster":10,
-                      "source":"https://app.jra.jp/JRADB/accessS.html?CNAME=sw01sde1005202005010420201107%2F00"},
-    "201406040206": {"date":"2014-12-07","horse":"ピンクブーケ","top":(6,13,10),"settled":(3,6,13),"win":3620,"tri":242340,"roster":13,
-                      "source":"https://app.jra.jp/JRADB/accessS.html?CNAME=sw01sde1006201404020620141207%2F0A"},
-}
+from core.post_settlement import POST_SETTLEMENT_DISQUALIFICATIONS
 
 def verified_post_settlement(result, payout, race_id):
     evidence=POST_SETTLEMENT_DISQUALIFICATIONS.get(race_id)

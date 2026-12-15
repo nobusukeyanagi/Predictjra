@@ -57,6 +57,8 @@ from prediction_logic_candidate import (
 )
 
 import settlement_rules as settlement
+from build_history_cache import verified_post_settlement
+from core.post_settlement import POST_SETTLEMENT_DISQUALIFICATIONS
 import unified_main as unified
 
 JST = ZoneInfo("Asia/Tokyo")
@@ -1079,7 +1081,10 @@ def build_result_from_frames(race_id: str, result_df: pd.DataFrame, payout_df: p
 
     first_place = set(int(x) for x in places[0])
     win_horses = set(int(x) for item in win_payouts for x in item["horses"])
-    if first_place != win_horses:
+    exceptional = race_id in POST_SETTLEMENT_DISQUALIFICATIONS
+    if exceptional and not verified_post_settlement(result_df, payout_df, race_id):
+        raise ValueError(f"{race_id}: post-settlement official evidence mismatch")
+    if first_place != win_horses and not exceptional:
         raise ValueError(
             f"{race_id}: win payout horses {sorted(win_horses)} != "
             f"first-place horses {sorted(first_place)}"
@@ -1097,11 +1102,10 @@ def build_result_from_frames(race_id: str, result_df: pd.DataFrame, payout_df: p
         amount = int(pd.to_numeric(pd.Series([row["amount"]]), errors="raise").iloc[0])
         trifectas.append({"horses": nums, "payout": amount})
 
-    return {
-        "places": places,
-        "winPayouts": win_payouts,
-        "trifectas": trifectas,
-    }, [t["payout"] for t in trifectas]
+    result = {"places": places, "winPayouts": win_payouts, "trifectas": trifectas}
+    if exceptional:
+        result["settledPlaces"] = [[n] for n in POST_SETTLEMENT_DISQUALIFICATIONS[race_id]["settled"]]
+    return result, [t["payout"] for t in trifectas]
 
 
 def build_result(race: RaceModel) -> tuple[dict, list[int]]:

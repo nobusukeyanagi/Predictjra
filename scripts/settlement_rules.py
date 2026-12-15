@@ -6,6 +6,8 @@ No model or outcome-derived selection is permitted here.
 """
 from __future__ import annotations
 
+from core.post_settlement import settlement_places
+
 VERSION = "published-main-v1"
 
 
@@ -34,7 +36,7 @@ def single_metadata(prediction):
 
 def amounts(prediction, result):
     main = main_horse(prediction)
-    winners = {int(x) for x in result["places"][0]}
+    winners = {int(x) for x in settlement_places(result)[0]}
     win = sum(int(x["payout"]) for x in result["winPayouts"]
               if main in winners and main in [int(n) for n in x["horses"]])
     tri = sum(int(x["payout"]) for x in result["trifectas"] if covered(prediction, x["horses"]))

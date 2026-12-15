@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/research-extension.yml','scripts/research_extension.py','scripts/research_extension_sources.py','scripts/probe_jra_extension_reports.py','scripts/research_period.py','scripts/research_maintenance.json','scripts/build_history_cache.py','scripts/test_build_history_cache_backfill.py','scripts/core/**','scripts/test_research_period.py']
+    paths: ['.github/workflows/research-extension.yml','scripts/research_extension.py','scripts/research_extension_sources.py','scripts/probe_jra_extension_reports.py','scripts/research_period.py','scripts/research_maintenance.json','scripts/build_history_cache.py','scripts/rebuild_history.py','scripts/settlement_rules.py','scripts/test_build_history_cache_backfill.py','scripts/core/**','scripts/test_research_period.py']
 permissions:
   contents: write
   actions: write

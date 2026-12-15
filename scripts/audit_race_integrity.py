@@ -8,6 +8,7 @@ import re
 from collections import Counter
 from datetime import date
 from pathlib import Path
+from core.post_settlement import verified_settled_result
 
 def integer(v):
     if isinstance(v,bool):
@@ -61,6 +62,13 @@ def check_race(r,day):
         issues.add("finish_outside_roster")
     if len(ordered)<3:
         issues.add("finish_top3_short")
+    if "settledPlaces" in result:
+        if not verified_settled_result(rid,result):
+            return issues|{"unverified_post_settlement"}
+        groups=result["settledPlaces"]
+        ordered=[n for g in groups for n in g]
+        if roster_nums and not set(ordered)<=roster_nums:
+            issues.add("settlement_outside_roster")
     ranks={n:i for i,g in enumerate(groups) for n in g}
     # Dead heats allow any order within a tie. A paid combination must
     # contain the first three finishers, permitting ties at the boundary.

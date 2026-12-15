@@ -40,7 +40,7 @@ def compact_race(race):
     # The list uses only these official outcome groups. Keep all original facts
     # in the source snapshot, but avoid transferring unrelated metadata.
     if isinstance(out.get("result"), dict):
-        out["result"] = {key: out["result"][key] for key in ("places", "winPayouts", "trifectas") if key in out["result"]}
+        out["result"] = {key: out["result"][key] for key in ("places", "winPayouts", "trifectas", "settledPlaces") if key in out["result"]}
     if isinstance(out.get("prediction"), dict):
         out["prediction"] = {key: out["prediction"][key] for key in ("axes", "opponents", "excluded") if key in out["prediction"]}
     meta = race.get("modelMeta")
