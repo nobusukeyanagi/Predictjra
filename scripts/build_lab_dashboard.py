@@ -398,6 +398,27 @@ def build():
     replay=load(ROOT/"data/history_cache/production_replay/manifest.json")
     public_replay={k:replay[k] for k in ("version","eventId","id","theoryNumber","snapshotId") if k in replay} if replay else None
     if public_replay and "theoryNumber" in public_replay:public_replay["theoryNumber"]=public_theory_label(public_replay["theoryNumber"])
+    # Initial parents are verified evidence, not a completed R201 round.
+    # A future completed boundary supplies the latest parents.
+    initial=load(STORE/"renewal_initial_parents.json",{}) or {}
+    renewal=None
+    if initial.get("version")=="renewal-initial-parents-v1":
+        from core.renewal_layout import ROLES,HEATS,heat_round_rows
+        from core.renewal_round import read_envelope
+        p=initial["parents"]
+        completed_new=[]
+        for path in sorted((STORE/"renewal_sessions").glob("*/boundary.json.gz"),key=lambda x:int(x.parent.name)):
+            n=int(path.parent.name)
+            # Only a canonically completed round may alter the public parent table.
+            if n>latest_number or not (STORE/"rounds"/str(n)/"report.json").exists():continue
+            boundary=read_envelope(path)
+            if boundary.get("round")!=n:raise ValueError("invalid renewal boundary")
+            p=boundary["parents"];completed_new.append(n)
+        active=current if not maintenance_paused and current>=201 and (STORE/"renewal_sessions"/str(current)/"plan.json.gz").exists() else None
+        renewal={"researchYears":initial["researchYears"],"parents":{
+            role:[{"id":e["id"],"modelId":e["modelId"],"theoryNumber":first_numbers.get(e["id"]) or last_numbers.get(e["id"]) or "旧研究理論",
+                   "researchScore":e["researchScore"],"checkScore":e.get("validationScore")} for e in p[role]] for role in ROLES},
+            "heatRounds":{r["heat"]:{"round":r["round"],"active":r["active"]} for r in heat_round_rows(completed_new,active)}}
     display_round=public_round(current) or 1
     current_round=next((x for x in rounds if x["round"]==display_round),None)
     tasks=len(current_round["years"]) if current_round else 0
@@ -419,7 +440,7 @@ def build():
             "candidateYearEvaluations":year_checks,
             "state":"paused" if maintenance_paused else "research" if s else "not_started",
             "maintenance":{"paused":maintenance_paused,"pauseAfterRound":public_round(maintenance_boundary)},
-            "comparison":comparison,"history":history,"parentPools":parent_pools,"shadow":shadow_public,
+            "comparison":comparison,"history":history,"parentPools":parent_pools,"renewal":renewal,"shadow":shadow_public,
             "rawRacing":{"coverage":combined_coverage(ROOT)},
             "production":{"events":public_events,"automaticGate":True,
                           "replay":public_replay},
