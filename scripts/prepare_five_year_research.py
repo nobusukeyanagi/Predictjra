@@ -175,7 +175,8 @@ def evaluate_seed(chosen,state,root,store):
                     "candidateCount":len(ranked),"ranked":ranked,"controls":{k:records[k] for k in controls},
                     "productionPromoted":False}
     assert lab.STATE.read_bytes()==original_state and gate.CONFIG.read_bytes()==original_prod
-    assert not (store/"rounds"/"196").exists()
+    assert not (store/"rounds"/str(state["round"])/"plan.json").exists()
+    assert not (store/"rounds"/str(state["round"])/"report.json").exists()
     write_json(store/SEED,report)
     assert seed_for(store,prepared,required=True)
     print("FIVE YEAR PARENT RE-EVALUATION VERIFIED",len(ranked),flush=True)
@@ -183,8 +184,10 @@ def evaluate_seed(chosen,state,root,store):
 def main():
     p=argparse.ArgumentParser();p.add_argument("--evaluate",action="store_true");args=p.parse_args()
     state=lab.state();root=lab.ROOT;store=lab.STORE
-    assert state["round"]==196 and research_maintenance.paused(state,root)
-    assert not (store/"rounds"/"196").exists()
+    boundary=research_maintenance.pause_after(root)
+    assert boundary==200 and state["round"]==boundary+1 and research_maintenance.paused(state,root)
+    assert not (store/"rounds"/str(state["round"])/"plan.json").exists()
+    assert not (store/"rounds"/str(state["round"])/"report.json").exists()
     verify_acquisition()
     chosen=shortlist(root,store)
     if args.evaluate and set(period.ready_years(root))=={2020,2021}:
