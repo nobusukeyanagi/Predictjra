@@ -310,7 +310,7 @@ function renderHistory(){
 }
 // Public Actions status is independent of the last published research checkpoint.
 let actionsStatus=null,actionsCheckedAt=0,actionsCheckBusy=false;
-const actionsURL='https://api.github.com/repos/nobusukeyanagi/Predictjra/actions/workflows/logic-lab.yml';
+const actionsURL='https://api.github.com/repos/nobusukeyanagi/predictjra/actions/workflows/logic-lab.yml';
 function researchAlive(d){
  // A deliberate round-boundary hold takes precedence over CI activity.
  if(d?.state==='paused'||d?.maintenance?.paused===true)return false;

@@ -10,7 +10,7 @@ import settlement_rules as settlement
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "data" / "races.json"
-PAGE_URL = "https://nobusukeyanagi.github.io/Predictjra/"
+PAGE_URL = "https://nobusukeyanagi.github.io/predictjra/"
 WEEKDAYS = ["月", "火", "水", "木", "金", "土", "日"]
 DEFAULT_STAKE = 3000
 

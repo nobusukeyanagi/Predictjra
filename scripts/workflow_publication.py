@@ -11,7 +11,7 @@ from urllib.request import urlopen
 from core.http_io import fetch_public_json
 from build_lab_dashboard import build
 
-PUBLIC = "https://nobusukeyanagi.github.io/Predictjra/data/logic-lab.json"
+PUBLIC = "https://nobusukeyanagi.github.io/predictjra/data/logic-lab.json"
 
 
 def meaningful(data):

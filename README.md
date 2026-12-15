@@ -2,8 +2,8 @@
 
 中央競馬の予想・回収率検証・継続的な理論研究を行うシステム。
 
-- [予想ページ](https://nobusukeyanagi.github.io/Predictjra/)
-- [予想理論研究](https://nobusukeyanagi.github.io/Predictjra/logic-lab.html)
+- [予想ページ](https://nobusukeyanagi.github.io/predictjra/)
+- [予想理論研究](https://nobusukeyanagi.github.io/predictjra/logic-lab.html)
 - [構成と保守方針](docs/ARCHITECTURE.md)
 - [過去の開発・運用記録](docs/README-history.md)
 - [D2モデルの記録](docs/SINGLE_WIN_D2.md)

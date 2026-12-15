@@ -90,6 +90,13 @@ jobs:
             jra-grade-catalogue-v2-
             jra-grade-catalogue-v1-
 
+      - name: Audit canonical repository and Pages references
+        shell: bash
+        run: |
+          if git grep -n -I -E 'nobusukeyanagi/Predictjra|nobusukeyanagi\.github\.io/Predictjra' -- . ':!data/**' ':!.github/workflows/pages.yml'; then
+            echo "::error::Legacy mixed-case repository URL in tracked source"
+            exit 1
+          fi
       - name: Build static artifact
         shell: bash
         env:
