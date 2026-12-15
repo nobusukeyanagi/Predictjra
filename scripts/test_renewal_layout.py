@@ -4,7 +4,7 @@ import copy
 
 entries=[{"id":str(i),"model":str(i),"researchScore":100-i,"stable":i,"validationScore":i*99} for i in range(15)]
 identity=lambda e:e["model"]
-args=dict(identity=identity,stability=lambda e:e["stable"],diversity=lambda e,p:abs(int(e["model"])-int(p["model"])),first_existing="0")
+args=dict(identity=identity,stability=lambda e:e["stable"],diversity=lambda e,p:abs(int(e["model"])-int(p["model"]))/14,first_existing="0")
 parents=select_parent_models(entries,**args)
 assert len({identity(e) for rows in parents.values() for e in rows})==9
 assert parents["score"][0]["id"]=="0"
@@ -40,3 +40,22 @@ assert heat_round_rows([201,202,203],204)==[{"heat":"A","round":204,"active":Tru
 assert heat_round_rows([201,204])==[{"heat":"A","round":204,"active":False},{"heat":"B","round":None,"active":False},{"heat":"C","round":None,"active":False}]
 assert build_layout(205,parents,**kwargs)["heat"]=="B"
 print("PASS heat labels and verified round history")
+
+# Originality uses the closest other parent, not the average, and preserves research quality.
+assert pair_originality(.6,.4)==.5
+assert originality({"id":"x"},[{"id":"a"},{"id":"b"}],lambda a,b:.2 if b["id"]=="a" else .9)==.2
+assert originality_score({"researchScore":100},[{}],lambda a,b:.6)==80
+try:pair_originality(1.1,0)
+except ValueError:pass
+else:raise AssertionError("invalid normalized difference accepted")
+active=parents["score"][0]
+new={"id":"new","model":"new","researchScore":200,"stable":0,"validationScore":-999}
+other=copy.deepcopy(parents)
+updated=update_heat_parents(201,parents,[new],identity,lambda e:e["stable"],lambda a,b:.5)
+assert updated["score"][0]["id"]=="new"
+assert all(updated[r][1:]==other[r][1:] for r in ROLES)
+assert parents==other
+assert len({identity(e) for rows in updated.values() for e in rows})==9
+assert update_heat_parents(201,parents,[],identity,lambda e:e["stable"],lambda a,b:.5)==parents
+assert tuple(ROLE_LABELS.values())==("高評価","安定性","独自性")
+print("PASS heat-local parent updates and normalized originality adjustment")

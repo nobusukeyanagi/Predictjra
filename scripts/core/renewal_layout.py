@@ -7,10 +7,12 @@ from collections import Counter
 from copy import deepcopy
 from hashlib import sha256
 import json
+import math
 
 START=201
 HEATS=("A","B","C")
 ROLES=("score","stability","expansion")
+ROLE_LABELS=dict(zip(ROLES,("高評価","安定性","独自性")))
 GROUPS=("maintain","improve","explore")
 # Stable machine identifiers; Japanese public names approved 2026-12-15.
 GROUP_LABELS=dict(zip(GROUPS,("継承","進化","探索")))
@@ -20,30 +22,80 @@ COMMON_POLICIES=6
 def fingerprint(value):
     return sha256(json.dumps(value,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
 
-def select_parent_models(entries,identity,stability,diversity,*,first_existing=None):
-    """Pick three distinct models per role, using research evidence only.
+def _fraction(value):
+    value=float(value)
+    if not math.isfinite(value) or not 0<=value<=1:raise ValueError("originality must be a fraction in [0,1]")
+    return value
 
-    Scoring adapters must expose research-period-only metrics. Stable IDs
-    resolve ties. Diversity is measured against the models selected so far.
-    """
-    ranked=sorted(entries,key=lambda e:(-e["researchScore"],e["id"]))
+def pair_originality(structure_difference,prediction_difference):
+    return (_fraction(structure_difference)+_fraction(prediction_difference))/2
+
+def originality(entry,others,diversity):
+    return min((_fraction(diversity(entry,p)) for p in others),default=1.)
+
+def originality_score(entry,others,diversity):
+    score=float(entry["researchScore"])
+    if not math.isfinite(score) or score<0:raise ValueError("invalid research score")
+    return score*(1+originality(entry,others,diversity))/2
+
+def representatives(entries,identity):
+    """Use each model's best research-scored rule, never the judgment score."""
+    selected={}
+    for e in sorted(entries,key=lambda x:(-x["researchScore"],x["id"])):
+        selected.setdefault(identity(e),e)
+    return list(selected.values())
+
+def select_parent_models(entries,identity,stability,diversity,*,first_existing=None):
+    """Initial selection; research-only metrics, distinct model identities."""
+    ranked=representatives(entries,identity)
     result={role:[] for role in ROLES};selected=[];used=set()
     def take(role,entry):
         key=identity(entry)
         if key in used:raise ValueError("duplicate parent model")
         used.add(key);selected.append(entry);result[role].append(deepcopy(entry))
     if first_existing is not None:
-        matches=[e for e in ranked if e["id"]==first_existing]
+        matches=[e for e in entries if e["id"]==first_existing]
         if len(matches)!=1:raise ValueError("initial existing model missing")
-        take("score",matches[0])
+        take("score",next(e for e in ranked if identity(e)==identity(matches[0])))
     for role in ROLES:
         while len(result[role])<3:
             eligible=[e for e in ranked if identity(e) not in used]
             if not eligible:raise ValueError("nine distinct parent models required")
             if role=="score":entry=eligible[0]
             elif role=="stability":entry=max(eligible,key=lambda e:(stability(e),e["researchScore"],e["id"]))
-            else:entry=max(eligible,key=lambda e:(min((diversity(e,p) for p in selected),default=1),e["researchScore"],e["id"]))
+            else:entry=max(eligible,key=lambda e:(originality_score(e,selected,diversity),e["researchScore"],e["id"]))
             take(role,entry)
+    return result
+
+def update_heat_parents(round_no,parents,entries,identity,stability,diversity):
+    """Update only the active heat, without moving any occupied parent slot.
+
+    Each slot compares its representative and all eligible researched models.
+    For originality, compare all eight *other* currently occupied slots after
+    the earlier role updates. Strict score improvement or better research
+    score on a metric tie wins; exact ties retain the incumbent.
+    """
+    heat_for_round(round_no)
+    if set(parents)!=set(ROLES) or any(len(parents[r])!=3 for r in ROLES):raise ValueError("invalid parent slots")
+    result=deepcopy(parents)
+    if len({identity(e) for role in ROLES for e in result[role]})!=9:raise ValueError("duplicate parents")
+    slot=(round_no-START)%3
+    for role in ROLES:
+        current=result[role][slot]
+        others=[e for r in ROLES for i,e in enumerate(result[r]) if (r,i)!=(role,slot)]
+        occupied={identity(e) for e in others}
+        candidates=representatives([current,*entries],identity)
+        incumbent=next(e for e in candidates if identity(e)==identity(current))
+        def quality(e):
+            research=e["researchScore"]
+            metric=research if role=="score" else stability(e) if role=="stability" else originality_score(e,others,diversity)
+            if not math.isfinite(metric):raise ValueError("invalid parent metric")
+            return metric,research
+        best=incumbent
+        for e in candidates:
+            if identity(e) not in occupied and quality(e)>quality(best):best=e
+        result[role][slot]=deepcopy(best)
+    if len({identity(e) for role in ROLES for e in result[role]})!=9:raise ValueError("duplicate updated parents")
     return result
 
 def heat_for_round(round_no):
