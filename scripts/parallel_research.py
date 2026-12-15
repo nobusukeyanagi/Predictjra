@@ -68,11 +68,9 @@ def finish(s,p,directory):
 def prepare():
     s=lab.state()
     from research_maintenance import paused
-    if paused(s,lab.ROOT):
+    if paused(s,lab.ROOT) or s['round']>=201:
         output("parallel","false")
         return
-    if s["round"]>=201:
-        raise RuntimeError("Renewal cutover not yet enabled; legacy coordinator must not start R201")
     days=lab.live_data()
     s=lab.prepare_round(s,days)
     existing=lab.load(lab.round_dir(s)/"plan.json")

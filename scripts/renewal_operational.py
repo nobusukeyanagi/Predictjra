@@ -1,8 +1,8 @@
-"""Staged operational renewal coordinator.
+"""Operational renewal coordinator.
 
 Requires an explicit readiness flag AND an unpaused round. Until public and
 promotion integration has been verified, the workflow is deliberately locked.
-No writes to canonical report, latest, production or next-round pointer.
+Canonical updates occur only after the verified handoff and live stop check.
 """
 import argparse,json,os,re,subprocess
 from pathlib import Path
@@ -11,6 +11,8 @@ from core.renewal_round import make_plan,read_envelope,write_envelope
 from core.renewal_layout import fingerprint
 from core.research_runtime import identity
 from core.json_io import read_json
+from core.renewal_handoff import stage
+from core.renewal_persistence import persist
 from research_maintenance import paused
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -57,6 +59,7 @@ def prepare():
             seen_theories.update(t["id"] for task in past["tasks"].values() for t in task["theories"])
         data=lab.prepare_round(s,lab.live_data())
         commit=lab.head()
+        if data["years"][:5]!=list(range(2020,2025)):raise ValueError("five-year source not ready")
         plan=make_plan(n,source_commit=data["sourceCommit"],raw_commit=commit,years=data["years"],
                        runtime=identity(ROOT),seen_models=seen_models,seen_theories=seen_theories,**args)
         plan["codeCommit"]=commit
@@ -110,18 +113,72 @@ def finish(n,folder):
         raise RuntimeError("missing verified model checkpoints")
     control=incumbent_control(session.plan,current,ROOT)
     result=session.finish(control)
-    # Staged boundary only. Never promote or advance state here; the public
-    # report/adoption transaction is a separate verified integration step.
-    print("VERIFIED STAGED BOUNDARY",n,result["adoption"],flush=True)
+    complete(session,result,control,s,current)
+    print("VERIFIED ROUND HANDOFF",n,result["adoption"],flush=True)
+
+def complete(session,result,control,state,current):
+    import continuous_lab as lab
+    import logic_lab as old
+    import promotion_gate as gate
+    import production_replay as projection
+    from core.renewal_inference import verify_replay
+    from core.frozen_raw_days import reader
+    from core.renewal_report import prepare_records
+    from tempfile import TemporaryDirectory
+    from unittest.mock import patch
+    from copy import deepcopy
+    plan=session.plan
+    winner=result["selected"];mid=winner["modelId"]
+    expected=read_envelope(session.path(mid))["result"]["records"][winner["id"]]
+    model=plan["tasks"][mid]["model"];rule=winner["bestRule"]
+    days=[d for y in plan["years"] for d in lab.read_year(plan["sourceCommit"],y)]
+    proof=verify_replay(model,rule,days,expected,reader(ROOT,plan["rawCommit"]))
+    proof.update(planIdentity=plan["identity"],boundaryDigest=fingerprint(result),modelId=mid,productionPromoted=False)
+    baseline={}
+    for d in days:
+        t=baseline.setdefault(d["date"][:4],old.bucket())
+        for r in d["races"]:
+            if not lab.excluded(r):old.add(t,projection.baseline(r),r["result"])
+    incumbent={**control["record"],"spec":current.get("spec"),"predictionFingerprints":control["provenance"]["fingerprints"]}
+    cfg=gate.config()
+    if gate.comparison_incumbent(cfg)!=current:raise ValueError("incumbent changed before handoff")
+    pp,report=prepare_records(plan,result,incumbent,baseline,proof)
+    hist=gate.historical_gate(report["champion"],report,current)
+    status=gate.adoption_status(report["champion"],hist,current,cfg,gate.today())
+    event=None
+    if status=="qualified":
+        # Build the proposed event and exact projection outside the canonical
+        # store. No adoption is visible until the complete Git transaction.
+        runtime=gate.runtime_manifest()
+        if runtime["runtime"]!=plan["runtime"]:raise ValueError("adoption runtime changed")
+        with TemporaryDirectory(prefix="predictjra-renewal-preflight-") as tmp:
+            from core.json_io import write_json
+            temp=Path(tmp);rp=temp/"rounds"/str(plan["round"])
+            write_json(rp/"report.json",report)
+            def preflight(proposed):
+                cache=temp/"replay"
+                with patch.multiple(projection,CACHE=cache,MANIFEST=cache/"manifest.json",research_store=lambda:temp):
+                    ready=projection.prepare([*cfg["events"],proposed],activate=False)
+                    if not ready or not ready.get("researchVerification"):raise ValueError("adoption preflight incomplete")
+            with patch.object(gate,"CONFIG",temp/"production.json"):
+                event=gate.new_event(deepcopy(cfg),{**report["champion"],"codeDigest":gate.digest(),"runtimeManifest":runtime},
+                    current,lab.live_data(),"promote",{"mode":"historical-only","round":plan["round"],
+                    "sourceCommit":plan["sourceCommit"],"historical":hist},preflight=preflight)
+    bundle=stage(plan,result,incumbent,baseline,proof,state,cfg,verified_event=event)
+    if guard()!=state:raise ValueError("state or maintenance changed before persistence")
+    persist(STORE,bundle,read_json(ROOT/"scripts/research_maintenance.json"))
+    out("complete","true")
 
 def main():
     p=argparse.ArgumentParser()
     sub=p.add_subparsers(dest="command",required=True)
     sub.add_parser("prepare")
+    sub.add_parser("active")
     w=sub.add_parser("worker");w.add_argument("round",type=int);w.add_argument("model");w.add_argument("cache",type=Path);w.add_argument("output",type=Path)
     f=sub.add_parser("finish");f.add_argument("round",type=int);f.add_argument("folder",type=Path)
     a=p.parse_args()
     if a.command=="prepare":prepare()
+    elif a.command=="active":print("true" if guard() is not None else "false")
     elif a.command=="worker":compute(a.round,a.model,a.cache,a.output)
     else:finish(a.round,a.folder)
 if __name__=="__main__":main()

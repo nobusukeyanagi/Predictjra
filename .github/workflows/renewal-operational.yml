@@ -1,9 +1,11 @@
-name: 03 新方式研究（運用接続準備）
+name: 03 新方式研究
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '27 */6 * * *'
   push:
     branches: [main]
-    paths: ['scripts/renewal_operational.py','.github/workflows/renewal-operational.yml']
+    paths: ['scripts/renewal_operational.py','scripts/research_maintenance.json','.github/workflows/renewal-operational.yml']
 permissions:
   contents: read
 concurrency:
@@ -101,10 +103,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.prepare.outputs.checkpoint }}
+          ref: main
           fetch-depth: 0
       - uses: actions/setup-python@v7
         with:
@@ -117,21 +120,55 @@ jobs:
           pattern: renewal-operational-*
           path: ${{ runner.temp }}/workers
           merge-multiple: true
-      - name: Verify and stage boundary only after all results
+      - name: Verify all results and stage complete handoff
+        id: merge
         env:
           ROUND: ${{ needs.prepare.outputs.round }}
         run: |
           git fetch --no-tags origin main
-          git show FETCH_HEAD:scripts/research_maintenance.json > scripts/research_maintenance.json
+          test "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)"
           python -u scripts/renewal_operational.py finish "$ROUND" "$RUNNER_TEMP/workers"
-      - name: Preserve verified checkpoints even on partial failure
-        if: always()
+      - name: Commit entire verified round atomically
+        if: success() && steps.merge.outputs.complete == 'true'
+        env:
+          ROUND: ${{ needs.prepare.outputs.round }}
         run: |
-          git add data/history_cache/continuous_lab/renewal_sessions
-          if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Preserve verified new research session checkpoint"
-            git restore scripts/research_maintenance.json
-            bash scripts/push_checkpoint.sh
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          base=data/history_cache/continuous_lab
+          git add "$base/rounds/$ROUND" "$base/latest.json" "$base/state.json" "$base/promotion/production.json" "$base/promotion/summary.json" "$base/promotion/decisions/$ROUND.json" "$base/renewal_sessions/$ROUND/plan.json.gz" "$base/renewal_sessions/$ROUND/boundary.json.gz" "$base/renewal_sessions/$ROUND/handoff.json.gz"
+          git commit -m "Renewal: complete research round $ROUND"
+          # Never rebase a completed transaction across a concurrent stop,
+          # adoption, source update or state change. A retry recomputes from
+          # the current checkout using verified worker caches.
+          git push origin HEAD:main
+      - name: Preserve only verified worker checkpoints on incomplete merge
+        if: failure() && steps.merge.outputs.complete != 'true'
+        env:
+          ROUND: ${{ needs.prepare.outputs.round }}
+        run: |
+          base=data/history_cache/continuous_lab/renewal_sessions/$ROUND/workers
+          if [[ -d "$base" ]]; then
+            git add "$base"
+            if ! git diff --cached --quiet; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git commit -m "Preserve verified renewal worker checkpoints"
+              git push origin HEAD:main
+            fi
           fi
+      - name: Request public replay or dashboard and next round independently
+        if: success() && steps.merge.outputs.complete == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [[ "$(python scripts/production_replay.py --needed)" == true ]]; then
+            gh workflow run production-replay.yml --ref main &
+          else
+            python scripts/request_pages.py &
+          fi
+          if [[ "$(python scripts/renewal_operational.py active)" == true ]]; then
+            gh workflow run renewal-operational.yml --ref main &
+          fi
+          wait

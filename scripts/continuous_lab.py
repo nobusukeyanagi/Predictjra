@@ -667,7 +667,8 @@ def run():
         print("RESEARCH MAINTENANCE HOLD: next round",s["round"],flush=True)
         return
     if s["round"]>=201:
-        raise RuntimeError("Renewal cutover not yet enabled; legacy runner must not start R201")
+        print("Legacy research ended at R200; use renewal-operational.yml",flush=True)
+        return
     days=live_data()
     s=prepare_round(s,days)
     existing=load(round_dir(s)/"plan.json")
@@ -688,7 +689,8 @@ def run():
 
 def active():
     from research_maintenance import paused
-    return not paused(state(),ROOT)
+    s=state()
+    return s["round"]<201 and not paused(s,ROOT)
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--active",action="store_true");p.add_argument("--adoption-only","--shadow-only",dest="adoption_only",action="store_true")
