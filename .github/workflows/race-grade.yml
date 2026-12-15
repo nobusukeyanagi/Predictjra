@@ -1,20 +1,7 @@
 name: 07 競走格補完
 on:
-  schedule:
-    - cron: '13,43 * * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/race-grade.yml'
-      - 'scripts/race_grade_backfill.py'
-      - 'scripts/normalize_debut_races.cjs'
-      - 'scripts/test_race_grade_backfill.py'
-      - 'scripts/workflow_health.py'
-      - 'scripts/test_workflow_health.py'
-      - 'scripts/push_checkpoint.sh'
-      - 'scripts/request_pages.py'
-      - 'scripts/test_action_push_serialization.py'
+
 permissions:
   contents: write
   actions: write

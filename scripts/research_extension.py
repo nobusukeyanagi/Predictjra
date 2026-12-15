@@ -618,7 +618,15 @@ def advance_rebuild():
     print("FIXED RESEARCH PERIOD READY",flush=True)
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--year",type=int,nargs="+",default=list(period.EXTENSION_YEARS));p.add_argument("--minutes",type=int,default=20);p.add_argument("--max-web",type=int,default=100);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--year",type=int,nargs="+",default=list(period.EXTENSION_YEARS));p.add_argument("--minutes",type=int,default=20);p.add_argument("--max-web",type=int,default=100);p.add_argument("--repair-active",action="store_true");a=p.parse_args()
+    if a.repair_active:
+        if set(period.ready_years())!=set(period.EXTENSION_YEARS):raise ValueError("fixed period not activated")
+        # Improve raw source facts only; never overwrite an activated annual
+        # reconstruction or silently change the fixed period registry.
+        failed=collect_parallel(tuple(period.EXTENSION_YEARS),a.minutes,a.max_web,None)
+        prior_status()
+        if failed:raise RuntimeError("fixed-period repair failed: "+", ".join(failed))
+        return
     if period.ready_years():return
     if any(y not in period.EXTENSION_YEARS for y in a.year):raise ValueError("only fixed extension years are eligible")
     if extension_gate():
