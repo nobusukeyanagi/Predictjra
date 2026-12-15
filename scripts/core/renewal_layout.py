@@ -161,3 +161,59 @@ def build_layout(round_no,parents,*,maintain,improve,explore,identity,common,spe
     if Counter(m["group"] for m in models)!=dict.fromkeys(GROUPS,3) or len(theory_ids)!=108:
         raise ValueError("invalid layout cardinality")
     return {"round":round_no,"heat":heat_for_round(round_no),"models":models,"categoryCounts":dict.fromkeys(GROUPS,36),"theoryCount":108,"commonRuleVersion":shared_version}
+
+
+# Q1-Q21 research-only metrics. The real model adapter must provide complete
+# research race identities and eight same-version common-rule predictions.
+RESEARCH_YEARS=(2020,2021,2022,2023,2024)
+STRUCTURE_WEIGHTS={"data":.30,"method":.30,"coefficients":.20,"trainingRange":.10,"trainingSettings":.10}
+
+def period_research_score(yearly,years):
+    from .research_metrics import mean_roi,totals
+    rows=[yearly[str(y)] for y in years]
+    fields=("win","tri","winStake","triStake")
+    for row in rows:
+        if any(not isinstance(row[k],(int,float)) or not math.isfinite(row[k]) or row[k]<0 for k in fields):
+            raise ValueError("invalid annual totals")
+        if not row["winStake"] or not row["triStake"]:raise ValueError("missing annual stake")
+    score=mean_roi(totals({k:sum(row[k] for row in rows) for k in fields}))
+    if score is None:raise ValueError("undefined research score")
+    return score
+
+def five_year_stability(yearly):
+    values=[min(period_research_score(yearly,RESEARCH_YEARS[:i]),
+                period_research_score(yearly,RESEARCH_YEARS[i:i+1]))
+            for i in range(1,len(RESEARCH_YEARS))]
+    return sum(values)/len(values)
+
+def weighted_structure_difference(differences):
+    if set(differences)!=set(STRUCTURE_WEIGHTS):raise ValueError("all five structure classes required")
+    return _fraction(sum(STRUCTURE_WEIGHTS[k]*_fraction(differences[k]) for k in STRUCTURE_WEIGHTS))
+
+def race_prediction_difference(left,right):
+    def picks(row):
+        axes=tuple(row["axes"]); opponents=set(row["opponents"])
+        if len(axes)!=2 or len(set(axes))!=2:raise ValueError("expected distinct main and second")
+        if len(opponents)!=len(row["opponents"]):raise ValueError("duplicate opponent")
+        return axes,opponents
+    a,x=picks(left);b,y=picks(right)
+    # Jaccard set difference: order irrelevant, both empty means identical.
+    union=x|y
+    return .5*(a[0]!=b[0])+.25*(a[1]!=b[1])+.25*(len(x^y)/len(union) if union else 0.)
+
+def full_rule_prediction_difference(left,right,race_ids):
+    """One rule; reject missing, extra or duplicate race coverage."""
+    ids=tuple(race_ids);expected=set(ids)
+    if not ids or len(ids)!=len(expected) or set(left)!=expected or set(right)!=expected:
+        raise ValueError("full identical research race coverage required")
+    return math.fsum(race_prediction_difference(left[r],right[r]) for r in ids)/len(ids)
+
+def full_common_prediction_difference(left,right,rule_ids,race_ids):
+    """Eight common rules, every research race, equal weight per rule.
+    Per-rule results can be reused by the integration layer after verifying
+    full model, rule, data, code, period and evaluation dependency keys.
+    """
+    rules=tuple(rule_ids);races=tuple(race_ids)
+    if len(rules)!=COMMON_POLICIES or len(set(rules))!=COMMON_POLICIES or set(left)!=set(rules) or set(right)!=set(rules):
+        raise ValueError("eight identical common rules required")
+    return math.fsum(full_rule_prediction_difference(left[k],right[k],races) for k in rules)/len(rules)

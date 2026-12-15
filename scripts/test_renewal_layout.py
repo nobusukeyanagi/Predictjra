@@ -62,3 +62,28 @@ assert len({identity(e) for rows in updated.values() for e in rows})==9
 assert update_heat_parents(201,parents,[],identity,lambda e:e["stable"],lambda a,b:.5)==parents
 assert tuple(ROLE_LABELS.values())==("高評価","安定性","独自性")
 print("PASS heat-local parent updates and normalized originality adjustment")
+
+
+# Exact stake-weighted period stability; judgment years never enter the score.
+annual={str(y):{"win":100,"tri":100,"winStake":100,"triStake":100} for y in RESEARCH_YEARS}
+annual["2020"]={"win":50,"tri":50,"winStake":100,"triStake":100}
+annual["2021"]={"win":300,"tri":300,"winStake":300,"triStake":300}
+assert abs(five_year_stability(annual)-(50+87.5+90+100*550/600)/4)<1e-10
+annual["2025"]={"win":0,"tri":0,"winStake":1,"triStake":1}
+assert abs(five_year_stability(annual)-(50+87.5+90+100*550/600)/4)<1e-10
+assert abs(weighted_structure_difference(dict.fromkeys(STRUCTURE_WEIGHTS,1))-1)<1e-10
+assert weighted_structure_difference({k:int(k=="data") for k in STRUCTURE_WEIGHTS})==.3
+p={"axes":[1,2],"opponents":[3,4]}
+q={"axes":[2,1],"opponents":[4,5]}
+assert race_prediction_difference(p,p)==0
+assert race_prediction_difference(p,{"axes":[1,2],"opponents":[4,3]})==0
+assert abs(race_prediction_difference(p,q)-(0.75+0.25*2/3))<1e-10
+rules=tuple(range(8));races=("2020-r1","2024-r2")
+left={k:dict.fromkeys(races,p) for k in rules}
+right=copy.deepcopy(left);right[7][races[1]]=q
+assert abs(full_common_prediction_difference(left,right,rules,races)-race_prediction_difference(p,q)/16)<1e-10
+for invalid_rules,invalid_races in [(rules[:-1],races),(rules,races[:1]),(rules,races+races[:1])]:
+    try:full_common_prediction_difference(left,right,invalid_rules,invalid_races)
+    except ValueError:pass
+    else:raise AssertionError("incomplete common prediction evidence accepted")
+print("PASS exact research-only stability and full common-rule prediction difference")
