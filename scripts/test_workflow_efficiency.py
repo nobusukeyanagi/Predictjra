@@ -17,7 +17,7 @@ new = deepcopy(old)
 new["round"] = 2
 assert changed(old,new)
 root = Path(__file__).resolve().parents[1]
-for name, cron in (("raw-racing","17,47 * * * *"),("logic-lab","23 */6 * * *")):
+for name, cron in (("raw-racing","17,47 * * * *"),):
     text = (root/".github"/"workflows"/(name+".yml")).read_text()
     assert f"'{cron}'" in text
     assert "failure_streak" in text
@@ -91,8 +91,9 @@ else:raise AssertionError("Transport failure swallowed")
 assert PRODUCTION_REPLAY_VERSION=="public-replay-v1"
 print("PASS shared HTTP transport, charset, bounded read and failure propagation")
 
-research_text=(root/".github/workflows/logic-lab.yml").read_text()
-assert "max-parallel: 4" in research_text and "fail-fast: false" in research_text
-assert "--parallel-worker" in research_text and "--parallel-merge" in research_text
-assert "needs.research.outputs.checkpoint" in research_text
+research_text=(root/".github/workflows/renewal-operational.yml").read_text()
+assert "max-parallel: 9" in research_text and "fail-fast: false" in research_text
+assert "renewal_operational.py worker" in research_text and "renewal_operational.py finish" in research_text
+assert "needs.prepare.outputs.checkpoint" in research_text
+assert "push_renewal_transaction.sh" in research_text
 print("PASS independent matrix tasks, isolated artifacts and coordinator-only checkpoint writes")

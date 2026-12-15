@@ -35,6 +35,7 @@ jobs:
           python scripts/test_renewal_session.py
           python scripts/test_renewal_operational.py
           python scripts/test_renewal_ui.py
+          python scripts/test_consolidated_repair.py
       - run: python3 scripts/audit_dependencies.py
 
   restore:

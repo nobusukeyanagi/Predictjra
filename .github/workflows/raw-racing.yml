@@ -83,6 +83,7 @@ jobs:
         run: |
           python scripts/test_raw_racing_data.py
           python scripts/test_workflow_efficiency.py
+          python scripts/test_consolidated_repair.py
           mkdir -p .ci-test-pass
           printf 'passed\n' > .ci-test-pass/raw
       - name: Cache successful tests only
