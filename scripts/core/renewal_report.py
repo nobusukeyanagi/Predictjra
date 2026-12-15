@@ -79,7 +79,7 @@ def prepare_records(plan,boundary,incumbent,baseline,proof):
             "researchMode":VERSION,"developmentYears":dev,"checkYears":check,"planIdentity":plan["identity"],
             "researchManifest":{"version":2,"runtime":plan["runtime"],"years":years,"codeCommit":plan.get("codeCommit")}}
     public_plan={**common,"specs":specs,"categories":categories,"controls":[],"categoryCounts":{g:36 for g in GROUPS},"groupSize":12}
-    report={**common,"candidateCount":108,"ranked":ranked,"champion":ranked[0],"baseline":{"yearly":deepcopy(baseline)},
+    report={**common,"candidateCount":108,"ranked":ranked,"champion":ranked[0],"baseline":{"yearly":deepcopy(baseline),"development":aggregate(baseline,dev),"check":aggregate(baseline,check)},
             "controls":{ref["id"]:ref},"productionPromoted":False,"renewalBoundaryDigest":fingerprint(boundary),
             "renewalAdoption":deepcopy(boundary["adoption"])}
     return public_plan,report

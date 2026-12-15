@@ -49,13 +49,18 @@ def events():
 
 def replay_signatures(source,event,raw_commit=None):
     base=signatures(source)
-    if (event.get("spec") or {}).get("family")!="expanded":return base
+    family=(event.get("spec") or {}).get("family")
+    if family not in ("expanded","renewal"):return base
     # Every group depends on prior years and the raw history. Invalidate all
     # groups together on a correction, rather than mix different models.
     import subprocess
     raw_commit=raw_commit or subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
     raw_tree=subprocess.check_output(["git","ls-tree",raw_commit,"--","data/history_cache/raw_racing/days","data/history_cache/research_extension"],cwd=ROOT)
-    identity=prediction_digest({"groups":base,"raw":hashlib.sha256(raw_tree).hexdigest(),"event":event["eventId"]})
+    raw_digest=hashlib.sha256(raw_tree).hexdigest()
+    if family=="renewal":
+        from core.index_score_cache import raw_snapshot_identity
+        raw_digest=raw_snapshot_identity(ROOT,raw_commit,include_grades=True)
+    identity=prediction_digest({"groups":base,"raw":raw_digest,"event":event["eventId"]})
     return {key:prediction_digest([identity,key,value]) for key,value in base.items()}
 
 def needed():
@@ -161,14 +166,17 @@ def verify_adoption(event,source_events):
     if report.get("researchManifest",{}).get("version",1)>=2 and set(fingerprints)!=set(candidate["yearly"]):
         raise ValueError("Missing frozen per-race prediction evidence")
     identity={"source":commit,"report":candidate["yearly"],"spec":event["spec"],"code":event.get("codeDigest") or digest(),"predictionFingerprints":fingerprints}
-    expanded=event["spec"].get("family")=="expanded"
+    family=event["spec"].get("family")
+    renewal=family=="renewal"
+    expanded=family in ("expanded","renewal")
+    if renewal and not event.get("runtimeManifest"):raise ValueError("Missing frozen renewal runtime")
     years=sorted(map(int,candidate["yearly"]))
     if expanded:
         raw_commit=report.get("rawCommit")
         if not re.fullmatch(r"[a-f0-9]{40}",str(raw_commit)):
             raise ValueError("Missing frozen raw racing source")
         identity["rawCommit"]=raw_commit
-        identity["indexReplayContract"]="continuous-period-v1"
+        identity["indexReplayContract"]="renewal-period-v1" if renewal else "continuous-period-v1"
     key=prediction_digest(identity)
     path=CACHE/event["eventId"]/"research-verification.json"
     saved=load(path,{})
@@ -268,7 +276,7 @@ def prepare(source_events=None,*,activate=True):
             raise ValueError("No restorable production inference for event")
     evidence=verify_adoption(event,es)
     source=groups()
-    expanded=(event.get("spec") or {}).get("family")=="expanded"
+    expanded=(event.get("spec") or {}).get("family") in ("expanded","renewal")
     raw_commit=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip() if expanded else None
     sigs=replay_signatures(source,event,raw_commit);seen=set();digests={}
     previous=load(MANIFEST,{})

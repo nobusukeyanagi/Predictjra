@@ -78,13 +78,19 @@ gate.verify_runtime_manifest(manifest)
 if gate.digest()!=request["codeDigest"]:
     raise RuntimeError("Frozen prediction logic digest mismatch")
 spec=request["spec"]
+renewal=spec.get("family")=="renewal"
 expanded=spec.get("family")=="expanded"
+needs_raw=expanded or (renewal and spec["model"]["structure"]["family"]=="expanded")
+read_day=None
 with contextlib.redirect_stdout(sys.stderr):
-    if expanded:
+    if needs_raw:
         from core.frozen_raw_days import reader
         read_day=reader(Path(request["dataRoot"]),request["rawCommit"])
     if request["mode"]=="replay":
-        if expanded:
+        if renewal:
+            from core.renewal_inference import replay
+            picks=replay(spec["model"],spec["rule"],request["days"],read_day)
+        elif expanded:
             from index_shadow import replay_projection
             picks=replay_projection(spec,request["days"],read_day)
         else:
@@ -92,7 +98,10 @@ with contextlib.redirect_stdout(sys.stderr):
             picks=replay(request["days"],{"spec":spec})
     else:
         day=request["day"]
-        if expanded:
+        if renewal:
+            from core.renewal_inference import live_scorer
+            scorer=live_scorer(spec["model"],spec["rule"],request["priorDays"],day,read_day)
+        elif expanded:
             from index_shadow import prepare_live_scorer
             prior={d["date"]:d["races"] for d in request["priorDays"]}
             scorer=prepare_live_scorer(spec,prior,day,read_day)

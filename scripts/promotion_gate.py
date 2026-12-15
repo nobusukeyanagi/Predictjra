@@ -185,16 +185,29 @@ def live_context(data,day,target_races=None):
     prev=a.get("previous") or LEGACY
     active=[e for e in (a,prev) if e.get("spec")]
     matching=[e for e in active if current(e)]
-    families={e["spec"]["family"] for e in matching if e["spec"]["family"]!="expanded"}
+    families={e["spec"]["family"] for e in matching if e["spec"]["family"] not in ("expanded","renewal")}
     model=fitted_model(data["days"],day,families) if families else None
     scorers={e["id"]:index_live_scorer(data,day,e) for e in matching if e["spec"]["family"]=="expanded"}
+    for e in matching:
+        spec=e["spec"]
+        if spec["family"]!="renewal":continue
+        from core.renewal_inference import live_scorer
+        if spec["model"]["structure"]["family"]=="expanded":
+            from core.frozen_raw_days import reader
+            historical,commit=index_live_history(data,day,e)
+            prior=[{"date":d,"races":r} for d,r in historical.items()]
+            raw=reader(ROOT,commit)
+        else:
+            prior=[d for d in lab().live_complete(data["days"]) if d["date"]<day];raw=None
+        scorers[e["id"]]=live_scorer(spec["model"],spec["rule"],prior,day,raw)
     for e in active:
         if e in matching:continue
         if target_races is None or not e.get("runtimeManifest"):
             raise RuntimeError("Frozen live prediction requires complete target batch and runtime")
         from core.frozen_inference import predict as frozen_predict
         raw_commit=None
-        if e["spec"]["family"]=="expanded":
+        spec=e["spec"]
+        if spec["family"]=="expanded" or (spec["family"]=="renewal" and spec["model"]["structure"]["family"]=="expanded"):
             historical,raw_commit=index_live_history(data,day,e)
             prior=[{"date":d,"races":r} for d,r in historical.items()]
         else:prior=[d for d in lab().live_complete(data["days"]) if d["date"]<day]
@@ -259,7 +272,7 @@ def adoption_status(champion,hist,current,cfg,day):
     if any(v is None for v in checks.values()):return "comparison_pending"
     if not hist["passed"]:return "not_qualified"
     if scheduled:return "pending"
-    if champion["spec"].get("family")=="expanded":
+    if champion["spec"].get("family") in ("expanded","renewal"):
         evidence=champion.get("predictionFingerprints",{})
         years=champion.get("yearly",{})
         if not years or set(evidence)!=set(years) or any(not isinstance(v,dict) or not __import__("re").fullmatch(r"[a-f0-9]{64}",str(v.get("sha256"))) or v.get("races")!=years[y].get("n") for y,v in evidence.items()):
@@ -307,6 +320,11 @@ def tick(days):
     from build_lab_dashboard import ranked_for_research,research_score
     champion=(ranked_for_research(latest) or [latest["champion"]])[0]
     champion={**champion,"score":research_score(champion)}
+    if champion["spec"].get("family")=="renewal":
+        cfg_hold=load(ROOT/"scripts/research_maintenance.json",{})
+        limit=cfg_hold.get("pauseAfterRound")
+        if cfg_hold.get("renewalOperationalReady") is not True or (limit is not None and lab().report_number(latest)>limit):
+            raise RuntimeError("Renewal adoption is locked by maintenance")
     hist=historical_gate(champion,latest,current)
     # Re-running the originating adoption round must not replace its original
     # successful comparison with a meaningless comparison against itself.
@@ -354,7 +372,7 @@ def tick(days):
         event=new_event(cfg,{**champion,"codeDigest":digest(),"runtimeManifest":runtime},current,days,"promote",
                         {"mode":"historical-only","round":lab().report_number(latest),
                          "sourceCommit":latest["sourceCommit"],"historical":hist},
-                        preflight=preflight if champion["spec"].get("family")=="expanded" else None)
+                        preflight=preflight if champion["spec"].get("family") in ("expanded","renewal") else None)
         effective=event["effectiveDate"];status="promoted"
     elif status=="pending":
         event=next(e for e in reversed(cfg["events"]) if e["effectiveDate"]>today())
