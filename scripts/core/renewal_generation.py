@@ -1,0 +1,211 @@
+"""Deterministic, bounded generation for the three-heat renewal.
+
+Pure in-memory generation; the canonical runner must enforce its own stop
+and persistence gates. This module never reads or writes canonical plans.
+Legacy score families can evolve by blending a bounded fraction of another
+pre-race score family; expanded models mutate active learning parameters.
+"""
+from copy import deepcopy
+import random
+from .renewal_layout import build_layout,fingerprint,ROLES
+from .renewal_rules import common_rules,INITIAL_UPDATED_RULES
+from .index_score_cache import effective_model_config
+
+VERSION="renewal-generation-v1"
+FAMILIES=("index","components","market","ensemble")
+ATTEMPTS=96
+CHOICES={"window":(12000,22000,30000,40000,60000,90000),
+         "refit":(8,12,16),"leaves":(8,12,18,24),"iterations":(55,75,100),
+         "regularization":(7,12,20),"featureMode":("all","form","speed")}
+BLEND_WEIGHTS=(.1,.2,.35,.5)
+
+def structure(model):
+    s=deepcopy(model["structure"])
+    if s["family"]=="expanded":s["config"]=effective_model_config(s["config"])
+    return s
+
+def model_id(model):
+    return fingerprint(structure(model))
+
+def theory_id(model,rule):
+    return fingerprint({"model":model_id(model),"rule":effective_rule(rule)})
+
+def effective_rule(rule):
+    if rule.get("kind")=="selection":
+        spec=deepcopy(rule["spec"])
+        spec.pop("family",None)
+        if spec.get("pairMode")=="independent" and spec.get("structure")!="portfolio":
+            for k in ("jointPower","marketPower"):spec.pop(k,None)
+        if spec.get("edgePower")==0:spec.pop("context",None)
+        if spec.get("structure")!="portfolio":spec.pop("portfolioMix",None)
+        return {"kind":"selection","spec":spec}
+    return rule
+
+def initial_rule(parent):
+    if "bestRule" in parent:return deepcopy(parent["bestRule"])
+    s=parent["spec"]
+    if s["family"]=="expanded":return {"kind":"index-policy","policy":deepcopy(s["policy"])}
+    return {"kind":"selection","spec":deepcopy(s)}
+
+def changed_paths(a,b,prefix=""):
+    if isinstance(a,dict) and isinstance(b,dict):
+        result=[]
+        for k in sorted(set(a)|set(b)):
+            path=f"{prefix}.{k}" if prefix else k
+            if k not in a or k not in b:result.append(path)
+            else:result.extend(changed_paths(a[k],b[k],path))
+        return result
+    return [prefix] if a!=b else []
+
+def mutate_model(parent,rng):
+    item=deepcopy(parent)
+    base=structure(parent)
+    item["bestRule"]=initial_rule(parent)
+    if base["family"]!="expanded":
+        # A single composite blend setting; the original score family remains
+        # the base. No use of target outcomes or other heat's parent models.
+        alt=rng.choice([f for f in FAMILIES if f!=base["family"]])
+        item["structure"]={**base,"blend":{"family":alt,"weight":rng.choice(BLEND_WEIGHTS)}}
+    else:
+        cfg=deepcopy(parent["spec"]["config"])
+        active=effective_model_config(cfg)
+        options=[k for k in CHOICES if k in active and any(v!=cfg[k] for v in CHOICES[k])]
+        if cfg.get("algorithm")=="extra-trees":options=[k for k in options if k not in ("iterations","regularization")]
+        if not options:raise ValueError("no active mutation parameters")
+        for k in rng.sample(options,rng.randint(1,min(3,len(options)))):
+            choices=list(CHOICES[k])
+            if cfg.get("algorithm")=="extra-trees" and k=="window":choices=[v for v in choices if v<=22000]
+            alternatives=[v for v in choices if v!=cfg[k]]
+            if alternatives:cfg[k]=rng.choice(alternatives)
+        item["spec"]={**item["spec"],"config":cfg}
+        item["structure"]={"family":"expanded","config":effective_model_config(cfg)}
+    changes=changed_paths(base,structure(item))
+    # The blend is one model setting; its components are counted as leaves
+    # if an already blended parent changes them.
+    if not 1<=len(changes)<=3:return None
+    item["modelChanges"]=changes
+    item["modelId"]=model_id(item)
+    return item
+
+def explore_model(seed):
+    import raw_racing_research as raw
+    rng=random.Random(seed)
+    cfg=raw.configuration(seed)
+    alg=rng.choice(("histogram","logistic","extra-trees"))
+    cfg["algorithm"]=alg
+    if alg=="extra-trees":cfg.update(window=min(cfg["window"],22000),refit=16)
+    if alg=="logistic":cfg.update(window=min(cfg["window"],40000),refit=max(cfg["refit"],12))
+    if rng.random()<.5:cfg["raceClassMode"]=rng.choice(("current","transition"))
+    policy={"edge":.2,"place":.35,"delta":0,"minWinRatio":.45}
+    s={"family":"expanded","config":cfg,"policy":policy}
+    item={"structure":{"family":"expanded","config":effective_model_config(cfg)},"spec":s,
+          "bestRule":{"kind":"index-policy","policy":policy},"ruleOrigin":"initial-default"}
+    item["modelId"]=model_id(item)
+    return item
+
+def mutate_rule(base,rng,large=False):
+    result=deepcopy(base)
+    kind=base.get("kind")
+    if kind=="selection":
+        from theory_lab import genome,GENES
+        result["spec"]=genome(result["spec"])
+        s=result["spec"]
+        keys=list(GENES)
+        for k in rng.sample(keys,3 if large else 1):
+            lo,hi=GENES[k];scale=.5 if large else .12
+            value=round(max(lo,min(hi,s[k]+rng.choice((-1,1))*(hi-lo)*scale)),2)
+            if value==s[k]:value=round(max(lo,min(hi,s[k]-rng.choice((-1,1))*(hi-lo)*scale)),2)
+            s[k]=value
+    elif kind=="index-policy":
+        s=result["policy"]
+        bounds={"edge":(0.,1.),"place":(0.,1.),"minWinRatio":(.2,.9)}
+        for k in rng.sample(list(bounds),3 if large else 1):
+            lo,hi=bounds[k];old=s.get(k,.45 if k=="minWinRatio" else 0.)
+            step=(hi-lo)*(.45 if large else .1)
+            direction=1 if old+step<=hi else -1
+            s[k]=round(max(lo,min(hi,old+direction*step)),2)
+    else:
+        # Portable expected-return rule (eligible for later common-rule review).
+        old=result["winWeight"];step=.3 if large else .05
+        result["winWeight"]=round(old+step if old+step<=1 else old-step,2)
+        if large:result["winCap"]=rng.choice((12.,20.,45.,None));result["triCap"]=rng.choice((1000.,2000.,5000.,None))
+    return result
+
+def new_rule(rng):
+    return {"winWeight":rng.randint(1,99)/100,
+            "winCap":rng.choice((None,12.,20.,40.,60.)),
+            "triCap":rng.choice((None,1000.,2000.,4000.,6000.))}
+
+def generate(round_no,parents,*,updated=INITIAL_UPDATED_RULES,seen_models=(),seen_theories=()):
+    shared=common_rules(updated)
+    shared_keys={fingerprint(effective_rule(r)) for r in shared}
+    occupied={model_id(e) for rows in parents.values() for e in rows}
+    past_models=set(seen_models);past_theories=set(seen_theories)
+    used=set(occupied)
+    def maintain(p):return deepcopy(p)
+    def unique(candidate):
+        if candidate is None:return None
+        key=model_id(candidate)
+        if key in used or key in past_models:return None
+        if any(theory_id(candidate,r) in past_theories for r in shared):return None
+        used.add(key)
+        return candidate
+    def improve(p,seed):
+        rng=random.Random(seed)
+        for _ in range(ATTEMPTS):
+            x=unique(mutate_model(p,rng))
+            if x is not None:return x
+        raise ValueError("bounded evolution exhausted; retain prior state")
+    def explore(role,seed):
+        for i in range(ATTEMPTS):
+            x=unique(explore_model(seed+i*7919))
+            if x is not None:return x
+        raise ValueError("bounded exploration exhausted; retain prior state")
+    def specific(m,role,group,seed):
+        rng=random.Random(seed+391)
+        base=initial_rule(m)
+        used_rules=set(shared_keys)
+        rules=[]
+        # A parent's best rule may equal a common rule; keep it in the
+        # common slot and select an additional distinct local seed instead.
+        # New models have no proven best rule yet; their deterministic seed
+        # is not represented as a researched winner.
+        for i in range(4):
+            for attempt in range(ATTEMPTS):
+                if i==0 and attempt==0:r=deepcopy(base)
+                elif i==1:r=mutate_rule(base,rng)
+                elif i==2:r=mutate_rule(base,rng,True)
+                else:r=new_rule(rng)
+                key=fingerprint(effective_rule(r))
+                reusable=i==0 and attempt==0 and group=="maintain"
+                if key in used_rules or (not reusable and theory_id(m,r) in past_theories):continue
+                used_rules.add(key);rules.append(r);break
+            else:raise ValueError("bounded local rule generation exhausted")
+        return rules
+    layout=build_layout(round_no,parents,maintain=maintain,improve=improve,explore=explore,
+                        identity=model_id,common=lambda m:shared,specific=specific,policy_identity=theory_id)
+    return {**layout,"generationVersion":VERSION}
+
+def score_families(model):
+    s=structure(model)
+    if s["family"]=="expanded":raise ValueError("expanded model needs chronological index scorer")
+    return tuple(sorted({s["family"],s.get("blend",{}).get("family",s["family"])}))
+
+def selection_scores(model,scores):
+    """Apply optional legacy-model blend to pre-race score rows only."""
+    s=structure(model);base=scores[s["family"]]
+    if "blend" not in s:return base
+    blend=s["blend"];w=blend["weight"]
+    if blend["family"]==s["family"] or not 0<w<1:raise ValueError("invalid model blend")
+    other={int(r["horse_number"]):r for r in scores[blend["family"]]}
+    if set(other)!={int(r["horse_number"]) for r in base}:raise ValueError("score coverage mismatch")
+    output=[]
+    for r in base:
+        q=dict(r);o=other[int(r["horse_number"])]
+        for k in ("d3_win_prob","d3_top3_prob","direct_ev"):
+            q[k]=(1-w)*r[k]+w*o[k]
+        edge=q["d3_win_prob"]/max(q["d3_market_prob"],1e-8)
+        ev=q["d3_win_prob"]*q["d3_expected_payout_multiple"]
+        q.update(d3_edge=edge,d3_payout_ev=ev,d3_ev=max(.8*edge,1e-9)**.7*max(ev,1e-9)**.3)
+        output.append(q)
+    return output
