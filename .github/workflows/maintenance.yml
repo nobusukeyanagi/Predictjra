@@ -12,6 +12,7 @@ on:
     paths: ['.github/workflows/maintenance.yml','scripts/test_renewal_coordinator_real.py','scripts/test_final_workflows.py','scripts/test_browser.cjs','scripts/test_renewal_ui.py']
   schedule:
     - cron: '17 20 * * 0'
+    - cron: '*/15 * * * *'
 permissions:
   contents: read
   actions: read
@@ -23,6 +24,22 @@ env:
   OPENBLAS_NUM_THREADS: '2'
   MKL_NUM_THREADS: '2'
 jobs:
+  research-watchdog:
+    if: github.event_name == 'schedule' && github.event.schedule == '*/15 * * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Recover an idle operational research chain
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: bash scripts/renewal_recovery.sh dispatch
   regression:
     if: (github.event_name == 'workflow_dispatch' && inputs.mode == 'regression') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[renewal-acceptance]'))
     runs-on: ubuntu-latest
@@ -63,7 +80,7 @@ jobs:
           ref: ${{ github.sha }}
       - run: python3 scripts/test_final_workflows.py
   restore:
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'regression') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[renewal-acceptance]'))
+    if: (github.event_name == 'schedule' && github.event.schedule == '17 20 * * 0') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'regression') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[renewal-acceptance]'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

@@ -14,6 +14,10 @@ assert "repair_dispatch_gate.py" in files["update-races"] and "repair_origin=tru
 assert "if [[ \"$REPAIR_ORIGIN\" == true ]]; then live=false; fi" in files["update-races"]
 assert "health:" in files["update-races"] and "observe:" in files["update-races"]
 assert "health:" not in files["raw-racing"]
+assert "cron: '*/15 * * * *'" in files["maintenance"]
+assert "research-watchdog:" in files["maintenance"] and "recover:" in files["renewal-operational"]
+assert "renewal_recovery.sh dispatch" in files["maintenance"] and "renewal_recovery.sh dispatch" in files["renewal-operational"]
+assert "inputs.recovery_mode != 'fresh'" in files["renewal-operational"]
 assert "inputs.mode == 'preflight'" in files["maintenance"]
 assert "test_renewal_coordinator_real.py" in files["maintenance"]
 for k,s in files.items():
