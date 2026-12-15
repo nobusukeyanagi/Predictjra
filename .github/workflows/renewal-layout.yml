@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['scripts/core/renewal_layout.py','scripts/core/renewal_rules.py','scripts/core/renewal_generation.py','scripts/core/renewal_boundary.py','scripts/core/renewal_session.py','scripts/test_renewal_session.py','scripts/test_renewal_boundary.py','scripts/test_renewal_generation.py','scripts/test_renewal_layout.py','scripts/test_renewal_rules.py','requirements.txt','.github/workflows/renewal-layout.yml']
+    paths: ['scripts/core/renewal_layout.py','scripts/core/renewal_rules.py','scripts/core/renewal_generation.py','scripts/core/renewal_boundary.py','scripts/core/renewal_session.py','scripts/test_renewal_session.py','scripts/renewal_operational.py','scripts/test_renewal_operational.py','scripts/test_renewal_boundary.py','scripts/test_renewal_generation.py','scripts/test_renewal_layout.py','scripts/test_renewal_rules.py','requirements.txt','.github/workflows/renewal-layout.yml']
 permissions:
   contents: read
 jobs:
@@ -23,4 +23,5 @@ jobs:
           python scripts/test_renewal_generation.py
           python scripts/test_renewal_boundary.py
           python scripts/test_renewal_session.py
+          python scripts/test_renewal_operational.py
           python -c "import json; from pathlib import Path; cfg=json.loads(Path('scripts/research_maintenance.json').read_text()); state=json.loads(Path('data/history_cache/continuous_lab/state.json').read_text()); assert cfg['pauseAfterRound']==200 and state['round']==201; assert not Path('data/history_cache/continuous_lab/rounds/201/plan.json').exists()"

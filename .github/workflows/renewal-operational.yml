@@ -1,0 +1,137 @@
+name: 03 新方式研究（運用接続準備）
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/renewal_operational.py','.github/workflows/renewal-operational.yml']
+permissions:
+  contents: read
+concurrency:
+  group: predictjra-renewal-operational
+  cancel-in-progress: false
+env:
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      enabled: ${{ steps.plan.outputs.enabled }}
+      round: ${{ steps.plan.outputs.round }}
+      plan: ${{ steps.plan.outputs.plan }}
+      runtime: ${{ steps.plan.outputs.runtime }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      checkpoint: ${{ steps.checkpoint.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - id: plan
+        run: python scripts/renewal_operational.py prepare
+      - id: checkpoint
+        if: steps.plan.outputs.enabled == 'true'
+        run: |
+          git add data/history_cache/continuous_lab/renewal_sessions
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Freeze new research session"
+            bash scripts/push_checkpoint.sh
+          fi
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  worker:
+    needs: prepare
+    if: needs.prepare.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      max-parallel: 9
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix || '{"include":[]}') }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.checkpoint }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/cache/restore@v5
+        with:
+          path: .ci-renewal-cache
+          key: renewal-v1-${{ runner.os }}-${{ needs.prepare.outputs.runtime }}-${{ matrix.model }}-${{ needs.prepare.outputs.plan }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            renewal-v1-${{ runner.os }}-${{ needs.prepare.outputs.runtime }}-${{ matrix.model }}-${{ needs.prepare.outputs.plan }}-
+            renewal-v1-${{ runner.os }}-${{ needs.prepare.outputs.runtime }}-${{ matrix.model }}-
+      - name: Check live stop switch and compute missing model
+        env:
+          ROUND: ${{ needs.prepare.outputs.round }}
+          MODEL: ${{ matrix.model }}
+        run: |
+          git fetch --no-tags origin main
+          git show FETCH_HEAD:scripts/research_maintenance.json > scripts/research_maintenance.json
+          python -u scripts/renewal_operational.py worker "$ROUND" "$MODEL" .ci-renewal-cache "$RUNNER_TEMP/worker/$MODEL.json.gz"
+      - uses: actions/cache/save@v5
+        if: success()
+        continue-on-error: true
+        with:
+          path: .ci-renewal-cache
+          key: renewal-v1-${{ runner.os }}-${{ needs.prepare.outputs.runtime }}-${{ matrix.model }}-${{ needs.prepare.outputs.plan }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: renewal-operational-${{ matrix.model }}
+          path: ${{ runner.temp }}/worker/
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+  finalize:
+    needs: [prepare, worker]
+    if: always() && !cancelled() && needs.prepare.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.checkpoint }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: renewal-operational-*
+          path: ${{ runner.temp }}/workers
+          merge-multiple: true
+      - name: Verify and stage boundary only after all results
+        env:
+          ROUND: ${{ needs.prepare.outputs.round }}
+        run: |
+          git fetch --no-tags origin main
+          git show FETCH_HEAD:scripts/research_maintenance.json > scripts/research_maintenance.json
+          python -u scripts/renewal_operational.py finish "$ROUND" "$RUNNER_TEMP/workers"
+      - name: Preserve verified checkpoints even on partial failure
+        if: always()
+        run: |
+          git add data/history_cache/continuous_lab/renewal_sessions
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Preserve verified new research session checkpoint"
+            git restore scripts/research_maintenance.json
+            bash scripts/push_checkpoint.sh
+          fi

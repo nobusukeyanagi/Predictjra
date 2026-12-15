@@ -1,0 +1,9 @@
+"""The new operational entry point must fail closed at the R200 boundary."""
+from renewal_operational import allowed,guard
+assert not allowed({"round":201},{"pauseAfterRound":200,"renewalOperationalReady":True})
+assert not allowed({"round":201},{"pauseAfterRound":None})
+assert not allowed({"round":201},{"pauseAfterRound":None,"renewalOperationalReady":"true"})
+assert not allowed({"round":200},{"pauseAfterRound":None,"renewalOperationalReady":True})
+assert allowed({"round":201},{"pauseAfterRound":None,"renewalOperationalReady":True})
+assert guard() is None
+print("PASS explicit operational readiness and maintenance gates")
