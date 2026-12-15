@@ -1,14 +1,7 @@
 name: 08 将来検証
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/research-forward.yml'
-      - 'scripts/research_forward.py'
-      - 'scripts/test_research_forward.py'
   workflow_dispatch:
-  schedule:
-    - cron: '43 7 * * *'
+
 permissions:
   contents: write
 concurrency:

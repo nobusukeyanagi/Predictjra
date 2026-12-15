@@ -19,3 +19,7 @@ cohort={"dates":{"2026-12-12":{}},"candidates":selected}
 assert [d["date"] for d in eligible_days(days,cohort,"2026-12-11")]==["2026-12-13"]
 assert summary(cohort)["races"]==0
 print("PASS frozen research-only prospective enrollment, date boundary and no retrospective score")
+
+from core.renewal_layout import GROUPS
+new={"researchMode":"renewal-report-v1","ranked":[{"id":cat,"category":cat,"spec":{"family":"renewal"},"development":row(90)} for cat in GROUPS]}
+assert [x["category"] for x in choose(new)]==list(GROUPS)

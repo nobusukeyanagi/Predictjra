@@ -10,13 +10,12 @@ from pathlib import Path
 
 # On-demand replay has no regular interval; only actual failures are relevant.
 WORKFLOWS={
-    "update-races.yml":("01 最新データ取得",18,150),
-    "raw-racing.yml":("04 競走データ補完",3,120),
-    "logic-lab.yml":("03 理論研究",8,100),
-    "production-replay.yml":("04 予想再構築",None,100),
-    "pages.yml":("05 ページ公開",None,60),
-    "research-extension.yml":("06 研究期間拡張",4,180),
-    "race-grade.yml":("07 競走格補完",3,30),
+    "pages.yml":("01 ページ公開",None,60),
+    "renewal-operational.yml":("02 理論研究",8,150),
+    "update-races.yml":("03 最新データ取得",18,150),
+    "raw-racing.yml":("04 競走データ補完",3,150),
+    "production-replay.yml":("05 予想再構築",None,100),
+    "maintenance.yml":("06 システム保守",None,90),
 }
 ACTIVE={"queued","in_progress","pending","waiting","requested"}
 FAILED={"failure","timed_out","action_required","startup_failure"}
@@ -65,7 +64,7 @@ def main():
     if current_pause():
         # Intentional maintenance is not a stale research incident. Keep
         # genuine failures and other workflow alerts visible.
-        research=result["logic-lab.yml"]
+        research=result["renewal-operational.yml"]
         research["maintenancePaused"]=True
         research["alerts"]=[a for a in research["alerts"] if a["kind"]!="stale"]
     alerts=[a for r in result.values() for a in r["alerts"]]

@@ -23,11 +23,16 @@ def now():
 
 def choose(report):
     """Freeze one research-ranked leader per category. No check metrics."""
-    if not report or report.get("generationDiagnostics",{}).get("policy") not in ("generalization-v1","generalization-v2"):
-        return None
+    if not report:return None
+    if report.get("researchMode")=="renewal-report-v1":
+        from core.renewal_layout import GROUPS
+        categories=GROUPS
+    elif report.get("generationDiagnostics",{}).get("policy") in ("generalization-v1","generalization-v2"):
+        categories=RESEARCH_CATEGORIES
+    else:return None
     ranked=ranked_for_research(report)
     selected=[]
-    for category in RESEARCH_CATEGORIES:
+    for category in categories:
         record=next((r for r in ranked if r.get("category")==category),None)
         if record is None or research_score(record) is None:
             return None
@@ -135,7 +140,8 @@ def forecast(cohort,day,days,head):
     picks={r["raceId"]:{"picks":{"baseline":r["prediction"]}} for r in races}
     for candidate in cohort["candidates"]:
         event={**candidate,"runtimeManifest":cohort["runtimeManifest"],"codeDigest":cohort["codeDigest"]}
-        expanded=candidate["spec"].get("family")=="expanded"
+        spec=candidate["spec"]
+        expanded=spec.get("family")=="expanded" or (spec.get("family")=="renewal" and spec["model"]["structure"]["family"]=="expanded")
         output=frozen_predict(ROOT,event,date,historical if expanded else live,races,raw_commit=head if expanded else None)
         if set(output)!=ids:
             raise RuntimeError("Prospective candidate race coverage mismatch")

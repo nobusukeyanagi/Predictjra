@@ -1,4 +1,4 @@
-name: 01 最新データ取得
+name: 03 最新データ取得
 
 on:
   schedule:
@@ -316,9 +316,8 @@ jobs:
             python3 scripts/request_pages.py || failed=1
           fi
           request_workflow raw-racing.yml -f live_update=true || failed=1
-          request_workflow logic-lab.yml || failed=1
+          request_workflow renewal-operational.yml || failed=1
           request_workflow production-replay.yml || failed=1
-          request_workflow research-forward.yml || failed=1
           if [[ "$failed" != 0 ]]; then
             echo "::error::One or more dependent workflows could not be requested after retries."
             exit 1

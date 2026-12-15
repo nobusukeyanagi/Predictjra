@@ -1,12 +1,7 @@
 name: 09 データ復元訓練
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/snapshot-restore-drill.yml'
   workflow_dispatch:
-  schedule:
-    - cron: '43 18 * * 0'
+
 permissions:
   contents: read
 concurrency:

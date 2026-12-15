@@ -14,7 +14,7 @@ def git(cwd,*args,check=True):
     return subprocess.run(["git",*args],cwd=cwd,check=check,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
 
 def main():
-    expected={"update-races":3,"raw-racing":4,"logic-lab":2,"production-replay":1,"research-extension":1,"race-grade":2}
+    expected={"update-races":3,"raw-racing":5,"logic-lab":2,"production-replay":1,"research-extension":1,"race-grade":2}
     for name,count in expected.items():
         text=(WORKFLOWS/(name+".yml")).read_text()
         assert text.count("bash scripts/push_checkpoint.sh")==count, name
@@ -30,7 +30,7 @@ def main():
     assert "steps.seed.outputs.changed" in text
     assert 'git status --porcelain -- data/races.json data/history_years data/market_history.json)' in text
     assert 'git status --porcelain -- data/races.json data/history_years data/market_history.json data/result_recovery.json)' in text
-    for name in ("raw-racing", "logic-lab", "production-replay", "pages", "research-forward"):
+    for name in ("raw-racing", "renewal-operational", "production-replay", "pages"):
         downstream=(WORKFLOWS/(name+".yml")).read_text()
         assert "01 最新データ取得" not in downstream.split("permissions:",1)[0], name
         assert "request_workflow "+name+".yml" in text, name
@@ -43,7 +43,7 @@ def main():
     assert "cp scripts/prediction_logic_candidate.py scripts/prediction_logic_production.py" not in text
     assert not (WORKFLOWS/"rebuild-history.yml").exists()
     assert not (WORKFLOWS/"raw-racing-research.yml").exists()
-    grade=(WORKFLOWS/"race-grade.yml").read_text()
+    grade=(WORKFLOWS/"raw-racing.yml").read_text()
     assert "exclude-debut:" in grade and "group: predictjra-data-writer" in grade
     assert "node scripts/normalize_debut_races.cjs . ." in grade
     helper=HELPER.read_text()

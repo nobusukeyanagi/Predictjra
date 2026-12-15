@@ -10,6 +10,10 @@ on:
         required: false
         type: string
         default: '0'
+      raw_only:
+        description: '欠損補完の自動再試行のみ'
+        type: boolean
+        default: false
       live_update:
         description: '最新データ更新による自動起動'
         required: false
@@ -17,6 +21,7 @@ on:
         default: false
   schedule:
     - cron: '17,47 * * * *'
+    - cron: '43 7 * * *'
 permissions:
   contents: write
   actions: write
@@ -174,13 +179,13 @@ jobs:
             sleep 20
           fi
           for n in 1 2 3 4; do
-            if gh workflow run raw-racing.yml --ref main -f failure_streak="$streak"; then exit 0; fi
+            if gh workflow run raw-racing.yml --ref main -f failure_streak="$streak" -f raw_only=true; then exit 0; fi
             sleep $((n * 10))
           done
           exit 1
 
   grades:
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.failure_streak == '0') || github.event_name == 'push'
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.raw_only) || github.event_name == 'push'
     outputs:
       live_busy: ${{ steps.live.outputs.busy }}
       changed: ${{ steps.save.outputs.changed }}
@@ -263,7 +268,7 @@ jobs:
           python3 scripts/request_pages.py
 
   health:
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.failure_streak == '0') || github.event_name == 'push'
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.raw_only) || github.event_name == 'push'
     # Monitor the five routine operational workflows.
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -340,7 +345,7 @@ jobs:
           key: health-alert-v1-${{ steps.health.outputs.alert_key }}
 
   fixed-period-repair:
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.failure_streak == '0') || github.event_name == 'push'
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.raw_only) || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     concurrency:
@@ -398,3 +403,42 @@ jobs:
           if [[ "$(python scripts/workflow_publication.py)" != false ]]; then
             python3 scripts/request_pages.py
           fi
+
+  observe:
+    if: (github.event_name == 'workflow_dispatch' && inputs.live_update == true) || (github.event_name == 'schedule' && github.event.schedule == '43 7 * * *')
+    concurrency:
+      group: predictjra-forward-research
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install pinned runtime
+        run: python -m pip install -r requirements.txt
+      - name: Test prospective-only boundaries
+        run: python scripts/test_research_forward.py
+      - name: Observe future predictions without changing production or research
+        run: python -u scripts/research_forward.py
+      - name: Save only independent observations
+        if: always()
+        shell: bash
+        run: |
+          if [[ ! -d data/history_cache/research_forward ]]; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history_cache/research_forward
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Forward research: save prospective observations"
+          bash scripts/push_checkpoint.sh
