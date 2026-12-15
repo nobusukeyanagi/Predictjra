@@ -103,7 +103,7 @@ jobs:
           test -z "$(git status --porcelain)"
 
   prepare:
-    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'preflight'
+    if: (github.event_name == 'workflow_dispatch' && inputs.mode == 'preflight') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[renewal-preflight]'))
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
