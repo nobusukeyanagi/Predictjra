@@ -29,3 +29,6 @@ for n,updates in [(200,{}),(201,{"improve":lambda p,s:p}),(201,{"specific":lambd
     except ValueError:pass
     else:raise AssertionError("invalid renewal layout accepted")
 print("PASS R201 isolated layout: nine parents, rotation, 9 models, 108 theories, no validation ranking")
+
+assert tuple(GROUP_LABELS.values())==("継承","進化","探索")
+assert tuple(GROUP_LABELS)==GROUPS

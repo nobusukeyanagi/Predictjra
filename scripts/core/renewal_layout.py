@@ -11,6 +11,8 @@ import json
 START=201
 ROLES=("score","stability","expansion")
 GROUPS=("maintain","improve","explore")
+# Stable machine identifiers; Japanese public names approved 2026-12-15.
+GROUP_LABELS=dict(zip(GROUPS,("継承","進化","探索")))
 POLICIES_PER_MODEL=12
 COMMON_POLICIES=6
 
