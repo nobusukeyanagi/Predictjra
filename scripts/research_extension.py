@@ -175,7 +175,13 @@ def acquire(year,minutes=20,max_web=100,archive=None):
     budget=max_web
     for ds,rid,kind in sorted(gaps,key=lambda x:(x[2]=="partial",x[0],x[1])):
         if budget<=0 or time.monotonic()>=end:break
-        if not due(rid):continue
+        # A newly verified official post-settlement case warrants one immediate
+        # recheck of a previous validation mismatch, not an access-limit retry.
+        error=errors.get(rid,{}).get("error","")
+        verified_case=(rid in facts.POST_SETTLEMENT_DISQUALIFICATIONS and
+                       "win payout horses disagree with official winners" in error and
+                       "403" not in error and "429" not in error)
+        if not due(rid) and not verified_case:continue
         path=folder/"pairs"/(ds+".json")
         pairs=period.load(path,{})
         try:

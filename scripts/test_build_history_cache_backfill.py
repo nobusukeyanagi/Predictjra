@@ -439,3 +439,19 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+# Exact official amended result and original settled payouts; no generic bypass.
+import pandas as pd
+import build_history_cache as _post
+for _rid,_ev in _post.POST_SETTLEMENT_DISQUALIFICATIONS.items():
+    _res=pd.DataFrame([{"race_id":_rid,"date":_ev["date"],"horse_number":i,
+       "horse_name":_ev["horse"] if i==3 else "fixture","finish_position":_ev["top"].index(i)+1 if i in _ev["top"] else "",
+       "time":"2:02.1","popularity":1} for i in range(1,_ev["roster"]+1)])
+    _pay=pd.DataFrame([{"race_id":_rid,"bet_type":"単勝","combination":"3","amount":_ev["win"]},
+       {"race_id":_rid,"bet_type":"三連単","combination":"-".join(map(str,_ev["settled"])),"amount":_ev["tri"]}])
+    _post.validate_result_payout(_res,_pay,_rid)
+    _bad=_pay.copy();_bad.loc[1,"amount"]+=1
+    try:_post.validate_result_payout(_res,_bad,_rid)
+    except ValueError:pass
+    else:raise AssertionError("incorrect post-settlement payout accepted")
+print("PASS exact JRA post-settlement exceptions")

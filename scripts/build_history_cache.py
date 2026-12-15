@@ -266,6 +266,34 @@ def parse_win_payout_rows(soup: BeautifulSoup, race_id: str) -> list[dict]:
              "amount": int(row["payout"]), "popularity": ""} for row in rows]
 
 
+# JRA records explicitly document these two post-settlement disqualifications.
+# Preserve the amended sporting result and the original settled payout separately.
+# This is an exact evidence check, not a general exception to result validation.
+POST_SETTLEMENT_DISQUALIFICATIONS = {
+    "202005050104": {"date":"2020-11-07","horse":"ソーヴァリアント","top":(5,6,10),"settled":(3,5,6),"win":170,"tri":2720,"roster":10,
+                      "source":"https://app.jra.jp/JRADB/accessS.html?CNAME=sw01sde1005202005010420201107%2F00"},
+    "201406040206": {"date":"2014-12-07","horse":"ピンクブーケ","top":(6,13,10),"settled":(3,6,13),"win":3620,"tri":242340,"roster":13,
+                      "source":"https://app.jra.jp/JRADB/accessS.html?CNAME=sw01sde1006201404020620141207%2F0A"},
+}
+
+def verified_post_settlement(result, payout, race_id):
+    evidence=POST_SETTLEMENT_DISQUALIFICATIONS.get(race_id)
+    if not evidence:return False
+    if result_date(result,race_id)!=evidence["date"]:return False
+    if _top3_groups(result)!={i:{n} for i,n in enumerate(evidence["top"],1)}:return False
+    numbers=pd.to_numeric(result["horse_number"],errors="coerce")
+    if len(result)!=evidence["roster"] or set(numbers)!=set(range(1,evidence["roster"]+1)):return False
+    horse=result.loc[numbers==3].iloc[0]
+    if clean_str(horse.get("horse_name"))!=evidence["horse"] or pd.notna(pd.to_numeric(horse.get("finish_position"),errors="coerce")):return False
+    if not clean_str(horse.get("time")) or not clean_str(horse.get("popularity")):return False
+    for label,combo,amount in (("単勝",(3,),evidence["win"]),("三連単",evidence["settled"],evidence["tri"])):
+        rows=payout[payout["bet_type"].astype(str).str.replace("3","三").str.strip().eq(label)]
+        if len(rows)!=1:return False
+        row=rows.iloc[0]
+        if tuple(map(int,re.findall(r"\d+",clean_str(row["combination"]))))!=combo:return False
+        if pd.to_numeric(row["amount"],errors="coerce")!=amount:return False
+    return True
+
 def validate_result_payout(result: pd.DataFrame, payout: pd.DataFrame, race_id: str) -> None:
     """Fail closed when final-result and trifecta-payout archives disagree."""
     for name, frame in (("result", result), ("payout", payout)):
@@ -298,6 +326,10 @@ def validate_result_payout(result: pd.DataFrame, payout: pd.DataFrame, race_id: 
 
     if "bet_type" not in payout.columns or "combination" not in payout.columns or "amount" not in payout.columns:
         raise ValueError(f"{race_id}: payout schema missing bet_type/combination/amount")
+    if race_id in POST_SETTLEMENT_DISQUALIFICATIONS:
+        if not verified_post_settlement(result,payout,race_id):
+            raise ValueError(f"{race_id}: post-settlement official evidence mismatch")
+        return
     win = payout[payout["bet_type"].astype(str).str.strip().eq("単勝")]
     winners = set()
     for _, row in win.iterrows():
