@@ -152,7 +152,7 @@ jobs:
       - name: Audit canonical repository and Pages references
         shell: bash
         run: |
-          if git grep -n -I -E 'nobusukeyanagi/Predictjra|nobusukeyanagi\.github\.io/Predictjra' -- . ':!data/**' ':!.github/workflows/pages.yml'; then
+          if git grep -n -I -E 'nobusukeyanagi/[P]redictjra|nobusukeyanagi\.github\.io/[P]redictjra' -- . ':!data/**' ':!.github/workflows/pages.yml'; then
             echo "::error::Legacy mixed-case repository URL in tracked source"
             exit 1
           fi
