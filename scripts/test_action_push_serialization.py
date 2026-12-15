@@ -14,7 +14,7 @@ def git(cwd,*args,check=True):
     return subprocess.run(["git",*args],cwd=cwd,check=check,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
 
 def main():
-    expected={"update-races":3,"raw-racing":5,"logic-lab":2,"production-replay":1,"research-extension":1,"race-grade":2}
+    expected={"update-races":4,"raw-racing":4,"logic-lab":2,"production-replay":1,"research-extension":1,"race-grade":2}
     for name,count in expected.items():
         text=(WORKFLOWS/(name+".yml")).read_text()
         assert text.count("bash scripts/push_checkpoint.sh")==count, name
@@ -23,18 +23,19 @@ def main():
     text=(WORKFLOWS/"update-races.yml").read_text()
     assert "group: predictjra-data-writer" in text
     import re
-    assert re.findall(r"^\s*- cron: '([^']+)'", text, re.M)==["17 6,10,22 * * *"]
+    assert re.findall(r"^\s*- cron: '([^']+)'", text, re.M)==["17 2,10,18 * * *", "17 6 * * 5,6"]
     assert 'MODE=recovery' in text and 'notify_mode=$NOTIFY_MODE' in text
     assert '--mode "$NOTIFY_MODE"' in text and '--date "$NOTIFY_DATE"' in text
     assert "if: steps.changes.outputs.publish == 'true'" in text
     assert "steps.seed.outputs.changed" in text
     assert 'git status --porcelain -- data/races.json data/history_years data/market_history.json)' in text
     assert 'git status --porcelain -- data/races.json data/history_years data/market_history.json data/result_recovery.json)' in text
-    for name in ("raw-racing", "renewal-operational", "production-replay", "pages"):
+    for name in ("production-replay", "pages"):
         downstream=(WORKFLOWS/(name+".yml")).read_text()
         assert "01 最新データ取得" not in downstream.split("permissions:",1)[0], name
         assert "request_workflow "+name+".yml" in text, name
-    assert 'request_workflow raw-racing.yml -f live_update=true' in text
+    assert 'gh workflow run raw-racing.yml --ref main -f live_update=true -f live_repair="$live"' in text
+    assert 'repair_origin=true' in (WORKFLOWS/"raw-racing.yml").read_text()
     assert 'LIVE_UPDATE: ${{ inputs.live_update }}' in (WORKFLOWS/"raw-racing.yml").read_text()
     assert 'source_run_id=$GITHUB_RUN_ID' in text
     assert 'run-id: ${{ inputs.source_run_id }}' in (WORKFLOWS/"pages.yml").read_text()

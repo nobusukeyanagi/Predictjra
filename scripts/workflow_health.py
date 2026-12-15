@@ -11,11 +11,11 @@ from pathlib import Path
 # On-demand replay has no regular interval; only actual failures are relevant.
 WORKFLOWS={
     "pages.yml":("01 ページ公開",None,60),
-    "renewal-operational.yml":("02 理論研究",8,150),
-    "update-races.yml":("03 最新データ取得",18,150),
-    "raw-racing.yml":("04 競走データ補完",3,150),
-    "production-replay.yml":("05 予想再構築",None,100),
-    "maintenance.yml":("06 システム保守",None,90),
+    "renewal-operational.yml":("02 理論研究",12,150),
+    "production-replay.yml":("03 予想再構築",None,100),
+    "update-races.yml":("04 最新データ取得",12,180),
+    "raw-racing.yml":("05 競走データ補完",192,150),
+    "maintenance.yml":("06 システム保守",192,90),
 }
 ACTIVE={"queued","in_progress","pending","waiting","requested"}
 FAILED={"failure","timed_out","action_required","startup_failure"}

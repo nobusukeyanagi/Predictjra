@@ -211,28 +211,28 @@ A・B・Cの3ヒートに高評価・安定性・独自性の親モデルを各1
 <p><strong>競走データ取得状況</strong></p>
 <div id="lab-raw-racing" class="lab-coverage-text" role="status" aria-live="polite">取得状況を確認中。</div>
 <h3>2. 実行プログラムと処理の流れ</h3>
-<p>競走データの取得・補完、理論研究、予想公開、保守を6つの実行プログラムで管理する。番号は表示順を示し、各プログラムは独立した起動条件に基づき実行する。定期実行時刻は日本時間の予定時刻を示す。</p>
+<p>競走データの取得・補完、理論研究、予想公開、保守を6つの実行プログラムで管理する。各プログラムは独立した起動条件に基づき実行する。定期実行時刻は日本時間の予定時刻を示す。</p>
 <div class="lab-program-flow" role="group" aria-label="実行プログラムの主な連携">
- <div class="lab-program-route"><div class="lab-program-nodes"><span>03 最新データ取得</span></div><div class="lab-program-arrow"><span>データ更新時</span><span aria-hidden="true">→</span></div><div class="lab-program-nodes"><span>01 ページ公開</span><span>02 理論研究</span><span>04 競走データ補完</span><span>05 予想再構築</span></div></div>
- <div class="lab-program-route"><div class="lab-program-nodes"><span>04 競走データ補完</span></div><div class="lab-program-arrow"><span>補完・修正時</span><span aria-hidden="true">→</span></div><div class="lab-program-nodes"><span>01 ページ公開</span><span>05 予想再構築</span></div></div>
- <div class="lab-program-route"><div class="lab-program-nodes"><span>02 理論研究</span></div><div class="lab-program-arrow"><span>確定保存時</span><span aria-hidden="true">→</span></div><div class="lab-program-nodes"><span>01 ページ公開</span><span>05 予想再構築</span></div></div>
- <div class="lab-program-route"><div class="lab-program-nodes"><span>05 予想再構築</span></div><div class="lab-program-arrow"><span>再構築完了</span><span aria-hidden="true">→</span></div><div class="lab-program-nodes"><span>01 ページ公開</span></div></div>
+ <div class="lab-program-route"><div class="lab-program-nodes"><span>04 最新データ取得</span></div><div class="lab-program-arrow"><span>データ更新時</span><span aria-hidden="true">→</span></div><div class="lab-program-nodes"><span>01 ページ公開</span><span>03 予想再構築</span></div></div>
+ <div class="lab-program-route"><div class="lab-program-nodes"><span>04 最新データ取得</span></div><div class="lab-program-arrow"><span>欠損検出時</span><span aria-hidden="true">→</span></div><div class="lab-program-nodes"><span>05 競走データ補完</span></div></div>
+ <div class="lab-program-route"><div class="lab-program-nodes"><span>02 理論研究</span><span>05 競走データ補完</span></div><div class="lab-program-arrow"><span>確定・補完時</span><span aria-hidden="true">→</span></div><div class="lab-program-nodes"><span>01 ページ公開</span><span>03 予想再構築</span></div></div>
+ <div class="lab-program-route"><div class="lab-program-nodes"><span>03 予想再構築</span></div><div class="lab-program-arrow"><span>再構築完了</span><span aria-hidden="true">→</span></div><div class="lab-program-nodes"><span>01 ページ公開</span></div></div>
  <div class="lab-program-route"><div class="lab-program-nodes"><span>02 理論研究</span></div><div class="lab-program-arrow"><span>次回ラウンド</span><span aria-hidden="true">→</span></div><div class="lab-program-nodes"><span>02 理論研究</span></div></div>
- <div class="lab-program-support"><span>04 競走データ補完<br>稼働監視・将来検証</span><span>06 システム保守<br>回帰・復元検証</span></div>
+ <div class="lab-program-support"><span>04 最新データ取得<br>稼働監視・将来検証</span><span>06 システム保守<br>回帰・復元検証</span></div>
 </div>
 <dl class="lab-policy-deflist lab-policy-programs">
 <dt><span class="lab-program-name">01 ページ公開</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">公開対象の変更時等</span></dt>
-<dd>予想ページと研究ラボの公開用データを生成し、整合性と表示・動作を検証したうえで公開する。失敗した場合は従来の公開内容を維持し、必要に応じて公開完了後にDiscordへ通知する。</dd>
-<dt><span class="lab-program-name">02 理論研究</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">自動継続・6時間ごと</span></dt>
-<dd>9モデルに各12ルールを組み合わせた108理論を検証する。最大9モデルを並列処理し、学習・検証結果を再利用する。親モデルと共通ルールを更新し、採用判定を行う。確定保存後は必要に応じて01・05を起動し、次回研究を独立して開始する。</dd>
-<dt><span class="lab-program-name">03 最新データ取得</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">7:17・15:17・19:17</span></dt>
-<dd>当日・翌日の開催情報、出馬表、指数、予想を取得・更新し、着順・払戻を19時以降に取得する。新馬戦を予想対象から除外する。データや予想の更新時は01・02・04・05を起動する。</dd>
-<dt><span class="lab-program-name">04 競走データ補完</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">毎時17分・47分等</span></dt>
-<dd>5分類27項目の欠損データ、競走格、固定研究期間の残存欠損と過去戦績を独立処理で補完する。新馬戦除外の確認、稼働監視、独立した将来検証も行う。必要に応じて01・05を起動する。</dd>
-<dt><span class="lab-program-name">05 予想再構築</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">採用・データ更新時等</span></dt>
-<dd>採用理論の変更や競走データの更新に応じて全予想対象レースの予想・精算を再構築する。検証済みの結果を保存し、01を起動する。02とは独立して進行する。</dd>
-<dt><span class="lab-program-name">06 システム保守</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">手動・毎週月曜3:43</span></dt>
-<dd>回帰テストや依存関係監査を手動で実施する。データ復元訓練は定期的にも実施し、保存済みデータを独立領域に復元して内容とハッシュ値を照合する。本番データや研究結果は変更しない。</dd>
+<dd>予想ページと研究ラボの公開用データを生成し、整合性と表示・動作を検証したうえで公開する。失敗時は従来の公開内容を維持する。</dd>
+<dt><span class="lab-program-name">02 理論研究</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">連続実行・3:17・11:17・19:17</span></dt>
+<dd>9モデルに各12ルールを組み合わせた108理論を検証する。最大9モデルを並列処理し、学習・検証結果を再利用する。親モデルと共通ルールの更新・採用判定を行い、確定保存後は01・03の必要な処理と次回研究を独立して進める。定時起動は停止時の復旧用とする。</dd>
+<dt><span class="lab-program-name">03 予想再構築</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">採用・データ更新時等</span></dt>
+<dd>採用理論の変更や競走データの更新に応じて全予想対象レースの予想・精算を再構築する。検証済みの結果を保存し、01を起動する。</dd>
+<dt><span class="lab-program-name">04 最新データ取得</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">3:17・11:17・19:17</span></dt>
+<dd>当日・翌日の開催情報、出馬表、指数、予想と着順・払戻を取得する。金・土曜15:17にも翌日予想を更新する。新馬戦を予想対象から除外し、更新時に01・03、欠損検出時に05を起動する。稼働監視と独立した将来検証も行う。</dd>
+<dt><span class="lab-program-name">05 競走データ補完</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">毎週月曜5:17・欠損検出時</span></dt>
+<dd>研究用27項目、競走格、固定研究期間と過去戦績の欠損を補完する。最新データの欠損は04の取得処理を一度再利用し、無限の再起動を防ぐ。必要に応じて01・03を起動する。</dd>
+<dt><span class="lab-program-name">06 システム保守</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">毎週月曜5:17・手動</span></dt>
+<dd>回帰テスト・依存関係監査は手動で行い、データ復元訓練を毎週実施する。独立領域で保存データの内容とハッシュ値を照合し、本番データや研究結果は変更しない。</dd>
 </dl>
 </section>
 <section class="lab-panel lab-policy" id="lab-policy-history"><h2>研究方針の変更履歴</h2>

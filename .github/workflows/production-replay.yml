@@ -1,8 +1,8 @@
-name: 05 予想再構築
+name: 03 予想再構築
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ['02 競走データ補完']
+    workflows: ['05 競走データ補完']
     types: [completed]
 permissions:
   contents: write

@@ -2,7 +2,7 @@ name: 06 システム保守
 on:
   workflow_dispatch:
   schedule:
-    - cron: '43 18 * * 0'
+    - cron: '17 20 * * 0'
 permissions:
   contents: read
 concurrency:

@@ -1,14 +1,17 @@
-name: 03 最新データ取得
+name: 04 最新データ取得
 
 on:
   schedule:
-    # JST 07:17, 15:17, 19:17; one common acquisition procedure.
-    - cron: '17 6,10,22 * * *'
+    # JST 03:17, 11:17, 19:17; Friday/Saturday 15:17 for next-day cards.
+    - cron: '17 2,10,18 * * *'
+    - cron: '17 6 * * 5,6'
   push:
     branches: [main]
     paths:
       - '.github/workflows/update-races.yml'
       - 'scripts/test_action_push_serialization.py'
+      - 'scripts/repair_dispatch_gate.py'
+      - 'scripts/test_repair_dispatch_gate.py'
       - 'scripts/jra_live_fallback.py'
       - 'scripts/recover_missing_weekend.py'
       - 'scripts/progressive_live_update.py'
@@ -30,6 +33,10 @@ on:
           - recovery
           - rebuild
         default: prepare
+      repair_origin:
+        description: '05からの一回限りの最新データ再取得'
+        type: boolean
+        default: false
       target_date:
         description: '対象日 YYYY-MM-DD（空欄なら自動）'
         required: false
@@ -64,12 +71,13 @@ permissions:
   contents: write
   actions: write
 
-concurrency:
-  group: predictjra-data-writer
-  cancel-in-progress: false
-
 jobs:
   update:
+    concurrency:
+      group: predictjra-data-writer
+      cancel-in-progress: false
+    outputs:
+      published: ${{ steps.changes.outputs.publish }}
     if: github.event_name != 'workflow_dispatch' || inputs.mode != 'rebuild'
     runs-on: ubuntu-latest
     timeout-minutes: 55
@@ -120,10 +128,10 @@ jobs:
           if [[ "$EVENT" == "workflow_dispatch" && "$MODE" != "recovery" ]]; then
             NOTIFY_MODE="$MODE"
             NOTIFY_DATE="$DATE"
-          elif [[ "$EVENT" == "schedule" && "$HOUR" == "15" ]]; then
+          elif [[ "$EVENT" == "schedule" && "${{ github.event.schedule }}" == '17 6 * * 5,6' ]]; then
             NOTIFY_MODE=prepare
             NOTIFY_DATE="$(TZ=Asia/Tokyo date -d tomorrow +%F)"
-          elif [[ "$EVENT" == "schedule" && "$HOUR" == "19" ]]; then
+          elif [[ "$EVENT" == "schedule" && "${{ github.event.schedule }}" == '17 2,10,18 * * *' && "$HOUR" -ge 19 ]]; then
             NOTIFY_MODE=result
             NOTIFY_DATE="$(TZ=Asia/Tokyo date +%F)"
           fi
@@ -315,15 +323,40 @@ jobs:
           else
             python3 scripts/request_pages.py || failed=1
           fi
-          request_workflow raw-racing.yml -f live_update=true || failed=1
-          request_workflow renewal-operational.yml || failed=1
           request_workflow production-replay.yml || failed=1
           if [[ "$failed" != 0 ]]; then
             echo "::error::One or more dependent workflows could not be requested after retries."
             exit 1
           fi
 
+      - name: Request data complement only for eligible or unverified gaps
+        if: always() && !cancelled() && steps.seed.outcome == 'success' && steps.changes.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          REPAIR_ORIGIN: ${{ inputs.repair_origin }}
+        run: |
+          if [[ -n "$(git status --porcelain -- data/races.json data/history_years data/market_history.json data/result_recovery.json)" ]]; then exit 1; fi
+          python scripts/test_repair_dispatch_gate.py
+          need=$(python scripts/repair_dispatch_gate.py "$RUNNER_TEMP/schedule-diagnostics.json" "$RUNNER_TEMP/update-race-diagnostics.json")
+          raw=$(jq -r '.raw' <<< "$need")
+          grade=$(jq -r '.grade' <<< "$need")
+          live=$(jq -r '.live' <<< "$need")
+          if [[ "$REPAIR_ORIGIN" == true ]]; then live=false; fi
+          if [[ "$raw" != true && "$grade" != true && "$live" != true ]]; then
+            echo "No eligible or unverified gaps; skip complement."
+            exit 0
+          fi
+          for attempt in 1 2 3; do
+            if gh workflow run raw-racing.yml --ref main -f live_update=true -f live_repair="$live" -f raw_only=false; then exit 0; fi
+            sleep "$((attempt * 5))"
+          done
+          exit 1
+
   rebuild:
+    concurrency:
+      group: predictjra-data-writer
+      cancel-in-progress: false
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'rebuild'
     runs-on: ubuntu-latest
     steps:
@@ -801,3 +834,122 @@ jobs:
           name: discord-notification
           path: ${{ runner.temp }}/discord-notification/notification.json
           retention-days: 1
+
+  health:
+    if: always() && !cancelled() && inputs.mode != 'rebuild' && !inputs.repair_origin
+    needs: update
+    # Monitor the five routine operational workflows.
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Test monitoring decisions
+        run: |
+          python3 scripts/test_workflow_health.py
+          python3 scripts/test_action_push_serialization.py
+      - name: Inspect tracked data capacity and retained checkpoints
+        run: |
+          python3 scripts/test_storage_audit.py
+          python3 scripts/storage_audit.py
+      - name: Inspect routine workflows
+        id: health
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/workflow_health.py
+      - name: Deduplicate recovery of a failed deployment
+        if: steps.health.outputs.recover == 'true'
+        id: recovery-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: .ci-health/recovery
+          key: pages-recovery-v1-${{ steps.health.outputs.recovery_key }}
+      - name: Retry failed publication once per failed run
+        if: steps.health.outputs.recover == 'true' && steps.recovery-cache.outputs.cache-hit != 'true'
+        id: recovery
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run pages.yml --ref main
+          mkdir -p .ci-health
+          printf 'requested\n' > .ci-health/recovery
+      - name: Remember successful recovery request
+        if: steps.recovery.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          path: .ci-health/recovery
+          key: pages-recovery-v1-${{ steps.health.outputs.recovery_key }}
+      - name: Deduplicate daily operational alerts
+        if: always() && steps.health.outputs.alert == 'true'
+        id: alert-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: .ci-health/alert
+          key: health-alert-v1-${{ steps.health.outputs.alert_key }}
+      - name: Notify operational alerts on Discord
+        if: always() && steps.health.outputs.alert == 'true' && steps.alert-cache.outputs.cache-hit != 'true'
+        id: alert
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          if [[ -z "$DISCORD_WEBHOOK_URL" ]]; then
+            echo "::warning::Discord webhook not configured"
+            exit 0
+          fi
+          jq -n --arg content "$(jq -r '"⚠️ Predictjra 稼働監視\n" + ([.alerts[].message] | join("\n"))' "$RUNNER_TEMP/predictjra-health.json")"$'\n'"https://github.com/${GITHUB_REPOSITORY}/actions" '{content:$content}' > "$RUNNER_TEMP/health-discord.json"
+          curl --fail --silent --show-error --max-time 15 -H 'Content-Type: application/json' --data-binary @"$RUNNER_TEMP/health-discord.json" "$DISCORD_WEBHOOK_URL"
+          mkdir -p .ci-health
+          printf 'sent\n' > .ci-health/alert
+          echo "sent=true" >> "$GITHUB_OUTPUT"
+      - name: Remember successful alert
+        if: always() && steps.alert.outputs.sent == 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: .ci-health/alert
+          key: health-alert-v1-${{ steps.health.outputs.alert_key }}
+
+
+  observe:
+    needs: update
+    if: success() && !inputs.repair_origin && (needs.update.outputs.published == 'true' || github.event_name == 'schedule')
+    concurrency:
+      group: predictjra-forward-research
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install pinned runtime
+        run: python -m pip install -r requirements.txt
+      - name: Test prospective-only boundaries
+        run: python scripts/test_research_forward.py
+      - name: Observe future predictions without changing production or research
+        run: python -u scripts/research_forward.py
+      - name: Save only independent observations
+        if: always()
+        shell: bash
+        run: |
+          if [[ ! -d data/history_cache/research_forward ]]; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history_cache/research_forward
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Forward research: save prospective observations"
+          bash scripts/push_checkpoint.sh

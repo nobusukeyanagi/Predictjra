@@ -17,7 +17,7 @@ new = deepcopy(old)
 new["round"] = 2
 assert changed(old,new)
 root = Path(__file__).resolve().parents[1]
-for name, cron in (("raw-racing","17,47 * * * *"),):
+for name, cron in (("raw-racing","17 20 * * 0"),):
     text = (root/".github"/"workflows"/(name+".yml")).read_text()
     assert f"'{cron}'" in text
     assert "failure_streak" in text
@@ -47,7 +47,7 @@ assert needs_collection(coverage,"new",at)
 raw_text = (root/".github/workflows/raw-racing.yml").read_text()
 assert "python3 scripts/raw_acquisition_gate.py" in raw_text
 assert "if: always() && steps.gate.outputs.run == 'true'" in raw_text
-assert "30-minute watchdog" in raw_text
+assert "next live acquisition or weekly watchdog" in raw_text
 print("PASS acquisition gate: cooldown, new data, zero gaps and fail-open behavior")
 
 coverage["conflictingRaces"]=2
