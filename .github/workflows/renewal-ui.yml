@@ -22,4 +22,13 @@ jobs:
           python scripts/test_renewal_ui.py
           python -m py_compile scripts/build_lab_dashboard.py
       - name: Build preview dashboard without deploying
-        run: python scripts/build_lab_dashboard.py
+        run: |
+          mkdir -p "$RUNNER_TEMP/preview/data"
+          python scripts/build_lab_dashboard.py --output "$RUNNER_TEMP/preview/data/logic-lab.json"
+          cp logic-lab.html logic-lab.css logic-lab.js styles.css favicon.ico favicon.png favicon.svg apple-touch-icon.png "$RUNNER_TEMP/preview/"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: renewal-ui-preview
+          path: ${{ runner.temp }}/preview/
+          retention-days: 14
+          if-no-files-found: error
