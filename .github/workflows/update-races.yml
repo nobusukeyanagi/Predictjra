@@ -161,6 +161,7 @@ jobs:
           python scripts/test_theory_promotion.py
           python scripts/test_discord_notification_format.py
           python scripts/test_action_push_serialization.py
+          python scripts/test_final_workflows.py
 
       - name: Discover and save verified race schedule
         id: seed

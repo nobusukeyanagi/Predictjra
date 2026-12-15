@@ -24,6 +24,13 @@ def main():
         assert initial["seedDigest"]==fingerprint(seed)
         plan=make_plan(204,initial["parents"],source_commit=seed["sourceCommit"],raw_commit=seed["rawCommit"],
                        years=seed["developmentYears"]+seed["checkYears"],runtime=identity(ROOT))
+        # The fixture has the same provenance fields as the operational plan.
+        import subprocess
+        from datetime import datetime,timezone
+        plan["codeCommit"]=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
+        plan["startedAt"]=datetime.now(timezone.utc).isoformat()
+        plan["incumbentEvent"]=json.loads((STORE/"promotion"/"production.json").read_text())["events"][-1]
+        plan["identity"]=fingerprint({k:v for k,v in plan.items() if k!="identity"})
         write_envelope(args.plan,plan)
         print("matrix="+json.dumps({"include":[{"model":m} for m in sorted(plan["tasks"])]},separators=(",",":")))
     else:

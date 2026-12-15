@@ -80,7 +80,7 @@ jobs:
         continue-on-error: true
         with:
           path: .ci-test-pass/raw
-          key: ${{ runner.os }}-python313-raw-tests-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt', '.github/workflows/raw-racing.yml', '.github/workflows/logic-lab.yml') }}
+          key: ${{ runner.os }}-python313-raw-tests-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt', '.github/workflows/raw-racing.yml', '.github/workflows/renewal-operational.yml') }}
       - name: Test raw coverage and leakage protection
         if: steps.gate.outputs.run == 'true' && steps.test-cache.outputs.cache-hit != 'true'
         run: |
@@ -95,7 +95,7 @@ jobs:
         continue-on-error: true
         with:
           path: .ci-test-pass/raw
-          key: ${{ runner.os }}-python313-raw-tests-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt', '.github/workflows/raw-racing.yml', '.github/workflows/logic-lab.yml') }}
+          key: ${{ runner.os }}-python313-raw-tests-v1-${{ steps.deps.outputs.hash }}-${{ hashFiles('scripts/**/*.py', 'requirements.txt', '.github/workflows/raw-racing.yml', '.github/workflows/renewal-operational.yml') }}
       - name: Reuse archives and repair missing raw facts
         if: steps.gate.outputs.run == 'true'
         run: python -u scripts/raw_racing_data.py --minutes 22 --max-web 100

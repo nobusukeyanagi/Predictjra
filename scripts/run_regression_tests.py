@@ -71,7 +71,8 @@ def candidate_status() -> str:
 def selected_tests(profile: str) -> list[Path]:
     if profile == "quick":
         return [SCRIPTS / name for name in QUICK_TESTS]
-    return sorted(SCRIPTS.glob("test_*.py")) + [SCRIPTS / "test_prediction_frontend.cjs"]
+    # Artifact-dependent rehearsals have their own reproducible maintenance mode.
+    return sorted(p for p in SCRIPTS.glob("test_*.py") if not p.name.endswith("_real.py")) + [SCRIPTS / "test_prediction_frontend.cjs"]
 
 
 def changed_tests(paths):

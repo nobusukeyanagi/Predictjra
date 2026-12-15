@@ -45,10 +45,10 @@ with TemporaryDirectory() as tmp:
     assert e.cached_pair(folder,"202001010101","2020-01-05") is None
     # Young runners are marked independently of the web acquisition budget.
     assert e.mark_young_horses({"2017000001":"A","2018000001":"B","2019000001":"C"},{"2018000001":{"fixture":"saved"}})=={"2018000001":{"fixture":"saved"},"2019000001":{}}
-workflow=(Path(__file__).resolve().parents[1]/".github/workflows/research-extension.yml").read_text()
-assert "--minutes 25 --max-web 600" in workflow
-assert "steps.save.outputs.progress == 'true'" in workflow and "gh workflow run research-extension.yml --ref main" in workflow
-assert "gh workflow run production-replay.yml --ref main" in workflow
+workflow=(Path(__file__).resolve().parents[1]/".github/workflows/raw-racing.yml").read_text()
+assert "research_extension.py --repair-active --minutes 15 --max-web 100" in workflow
+assert "fixed-period-repair:" in workflow
+assert "gh workflow run research-extension.yml" not in workflow
 print("PASS independent extension worker checkpoints and conditional continuation")
 
 # Prior result workers own disjoint dates and persist separate retry records.
