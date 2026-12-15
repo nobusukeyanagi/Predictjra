@@ -1,0 +1,59 @@
+name: R201 採用候補独立再現検証
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/core/renewal_inference.py','scripts/test_renewal_inference_real.py','.github/workflows/renewal-inference.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Verify successful source rehearsal
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh api repos/$GH_REPO/actions/runs/49476217435 --jq '.conclusion + " " + .head_sha' | grep -Fx 'success eeae376df43dde47f0981eb6283e8e965fbde8ae'
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 49476217435
+          name: renewal-fixture-plan
+          path: ${{ runner.temp }}/plan
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 49476217435
+          name: renewal-round-rehearsal
+          path: ${{ runner.temp }}/report
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 49476217435
+          pattern: renewal-round-worker-*
+          path: ${{ runner.temp }}/workers
+          merge-multiple: true
+      - name: Independently reproduce selected theory and live target
+        run: python -u scripts/test_renewal_inference_real.py "$RUNNER_TEMP/plan/plan.json.gz" "$RUNNER_TEMP/report/rehearsal.json.gz" "$RUNNER_TEMP/workers" "$RUNNER_TEMP/proof/replay.json.gz"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: renewal-independent-replay-proof
+          path: ${{ runner.temp }}/proof/
+          retention-days: 14
+          if-no-files-found: error
