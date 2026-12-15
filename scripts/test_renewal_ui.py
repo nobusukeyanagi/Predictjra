@@ -27,6 +27,7 @@ assert "現在の親モデル" in html and "独自性" in html
 assert "RENEWAL_GROUPS" in js and "h.round>=201" in js
 assert "displayResearch" in js and "placeholder||!subset.length" in js
 assert "lab-heat-label" in js
+assert "研究期間・全期間の集計はラウンドの実績期間" not in js and "未検証年は―。" not in js
 assert len(re.findall(r'id="[^"]+"',html))==len(set(re.findall(r'id="[^"]+"',html)))
 d=json.loads((root/"scripts/research_maintenance.json").read_text())
 assert d["pauseAfterRound"]==200 and d["renewalOperationalReady"] is False

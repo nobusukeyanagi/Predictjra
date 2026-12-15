@@ -448,8 +448,8 @@ function renderPolicy(d){
 }
 function renderComparison(d){
  const c=d.comparison,b=$('lab-yearly'),v=$('lab-validation-yearly');b.replaceChildren();v.replaceChildren();
- const periodNote=$('lab-comparison-period-note'),plannedResearch=(d.renewal?.researchYears||[2020,2021,2022,2023,2024]).map(String),actualYears=Object.keys(c?.baseline||{}).sort((a,b)=>Number(a)-Number(b)),actualResearch=actualYears.filter(y=>isResearchYear(y,d)),missingResearch=plannedResearch.filter(y=>!actualResearch.includes(y));
- const notes=[];if(missingResearch.length)notes.push(actualResearch.length?'研究期間・全期間の集計はラウンドの実績期間（研究 '+actualResearch[0]+'～'+actualResearch.at(-1)+'年）に基づく。未検証年は―。':'研究期間の集計待ち。未検証年は―。');
+ const periodNote=$('lab-comparison-period-note'),plannedResearch=(d.renewal?.researchYears||[2020,2021,2022,2023,2024]).map(String);
+ const notes=[];
  if(c?.adopted&&!c.adopted.sameSnapshot)notes.push('採用理論は採用時の集計結果（再評価待ち）');
  periodNote.hidden=!notes.length;periodNote.textContent=notes.join(' ');
  $('lab-validation-best-label').textContent='選出'+(c?.champion?.theoryNumber?'（'+c.champion.theoryNumber+'）':'');
