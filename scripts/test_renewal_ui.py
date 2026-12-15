@@ -31,7 +31,10 @@ assert "lab-heat-label" in js
 assert "研究期間・全期間の集計はラウンドの実績期間" not in js and "未検証年は―。" not in js
 assert len(re.findall(r'id="[^"]+"',html))==len(set(re.findall(r'id="[^"]+"',html)))
 d=json.loads((root/"scripts/research_maintenance.json").read_text())
-assert d["pauseAfterRound"]==200 and d["renewalOperationalReady"] is False
+# UI regression also runs after explicit operational activation. The dedicated
+# acceptance-hold job verifies the actual R200 double lock before activation.
+assert "pauseAfterRound" in d and (d["pauseAfterRound"] is None or (type(d["pauseAfterRound"]) is int and d["pauseAfterRound"]>=1))
+assert type(d["renewalOperationalReady"]) is bool
 print("PASS staged renewal UI policy, legacy history and maintenance guard")
 
 assert re.findall(r'<strong class="lab-cycle-count">([^<]+)</strong>',html)==["継承36理論","進化36理論","探索36理論"]

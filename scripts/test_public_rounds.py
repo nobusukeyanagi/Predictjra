@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from build_lab_dashboard import public_round, public_theory_label, theory_numbers, round_number, STORE, current_parent_evidence, match_parent_record
 
-from build_lab_dashboard import recent_round_durations, category_check_medians
+from build_lab_dashboard import recent_round_durations, category_check_medians, renewal_round_durations, renewal_timing_basis, renewal_started_at, round_timing
 from core.policy import RESEARCH_CATEGORIES
 from datetime import datetime, timezone, timedelta
 def timing_commit(message, seconds):
@@ -19,6 +19,39 @@ timings.append(timing_commit(starts,12000))
 assert recent_round_durations(timings[::-1])==list(range(102,112))
 assert recent_round_durations([timing_commit(ends,10)])==[]
 assert recent_round_durations([timing_commit(ends,30),timing_commit(starts,20),timing_commit(starts,10)])==[20]
+# New rounds never inherit timings from the legacy three-year system.
+from unittest.mock import patch
+base=datetime(2026,12,15,tzinfo=timezone.utc)
+new_starts={n:(base+timedelta(seconds=(n-201)*2000)).isoformat() for n in range(201,213)}
+def renewal_commit(n,seconds):
+    return {"commit":{"message":f"Renewal: complete research round {n}","committer":{"date":(datetime.fromisoformat(new_starts[n])+timedelta(seconds=seconds)).isoformat()}}}
+new_commits=[renewal_commit(n,800+n-201) for n in range(201,213)]
+for n in range(201,211):
+    assert renewal_timing_basis(n,range(10))=={"basis":"fixed","averageSeconds":1200,"sampleCount":0}
+    assert round_timing({},n,{"round":n,"startedAt":new_starts[n]},None)=={"round":n,"startedAt":new_starts[n],"basis":"fixed","averageSeconds":1200,"sampleCount":0}
+for n in (211,212,213):
+    samples=renewal_round_durations(new_commits[::-1]+timings[::-1],n,new_starts.get)
+    assert samples==list(range(800+n-211,810+n-211))
+    assert renewal_timing_basis(n,samples)=={"basis":"moving","averageSeconds":804.5+n-211,"sampleCount":10}
+missing=renewal_round_durations([c for c in new_commits if c!=new_commits[4]],211,new_starts.get)
+assert len(missing)==9 and renewal_timing_basis(211,missing)=={"basis":"fallback","averageSeconds":1200,"sampleCount":9}
+assert len(renewal_round_durations(new_commits+[new_commits[0]],211,new_starts.get))==9
+assert len(renewal_round_durations(new_commits,211,lambda n:None if n==202 else new_starts[n]))==9
+with patch.dict("os.environ",{"GH_TOKEN":"","GITHUB_REPOSITORY":""}):
+    assert round_timing({},211,{},None)=={"round":211,"startedAt":None,"basis":"fallback","averageSeconds":1200,"sampleCount":0}
+import tempfile
+from core.renewal_envelope import write_envelope
+with tempfile.TemporaryDirectory() as td:
+    store=Path(td);session=store/"renewal_sessions"/"201";record=store/"rounds"/"201"
+    session.mkdir(parents=True);record.mkdir(parents=True)
+    write_envelope(session/"plan.json.gz",{"round":201,"identity":"test","startedAt":new_starts[201]})
+    (record/"plan.json").write_text(json.dumps({"round":201,"planIdentity":"test"}))
+    assert renewal_started_at(201,store) is None
+    write_envelope(session/"boundary.json.gz",{"round":201})
+    (record/"report.json").write_text("{}")
+    assert renewal_started_at(201,store)==new_starts[201]
+    (record/"plan.json").write_text(json.dumps({"round":201,"planIdentity":"wrong"}))
+    assert renewal_started_at(201,store) is None
 # Medians use each theory's stake-weighted validation score; old rounds have no categories.
 def validation_record(key,value,category=None):
     row={"id":key,"yearly":{"2024":{"win":99999,"tri":99999,"winStake":100,"triStake":100},
@@ -99,7 +132,12 @@ if len(sys.argv)>1:
     assert data["round"]==public_round(round_number(state))
     timing=data.get("roundTiming")
     assert timing["round"]==data["round"] and 0<=timing["sampleCount"]<=10
-    assert (timing["averageSeconds"] is None and timing["sampleCount"]<10) or (timing["sampleCount"]==10 and timing["averageSeconds"]>0)
+    if 201<=data["round"]<=210:
+        assert timing["basis"]=="fixed" and timing["averageSeconds"]==1200 and timing["sampleCount"]==0
+    elif data["round"]>=211:
+        assert (timing["basis"]=="moving" and timing["sampleCount"]==10 and timing["averageSeconds"]>0) or (timing["basis"]=="fallback" and timing["sampleCount"]<10 and timing["averageSeconds"]==1200)
+    else:
+        assert (timing["averageSeconds"] is None and timing["sampleCount"]<10) or (timing["sampleCount"]==10 and timing["averageSeconds"]>0)
     history=data["history"]
     assert all(h["round"]>=1 for h in history)
     assert [h["round"] for h in history]==sorted({h["round"] for h in history})

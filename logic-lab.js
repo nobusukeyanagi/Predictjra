@@ -348,7 +348,8 @@ function clockText(seconds){
 function paintRoundTime(d,now=Date.now()){
  const track=$('lab-rounds'),note=$('lab-round-time'),timing=d?.roundTiming;
  if(!track||!note)return;
- const average=timing?.averageSeconds,enabled=timing?.round===d?.round&&timing.sampleCount===10&&Number.isFinite(average)&&average>0;
+ const average=timing?.averageSeconds,estimated=timing?.basis==='fixed'||timing?.basis==='fallback';
+ const enabled=timing?.round===d?.round&&(estimated||timing.sampleCount===10)&&Number.isFinite(average)&&average>0;
  const animate=enabled&&track.classList.contains('lab-time-progress')&&roundClock.round===d.round&&roundClock.startedAt===timing.startedAt;
  track.classList.toggle('lab-time-animate',animate);
  // Cancel any in-flight registered-property transition before replacing the round.

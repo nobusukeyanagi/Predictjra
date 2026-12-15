@@ -186,9 +186,68 @@ def recent_round_durations(commits, limit=10):
     return durations[-limit:]
 
 
+RENEWAL_FIRST_ROUND=201
+RENEWAL_TIMING_SAMPLES=10
+RENEWAL_INITIAL_SECONDS=20*60
+
+
+def renewal_round_durations(commits, number, started_for):
+    """Only the ten immediately preceding, canonically completed renewal rounds."""
+    expected=set(range(max(RENEWAL_FIRST_ROUND,number-RENEWAL_TIMING_SAMPLES),number))
+    by_round={}
+    duplicates=set()
+    for item in commits:
+        commit=item.get("commit",{})
+        match=re.fullmatch(r"Renewal: complete research round (\d+)",commit.get("message","").split("\n",1)[0])
+        if not match:continue
+        n=int(match[1])
+        if n not in expected:continue
+        if n in by_round:
+            duplicates.add(n)
+            continue
+        by_round[n]=None
+        try:
+            end=datetime.fromisoformat(commit["committer"]["date"].replace("Z","+00:00"))
+            start=datetime.fromisoformat(started_for(n).replace("Z","+00:00"))
+            seconds=(end-start).total_seconds()
+            if math.isfinite(seconds) and seconds>0:by_round[n]=seconds
+        except (OSError,EOFError,ValueError,TypeError,KeyError,AttributeError,OverflowError):
+            continue
+    return [by_round[n] for n in sorted(expected) if n not in duplicates and by_round.get(n) is not None]
+
+
+def renewal_started_at(n, store=None):
+    """Read only actual frozen sessions that also have a committed final report."""
+    from core.renewal_envelope import read_envelope
+    store=STORE if store is None else Path(store)
+    session=store/"renewal_sessions"/str(n)
+    records=store/"rounds"/str(n)
+    if not (session/"boundary.json.gz").is_file() or not (records/"report.json").is_file():
+        return None
+    frozen=read_envelope(session/"plan.json.gz")
+    public=load(records/"plan.json",{}) or {}
+    if frozen.get("round")!=n or public.get("round")!=n or not frozen.get("identity") or public.get("planIdentity")!=frozen["identity"]:
+        return None
+    return frozen.get("startedAt")
+
+
+def renewal_timing_basis(number, durations=()):
+    if number<RENEWAL_FIRST_ROUND+RENEWAL_TIMING_SAMPLES:
+        return {"basis":"fixed","averageSeconds":RENEWAL_INITIAL_SECONDS,"sampleCount":0}
+    count=len(durations)
+    if count==RENEWAL_TIMING_SAMPLES and all(math.isfinite(s) and s>0 for s in durations):
+        return {"basis":"moving","averageSeconds":round(sum(durations)/count,3),"sampleCount":count}
+    # Do not mix legacy rounds or fill holes with invented samples.
+    return {"basis":"fallback","averageSeconds":RENEWAL_INITIAL_SECONDS,"sampleCount":min(count,RENEWAL_TIMING_SAMPLES-1)}
+
+
 def round_timing(state, number, current_plan, current_round):
     started=(current_plan.get("startedAt") or state.get("startedAt")) if current_plan and current_plan.get("round")==number else None
     result={"round":public_round(number) or 1,"startedAt":started,"averageSeconds":None,"sampleCount":0}
+    renewal=number>=RENEWAL_FIRST_ROUND
+    if renewal:
+        result.update(renewal_timing_basis(number))
+        if result["basis"]=="fixed":return result
     token=os.environ.get("GH_TOKEN")
     repo=os.environ.get("GITHUB_REPOSITORY")
     if not token or not repo:
@@ -200,10 +259,13 @@ def round_timing(state, number, current_plan, current_round):
                         headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json"})
         with urlopen(request,timeout=8) as response:
             commits=json.load(response)
-        durations=recent_round_durations(commits)
-        result["sampleCount"]=len(durations)
-        if len(durations)==10:
-            result["averageSeconds"]=round(sum(durations)/10,3)
+        if renewal:
+            result.update(renewal_timing_basis(number,renewal_round_durations(commits,number,renewal_started_at)))
+        else:
+            durations=recent_round_durations(commits)
+            result["sampleCount"]=len(durations)
+            if len(durations)==10:
+                result["averageSeconds"]=round(sum(durations)/10,3)
     except (OSError,ValueError,TypeError,subprocess.SubprocessError) as exc:
         print("Round timing unavailable:",type(exc).__name__)
     return result
@@ -214,7 +276,9 @@ def build():
     current=round_number(s) if s else 1;years=s.get("years",[])
     from research_maintenance import pause_after
     maintenance_boundary=pause_after(ROOT)
-    maintenance_paused=bool(s and maintenance_boundary is not None and current>maintenance_boundary)
+    readiness=load(ROOT/"scripts/research_maintenance.json",{}) or {}
+    maintenance_paused=bool(s and ((maintenance_boundary is not None and current>maintenance_boundary)
+                                  or (current>=RENEWAL_FIRST_ROUND and readiness.get("renewalOperationalReady") is not True)))
     rounds=[];history=[];verified_candidates=0;year_checks=0
     paths=[(int(p.name),p) for p in (STORE/"rounds").glob("*") if p.is_dir() and p.name.isdigit()]
     by_round={};first_numbers={};last_numbers={};champion_numbers={}
