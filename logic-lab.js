@@ -36,6 +36,13 @@ const groupsFor=d=>d?.comparison?.candidates?.some(c=>RENEWAL_GROUPS.some(([key]
 function theoryDescription(c){
  const s=c?.spec||{};
  const category=RESEARCH_CATEGORY_LABELS[c?.category]||'';
+ if(s.family==='renewal'){
+  const model=s.model||{},rule=s.rule||{},base=theoryDescription({spec:model.spec||{}}),features=[];
+  if(Number.isFinite(rule.winWeight)){features.push('単勝・三連単の期待回収率 '+Math.round(rule.winWeight*100)+':'+Math.round((1-rule.winWeight)*100));if(rule.winCap!=null||rule.triCap!=null)features.push('推定払戻上限あり');}
+  else features.push(...theoryDescription({spec:rule.kind==='selection'?rule.spec:{...(model.spec||{}),policy:rule.policy}}).features);
+  if(model.structure?.blend)features.push('複合モデル');
+  return {category,source:base.source,features};
+ }
  const sources={index:'既存指数',components:'指数構成要素',market:'市場情報',ensemble:'複合情報',independent:'独立モデル'};
  const expandedSources={raw:'競走データ',recalculated:'再算出指数',hybrid:'競走データ＋再算出指数',existing:'既存指数','index-blend':'既存指数＋再算出指数',full:'全情報融合'};
  const expanded=s.family==='expanded',source=expanded?(expandedSources[s.config?.source||'raw']||'拡張モデル'):(sources[s.family]||'モデル');
@@ -79,7 +86,7 @@ function theoryCell(c){
  details.append(node('summary','詳細'));
  if(features.length)details.append(node('div',features.join('・'),'lab-theory-features'));
  const s=c.spec||{};
- const labels={family:'モデル種別',main:'本命選定',winPower:'勝率係数',placePower:'3着以内率係数',edgePower:'期待値係数',directPower:'収益予測係数',minWinRatio:'本命候補の最低勝率比',jointPower:'組合せ確率係数',marketPower:'市場確率係数',second:'対抗市場補正',other:'相手市場補正',delta:'選定頭数増減',danger:'危険馬除外',context:'条件別補正',pairMode:'評価方式',config:'モデル設定',policy:'選馬設定',grammar:'評価式',source:'情報源',edge:'期待値補正',place:'3着以内率の市場補正',window:'学習データ上限',refit:'再学習間隔',leaves:'最大葉数',iterations:'学習反復数',regularization:'正則化',algorithm:'学習方式',structure:'評価構造',portfolioMix:'組合せ評価比重',featureMode:'特徴量構成',raceClassMode:'競走クラスの活用',index:'指数算出設定'};
+ const labels={model:'モデル',rule:'ルール',spec:'設定',kind:'ルール種別',blend:'複合評価',weight:'比重',winWeight:'単勝評価比重',winCap:'単勝推定払戻上限',triCap:'三連単推定払戻上限',family:'モデル種別',main:'本命選定',winPower:'勝率係数',placePower:'3着以内率係数',edgePower:'期待値係数',directPower:'収益予測係数',minWinRatio:'本命候補の最低勝率比',jointPower:'組合せ確率係数',marketPower:'市場確率係数',second:'対抗市場補正',other:'相手市場補正',delta:'選定頭数増減',danger:'危険馬除外',context:'条件別補正',pairMode:'評価方式',config:'モデル設定',policy:'選馬設定',grammar:'評価式',source:'情報源',edge:'期待値補正',place:'3着以内率の市場補正',window:'学習データ上限',refit:'再学習間隔',leaves:'最大葉数',iterations:'学習反復数',regularization:'正則化',algorithm:'学習方式',structure:'評価構造',portfolioMix:'組合せ評価比重',featureMode:'特徴量構成',raceClassMode:'競走クラスの活用',index:'指数算出設定'};
  function addEntries(obj,depth=0){
   for(const [key,value] of Object.entries(obj)){
    const label=labels[key]||key;

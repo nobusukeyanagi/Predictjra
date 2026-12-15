@@ -91,7 +91,8 @@ def compact(c,number=None):
 
 def category_check_medians(report,plan):
     """Compute medians from the actual round's validation results, never infer legacy categories."""
-    groups={category:[] for category in RESEARCH_CATEGORIES}
+    from core.renewal_layout import GROUPS
+    groups={category:[] for category in (GROUPS if plan.get('researchMode')=='renewal-report-v1' else RESEARCH_CATEGORIES)}
     categories=plan.get("categories") or {}
     controls=set(plan.get("controls",[]))
     check_years=[str(y) for y in report.get("checkYears",[])]
@@ -112,7 +113,7 @@ def category_check_medians(report,plan):
 
 def baselines(report,round_path=None):
     if not report:return {}
-    if round_path:
+    if round_path and report.get('researchMode')!='renewal-report-v1':
         return {str(y):totals(load(round_path/f"{y}.json",{}).get("totals",{}).get("baseline"))
                 for y in report.get("developmentYears",[])+report.get("checkYears",[])}
     return {str(y):totals(t) for y,t in report.get("baseline",{}).get("yearly",{}).items()}
@@ -143,7 +144,8 @@ def validation_end(report):
     return max([archived_end,*days])
 
 def group_progress(plan,year_totals,expanded_records,years,complete=False):
-    categories=RESEARCH_CATEGORIES
+    from core.renewal_layout import GROUPS
+    categories=GROUPS if plan.get('researchMode')=='renewal-report-v1' else RESEARCH_CATEGORIES
     groups={}
     controls=set(plan.get("controls",[]))
     for category in categories:
@@ -251,6 +253,8 @@ def build():
             saved=load(rp/"expanded.json",{}) or {}
             expanded_done=len(expanded & set(saved.get("records",{})))
             year_checks+=len(ys)*(count-expanded_total)+len(years)*expanded_done
+        elif plan.get('researchMode')=='renewal-report-v1' and report:
+            year_checks+=count*len(report['developmentYears']+report['checkYears'])
         else:year_checks+=len(ys)*count
         if report:
             verified_candidates+=report.get("candidateCount",0)
@@ -410,7 +414,7 @@ def build():
         for path in sorted((STORE/"renewal_sessions").glob("*/boundary.json.gz"),key=lambda x:int(x.parent.name)):
             n=int(path.parent.name)
             # Only a canonically completed round may alter the public parent table.
-            if n>latest_number or not (STORE/"rounds"/str(n)/"report.json").exists():continue
+            if latest_number is None or n>latest_number or not (STORE/"rounds"/str(n)/"report.json").exists():continue
             boundary=read_envelope(path)
             if boundary.get("round")!=n:raise ValueError("invalid renewal boundary")
             p=boundary["parents"];completed_new.append(n)

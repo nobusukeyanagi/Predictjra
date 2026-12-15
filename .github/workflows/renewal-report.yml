@@ -1,0 +1,42 @@
+name: R201 研究結果・公開接続隔離検証
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/core/renewal_report.py','scripts/test_renewal_report_real.py','.github/workflows/renewal-report.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 49476217435
+          name: renewal-fixture-plan
+          path: ${{ runner.temp }}/plan
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 49476217435
+          name: renewal-round-rehearsal
+          path: ${{ runner.temp }}/boundary
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 49478990055
+          name: renewal-independent-replay-proof
+          path: ${{ runner.temp }}/proof
+      - run: python -u scripts/test_renewal_report_real.py "$RUNNER_TEMP/plan/plan.json.gz" "$RUNNER_TEMP/boundary/rehearsal.json.gz" "$RUNNER_TEMP/proof/replay.json.gz"

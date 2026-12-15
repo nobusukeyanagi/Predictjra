@@ -110,7 +110,8 @@ if len(sys.argv)>1:
     for item in history:
         assert re.fullmatch(r"R"+str(item["round"])+r"-\d+",item["champion"]["theoryNumber"])
         values=item["categoryCheckMedians"]
-        assert set(values)==set(RESEARCH_CATEGORIES)
+        from core.renewal_layout import GROUPS
+        assert set(values)==set(GROUPS if item['round']>=201 else RESEARCH_CATEGORIES)
         assert all(v is None or isinstance(v,(int,float)) for v in values.values())
         if item["round"]<16:assert all(v is None for v in values.values())
         if item["round"] in (1,16,history[-1]["round"]):
