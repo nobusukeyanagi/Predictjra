@@ -11,7 +11,7 @@ import settlement_rules as settlement
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "data/history_years"
-BASE = "https://nobusukeyanagi.github.io/Predictjra/"
+BASE = "https://nobusukeyanagi.github.io/predictjra/"
 TOTALS = {2022: 3456, 2023: 3456, 2024: 3454, 2025: 3455}
 COVERAGE = ROOT / "data/history_cache/backfill/2026/coverage.json"
 CUTOFF = "2026-12-07"

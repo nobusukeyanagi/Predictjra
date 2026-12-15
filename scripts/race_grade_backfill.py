@@ -164,7 +164,7 @@ def grade_revision(records=None):
 
 def needs_publication():
     try:
-        url = "https://nobusukeyanagi.github.io/Predictjra/data/race_lists/catalogue.json"
+        url = "https://nobusukeyanagi.github.io/predictjra/data/race_lists/catalogue.json"
         return fetch_public_json(url,timeout=10,opener=urlopen).get("gradeRevision") != grade_revision()
     except Exception as exc:
         print("Grade publication check failed:",str(exc)[:200],flush=True)
