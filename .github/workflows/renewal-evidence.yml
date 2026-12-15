@@ -1,0 +1,76 @@
+name: R201 初期親モデル全件予想検証
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/prepare_renewal_evidence.py','.github/workflows/renewal-evidence.yml']
+permissions:
+  contents: read
+concurrency:
+  group: renewal-full-evidence
+  cancel-in-progress: false
+env:
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.models.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+      - id: models
+        run: python scripts/prepare_renewal_evidence.py matrix >> "$GITHUB_OUTPUT"
+  evaluate:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Evaluate full five-year predictions without starting R201
+        env:
+          MODEL_ID: ${{ matrix.model }}
+        run: python -u scripts/prepare_renewal_evidence.py evaluate "$MODEL_ID" "$RUNNER_TEMP/evidence/$MODEL_ID.json.gz"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: renewal-model-${{ matrix.model }}
+          path: ${{ runner.temp }}/evidence/
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+  verify:
+    needs: evaluate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: renewal-model-*
+          path: ${{ runner.temp }}/evidence
+          merge-multiple: true
+      - run: python scripts/prepare_renewal_evidence.py verify "$RUNNER_TEMP/evidence"
