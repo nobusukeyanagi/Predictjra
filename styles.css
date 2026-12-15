@@ -7,7 +7,6 @@
   --green: #174c35;
   --race-table-width: 870px;
   --prediction-content-width: calc(var(--race-table-width) + 4px);
-  --header-content-width: var(--prediction-content-width);
   --control-radius: 6px;
   --header-button-size: 32px;
   --hit: #b3261e;
@@ -74,10 +73,7 @@ body {
   font-weight: 850;
   line-height: 1;
   letter-spacing: .01em;
-  text-align: left;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-align: center;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -394,18 +390,18 @@ body {
 
 /* Shared site title and page navigation */
 .site-title-wrap {
-  display: flex;
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  max-width: var(--header-content-width);
-  min-width: 0;
-  gap: 6px;
+  justify-content: center;
+  max-width: calc(100% - 44px);
 }
 .site-info-button {
   appearance: none;
-  flex: 0 0 var(--header-button-size);
-  margin-left: auto;
+  position: absolute;
+  left: calc(100% + 7px);
+  top: 50%;
+  transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -424,6 +420,10 @@ body {
 .site-info-button:hover { background: #eef4f1; }
 .site-info-button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .summary-profit { color: var(--hit) !important; }
+
+@media (max-width: 760px) {
+  .site-info-button { left: calc(100% + 6px); }
+}
 
 /* v37: header / race table / danger judgement / desktop modal placement */
 
@@ -454,10 +454,33 @@ body {
 
 /* SP: タイトルとページ遷移ボタンをブラウザ幅内に収める */
 @media (max-width: 760px) {
+  .site-title-wrap {
+    position: static;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 0 4px;
+    gap: 6px;
+    justify-content: center;
+  }
+
   .site-title {
+    min-width: 0;
+    max-width: calc(100% - 37px);
     flex: 0 1 auto;
-    font-size: clamp(17px, 6vw, 26px);
+    font-size: clamp(19px, 6vw, 26px);
     letter-spacing: -.025em;
+  }
+
+  .site-info-button {
+    position: static;
+    left: auto;
+    top: auto;
+    transform: none;
+    flex: 0 0 var(--header-button-size);
+    width: var(--header-button-size);
+    height: var(--header-button-size);
+    margin: 0;
   }
 }
 
