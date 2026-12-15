@@ -18,7 +18,8 @@ assert "既存理論" not in policy and "拡張理論" not in policy
 assert history.index("R0　")<history.index("R1　") and "既存理論" in history and "拡張理論" in history
 assert "R201　5か年・3区分・3ヒート制" in history
 assert not re.search(r'<span class="lab-history-effect">期待する効果[　 ]',history)
-assert len(re.findall(r'<span class="lab-history-effect">[^<]+</span>',history))==10
+effects=re.findall(r'<span class="lab-history-effect">([^<]+)</span>',history)
+assert len(effects)==10 and all(effect.endswith("期待した。") for effect in effects)
 assert "lab-history-note" not in html and "右3列は各研究区分の判定評価の中央値。" not in html
 history_table=html.split('<table class="lab-history-table">',1)[1].split('</table>',1)[0]
 assert '<col span="8">' in history_table
