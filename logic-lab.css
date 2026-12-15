@@ -161,3 +161,12 @@
 .lab-shell .lab-chart-legend button.lab-distribution-toggle:not(.site-title){font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .lab-shell .lab-chart-legend button.lab-distribution-toggle:not(.site-title):hover{background:none;color:var(--green)}
 .lab-distribution-toggle:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+
+/* R201 research renewal. Legacy historical records retain original values. */
+.lab-history-table col{width:12.5%}
+.lab-parent-renewal col{width:10%}
+.lab-parent-renewal td strong{font-weight:400}
+.lab-parent-renewal td:first-child strong{font-weight:700}
+.lab-parent-renewal .lab-heat-active td{background:#fff3c4}
+.lab-cycle-categories.lab-cycle-renewal{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:640px){.lab-cycle-categories.lab-cycle-renewal{grid-template-columns:repeat(3,minmax(0,1fr))}.lab-cycle-renewal .lab-policy-block{padding-inline:4px}}

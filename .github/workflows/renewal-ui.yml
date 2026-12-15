@@ -1,0 +1,25 @@
+name: R201 研究ラボ画面隔離検証
+on:
+  push:
+    branches: [renewal-ui]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+      - run: python -m pip install -r requirements.txt
+      - run: |
+          node --check logic-lab.js
+          python scripts/test_renewal_ui.py
+          python -m py_compile scripts/build_lab_dashboard.py
+      - name: Build preview dashboard without deploying
+        run: python scripts/build_lab_dashboard.py
