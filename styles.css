@@ -6,7 +6,6 @@
   --line: #dce3df;
   --green: #174c35;
   --race-table-width: 870px;
-  --prediction-content-width: calc(var(--race-table-width) + 4px);
   --control-radius: 6px;
   --header-button-size: 32px;
   --hit: #b3261e;
@@ -640,7 +639,7 @@ body {
 .race-table {width:var(--race-table-width) !important;min-width:var(--race-table-width) !important;max-width:var(--race-table-width) !important;table-layout:fixed !important}
 @media (min-width: 761px) {
   /* Reserve 2px for fractional collapsed-table border overflow. */
-  #app .day-card { width:var(--prediction-content-width); }
+  #app .day-card { width:calc(var(--race-table-width) + 4px); }
 }
 /* Hide the scrollbar chrome without disabling access on narrow screens. */
 #app .table-scroll { scrollbar-width:none; }
