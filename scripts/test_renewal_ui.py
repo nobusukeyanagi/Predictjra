@@ -32,3 +32,5 @@ assert len(re.findall(r'id="[^"]+"',html))==len(set(re.findall(r'id="[^"]+"',htm
 d=json.loads((root/"scripts/research_maintenance.json").read_text())
 assert d["pauseAfterRound"]==200 and d["renewalOperationalReady"] is False
 print("PASS staged renewal UI policy, legacy history and maintenance guard")
+
+assert re.findall(r'<strong class="lab-cycle-count">([^<]+)</strong>',html)==["継承36理論","進化36理論","探索36理論"]

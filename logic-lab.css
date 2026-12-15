@@ -95,7 +95,7 @@
 .lab-cycle-heading{text-align:center;font-weight:750;color:var(--green);margin:4px 0 8px}
 .lab-cycle-categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .lab-cycle-categories .lab-policy-block{min-width:0;justify-content:flex-start}
-.lab-cycle-categories .lab-cycle-count{font-size:15px;font-weight:750;color:var(--green)}
+.lab-cycle-categories .lab-cycle-count{font-size:13px;font-weight:750;color:var(--green);white-space:nowrap}
 .lab-cycle-split{display:grid;grid-template-columns:1fr 1fr;height:24px;position:relative}
 .lab-cycle-split::before{content:"";position:absolute;left:50%;top:0;height:12px;border-left:1px solid var(--green)}
 .lab-cycle-split::after{content:"";position:absolute;left:25%;right:25%;top:12px;border-top:1px solid var(--green)}
