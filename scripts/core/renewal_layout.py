@@ -17,7 +17,10 @@ GROUPS=("maintain","improve","explore")
 # Stable machine identifiers; Japanese public names approved 2026-12-15.
 GROUP_LABELS=dict(zip(GROUPS,("継承","進化","探索")))
 POLICIES_PER_MODEL=12
-COMMON_POLICIES=6
+FIXED_COMMON_POLICIES=4
+UPDATED_COMMON_POLICIES=4
+COMMON_POLICIES=FIXED_COMMON_POLICIES+UPDATED_COMMON_POLICIES
+SPECIFIC_POLICIES=4
 
 def fingerprint(value):
     return sha256(json.dumps(value,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
@@ -125,7 +128,7 @@ def build_layout(round_no,parents,*,maintain,improve,explore,identity,common,spe
     parent_keys=[identity(e) for role in ROLES for e in parents[role]]
     if len(set(parent_keys))!=9:raise ValueError("duplicate parents")
     slot=(round_no-START)%3
-    models=[];model_ids=set();theory_ids=set()
+    models=[];model_ids=set();theory_ids=set();shared_version=None
     for group in GROUPS:
         for role in ROLES:
             parent=parents[role][slot] if group!="explore" else None
@@ -138,10 +141,16 @@ def build_layout(round_no,parents,*,maintain,improve,explore,identity,common,spe
             if key in model_ids:raise ValueError("duplicate model")
             model_ids.add(key)
             shared=list(common(model));local=list(specific(model,role,group,seed))
-            if len(shared)!=COMMON_POLICIES or len(local)!=POLICIES_PER_MODEL-COMMON_POLICIES:
-                raise ValueError("expected six common and six model-specific policies")
+            if len(shared)!=COMMON_POLICIES or len(local)!=SPECIFIC_POLICIES:
+                raise ValueError("expected four fixed common, four updated common and four model-specific rules")
+            version=fingerprint(shared)
+            if shared_version is None:shared_version=version
+            elif version!=shared_version:raise ValueError("all models must use the same ordered common rules")
+            if len({fingerprint(p) for p in shared+local})!=POLICIES_PER_MODEL:
+                raise ValueError("duplicate rule within model")
             theories=[]
-            for kind,policies in (("common",shared),("specific",local)):
+            for kind,policies in (("fixed-common",shared[:FIXED_COMMON_POLICIES]),
+                                  ("updated-common",shared[FIXED_COMMON_POLICIES:]),("specific",local)):
                 for policy in policies:
                     tid=policy_identity(model,policy)
                     if tid in theory_ids:raise ValueError("duplicate effective theory")
@@ -151,4 +160,4 @@ def build_layout(round_no,parents,*,maintain,improve,explore,identity,common,spe
                            "model":model,"modelIdentity":key,"theories":theories})
     if Counter(m["group"] for m in models)!=dict.fromkeys(GROUPS,3) or len(theory_ids)!=108:
         raise ValueError("invalid layout cardinality")
-    return {"round":round_no,"heat":heat_for_round(round_no),"models":models,"categoryCounts":dict.fromkeys(GROUPS,36),"theoryCount":108}
+    return {"round":round_no,"heat":heat_for_round(round_no),"models":models,"categoryCounts":dict.fromkeys(GROUPS,36),"theoryCount":108,"commonRuleVersion":shared_version}
