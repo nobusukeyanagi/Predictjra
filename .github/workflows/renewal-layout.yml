@@ -1,0 +1,20 @@
+name: R201 新方式個別検証
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/core/renewal_layout.py','scripts/test_renewal_layout.py','.github/workflows/renewal-layout.yml']
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+      - name: Verify isolated R201 layout without starting research
+        run: |
+          python scripts/test_renewal_layout.py
+          python -c "import json; from pathlib import Path; cfg=json.loads(Path('scripts/research_maintenance.json').read_text()); state=json.loads(Path('data/history_cache/continuous_lab/state.json').read_text()); assert cfg['pauseAfterRound']==200 and state['round']==201; assert not Path('data/history_cache/continuous_lab/rounds/201/plan.json').exists()"
