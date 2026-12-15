@@ -72,7 +72,10 @@ body {
   font-weight: 850;
   line-height: 1;
   letter-spacing: .01em;
-  text-align: center;
+  text-align: left;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -389,18 +392,17 @@ body {
 
 /* Shared site title and page navigation */
 .site-title-wrap {
-  position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  max-width: calc(100% - 44px);
+  justify-content: space-between;
+  width: 100%;
+  min-width: 0;
+  gap: 6px;
 }
 .site-info-button {
   appearance: none;
-  position: absolute;
-  left: calc(100% + 7px);
-  top: 50%;
-  transform: translateY(-50%);
+  flex: 0 0 var(--header-button-size);
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -419,11 +421,6 @@ body {
 .site-info-button:hover { background: #eef4f1; }
 .site-info-button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .summary-profit { color: var(--hit) !important; }
-
-/* v61 SP: controls occupy the first row; dated race title occupies the second row. */
-@media (max-width: 760px) {
-  .site-info-button { left: calc(100% + 6px); }
-}
 
 /* v37: header / race table / danger judgement / desktop modal placement */
 
@@ -454,33 +451,10 @@ body {
 
 /* SP: タイトルとページ遷移ボタンをブラウザ幅内に収める */
 @media (max-width: 760px) {
-  .site-title-wrap {
-    position: static;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    padding: 0 4px;
-    gap: 6px;
-    justify-content: center;
-  }
-
   .site-title {
-    min-width: 0;
-    max-width: calc(100% - 37px);
     flex: 0 1 auto;
-    font-size: clamp(19px, 6vw, 26px);
+    font-size: clamp(17px, 6vw, 26px);
     letter-spacing: -.025em;
-  }
-
-  .site-info-button {
-    position: static;
-    left: auto;
-    top: auto;
-    transform: none;
-    flex: 0 0 var(--header-button-size);
-    width: var(--header-button-size);
-    height: var(--header-button-size);
-    margin: 0;
   }
 }
 
