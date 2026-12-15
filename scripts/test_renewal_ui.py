@@ -3,8 +3,17 @@ import json,re
 root=Path(__file__).resolve().parents[1]
 html=(root/"logic-lab.html").read_text()
 js=(root/"logic-lab.js").read_text()
-policy=html.split("<h3>6. 研究方針の変更履歴</h3>")[0].split('<section class="lab-panel lab-policy">')[1]
-history=html.split("<h3>6. 研究方針の変更履歴</h3>")[1].split("<h3>7.")[0]
+def panel(id):
+    return html.split(f'id="{id}">',1)[1].split("</section>",1)[0]
+policy=panel("lab-research-policy")
+operation=panel("lab-system-operation")
+history=panel("lab-policy-history")
+assert html.index('id="lab-research-policy"')<html.index('id="lab-system-operation"')<html.index('id="lab-policy-history"')
+assert re.findall(r"<h3>([^<]+)</h3>",policy)==["1. 研究期間と判定期間","2. 評価方法と比較対象","3. 理論の生成と検証","4. 親モデルの選定と更新","5. 採用判定と予想公開"]
+assert re.findall(r"<h3>([^<]+)</h3>",operation)==["1. 競走データの取得・検証・補完","2. 実行プログラムと処理の流れ"]
+assert "<h2>研究方針の変更履歴</h2>" in history
+assert 'id="lab-raw-racing"' in operation and 'class="lab-program-flow"' in operation
+assert "<h3>3. 理論の生成と検証</h3>\n<p>理論とは、" in policy
 assert "既存理論" not in policy and "拡張理論" not in policy
 assert history.index("R0　")<history.index("R1　") and "既存理論" in history and "拡張理論" in history
 assert "R201　5か年・3区分・3ヒート制" in history
