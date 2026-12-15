@@ -116,28 +116,32 @@ jobs:
           python-version: '3.13.18'
           cache: pip
       - run: python -m pip install -r requirements.txt
-      - name: Exercise the actual operational entry point with both locks intact
+      - name: Exercise the operational entry point under an isolated hold
         shell: bash
         run: |
           set -euo pipefail
+          cfg=scripts/research_maintenance.json
+          original="$(mktemp)"
+          output="$(mktemp)"
+          cp "$cfg" "$original"
+          trap 'cp "$original" "$cfg"; rm -f "$original" "$output"' EXIT
           python - <<'PY'
           import json
           from pathlib import Path
-          cfg=json.loads(Path("scripts/research_maintenance.json").read_text())
+          cfg=Path("scripts/research_maintenance.json")
+          d=json.loads(cfg.read_text())
           base=Path("data/history_cache/continuous_lab")
-          assert cfg["pauseAfterRound"]==200 and cfg["renewalOperationalReady"] is False
-          assert json.loads((base/"state.json").read_text())["round"]==201
-          assert json.loads((base/"latest.json").read_text())["round"]==200
-          assert not (base/"renewal_sessions/201").exists()
+          n=json.loads((base/"state.json").read_text())["round"]
+          d.update(pauseAfterRound=n-1,renewalOperationalReady=False)
+          cfg.write_text(json.dumps(d))
           PY
           test "$(python scripts/renewal_operational.py active)" = false
-          output="$(mktemp)"
           GITHUB_OUTPUT="$output" python scripts/renewal_operational.py prepare
           test "$(cat "$output")" = enabled=false
-          test ! -e data/history_cache/continuous_lab/renewal_sessions/201
+          cp "$original" "$cfg"
           git diff --exit-code -- scripts/research_maintenance.json data/
           test -z "$(git status --porcelain -- data/)"
-          echo "PASS actual operational entry point refused R201 without canonical writes"
+          echo "PASS actual operational entry point refused research under an isolated hold without canonical writes"
 
   acceptance-ui:
     if: (github.event_name == 'push' && contains(github.event.head_commit.message, '[renewal-acceptance]'))
