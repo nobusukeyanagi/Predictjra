@@ -10,7 +10,7 @@ import numpy as np
 from .renewal_layout import fingerprint
 
 VERSION="renewal-common-v1"
-# Initial tunable settings; only the first four are immutable after approval.
+# Legacy R201–207 seed bank; R208 onward all eight slots are replaceable.
 # The cap values and weight choices are conservative initial implementation
 # parameters, not empirical performance claims.
 FIXED_RULES=(
@@ -26,10 +26,17 @@ INITIAL_UPDATED_RULES=(
     {"winWeight":.25,"winCap":30.,"triCap":3000.},
 )
 
+ALL_COMMON_START_ROUND=208
+INITIAL_COMMON_RULES=(*FIXED_RULES,*INITIAL_UPDATED_RULES)
+
 def common_rules(updated=INITIAL_UPDATED_RULES):
-    rules=[dict(r) for r in (*FIXED_RULES,*updated)]
-    if len(rules)!=8 or len({fingerprint(r) for r in rules})!=8:
-        raise ValueError("four distinct updated rules required")
+    # Four-slot boundaries are immutable historical evidence. Eight-slot
+    # banks are the current contract; keep ordering and identity on migration.
+    if len(updated)==4:rules=[dict(r) for r in (*FIXED_RULES,*updated)]
+    elif len(updated)==8:rules=[dict(r) for r in updated]
+    else:raise ValueError("four legacy or eight current common rules required")
+    if len({fingerprint(r) for r in rules})!=8:
+        raise ValueError("eight distinct common rules required")
     for r in rules:
         if set(r)!={"winWeight","winCap","triCap"} or not 0<=r["winWeight"]<=1:
             raise ValueError("invalid rule")

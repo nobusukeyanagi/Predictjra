@@ -92,10 +92,10 @@
 </div>
 <div class="lab-scroll">
 <table class="lab-history-table">
-<colgroup><col span="8">
+<colgroup><col span="9">
 </colgroup>
 <thead>
-<tr><th>選出理論</th><th>採用判定</th><th>研究評価</th><th>判定評価</th><th>総合評価</th><th>継承中央値</th><th>進化中央値</th><th>探索中央値</th>
+<tr><th>選出理論</th><th>採用判定</th><th>研究評価</th><th>判定評価</th><th>総合評価</th><th>継承中央値</th><th>進化中央値</th><th>探索中央値</th><th>所要時間</th>
 </tr>
 </thead>
 <tbody id="lab-history">
@@ -164,7 +164,7 @@
 <p><strong>モデルの生成</strong>
 モデルとは、競走データ等から各馬の能力、勝率、3着以内率などを推定する仕組みを指す。使用データ、評価方法、係数、学習範囲・設定をモデル構造とする。各ラウンドで当回ヒートの3親モデルを継承し、それぞれの構造を1～3項目変更して進化モデルを生成する。探索では親モデルの直接改良に依存せず3モデルを生成する。実質的に同一の新規モデル・理論の重複研究を避ける。</p>
 <p><strong>ルールの構成</strong>
-ルールとは、モデルの評価結果から本命・対抗・相手などを決定する仕組みを指す。評価の比重や選定条件などをルール構造とする。各モデルに固定共通4ルール、更新共通4ルール、固有4ルールを組み合わせる。固定共通ルールは単勝期待回収率重視、三連単期待回収率重視、両者均等、極端な推定払戻への依存を抑える方式とする。共通8ルールは全モデルで同じものを使用する。固有ルールは最良ルールを基準とした継承・小幅変更・大幅変更・新規生成を基本とする。最良ルールが未確定の場合は初期ルールを用いる。固有ルールのうち複数モデルで有効性が確認されたものを、更新共通ルールの入替候補とし、1ラウンドで最大1ルールを更新する。</p>
+ルールとは、モデルの評価結果から本命・対抗・相手などを決定する仕組みを指す。評価の比重や選定条件などをルール構造とする。各モデルに共通8ルール、固有4ルールを組み合わせる。共通8ルールは全モデルで同じものを使用し、すべてを更新対象とする。固有ルールは最良ルールを基準とした継承・小幅変更・大幅変更・新規生成を基本とする。最良ルールが未確定の場合は初期ルールを用いる。固有ルールのうち複数モデルで有効性が確認されたものを、共通ルールの入替候補とし、1ラウンドで最大1ルールを更新する。</p>
 <h3>4. 親モデルの選定と更新</h3>
 <p>
 A・B・Cの3ヒートに高評価・安定性・独自性の親モデルを各1モデル、計9モデル保持する。ラウンドごとにヒートを交替し、当回ヒートの3枠のみを高評価・安定性・独自性の順に更新する。各モデルは研究評価が最も高い理論を代表とし、判定評価は親モデル選定に用いない。同一モデルを複数枠に配置しない。更新前の親モデルは所属ヒートの探索材料として保存する。</p>
@@ -212,14 +212,6 @@ A・B・Cの3ヒートに高評価・安定性・独自性の親モデルを各1
 <div id="lab-raw-racing" class="lab-coverage-text" role="status" aria-live="polite">取得状況を確認中。</div>
 <h3>2. 実行プログラムと処理の流れ</h3>
 <p>競走データの取得・補完、理論研究、予想公開、保守を6つの実行プログラムで管理する。各プログラムは独立した起動条件に基づき実行する。定期実行時刻は日本時間の予定時刻を示す。</p>
-<div class="lab-program-flow" role="group" aria-label="実行プログラムの主な連携">
- <div class="lab-program-route"><div class="lab-program-nodes"><span>04 最新データ取得</span></div><div class="lab-program-arrow"><span>データ更新時</span><span aria-hidden="true">→</span></div><div class="lab-program-nodes"><span>01 ページ公開</span><span>03 予想再構築</span></div></div>
- <div class="lab-program-route"><div class="lab-program-nodes"><span>04 最新データ取得</span></div><div class="lab-program-arrow"><span>欠損検出時</span><span aria-hidden="true">→</span></div><div class="lab-program-nodes"><span>05 競走データ補完</span></div></div>
- <div class="lab-program-route"><div class="lab-program-nodes"><span>02 理論研究</span><span>05 競走データ補完</span></div><div class="lab-program-arrow"><span>確定・補完時</span><span aria-hidden="true">→</span></div><div class="lab-program-nodes"><span>01 ページ公開</span><span>03 予想再構築</span></div></div>
- <div class="lab-program-route"><div class="lab-program-nodes"><span>03 予想再構築</span></div><div class="lab-program-arrow"><span>再構築完了</span><span aria-hidden="true">→</span></div><div class="lab-program-nodes"><span>01 ページ公開</span></div></div>
- <div class="lab-program-route"><div class="lab-program-nodes"><span>02 理論研究</span></div><div class="lab-program-arrow"><span>次回ラウンド</span><span aria-hidden="true">→</span></div><div class="lab-program-nodes"><span>02 理論研究</span></div></div>
- <div class="lab-program-support"><span>04 最新データ取得<br>稼働監視・将来検証</span><span>06 システム保守<br>回帰・復元検証</span></div>
-</div>
 <dl class="lab-policy-deflist lab-policy-programs">
 <dt><span class="lab-program-name">01 ページ公開</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">公開対象の変更時等</span></dt>
 <dd>予想ページと研究ラボの公開用データを生成し、整合性と表示・動作を検証したうえで公開する。失敗時は従来の公開内容を維持する。</dd>
@@ -272,6 +264,9 @@ A・B・Cの3ヒートに高評価・安定性・独自性の親モデルを各1
 <p><strong>R201　5か年・3区分・3ヒート制へ移行</strong>
 研究期間を2020～2024年の5年間に固定し、従来の2系統・4区分を継承・進化・探索の3区分に統合する。9モデルに各12ルールを組み合わせる108理論体制とし、親モデルを3ヒートで独立して管理する。
 <span class="lab-history-effect">より幅広い競走条件で検証しながら、異なるモデルの育成と発見を両立し、共通ルールによる公平な比較と評価処理の共用によって研究効率を高めることを期待した。</span></p>
+<p><strong>R208　共通8ルールの更新対象化</strong>
+固定共通4ルールを廃止し、共通8ルールすべてを更新対象とした。固有4ルールの生成時には変更幅の範囲内で重複しない候補を探索する。
+<span class="lab-history-effect">共通ルール自体の継続的な改良と固有ルールの探索範囲拡大によって、研究効率と回収率の向上につながる新たな理論を発見することを期待した。</span></p>
 </section>
 </div>
 </main>

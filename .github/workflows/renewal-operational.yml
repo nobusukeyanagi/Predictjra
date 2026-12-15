@@ -39,6 +39,12 @@ jobs:
           python-version: '3.13.18'
           cache: pip
       - run: python -m pip install -r requirements.txt
+      - name: Verify rule migration and real R208 generation fixture
+        if: github.event_name == 'push'
+        run: |
+          python scripts/test_renewal_rules.py
+          python scripts/test_renewal_boundary.py
+          python scripts/test_renewal_resume.py
       - id: plan
         run: python scripts/renewal_operational.py prepare
       - id: checkpoint

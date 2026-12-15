@@ -43,4 +43,14 @@ assert review["replacement"]["slot"]==0 and review["updated"][0]==r
 assert review["updated"][1:]==list(INITIAL_UPDATED_RULES[1:])
 bank[k]["scores"].pop(mids[0])
 assert review_common(INITIAL_UPDATED_RULES,mids,bank,{str(y):10 for y in RESEARCH_YEARS},snapshot)["replacement"] is None
+# Former fixed slot zero can now be replaced, with the same strict gate.
+from core.renewal_rules import INITIAL_COMMON_RULES
+full={}
+for i,rule in enumerate(INITIAL_COMMON_RULES):
+    full[fingerprint(rule)]={"rule":rule,"scores":{m:row(m,65+i,ys=RESEARCH_YEARS) for m in mids}}
+full[k]={"rule":r,"individual":True,"scores":{m:row(m,67,ys=RESEARCH_YEARS) for m in mids}}
+new=review_common(INITIAL_COMMON_RULES,mids,full,{str(y):10 for y in RESEARCH_YEARS},snapshot)
+assert new["replacement"]["slot"]==0 and new["updated"][0]==r and len(new["updated"])==8
+from core.renewal_review import review_candidate
+assert review_candidate(list(INITIAL_COMMON_RULES),full,mids,8)==k
 print("PASS isolated full-boundary decisions, strict adoption, heat-local parents, shared-rule review")

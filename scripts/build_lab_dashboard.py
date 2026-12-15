@@ -191,9 +191,8 @@ RENEWAL_TIMING_SAMPLES=10
 RENEWAL_INITIAL_SECONDS=20*60
 
 
-def renewal_round_durations(commits, number, started_for):
-    """Only the ten immediately preceding, canonically completed renewal rounds."""
-    expected=set(range(max(RENEWAL_FIRST_ROUND,number-RENEWAL_TIMING_SAMPLES),number))
+def renewal_duration_map(commits, expected, started_for):
+    """Verified elapsed times keyed by canonical completed round."""
     by_round={}
     duplicates=set()
     for item in commits:
@@ -213,7 +212,12 @@ def renewal_round_durations(commits, number, started_for):
             if math.isfinite(seconds) and seconds>0:by_round[n]=seconds
         except (OSError,EOFError,ValueError,TypeError,KeyError,AttributeError,OverflowError):
             continue
-    return [by_round[n] for n in sorted(expected) if n not in duplicates and by_round.get(n) is not None]
+    return {n:round(by_round[n],3) for n in sorted(expected) if n not in duplicates and by_round.get(n) is not None}
+
+
+def renewal_round_durations(commits, number, started_for):
+    expected=set(range(max(RENEWAL_FIRST_ROUND,number-RENEWAL_TIMING_SAMPLES),number))
+    return list(renewal_duration_map(commits,expected,started_for).values())
 
 
 def renewal_started_at(n, store=None):
@@ -241,13 +245,40 @@ def renewal_timing_basis(number, durations=()):
     return {"basis":"fallback","averageSeconds":RENEWAL_INITIAL_SECONDS,"sampleCount":min(count,RENEWAL_TIMING_SAMPLES-1)}
 
 
-def round_timing(state, number, current_plan, current_round):
+def renewal_history_durations(number):
+    """Read actual final commits; never estimate or substitute old round times."""
+    token=os.environ.get("GH_TOKEN")
+    repo=os.environ.get("GITHUB_REPOSITORY")
+    if number<=RENEWAL_FIRST_ROUND or not token or not repo:return {}
+    commits=[]
+    try:
+        head=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
+        page=1
+        while True:
+            query=urlencode({"sha":head,"path":"data/history_cache/continuous_lab/state.json","per_page":100,"page":page})
+            request=Request("https://api.github.com/repos/"+repo+"/commits?"+query,
+                            headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json"})
+            with urlopen(request,timeout=8) as response:batch=json.load(response)
+            if not batch:break
+            commits.extend(batch)
+            if len(batch)<100 or any(c.get("commit",{}).get("message","").split("\n",1)[0]=="Renewal: complete research round 201" for c in batch):break
+            page+=1
+    except (OSError,ValueError,TypeError,subprocess.SubprocessError) as exc:
+        print("History timing partially unavailable:",type(exc).__name__)
+    return renewal_duration_map(commits,set(range(RENEWAL_FIRST_ROUND,number)),renewal_started_at)
+
+
+def round_timing(state, number, current_plan, current_round, history_durations=None):
     started=(current_plan.get("startedAt") or state.get("startedAt")) if current_plan and current_plan.get("round")==number else None
     result={"round":public_round(number) or 1,"startedAt":started,"averageSeconds":None,"sampleCount":0}
     renewal=number>=RENEWAL_FIRST_ROUND
     if renewal:
         result.update(renewal_timing_basis(number))
         if result["basis"]=="fixed":return result
+        if history_durations is not None:
+            samples=[history_durations[n] for n in range(number-10,number) if n in history_durations]
+            result.update(renewal_timing_basis(number,samples))
+            return result
     token=os.environ.get("GH_TOKEN")
     repo=os.environ.get("GITHUB_REPOSITORY")
     if not token or not repo:
@@ -507,12 +538,14 @@ def build():
             progress[m["group"]].append({"done":12*len(years) if complete else 0,"total":12*len(years),"complete":complete})
         rounds=[r for r in rounds if r["round"]!=current]
         rounds.append({"round":current,"candidateCount":108,"years":[],"complete":False,"groupProgress":progress,"adoptionComplete":False,"sourceCommit":plan["sourceCommit"]})
+    history_durations=renewal_history_durations(current)
+    for item in history:item["durationSeconds"]=history_durations.get(item["round"])
     display_round=public_round(current) or 1
     current_round=next((x for x in rounds if x["round"]==display_round),None)
     tasks=len(current_round["years"]) if current_round else 0
     return {"version":DASHBOARD_VERSION,"publishedAt":datetime.now(timezone.utc).isoformat(),"checkpointAt":updated,
             "round":display_round,"completedRounds":completed,
-            "roundTiming":round_timing(s,current,parent_plan,current_round),
+            "roundTiming":round_timing(s,current,parent_plan,current_round,history_durations),
             "years":years,"completedTasks":tasks,"totalTasks":len(years)+1,
             "periods":{"researchYears":[y for y in years if research_year(y)] or research_years,
                        "validationYears":[y for y in years if validation_year(y)],

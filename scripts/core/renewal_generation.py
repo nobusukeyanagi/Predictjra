@@ -103,7 +103,7 @@ def explore_model(seed):
     item["modelId"]=model_id(item)
     return item
 
-def mutate_rule(base,rng,large=False):
+def mutate_rule(base,rng,large=False,attempt=0):
     result=deepcopy(base)
     kind=base.get("kind")
     if kind=="selection":
@@ -112,7 +112,7 @@ def mutate_rule(base,rng,large=False):
         s=result["spec"]
         keys=list(GENES)
         for k in rng.sample(keys,3 if large else 1):
-            lo,hi=GENES[k];scale=.5 if large else .12
+            lo,hi=GENES[k];scale=(.5 if large else .12) if not attempt else rng.uniform(.25,.6) if large else rng.uniform(.025,.15)
             value=round(max(lo,min(hi,s[k]+rng.choice((-1,1))*(hi-lo)*scale)),2)
             if value==s[k]:value=round(max(lo,min(hi,s[k]-rng.choice((-1,1))*(hi-lo)*scale)),2)
             s[k]=value
@@ -121,13 +121,15 @@ def mutate_rule(base,rng,large=False):
         bounds={"edge":(0.,1.),"place":(0.,1.),"minWinRatio":(.2,.9)}
         for k in rng.sample(list(bounds),3 if large else 1):
             lo,hi=bounds[k];old=s.get(k,.45 if k=="minWinRatio" else 0.)
-            step=(hi-lo)*(.45 if large else .1)
-            direction=1 if old+step<=hi else -1
+            step=(hi-lo)*((.45 if large else .1) if not attempt else rng.uniform(.25,.6) if large else rng.uniform(.025,.15))
+            direction=(1 if old+step<=hi else -1) if not attempt else rng.choice((-1,1))
             s[k]=round(max(lo,min(hi,old+direction*step)),2)
     else:
         # Portable expected-return rule (eligible for later common-rule review).
-        old=result["winWeight"];step=.3 if large else .05
-        result["winWeight"]=round(old+step if old+step<=1 else old-step,2)
+        old=result["winWeight"]
+        step=(.3 if large else .05) if not attempt else rng.uniform(.15,.55) if large else rng.uniform(.01,.12)
+        direction=(1 if old+step<=1 else -1) if not attempt else rng.choice((-1,1))
+        result["winWeight"]=round(max(0.,min(1.,old+direction*step)),2)
         if large:result["winCap"]=rng.choice((12.,20.,45.,None));result["triCap"]=rng.choice((1000.,2000.,5000.,None))
     return result
 
@@ -185,9 +187,16 @@ def generate(round_no,parents,*,updated=INITIAL_UPDATED_RULES,seen_models=(),see
         for i in range(4):
             for attempt in range(ATTEMPTS):
                 if i==0 and attempt==0:r=deepcopy(base)
-                elif i==1:r=mutate_rule(base,rng)
-                elif i==2:r=mutate_rule(base,rng,True)
-                else:r=new_rule(rng)
+                elif i==1:r=mutate_rule(base,rng,attempt=attempt)
+                elif i==2:r=mutate_rule(base,rng,True,attempt=attempt)
+                else:
+                    r=new_rule(rng)
+                    if attempt>=32:
+                        # Extend the portable search space rather than repeat
+                        # a finite set of previously researched local rules.
+                        r["winWeight"]=rng.randint(1,999)/1000
+                        r["winCap"]=rng.choice((None,float(rng.randint(8,100))))
+                        r["triCap"]=rng.choice((None,float(rng.randint(500,10000))))
                 key=fingerprint(effective_rule(r))
                 reusable=i==0 and attempt==0 and group=="maintain"
                 if key in used_rules or (not reusable and theory_id(m,r) in past_theories):continue

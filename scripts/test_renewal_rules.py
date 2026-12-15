@@ -9,6 +9,9 @@ for invalid in (INITIAL_UPDATED_RULES[:3],(FIXED_RULES[0],*INITIAL_UPDATED_RULES
     try:common_rules(invalid)
     except ValueError:pass
     else:raise AssertionError("invalid common rule bank accepted")
+assert common_rules(INITIAL_COMMON_RULES)==common_rules()
+changed=list(INITIAL_COMMON_RULES);changed[0]={"winWeight":.99,"winCap":None,"triCap":None}
+assert common_rules(changed)[0]==changed[0] and common_rules(changed)[1:]==list(INITIAL_COMMON_RULES[1:])
 w=[.4,.3,.2,.08,.02]; p=[.8,.7,.6,.5,.4]; m=[.22,.25,.28,.15,.1]
 names=[5,2,3,1,4]
 pred=evaluate_common(names,w,p,m,2)

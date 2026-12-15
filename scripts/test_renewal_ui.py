@@ -12,18 +12,18 @@ assert html.index('id="lab-research-policy"')<html.index('id="lab-system-operati
 assert re.findall(r"<h3>([^<]+)</h3>",policy)==["1. 研究期間と判定期間","2. 評価方法と比較対象","3. 理論の生成と検証","4. 親モデルの選定と更新","5. 採用判定と予想公開"]
 assert re.findall(r"<h3>([^<]+)</h3>",operation)==["1. 競走データの取得・検証・補完","2. 実行プログラムと処理の流れ"]
 assert "<h2>研究方針の変更履歴</h2>" in history
-assert 'id="lab-raw-racing"' in operation and 'class="lab-program-flow"' in operation
+assert 'id="lab-raw-racing"' in operation and 'class="lab-program-flow"' not in operation
 assert "<h3>3. 理論の生成と検証</h3>\n<p>理論とは、" in policy
 assert "既存理論" not in policy and "拡張理論" not in policy
 assert history.index("R0　")<history.index("R1　") and "既存理論" in history and "拡張理論" in history
 assert "R201　5か年・3区分・3ヒート制" in history
 assert not re.search(r'<span class="lab-history-effect">期待する効果[　 ]',history)
 effects=re.findall(r'<span class="lab-history-effect">([^<]+)</span>',history)
-assert len(effects)==10 and all(effect.endswith("期待した。") for effect in effects)
+assert len(effects)==11 and all(effect.endswith("期待した。") for effect in effects)
 assert "lab-history-note" not in html and "右3列は各研究区分の判定評価の中央値。" not in html
 history_table=html.split('<table class="lab-history-table">',1)[1].split('</table>',1)[0]
-assert '<col span="8">' in history_table
-assert re.findall(r'<th>([^<]+)</th>',history_table)==["選出理論","採用判定","研究評価","判定評価","総合評価","継承中央値","進化中央値","探索中央値"]
+assert '<col span="9">' in history_table
+assert re.findall(r'<th>([^<]+)</th>',history_table)==["選出理論","採用判定","研究評価","判定評価","総合評価","継承中央値","進化中央値","探索中央値","所要時間"]
 assert "現在の親モデル" in html and "独自性" in html
 assert "RENEWAL_GROUPS" in js and "h.round>=201" in js
 assert "displayResearch" in js and "placeholder||!subset.length" in js

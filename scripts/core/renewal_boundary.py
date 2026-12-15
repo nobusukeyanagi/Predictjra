@@ -57,7 +57,7 @@ def review_common(updated,model_ids,rows,counts,snapshot):
         return result
     def mean(v):return math.fsum(v[m] for m in sorted(mids))/9
     ranked=[]
-    for i,r in enumerate(shared[4:]):
+    for i,r in enumerate(shared[-len(updated):]):
         k=fingerprint(r)
         item=rows.get(k)
         if not item or item["rule"]!=r:return {"updated":deepcopy(list(updated)),"replacement":None,"reason":"missing-common-evidence"}

@@ -126,18 +126,9 @@
 .lab-policy-deflist dd{margin:0;min-width:0}
 .lab-policy-deflist dd+dt{margin-top:8px}
 /* Program documentation: compact relationship diagram and right-aligned schedules. */
-.lab-program-flow{max-width:880px;margin:16px auto;display:grid;gap:8px}
-.lab-program-route{display:grid;grid-template-columns:minmax(0,1fr) minmax(76px,.38fr) minmax(0,1.5fr);gap:8px;align-items:center}
-.lab-program-nodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:4px;min-width:0}
-.lab-program-nodes>span,.lab-program-support>span{display:block;border:1px solid var(--line);border-radius:5px;padding:5px 6px;color:var(--green);font-size:12px;font-weight:700;text-align:center;line-height:1.5;overflow-wrap:anywhere;background:var(--surface)}
-.lab-program-arrow{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;color:var(--muted);font-size:10px;line-height:1.4}
-.lab-program-arrow>span:last-child{font-size:18px;line-height:1;color:var(--green)}
-.lab-program-support{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
-.lab-program-support>span{border-style:dashed;color:var(--muted);font-weight:600}
 .lab-policy-programs dt{display:block;font-weight:700;color:var(--ink)}
 .lab-program-timing{font:inherit;color:inherit}
 .lab-policy-programs dd+dt{margin-top:12px}
-@media(max-width:480px){.lab-program-route{grid-template-columns:minmax(0,1fr) 66px minmax(0,1fr);gap:4px}.lab-program-nodes>span,.lab-program-support>span{font-size:11px;padding:4px 3px}}
 .lab-policy-conditions{margin:8px 0;padding-left:1.6em;font-weight:700;color:var(--ink)}
 .lab-policy-conditions li+li{margin-top:4px}
 
@@ -162,7 +153,7 @@
 .lab-distribution-toggle:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 
 /* R201 research renewal. Legacy historical records retain original values. */
-.lab-history-table col{width:12.5%}
+.lab-history-table col{width:calc(100% / 9)}
 .lab-parent-renewal col{width:10%}
 .lab-parent-renewal td strong{font-weight:700}
 .lab-parent-renewal .lab-heat-label{display:flex;align-items:baseline;justify-content:center;gap:.35em;white-space:nowrap}

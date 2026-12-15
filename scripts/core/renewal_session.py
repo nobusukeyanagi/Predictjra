@@ -10,7 +10,7 @@ import re
 from .renewal_round import make_plan,validate_plan,read_envelope,write_envelope,worker,merge
 from .renewal_layout import fingerprint
 from .renewal_boundary import validate_record
-from .renewal_rules import INITIAL_UPDATED_RULES
+from .renewal_rules import INITIAL_UPDATED_RULES,ALL_COMMON_START_ROUND,common_rules
 
 def check_worker(plan,mid,envelope):
     validate_plan(plan)
@@ -120,5 +120,8 @@ def prepare_inputs(round_no,initial,previous=None):
                 "retired":{"A":[],"B":[],"C":[]}}
     if previous is None or previous["round"]!=round_no-1:
         raise ValueError("previous verified renewal boundary required")
-    return {"parents":deepcopy(previous["parents"]),"updated":deepcopy(previous["commonReview"]["updated"]),
+    updated=deepcopy(previous["commonReview"]["updated"])
+    if round_no>=ALL_COMMON_START_ROUND:
+        updated=common_rules(updated)
+    return {"parents":deepcopy(previous["parents"]),"updated":updated,
             "retired":deepcopy(previous["retired"])}

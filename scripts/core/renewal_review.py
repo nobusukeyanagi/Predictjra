@@ -8,11 +8,11 @@ from .renewal_layout import RESEARCH_YEARS,fingerprint,period_research_score
 from .renewal_boundary import MIN_GAIN
 import math
 
-def review_candidate(shared,bank,mids):
+def review_candidate(shared,bank,mids,update_count=8):
     mids=set(mids)
     if len(mids)!=9:raise ValueError("nine candidate models required")
     def score(row):return period_research_score(row["yearly"],RESEARCH_YEARS)
-    candidates=[bank[fingerprint(r)] for r in shared[4:]]
+    candidates=[bank[fingerprint(r)] for r in shared[-update_count:]]
     if any(set(item["scores"])!=mids for item in candidates):raise ValueError("missing updated common evidence")
     weakest=min(enumerate(candidates),key=lambda x:(math.fsum(score(x[1]["scores"][m]) for m in sorted(mids))/9,x[0]))[1]
     common={fingerprint(r) for r in shared}
@@ -36,7 +36,7 @@ def complete_review(plan,shared,bank,by_model,coverage,snapshot):
     """Fill only missing nine-model comparisons for the screened rule."""
     mids=[m["modelIdentity"] for m in plan["layout"]["models"]]
     for mid in mids:verify_inputs(by_model[mid]["reviewInputs"],coverage)
-    key=review_candidate(shared,bank,mids)
+    key=review_candidate(shared,bank,mids,len(plan['updated']))
     if key is None:return None
     item=bank[key];rule=item["rule"]
     import continuous_lab as lab

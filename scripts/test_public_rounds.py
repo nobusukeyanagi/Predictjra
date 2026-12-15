@@ -139,6 +139,7 @@ if len(sys.argv)>1:
     else:
         assert (timing["averageSeconds"] is None and timing["sampleCount"]<10) or (timing["sampleCount"]==10 and timing["averageSeconds"]>0)
     history=data["history"]
+    assert all(h.get("durationSeconds") is None or (isinstance(h["durationSeconds"],(int,float)) and h["durationSeconds"]>0) for h in history)
     assert all(h["round"]>=1 for h in history)
     assert [h["round"] for h in history]==sorted({h["round"] for h in history})
     if history:
