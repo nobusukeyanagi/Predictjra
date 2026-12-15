@@ -65,6 +65,9 @@ def index_inputs(horses,entry):
     return ([int(h["no"]) for h in horses],*entry["probabilities"])
 
 def evaluate_common(horses,win,top3,market,opponent_count,updated=INITIAL_UPDATED_RULES):
+    return evaluate_portable(horses,win,top3,market,opponent_count,common_rules(updated))
+
+def evaluate_portable(horses,win,top3,market,opponent_count,rules):
     """Return eight predictions using one per-race probability calculation.
     The trifecta contract covers all six orders for each two-axis/opponent
     combination. The mean estimated per-ticket ROI is compared to win ROI.
@@ -88,7 +91,9 @@ def evaluate_common(horses,win,top3,market,opponent_count,updated=INITIAL_UPDATE
     idx=np.arange(n); distinct=(idx[:,None,None]!=idx[None,:,None]) & (idx[:,None,None]!=idx[None,None,:]) & (idx[None,:,None]!=idx[None,None,:])
     variants={}
     result=[]
-    for rule in common_rules(updated):
+    for rule in rules:
+        if set(rule)!={"winWeight","winCap","triCap"} or not 0<=rule["winWeight"]<=1 or any(v is not None and (not np.isfinite(v) or v<1) for v in (rule["winCap"],rule["triCap"])):
+            raise ValueError("invalid portable rule")
         caps=(rule["winCap"],rule["triCap"])
         if caps not in variants:
             wp=win_proxy if caps[0] is None else np.minimum(win_proxy,caps[0])

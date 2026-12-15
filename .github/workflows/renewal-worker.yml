@@ -1,0 +1,41 @@
+name: R201 実評価エンジン隔離検証
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/core/renewal_worker.py','scripts/test_renewal_worker_real.py','.github/workflows/renewal-worker.yml']
+permissions:
+  contents: read
+env:
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        group: [maintain, improve, explore]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Evaluate real data and verify exact cache replay, no R201 plan
+        env:
+          GROUP: ${{ matrix.group }}
+        run: python -u scripts/test_renewal_worker_real.py "$GROUP" "$RUNNER_TEMP/evidence/$GROUP.json.gz" "$RUNNER_TEMP/renewal-cache"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: renewal-worker-${{ matrix.group }}
+          path: ${{ runner.temp }}/evidence/
+          retention-days: 14
+          if-no-files-found: error

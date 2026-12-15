@@ -1,0 +1,165 @@
+"""Renewal model worker: one chronological score stream, multiple rules.
+
+Read-only with respect to canonical research, production and adoption. Cache
+keys are fail-closed: exact model, rule, inputs, code/runtime, ordered coverage.
+The result cache is per theory; changed rules need not invalidate horse scores.
+"""
+from collections import defaultdict
+from pathlib import Path
+from time import perf_counter
+import gzip
+import json
+import numpy as np
+from .renewal_generation import model_id,theory_id,score_families,selection_scores,structure
+from .renewal_layout import fingerprint,RESEARCH_YEARS
+from .renewal_rules import evaluate_portable,selection_inputs,index_inputs
+from .selection_score_cache import digest,canonical
+from .json_io import atomic_write_bytes
+
+VERSION="renewal-worker-v1"
+MAX_RAW=64*1024*1024
+
+def predict_rules(model,rules,day,race,entry,hs=None):
+    """Only score vectors and prediction-time metadata enter selection."""
+    import continuous_lab as lab
+    import raw_racing_research as raw
+    from settlement_rules import main_horse
+    n,danger=lab.original_pool(race)
+    expanded=structure(model)["family"]=="expanded"
+    if expanded:
+        if entry["probabilities"] is None:
+            fallback=lab.Model(("index",)).score(lab.features(day,race))["index"]
+            by={int(r["horse_number"]):r for r in fallback}
+            if set(by)!={int(h["no"]) for h in hs}:raise ValueError("cold start horse mismatch")
+            names,w,p,m=selection_inputs([by[int(h["no"])] for h in hs])
+        else:names,w,p,m=index_inputs(hs,entry)
+        scored=None
+    else:
+        scored=selection_scores(model,entry["scores"])
+        names,w,p,m=selection_inputs(scored)
+    original=(race.get("modelMeta") or {}).get("labProduction",{}).get("originalPrediction") or race["prediction"]
+    portable=[(i,r) for i,r in enumerate(rules) if "kind" not in r]
+    output=[None]*len(rules)
+    if portable:
+        picks=evaluate_portable(names,w,p,m,min(n-2,len(names)-2),[r for _,r in portable])
+        for (i,_),pick in zip(portable,picks,strict=True):output[i]=pick
+    joint={}
+    for i,r in enumerate(rules):
+        if r.get("kind")=="selection" and not expanded:
+            output[i]=lab.choose(scored,danger,n,r["spec"],joint_cache=joint)
+        elif r.get("kind")=="index-policy" and expanded:
+            # Keep old rule behavior at cold start; portable rules instead
+            # use the explicitly documented pre-race fallback.
+            output[i]=original if entry["probabilities"] is None else raw.select(hs,np.asarray(w),np.asarray(p),np.asarray(m),original,r["policy"])
+        elif "kind" in r:raise ValueError("rule is incompatible with score model")
+    for pick in output:
+        main_horse(pick)
+        if not set(pick["axes"]+pick["opponents"])<=set(names):raise ValueError("prediction contains unknown runner")
+    return output
+
+def result_key(model,rule,snapshot):
+    return fingerprint({"version":VERSION,"model":model_id(model),"theory":theory_id(model,rule),"snapshot":snapshot})
+
+def load_result(path,key,coverage):
+    try:
+        if path.stat().st_size>MAX_RAW:return None
+        with gzip.open(path,"rb") as f:raw=f.read(MAX_RAW+1)
+        if len(raw)>MAX_RAW:return None
+        w=json.loads(raw);p=w["payload"]
+        if w["key"]!=key or w["digest"]!=digest(p) or p["coverage"]!=coverage:return None
+        if set(p["yearly"])!=set(coverage) or set(p["predictions"])!=set(coverage):return None
+        for year,ids in coverage.items():
+            rows=p["predictions"][year]
+            if p["yearly"][year]["n"]!=len(ids) or len(rows)!=len(ids) or any(len(r)<3 or len(set(r))!=len(r) for r in rows):return None
+        return p
+    except (OSError,EOFError,ValueError,TypeError,KeyError,AttributeError):return None
+
+def save_result(path,key,p):
+    raw=canonical({"key":key,"digest":digest(p),"payload":p})
+    if len(raw)>MAX_RAW:raise ValueError("oversized theory evidence")
+    atomic_write_bytes(path,gzip.compress(raw,compresslevel=3,mtime=0))
+
+def evaluate_model(model,theories,*,source_commit,raw_commit,years,root,cache):
+    import continuous_lab as lab
+    import logic_lab as old
+    import raw_racing_research as raw
+    import update_races as legacy
+    from .research_runtime import identity
+    from .frozen_raw_days import reader
+    from . import index_score_cache as ix
+    from . import selection_score_cache as sx
+    started=perf_counter()
+    years=tuple(years)
+    if years!=tuple(sorted(set(years))) or tuple(y for y in years if y<2025)!=RESEARCH_YEARS:
+        raise ValueError("fixed chronological five-year research required")
+    if len({t["id"] for t in theories})!=len(theories) or not theories:raise ValueError("duplicate or empty theory list")
+    if any(t["id"]!=theory_id(model,t["policy"]) for t in theories):raise ValueError("wrong theory identity")
+    days={str(y):lab.read_year(source_commit,y) for y in years}
+    expanded=structure(model)["family"]=="expanded"
+    all_days={d["date"]:d["races"] for ds in days.values() for d in ds}
+    expected={str(y):[(d["date"],r) for d in days[str(y)] for r in d["races"] if not lab.excluded(r)] for y in years}
+    coverage={y:[str(r["raceId"]) for _,r in rs] for y,rs in expected.items()}
+    if any(not ids or len(ids)!=len(set(ids)) for ids in coverage.values()):raise ValueError("invalid race coverage")
+    if expanded:
+        races=list(raw.eligible_races(all_days))
+        if [(day,str(r["raceId"])) for day,r,_ in races]!=[(day,str(r["raceId"])) for rs in expected.values() for day,r in rs]:
+            raise ValueError("expanded/selection race coverage differs")
+    runtime=identity(root)
+    raw_id=ix.raw_snapshot_identity(root,raw_commit,include_grades=True)
+    snapshot=fingerprint({"data":digest(days),"raw":raw_id,"runtime":runtime,"years":years,"version":VERSION})
+    # Exact per-theory checkpoints. Only missing rules are re-evaluated.
+    results={};pending=[]
+    for t in theories:
+        key=result_key(model,t["policy"],snapshot)
+        path=cache/"results"/(key+".json.gz")
+        cached=load_result(path,key,coverage)
+        if cached and cached["id"]==t["id"] and cached["snapshot"]==snapshot:results[t["id"]]=cached
+        else:pending.append((t,key,path))
+    print("RENEWAL CACHE",len(results),"hits",len(pending),"misses",flush=True)
+    if pending:
+        policies=[t["policy"] for t,_,_ in pending]
+        for t,_,_ in pending:
+            results[t["id"]]={"id":t["id"],"snapshot":snapshot,"coverage":coverage,
+                 "yearly":{y:old.bucket() for y in coverage},"predictions":{y:[] for y in coverage}}
+        def settle(day,r,entry,hs=None):
+            if (day,r["raceId"])!=(entry["date"],entry["id"]):raise ValueError("score/race identity mismatch")
+            legacy.validate_result_payload(r["result"],r["raceId"])
+            picks=predict_rules(model,policies,day,r,entry,hs)
+            for (t,_,_),pick in zip(pending,picks,strict=True):
+                record=results[t["id"]];y=day[:4]
+                old.add(record["yearly"][y],pick,r["result"])
+                record["predictions"][y].append([*pick["axes"],*pick["opponents"]])
+        if expanded:
+            config=model["spec"]["config"]
+            exp=[(day,r["raceId"],[int(h["no"]) for h in hs]) for day,r,hs in races]
+            key=ix.cache_key(all_days,config,raw_id,runtime,raw.MIN_TRAIN_ROWS)
+            score_dir=cache/"index-scores"
+            stored=ix.load_scores(score_dir,key,exp)
+            generated=[] if stored is None else None
+            stream=iter(stored) if stored is not None else raw.walk_forward_index_scores(config,all_days,reader(root,raw_commit))
+            for (day,r,hs),entry in zip(races,stream,strict=True):
+                if entry["horses"]!=[int(h["no"]) for h in hs]:raise ValueError("runner mismatch")
+                if generated is not None:generated.append(entry)
+                settle(day,r,entry,hs)
+            if generated is not None:ix.save_scores(score_dir,key,generated,exp)
+        else:
+            families=score_families(model)
+            for y,rs in expected.items():
+                exp=[(day,r["raceId"]) for day,r in rs]
+                key=sx.cache_key(days[y],int(y),families,runtime,lab.MIN_TRAIN,lab.REFIT_DATES)
+                score_dir=cache/"selection-scores"
+                stored=sx.load_scores(score_dir,key,exp,families)
+                generated=[] if stored is None else None
+                stream=iter(stored) if stored is not None else lab.walk_forward_scores(days[y],families,defaultdict(float))
+                for (day,r),entry in zip(rs,stream,strict=True):
+                    if generated is not None:generated.append(entry)
+                    settle(day,r,entry)
+                if generated is not None:sx.save_scores(score_dir,key,generated)
+        for t,key,path in pending:
+            p=results[t["id"]]
+            if any(p["yearly"][y]["n"]!=len(ids) or len(p["predictions"][y])!=len(ids) for y,ids in coverage.items()):
+                raise ValueError("incomplete theory evidence")
+            save_result(path,key,p)
+    print("RENEWAL MODEL DONE",model_id(model),len(theories),"races",sum(map(len,coverage.values())),"seconds",round(perf_counter()-started,2),flush=True)
+    return {"version":VERSION,"modelId":model_id(model),"snapshot":snapshot,"coverage":coverage,
+            "sourceCommit":source_commit,"rawCommit":raw_commit,"runtime":runtime,"records":results}
