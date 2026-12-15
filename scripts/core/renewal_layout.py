@@ -9,6 +9,7 @@ from hashlib import sha256
 import json
 
 START=201
+HEATS=("A","B","C")
 ROLES=("score","stability","expansion")
 GROUPS=("maintain","improve","explore")
 # Stable machine identifiers; Japanese public names approved 2026-12-15.
@@ -45,6 +46,25 @@ def select_parent_models(entries,identity,stability,diversity,*,first_existing=N
             take(role,entry)
     return result
 
+def heat_for_round(round_no):
+    if round_no<START:
+        raise ValueError("legacy round has no heat")
+    return HEATS[(round_no-START)%len(HEATS)]
+
+def heat_round_rows(completed_rounds, active_round=None):
+    """Show verified actual usage, never infer completed rounds or planned work."""
+    last={h:None for h in HEATS}
+    for n in completed_rounds:
+        if n<START:
+            continue
+        h=heat_for_round(n)
+        last[h]=max(last[h] or n,n)
+    active_heat=heat_for_round(active_round) if active_round is not None else None
+    if active_round is not None and any(n is not None and n>=active_round for n in last.values()):
+        raise ValueError("active round must follow completed rounds")
+    return [{"heat":h,"round":active_round if h==active_heat else last[h],
+             "active":h==active_heat} for h in HEATS]
+
 def build_layout(round_no,parents,*,maintain,improve,explore,identity,common,specific,policy_identity):
     """Return a validated in-memory 9-model/108-theory layout, never a plan file."""
     if round_no<START:raise ValueError("R201 contract cannot apply to legacy rounds")
@@ -79,4 +99,4 @@ def build_layout(round_no,parents,*,maintain,improve,explore,identity,common,spe
                            "model":model,"modelIdentity":key,"theories":theories})
     if Counter(m["group"] for m in models)!=dict.fromkeys(GROUPS,3) or len(theory_ids)!=108:
         raise ValueError("invalid layout cardinality")
-    return {"round":round_no,"models":models,"categoryCounts":dict.fromkeys(GROUPS,36),"theoryCount":108}
+    return {"round":round_no,"heat":heat_for_round(round_no),"models":models,"categoryCounts":dict.fromkeys(GROUPS,36),"theoryCount":108}

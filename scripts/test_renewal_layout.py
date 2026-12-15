@@ -32,3 +32,11 @@ print("PASS R201 isolated layout: nine parents, rotation, 9 models, 108 theories
 
 assert tuple(GROUP_LABELS.values())==("継承","進化","探索")
 assert tuple(GROUP_LABELS)==GROUPS
+
+assert [heat_for_round(n) for n in range(201,207)]==list("ABCABC")
+assert heat_round_rows([199,200])==[{"heat":h,"round":None,"active":False} for h in HEATS]
+assert heat_round_rows([200],201)==[{"heat":"A","round":201,"active":True},{"heat":"B","round":None,"active":False},{"heat":"C","round":None,"active":False}]
+assert heat_round_rows([201,202,203],204)==[{"heat":"A","round":204,"active":True},{"heat":"B","round":202,"active":False},{"heat":"C","round":203,"active":False}]
+assert heat_round_rows([201,204])==[{"heat":"A","round":204,"active":False},{"heat":"B","round":None,"active":False},{"heat":"C","round":None,"active":False}]
+assert build_layout(205,parents,**kwargs)["heat"]=="B"
+print("PASS heat labels and verified round history")
