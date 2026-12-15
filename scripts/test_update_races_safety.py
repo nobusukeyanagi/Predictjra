@@ -314,8 +314,26 @@ def test_progressive_missed_prediction_is_result_only():
     assert out["stake"]==out["winStake"]==0
 
 
+def test_verified_post_settlement_payload():
+    from copy import deepcopy
+    from core.post_settlement import POST_SETTLEMENT_DISQUALIFICATIONS
+    from settlement_rules import amounts
+    for rid,e in POST_SETTLEMENT_DISQUALIFICATIONS.items():
+        result={"places":[[n] for n in e["top"]],"settledPlaces":[[n] for n in e["settled"]],
+                "winPayouts":[{"horses":[e["settled"][0]],"payout":e["win"]}],
+                "trifectas":[{"horses":list(e["settled"]),"payout":e["tri"]}]}
+        legacy.validate_result_payload(result,rid)
+        assert amounts({"axes":list(e["settled"][:2]),"opponents":[e["settled"][2]]},result)==(3,e["win"],e["tri"])
+        for wrong_id,bad in [(RID1,result),(rid,{k:v for k,v in result.items() if k!="settledPlaces"}),(rid,deepcopy(result))]:
+            if bad is not result and "settledPlaces" in bad:bad["trifectas"][0]["payout"]+=10
+            try:legacy.validate_result_payload(bad,wrong_id)
+            except ValueError:pass
+            else:raise AssertionError("unverified settlement accepted")
+
+
 if __name__ == "__main__":
     tests = [
+        test_verified_post_settlement_payload,
         test_result_requires_prepared_day,
         test_partial_result_does_not_mutate_day,
         test_confirmed_cancellation_is_removed_only_after_full_resolution,

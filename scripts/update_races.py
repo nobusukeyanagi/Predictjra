@@ -920,6 +920,15 @@ def validate_result_payload(result: dict, race_id: str = "?") -> None:
     if len(finish_by_horse) < 3 or 1 not in set(finish_by_horse.values()):
         raise ValueError(f"{race_id}: fewer than three official top finishers")
 
+    # Preserve the amended sporting result, but validate payouts against the
+    # separately verified, originally settled finishing order. Never accept
+    # a generic mismatch or evidence copied to another race ID.
+    if "settledPlaces" in result:
+        from core.post_settlement import verified_settled_result
+        if not verified_settled_result(race_id,result):
+            raise ValueError(f"{race_id}: unverified post-settlement result")
+        places=result["settledPlaces"]
+        finish_by_horse={int(h):i for i,g in enumerate(places,1) for h in g}
     first_place_horses = set(int(x) for x in places[0])
     win_horses: set[int] = set()
     for item in win_payouts:

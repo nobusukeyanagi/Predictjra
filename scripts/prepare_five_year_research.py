@@ -101,6 +101,16 @@ def evaluate_seed(chosen,state,root,store):
     if seed_for(store,prepared):
         print("PARENT RE-EVALUATION ALREADY VERIFIED",flush=True)
         return
+    # Fail early on every archived settlement, before fitting any model.
+    import update_races as legacy
+    for year in prepared["years"]:
+        count=0
+        for day in lab.read_year(prepared["sourceCommit"],year):
+            for race in day["races"]:
+                if race.get("result"):
+                    legacy.validate_result_payload(race["result"],race["raceId"])
+                    count+=1
+        print("SETTLEMENT VALIDATION PASS",year,count,flush=True)
     cfg=gate.config()
     events=[gate.comparison_incumbent(cfg),gate.active_for(gate.today(),cfg)]
     # Keep shortlist identities; evaluate the incumbent with frozen inference.

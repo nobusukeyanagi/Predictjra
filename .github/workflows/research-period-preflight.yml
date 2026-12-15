@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['scripts/prepare_five_year_research.py','.github/workflows/research-period-preflight.yml']
+    paths: ['scripts/prepare_five_year_research.py','.github/workflows/research-period-preflight.yml','scripts/update_races.py','scripts/core/post_settlement.py','scripts/test_update_races_safety.py']
 permissions:
   contents: write
   actions: write
@@ -31,6 +31,9 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Verify period and frozen control contracts
         run: |
+          python scripts/test_update_races_safety.py
+          python scripts/test_settlement_rules.py
+          python scripts/test_build_history_cache_backfill.py
           python scripts/test_research_period.py
           python scripts/test_continuous_lab.py
           python scripts/test_parent_index.py
