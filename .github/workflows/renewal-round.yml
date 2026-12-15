@@ -1,0 +1,95 @@
+name: R201 研究進行統合隔離検証
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/core/renewal_round.py','scripts/test_renewal_round_real.py','.github/workflows/renewal-round.yml']
+permissions:
+  contents: read
+env:
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - id: plan
+        run: python scripts/test_renewal_round_real.py prepare "$RUNNER_TEMP/fixture/plan.json.gz" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: renewal-fixture-plan
+          path: ${{ runner.temp }}/fixture/
+  worker:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          name: renewal-fixture-plan
+          path: ${{ runner.temp }}/fixture
+      - name: Evaluate one model independently
+        env:
+          MODEL: ${{ matrix.model }}
+        run: python -u scripts/test_renewal_round_real.py worker "$RUNNER_TEMP/fixture/plan.json.gz" "$MODEL" "$RUNNER_TEMP/worker/$MODEL.json.gz" "$RUNNER_TEMP/renewal-cache"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: renewal-round-worker-${{ matrix.model }}
+          path: ${{ runner.temp }}/worker/
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+  merge:
+    needs: worker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          name: renewal-fixture-plan
+          path: ${{ runner.temp }}/fixture
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: renewal-round-worker-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/workers
+      - name: Verify full results and simulate boundary without production changes
+        run: python -u scripts/test_renewal_round_real.py merge "$RUNNER_TEMP/fixture/plan.json.gz" "$RUNNER_TEMP/workers" "$RUNNER_TEMP/report/rehearsal.json.gz"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: renewal-round-rehearsal
+          path: ${{ runner.temp }}/report/
+          retention-days: 14
+          if-no-files-found: error
