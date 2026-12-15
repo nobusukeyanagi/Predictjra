@@ -13,7 +13,7 @@ from .renewal_layout import fingerprint,RESEARCH_YEARS,ROLES,pair_originality
 from .renewal_rules import common_rules,INITIAL_UPDATED_RULES
 from .renewal_boundary import finalize,validate_record
 from .renewal_worker import evaluate_model
-from .json_io import atomic_write_bytes
+from .renewal_envelope import read_envelope,write_envelope
 
 VERSION="renewal-round-v1"
 
@@ -50,17 +50,6 @@ def validate_plan(plan):
         raise ValueError("plan checksum mismatch")
     if len(plan["layout"]["models"])!=9 or plan["layout"]["theoryCount"]!=108:
         raise ValueError("wrong candidate cardinality")
-
-def write_envelope(path,payload):
-    data=json.dumps({"digest":fingerprint(payload),"payload":payload},separators=(",",":"),allow_nan=False).encode()
-    atomic_write_bytes(path,gzip.compress(data,compresslevel=3,mtime=0))
-
-def read_envelope(path):
-    with gzip.open(path,"rb") as f:raw=f.read(256*1024*1024+1)
-    if len(raw)>256*1024*1024:raise ValueError("oversized checkpoint")
-    w=json.loads(raw)
-    if w["digest"]!=fingerprint(w["payload"]):raise ValueError("checkpoint checksum mismatch")
-    return w["payload"]
 
 def worker(plan,mid,root,cache):
     from .research_runtime import identity

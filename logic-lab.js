@@ -158,7 +158,7 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
  const {min,max,ticks}=distributionScale(values);
  const width=Math.max(300,Math.round(host.clientWidth||640)),labelFont=width<450?11:12;
  // Measure the rendered SVG glyphs, including the actual fallback font and weight.
- const {svg,add}=svgChart(width,180,'4研究区分の'+label+'分布。点は各理論、実線は区分中央値、破線は採用理論、金色の輪は選出理論。');
+ const {svg,add}=svgChart(width,180,groups.length+'研究区分の'+label+'分布。点は各理論、実線は区分中央値、破線は採用理論、金色の輪は選出理論。');
  host.append(svg);
  const labelAttrs={'text-anchor':'end',fill:'var(--ink)','font-size':labelFont};
  const labelWidth=Math.max(0,...groups.map(g=>{

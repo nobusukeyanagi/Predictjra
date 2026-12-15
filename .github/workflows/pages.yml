@@ -13,6 +13,8 @@ on:
       - 'logic-lab.js'
       - 'logic-lab.css'
       - 'scripts/build_lab_dashboard.py'
+      - 'scripts/core/renewal_envelope.py'
+      - 'scripts/test_renewal_ui.py'
       - 'scripts/core/race_data_coverage.py'
       - 'scripts/test_public_rounds.py'
       - 'scripts/build_prediction_lists.py'
@@ -121,7 +123,8 @@ jobs:
           python3 scripts/test_race_integrity.py
           python3 scripts/audit_race_integrity.py _site
           python3 scripts/test_public_rounds.py
-          python3 scripts/build_lab_dashboard.py --output _site/data/logic-lab.json
+          python3 scripts/test_renewal_ui.py
+          python3 -S scripts/build_lab_dashboard.py --output _site/data/logic-lab.json
           python3 scripts/test_public_rounds.py _site/data/logic-lab.json
           # Keep HTML and its exact JS/CSS versions in sync across deployments.
           python3 - <<'PY'

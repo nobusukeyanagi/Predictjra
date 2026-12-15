@@ -404,7 +404,7 @@ def build():
     renewal=None
     if initial.get("version")=="renewal-initial-parents-v1":
         from core.renewal_layout import ROLES,HEATS,heat_round_rows
-        from core.renewal_round import read_envelope
+        from core.renewal_envelope import read_envelope
         p=initial["parents"]
         completed_new=[]
         for path in sorted((STORE/"renewal_sessions").glob("*/boundary.json.gz"),key=lambda x:int(x.parent.name)):
