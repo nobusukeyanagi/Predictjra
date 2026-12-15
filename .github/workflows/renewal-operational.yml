@@ -55,6 +55,7 @@ jobs:
         if: github.event_name == 'push'
         run: |
           python scripts/test_renewal_rules.py
+          python scripts/test_renewal_evolution_exhaustion.py
           python scripts/test_renewal_boundary.py
           python scripts/test_renewal_resume.py
           python scripts/test_renewal_deterministic_scores.py

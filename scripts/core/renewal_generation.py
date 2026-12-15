@@ -157,6 +157,41 @@ def generate(round_no,parents,*,updated=INITIAL_UPDATED_RULES,seen_models=(),see
         for _ in range(ATTEMPTS):
             x=unique(mutate_model(p,rng))
             if x is not None:return x
+        # The coarse legacy blend grid has only twelve possibilities per
+        # family. Exhaustion is expected as the historical exclusion set grows.
+        # Extend the same parent-local setting, not the model family or quota.
+        base=structure(p)
+        if base["family"]!="expanded":
+            for denominator in (100,1000,10000):
+                candidates=[(f,i/denominator) for f in FAMILIES if f!=base["family"]
+                            for i in range(1,denominator//2+1)]
+                rng.shuffle(candidates)
+                for family,weight in candidates:
+                    item=deepcopy(p)
+                    item["bestRule"]=initial_rule(p)
+                    item["structure"]={**base,"blend":{"family":family,"weight":weight}}
+                    item["modelChanges"]=changed_paths(base,structure(item))
+                    item["modelId"]=model_id(item)
+                    if not 1<=len(item["modelChanges"])<=3:continue
+                    x=unique(item)
+                    if x is not None:return x
+        else:
+            # Keep algorithm and all other settings unchanged; widen the
+            # existing training-window grid within the original safe bounds.
+            cfg=p["spec"]["config"]
+            cap=22000 if cfg.get("algorithm")=="extra-trees" else 40000 if cfg.get("algorithm")=="logistic" else 90000
+            windows=list(range(12000,cap+1,100))
+            rng.shuffle(windows)
+            for window in windows:
+                item=deepcopy(p)
+                item["bestRule"]=initial_rule(p)
+                item["spec"]["config"]["window"]=window
+                item["structure"]={"family":"expanded","config":effective_model_config(item["spec"]["config"])}
+                item["modelChanges"]=changed_paths(base,structure(item))
+                item["modelId"]=model_id(item)
+                if not 1<=len(item["modelChanges"])<=3:continue
+                x=unique(item)
+                if x is not None:return x
         raise ValueError("bounded evolution exhausted; retain prior state")
     def explore(role,seed):
         archive=[e["parent"] for e in (retired or {}).get(heat_for_round(round_no),[]) if e.get("role")==role and e["parent"]["structure"]["family"]=="expanded"]
