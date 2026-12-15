@@ -519,17 +519,7 @@ def rebuild(year):
         save(ROOT/period.INDEX,index)
         print("VERIFIED YEAR",year,count,flush=True)
 
-def main():
-    p=argparse.ArgumentParser();p.add_argument("--year",type=int,nargs="+",default=list(period.EXTENSION_YEARS));p.add_argument("--minutes",type=int,default=20);p.add_argument("--max-web",type=int,default=100);a=p.parse_args()
-    if period.ready_years():return
-    if any(y not in period.EXTENSION_YEARS for y in a.year):raise ValueError("only fixed extension years are eligible")
-    # Reuse local verified facts where available, but keep the original independent
-    # source validation and the fixed-period activation criteria unchanged.
-    with tempfile.TemporaryDirectory(prefix="extension-local-facts-") as tmp:
-        archive=None
-        try:archive=prepare_local_archive(tmp)
-        except Exception as exc:print("LOCAL ARCHIVE unavailable",repr(exc),flush=True)
-        failed=collect_parallel(tuple(dict.fromkeys(a.year)),a.minutes,a.max_web,archive)
+def extension_gate():
     prior_ready=prior_status()
     ready={}
     for year in period.EXTENSION_YEARS:
@@ -540,19 +530,109 @@ def main():
         except (AssertionError,ValueError):
             calendar_ready=False
         ready[year]=calendar_ready and status["acquired"]==period.COUNTS[year] and status["rate"]>=period.COVERAGE_THRESHOLD
-    if failed:raise RuntimeError("extension workers failed: "+", ".join(failed))
-    if all(ready.values()) and prior_ready:
-        # Keep the old research period intact through the explicitly held
-        # R201 boundary, regardless of when acquisition reaches its target.
+    return all(ready.values()) and prior_ready
+
+def preflight_settlements():
+    """Check real, previously verified exceptional races before expensive rebuilding."""
+    import pandas as pd
+    from core.post_settlement import POST_SETTLEMENT_DISQUALIFICATIONS, verified_settled_result
+    from rebuild_history import build_result_from_frames
+    for rid,evidence in POST_SETTLEMENT_DISQUALIFICATIONS.items():
+        folder=BASE/(rid[:4] if int(rid[:4]) in period.EXTENSION_YEARS else "prior")
+        pair=period.load(folder/"pairs"/(evidence["date"]+".json"),{}).get(rid)
+        if pair is None:
+            if int(rid[:4]) in period.EXTENSION_YEARS:
+                raise ValueError(f"{rid}: required settlement preflight pair missing")
+            continue
+        result=pd.read_csv(io.StringIO(pair["result"]),dtype=str)
+        payout=pd.read_csv(io.StringIO(pair["payout"]),dtype=str)
+        built,_=build_result_from_frames(rid,result,payout)
+        if not verified_settled_result(rid,built):raise ValueError(f"{rid}: settlement preflight mismatch")
+        print("SETTLEMENT PREFLIGHT PASS",rid,flush=True)
+
+def file_digest(paths):
+    digest=hashlib.sha256()
+    for path in sorted(set(paths)):
+        digest.update(str(path.relative_to(ROOT)).encode()+b"\0")
+        with path.open("rb") as source:
+            for block in iter(lambda:source.read(1024*1024),b""):digest.update(block)
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+def rebuild_inputs(year):
+    # Include actual facts and local reconstruction dependencies, not unrelated
+    # UI or research changes. The second year also depends on first-year facts.
+    import ast
+    scripts=ROOT/"scripts"
+    pending=[scripts/name for name in ("research_extension.py","rebuild_history.py","build_history_cache.py",
+                "prediction_logic_candidate.py","prediction_logic_production.py","raw_racing_data.py","race_grade_backfill.py")]
+    code=set()
+    while pending:
+        path=pending.pop()
+        if path in code or not path.is_file():continue
+        code.add(path)
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8-sig"))):
+            names=[alias.name for alias in node.names] if isinstance(node,ast.Import) else [node.module] if isinstance(node,ast.ImportFrom) and node.module else []
+            for name in names:
+                rel=Path(*name.split("."))
+                bases=[scripts]
+                if isinstance(node,ast.ImportFrom) and node.level:
+                    bases.append(path.parent)
+                for base in bases:
+                    pending.extend((base/rel.with_suffix(".py"),base/rel/"__init__.py"))
+    paths=list(code)+[ROOT/"requirements.txt",BASE/str(year)/"calendar.json",BASE/str(year)/"classes.json"]
+    paths.extend((BASE/str(year)/"pairs").glob("*.json"))
+    paths.extend((BASE/"prior"/"pairs").glob("*.json"))
+    if year==2021:paths.extend((BASE/"2020"/"pairs").glob("*.json"))
+    return file_digest(paths)
+
+def checkpoint_valid(index,year,input_digest):
+    item=index.get("years",{}).get(str(year),{})
+    if not period.year_ready(index,year) or item.get("inputDigest")!=input_digest:return False
+    paths=[ROOT/p for p in item["files"]]
+    if not all(p.is_file() and p.parent==BASE/str(year)/"years" for p in paths):return False
+    return item.get("outputDigest")==file_digest(paths)
+
+def advance_rebuild():
+    """At most one expensive year per run, or atomic activation after both."""
+    preflight_settlements()
+    index=period.registry()
+    for year in period.EXTENSION_YEARS:
+        fingerprint=rebuild_inputs(year)
+        if checkpoint_valid(index,year,fingerprint):
+            print("REUSE VERIFIED YEAR",year,flush=True)
+            continue
+        rebuild(year)
+        index=period.registry()
+        item=index["years"][str(year)]
+        item["inputDigest"]=fingerprint
+        item["outputDigest"]=file_digest([ROOT/p for p in item["files"]])
+        save(ROOT/period.INDEX,index)
+        print("YEAR CHECKPOINT READY",year,flush=True)
+        return
+    if not all(period.year_ready(index,y) for y in period.EXTENSION_YEARS):raise ValueError("fixed period incomplete")
+    if period.activation_deferred():return
+    index.update(fixedStart=period.FIXED_START,activatedAt=datetime.now(timezone.utc).isoformat(),
+                 priorHistory=period.load(BASE/"prior"/"coverage.json",{}))
+    save(ROOT/period.INDEX,index)
+    print("FIXED RESEARCH PERIOD READY",flush=True)
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument("--year",type=int,nargs="+",default=list(period.EXTENSION_YEARS));p.add_argument("--minutes",type=int,default=20);p.add_argument("--max-web",type=int,default=100);a=p.parse_args()
+    if period.ready_years():return
+    if any(y not in period.EXTENSION_YEARS for y in a.year):raise ValueError("only fixed extension years are eligible")
+    if extension_gate():
         if period.activation_deferred():
             print("FIXED RESEARCH PERIOD READY FOR REBUILD; activation deliberately deferred",flush=True)
             return
-        for year in period.EXTENSION_YEARS:
-            rebuild(year)
-        index=period.registry()
-        if not all(period.year_ready(index,y) for y in period.EXTENSION_YEARS):raise ValueError("fixed period incomplete")
-        index.update(fixedStart=period.FIXED_START,activatedAt=datetime.now(timezone.utc).isoformat(),
-                     priorHistory=period.load(BASE/"prior"/"coverage.json",{}))
-        save(ROOT/period.INDEX,index)
-        print("FIXED RESEARCH PERIOD READY",flush=True)
+        advance_rebuild()
+        return
+    # Acquisition is independently checkpointed before any expensive rebuild.
+    with tempfile.TemporaryDirectory(prefix="extension-local-facts-") as tmp:
+        archive=None
+        try:archive=prepare_local_archive(tmp)
+        except Exception as exc:print("LOCAL ARCHIVE unavailable",repr(exc),flush=True)
+        failed=collect_parallel(tuple(dict.fromkeys(a.year)),a.minutes,a.max_web,archive)
+    prior_status()
+    if failed:raise RuntimeError("extension workers failed: "+", ".join(failed))
 if __name__=="__main__":main()

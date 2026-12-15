@@ -437,31 +437,32 @@ def main() -> int:
     return 0
 
 
+# Exact official amended result and original settled payouts; no generic bypass.
+def test_exact_post_settlement_rebuild_and_payout():
+    import pandas as pd
+    import build_history_cache as _post
+    for _rid,_ev in _post.POST_SETTLEMENT_DISQUALIFICATIONS.items():
+        _res=pd.DataFrame([{"race_id":_rid,"date":_ev["date"],"horse_number":i,
+           "horse_name":_ev["horse"] if i==3 else "fixture","finish_position":_ev["top"].index(i)+1 if i in _ev["top"] else "",
+           "time":"2:02.1","popularity":1} for i in range(1,_ev["roster"]+1)])
+        _pay=pd.DataFrame([{"race_id":_rid,"bet_type":"単勝","combination":"3","amount":_ev["win"]},
+           {"race_id":_rid,"bet_type":"三連単","combination":"-".join(map(str,_ev["settled"])),"amount":_ev["tri"]}])
+        _post.validate_result_payout(_res,_pay,_rid)
+        from rebuild_history import build_result_from_frames
+        from settlement_rules import amounts
+        _built,_=build_result_from_frames(_rid,_res,_pay)
+        assert _built["places"]==[[n] for n in _ev["top"]]
+        assert _built["settledPlaces"]==[[n] for n in _ev["settled"]]
+        assert amounts({"axes":list(_ev["settled"][:2]),"opponents":[_ev["settled"][2]]},_built)==(3,_ev["win"],_ev["tri"])
+        _bad=_pay.copy();_bad.loc[1,"amount"]+=1
+        try:_post.validate_result_payout(_res,_bad,_rid)
+        except ValueError:pass
+        else:raise AssertionError("incorrect post-settlement payout accepted")
+        try:build_result_from_frames(_rid,_res,_bad)
+        except ValueError:pass
+        else:raise AssertionError("reconstruction accepted incorrect post-settlement payout")
+    print("PASS exact JRA post-settlement exceptions")
+
+
 if __name__ == "__main__":
     raise SystemExit(main())
-
-# Exact official amended result and original settled payouts; no generic bypass.
-import pandas as pd
-import build_history_cache as _post
-for _rid,_ev in _post.POST_SETTLEMENT_DISQUALIFICATIONS.items():
-    _res=pd.DataFrame([{"race_id":_rid,"date":_ev["date"],"horse_number":i,
-       "horse_name":_ev["horse"] if i==3 else "fixture","finish_position":_ev["top"].index(i)+1 if i in _ev["top"] else "",
-       "time":"2:02.1","popularity":1} for i in range(1,_ev["roster"]+1)])
-    _pay=pd.DataFrame([{"race_id":_rid,"bet_type":"単勝","combination":"3","amount":_ev["win"]},
-       {"race_id":_rid,"bet_type":"三連単","combination":"-".join(map(str,_ev["settled"])),"amount":_ev["tri"]}])
-    _post.validate_result_payout(_res,_pay,_rid)
-    from rebuild_history import build_result_from_frames
-    from settlement_rules import amounts
-    from audit_race_integrity import check_race
-    _built,_=build_result_from_frames(_rid,_res,_pay)
-    assert _built["places"]==[[n] for n in _ev["top"]]
-    assert _built["settledPlaces"]==[[n] for n in _ev["settled"]]
-    assert amounts({"axes":list(_ev["settled"][:2]),"opponents":[_ev["settled"][2]]},_built)==(3,_ev["win"],_ev["tri"])
-    _bad=_pay.copy();_bad.loc[1,"amount"]+=1
-    try:_post.validate_result_payout(_res,_bad,_rid)
-    except ValueError:pass
-    else:raise AssertionError("incorrect post-settlement payout accepted")
-    try:build_result_from_frames(_rid,_res,_bad)
-    except ValueError:pass
-    else:raise AssertionError("reconstruction accepted incorrect post-settlement payout")
-print("PASS exact JRA post-settlement exceptions")

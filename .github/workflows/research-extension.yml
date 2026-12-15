@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/research-extension.yml','scripts/research_extension.py','scripts/research_extension_sources.py','scripts/probe_jra_extension_reports.py','scripts/research_period.py','scripts/research_maintenance.json','scripts/build_history_cache.py','scripts/rebuild_history.py','scripts/settlement_rules.py','scripts/test_build_history_cache_backfill.py','scripts/core/**','scripts/test_research_period.py']
+    paths: ['.github/workflows/research-extension.yml','scripts/research_extension.py','scripts/research_extension_sources.py','scripts/probe_jra_extension_reports.py','scripts/research_period.py','scripts/research_maintenance.json','scripts/build_history_cache.py','scripts/rebuild_history.py','scripts/settlement_rules.py','scripts/test_build_history_cache_backfill.py','scripts/core/post_settlement.py','scripts/core/json_io.py','scripts/core/policy.py','scripts/test_research_period.py']
 permissions:
   contents: write
   actions: write
@@ -40,7 +40,7 @@ jobs:
           python scripts/test_build_history_cache_backfill.py
           python scripts/probe_jra_extension_reports.py --self-test-only
           command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
-      - name: Acquire both years and pre-2020 histories in five independent workers
+      - name: Acquire facts or rebuild one verified year or activate
         if: steps.target.outputs.year != ''
         env:
           YEAR: ${{ steps.target.outputs.year }}
@@ -48,7 +48,7 @@ jobs:
           OPENBLAS_NUM_THREADS: '2'
           MKL_NUM_THREADS: '2'
         run: python -u scripts/research_extension.py --year $YEAR --minutes 25 --max-web 600
-      - name: Persist historical checkpoints and activate fixed period
+      - name: Persist acquisition or annual rebuild checkpoint
         if: always() && steps.target.outputs.year != ''
         id: save
         env:

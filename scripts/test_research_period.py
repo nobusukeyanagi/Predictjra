@@ -101,3 +101,20 @@ for age,code,want in [(5,"500 Server Error",True),(3,"500 Server Error",False),(
     errors={hid:{"at":(now-timedelta(hours=age)).isoformat(),"error":url+": "+code}}
     assert e.horse_retry_due(errors,hid,now)==want
 print("PASS bounded transient horse-page retry; access restriction backoff unchanged")
+
+# Each successful reconstruction is independently persisted; activation is a third run.
+from unittest.mock import MagicMock
+with TemporaryDirectory() as tmp:
+    root=Path(tmp);base=root/p.REL
+    index={"years":{}}
+    def fake_rebuild(year):
+        path=base/str(year)/"years"/"01.json";path.parent.mkdir(parents=True,exist_ok=True);path.write_text(str(year))
+        index["years"][str(year)]={"raceCount":3456,"completeRaces":3456,"files":[str(path.relative_to(root))]}
+    with patch.object(e,"ROOT",root),patch.object(e,"BASE",base),patch.object(e,"preflight_settlements"),patch.object(e,"rebuild_inputs",side_effect=lambda y:str(y)),patch.object(p,"registry",return_value=index),patch.object(p,"activation_deferred",return_value=False),patch.object(e,"rebuild",side_effect=fake_rebuild) as rebuild:
+        e.advance_rebuild();assert rebuild.call_count==1 and not p.verified_years(index)
+        e.advance_rebuild();assert rebuild.call_count==2 and not p.verified_years(index)
+        e.advance_rebuild();assert rebuild.call_count==2 and p.verified_years(index)==[2021,2020]
+        assert e.checkpoint_valid(index,2020,"2020")
+        (base/"2020"/"years"/"01.json").write_text("corrupt")
+        assert not e.checkpoint_valid(index,2020,"2020")
+print("PASS annual reconstruction checkpoints, atomic activation and output integrity")
