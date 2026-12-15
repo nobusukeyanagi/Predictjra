@@ -71,6 +71,8 @@ def prepare():
     if paused(s,lab.ROOT):
         output("parallel","false")
         return
+    if s["round"]>=201:
+        raise RuntimeError("Renewal cutover not yet enabled; legacy coordinator must not start R201")
     days=lab.live_data()
     s=lab.prepare_round(s,days)
     existing=lab.load(lab.round_dir(s)/"plan.json")

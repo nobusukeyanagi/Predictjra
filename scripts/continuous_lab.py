@@ -666,6 +666,8 @@ def run():
     if paused(s,ROOT):
         print("RESEARCH MAINTENANCE HOLD: next round",s["round"],flush=True)
         return
+    if s["round"]>=201:
+        raise RuntimeError("Renewal cutover not yet enabled; legacy runner must not start R201")
     days=live_data()
     s=prepare_round(s,days)
     existing=load(round_dir(s)/"plan.json")
