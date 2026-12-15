@@ -7,7 +7,7 @@ pre-race score family; expanded models mutate active learning parameters.
 """
 from copy import deepcopy
 import random
-from .renewal_layout import build_layout,fingerprint,ROLES
+from .renewal_layout import build_layout,fingerprint,ROLES,heat_for_round
 from .renewal_rules import common_rules,INITIAL_UPDATED_RULES
 from .index_score_cache import effective_model_config
 
@@ -136,7 +136,7 @@ def new_rule(rng):
             "winCap":rng.choice((None,12.,20.,40.,60.)),
             "triCap":rng.choice((None,1000.,2000.,4000.,6000.))}
 
-def generate(round_no,parents,*,updated=INITIAL_UPDATED_RULES,seen_models=(),seen_theories=()):
+def generate(round_no,parents,*,updated=INITIAL_UPDATED_RULES,seen_models=(),seen_theories=(),retired=None):
     shared=common_rules(updated)
     shared_keys={fingerprint(effective_rule(r)) for r in shared}
     occupied={model_id(e) for rows in parents.values() for e in rows}
@@ -157,8 +157,20 @@ def generate(round_no,parents,*,updated=INITIAL_UPDATED_RULES,seen_models=(),see
             if x is not None:return x
         raise ValueError("bounded evolution exhausted; retain prior state")
     def explore(role,seed):
+        archive=[e["parent"] for e in (retired or {}).get(heat_for_round(round_no),[]) if e.get("role")==role and e["parent"]["structure"]["family"]=="expanded"]
         for i in range(ATTEMPTS):
-            x=unique(explore_model(seed+i*7919))
+            candidate=explore_model(seed+i*7919)
+            # Borrow only a single non-current historical setting from the
+            # same heat; never restore the archived model or add a slot.
+            if archive and i%2==0:
+                old=archive[(seed+i)%len(archive)]["spec"]["config"]
+                cfg=candidate["spec"]["config"]
+                choices=[k for k in ("featureMode","raceClassMode") if k in old]
+                if choices:
+                    k=choices[(seed+i)%len(choices)];cfg[k]=old[k]
+                    candidate["structure"]={"family":"expanded","config":effective_model_config(cfg)}
+                    candidate["modelId"]=model_id(candidate)
+            x=unique(candidate)
             if x is not None:return x
         raise ValueError("bounded exploration exhausted; retain prior state")
     def specific(m,role,group,seed):

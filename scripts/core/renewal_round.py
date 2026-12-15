@@ -18,7 +18,7 @@ from .renewal_envelope import read_envelope,write_envelope
 VERSION="renewal-round-v1"
 
 def make_plan(round_no,parents,*,source_commit,raw_commit,years,runtime,updated=INITIAL_UPDATED_RULES,seen_models=(),seen_theories=(),retired=None):
-    layout=generate(round_no,parents,updated=updated,seen_models=seen_models,seen_theories=seen_theories)
+    layout=generate(round_no,parents,updated=updated,seen_models=seen_models,seen_theories=seen_theories,retired=retired)
     shared=common_rules(updated)
     tasks={}
     def task(model,rules):
@@ -40,7 +40,7 @@ def make_plan(round_no,parents,*,source_commit,raw_commit,years,runtime,updated=
     for t in tasks.values():t["theories"]=list(t["theories"].values())
     p={"version":VERSION,"round":round_no,"sourceCommit":source_commit,"rawCommit":raw_commit,
        "years":list(years),"runtime":runtime,"parents":deepcopy(parents),"layout":layout,
-       "updated":deepcopy(list(updated)),"tasks":tasks,"parentRefs":parent_refs,
+       "updated":deepcopy(list(updated)),"tasks":tasks,"parentRefs":parent_refs,"reviewPortable":True,
        "retired":deepcopy(retired or {"A":[],"B":[],"C":[]})}
     p["identity"]=fingerprint(p)
     return p
@@ -57,7 +57,8 @@ def worker(plan,mid,root,cache):
     if identity(root)!=plan["runtime"]:raise ValueError("worker runtime mismatch")
     t=plan["tasks"][mid]
     payload=evaluate_model(t["model"],t["theories"],source_commit=plan["sourceCommit"],
-                           raw_commit=plan["rawCommit"],years=plan["years"],root=root,cache=cache)
+                           raw_commit=plan["rawCommit"],years=plan["years"],root=root,cache=cache,
+                           review=bool(plan.get("reviewPortable") and mid in {m["modelIdentity"] for m in plan["layout"]["models"]}))
     if payload["modelId"]!=mid:raise ValueError("worker model mismatch")
     return {"planIdentity":plan["identity"],"result":payload}
 
@@ -103,6 +104,10 @@ def merge(plan,envelopes,incumbent):
                 item=bank.setdefault(key,{"rule":rule,"individual":t["kind"]=="specific","scores":{}})
                 item["individual"]=item["individual"] or t["kind"]=="specific"
                 item["scores"][mid]={"id":row["id"],"snapshot":snapshot,"yearly":{str(y):row["yearly"][str(y)] for y in RESEARCH_YEARS}}
+    reviewed=None
+    if plan.get("reviewPortable"):
+        from .renewal_review import complete_review
+        reviewed=complete_review(plan,shared,bank,by_model,reference,snapshot)
     parent_rows={}
     for mid,ref in plan["parentRefs"].items():
         r=by_model[mid]["records"][ref["theory"]]
@@ -126,8 +131,8 @@ def merge(plan,envelopes,incumbent):
                     years=plan["years"],counts=counts,snapshot=snapshot,
                     diversity=lambda a,b:pair(*sorted((model_id(a),model_id(b)))),
                     updated=plan["updated"],common_evidence=bank,retired=plan["retired"])
-    # A portable specific rule lacking all nine comparisons is never promoted.
-    # Cross-model review can supply additional evidence in a later stage.
+    # The conservative shortlist is reviewed against all nine models.
+    result["commonReview"]["reviewedRule"]=reviewed
     result.update({"planIdentity":plan["identity"],"workerCount":len(by_model),
                    "candidateModelCount":9,"raceCounts":counts,"pairEvidence":pair_evidence,
                    "incumbentProvenance":incumbent["provenance"],

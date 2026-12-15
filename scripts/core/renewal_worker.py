@@ -15,11 +15,13 @@ from .renewal_layout import fingerprint,RESEARCH_YEARS
 from .renewal_rules import evaluate_portable,selection_inputs,index_inputs
 from .selection_score_cache import digest,canonical
 from .json_io import atomic_write_bytes
+from .renewal_envelope import read_envelope,write_envelope
+from .renewal_review import verify_inputs
 
 VERSION="renewal-worker-v1"
 MAX_RAW=64*1024*1024
 
-def predict_rules(model,rules,day,race,entry,hs=None):
+def predict_rules(model,rules,day,race,entry,hs=None,capture=None):
     """Only score vectors and prediction-time metadata enter selection."""
     import continuous_lab as lab
     import raw_racing_research as raw
@@ -37,6 +39,8 @@ def predict_rules(model,rules,day,race,entry,hs=None):
     else:
         scored=selection_scores(model,entry["scores"])
         names,w,p,m=selection_inputs(scored)
+    if capture is not None:
+        capture([str(race["raceId"]),[int(x) for x in names],*[list(map(float,v)) for v in (w,p,m)],min(n-2,len(names)-2)])
     original=(race.get("modelMeta") or {}).get("labProduction",{}).get("originalPrediction") or race["prediction"]
     portable=[(i,r) for i,r in enumerate(rules) if "kind" not in r]
     output=[None]*len(rules)
@@ -79,7 +83,7 @@ def save_result(path,key,p):
     if len(raw)>MAX_RAW:raise ValueError("oversized theory evidence")
     atomic_write_bytes(path,gzip.compress(raw,compresslevel=3,mtime=0))
 
-def evaluate_model(model,theories,*,source_commit,raw_commit,years,root,cache):
+def evaluate_model(model,theories,*,source_commit,raw_commit,years,root,cache,review=False):
     import continuous_lab as lab
     import logic_lab as old
     import raw_racing_research as raw
@@ -115,8 +119,16 @@ def evaluate_model(model,theories,*,source_commit,raw_commit,years,root,cache):
         cached=load_result(path,key,coverage)
         if cached and cached["id"]==t["id"] and cached["snapshot"]==snapshot:results[t["id"]]=cached
         else:pending.append((t,key,path))
+    review_inputs=None;capture_review=False
+    if review:
+        review_path=cache/"review-inputs"/(fingerprint({"model":model_id(model),"snapshot":snapshot})+".json.gz")
+        try:
+            review_inputs=read_envelope(review_path)
+            verify_inputs(review_inputs,coverage)
+        except (OSError,EOFError,ValueError,TypeError,KeyError):
+            review_inputs={str(y):[] for y in RESEARCH_YEARS};capture_review=True
     print("RENEWAL CACHE",len(results),"hits",len(pending),"misses",flush=True)
-    if pending:
+    if pending or capture_review:
         policies=[t["policy"] for t,_,_ in pending]
         for t,_,_ in pending:
             results[t["id"]]={"id":t["id"],"snapshot":snapshot,"coverage":coverage,
@@ -124,7 +136,9 @@ def evaluate_model(model,theories,*,source_commit,raw_commit,years,root,cache):
         def settle(day,r,entry,hs=None):
             if (day,r["raceId"])!=(entry["date"],entry["id"]):raise ValueError("score/race identity mismatch")
             legacy.validate_result_payload(r["result"],r["raceId"])
-            picks=predict_rules(model,policies,day,r,entry,hs)
+            capture=review_inputs[day[:4]].append if capture_review and day[:4] in review_inputs else None
+            if not pending and capture is None:return
+            picks=predict_rules(model,policies,day,r,entry,hs,capture=capture)
             for (t,_,_),pick in zip(pending,picks,strict=True):
                 record=results[t["id"]];y=day[:4]
                 old.add(record["yearly"][y],pick,r["result"])
@@ -160,6 +174,10 @@ def evaluate_model(model,theories,*,source_commit,raw_commit,years,root,cache):
             if any(p["yearly"][y]["n"]!=len(ids) or len(p["predictions"][y])!=len(ids) for y,ids in coverage.items()):
                 raise ValueError("incomplete theory evidence")
             save_result(path,key,p)
+    if capture_review:
+        verify_inputs(review_inputs,coverage)
+        write_envelope(review_path,review_inputs)
     print("RENEWAL MODEL DONE",model_id(model),len(theories),"races",sum(map(len,coverage.values())),"seconds",round(perf_counter()-started,2),flush=True)
     return {"version":VERSION,"modelId":model_id(model),"snapshot":snapshot,"coverage":coverage,
-            "sourceCommit":source_commit,"rawCommit":raw_commit,"runtime":runtime,"records":results}
+            "sourceCommit":source_commit,"rawCommit":raw_commit,"runtime":runtime,"records":results,
+            **({"reviewInputs":review_inputs} if review else {})}

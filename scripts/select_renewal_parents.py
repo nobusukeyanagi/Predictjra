@@ -26,17 +26,23 @@ EVIDENCE_COMMIT="fde03b75c4949c26cee0757a222d2707ae287de1"
 SPANS={"window":78000,"refit":8,"leaves":16,"iterations":45,"regularization":13,
        "runs":7,"decay":.45,"scale":12,"cap":8,"section":.6,"flow":.6,
        "classMix":.6,"recent":.6,"surface":.8,"distance":1800,"ceiling":.4,
-       "course":.5,"pace":.8,"weights":.5}
+       "course":.5,"pace":.8,"weights":.5,"blendWeight":1.}
 
 def structure_parts(model):
     family=model["family"]
     cfg=dict(model.get("config",{}))
     if family!="expanded":
-        return {"data":{"source":"legacy-"+family},
+        parts={"data":{"source":"legacy-"+family},
                 "method":{"algorithm":"legacy-"+family},
                 "coefficients":{"scheme":"legacy-fixed"},
                 "trainingRange":{"window":"annual-expanding"},
                 "trainingSettings":{"refit":12,"schedule":"annual"}}
+        blend=model.get("blend")
+        if blend:
+            parts["data"]["blendSource"]=blend["family"]
+            parts["method"]["blendMethod"]="weighted-probability"
+            parts["coefficients"]["blendWeight"]=blend["weight"]
+        return parts
     idx=cfg.pop("index",{})
     data={k:cfg.pop(k) for k in ("source","featureMode","raceClassMode") if k in cfg}
     method={"algorithm":cfg.pop("algorithm","histogram")}

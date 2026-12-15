@@ -34,3 +34,7 @@ b={**a,"d3_win_prob":.25,"d3_top3_prob":.5}
 assert abs(selection_scores(model,{"index":[a],"components":[b]})[0]["d3_win_prob"]-.45)<1e-12
 assert score_families(model)==("components","index")
 print("PASS real-parent isolated generation, 108 unique theories, 1-3 changes, repeat avoidance")
+
+from select_renewal_parents import structural
+assert structural({"family":"index"},{"family":"index","blend":{"family":"components","weight":.2}})[0]>0
+assert structural({"family":"index","blend":{"family":"components","weight":.2}},{"family":"index","blend":{"family":"components","weight":.5}})[0]>0
