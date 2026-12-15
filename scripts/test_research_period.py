@@ -91,3 +91,13 @@ assert e.acquisition_finished({"acquired":3456,"complete":3456,"rate":1.0},2021)
 import inspect
 assert inspect.getsource(e.acquire).count("if acquisition_finished(status,year):return True")==2
 print("PASS continue collection beyond activation threshold")
+
+# Only transient horse-page HTTP 500 may use the shorter retry interval.
+from datetime import datetime, timedelta, timezone
+now=datetime(2026,12,15,tzinfo=timezone.utc)
+hid="2017000001"
+url="https://sports.yahoo.co.jp/keiba/directory/horse/"+hid+"/"
+for age,code,want in [(5,"500 Server Error",True),(3,"500 Server Error",False),(5,"403 Client Error",False),(5,"429 Client Error",False),(6,"429 Client Error",True),(5,"500 Server Error and 429",False)]:
+    errors={hid:{"at":(now-timedelta(hours=age)).isoformat(),"error":url+": "+code}}
+    assert e.horse_retry_due(errors,hid,now)==want
+print("PASS bounded transient horse-page retry; access restriction backoff unchanged")

@@ -260,6 +260,18 @@ def retry_due(errors,key):
     try:return datetime.fromisoformat(errors[key]["at"])+RETRY_INTERVAL<=datetime.now(timezone.utc)
     except (KeyError,ValueError,TypeError):return True
 
+def horse_retry_due(errors,hid,now=None):
+    """Retry transient SportsNavi 500s after four hours, never shorten access-limit backoff."""
+    now=now or datetime.now(timezone.utc)
+    item=errors.get(hid,{})
+    message=item.get("error","")
+    interval=RETRY_INTERVAL
+    if ("sports.yahoo.co.jp/keiba/directory/horse/"+hid+"/" in message
+            and "500 Server Error" in message and not re.search(r"\b(?:403|429)\b",message)):
+        interval=timedelta(hours=4)
+    try:return datetime.fromisoformat(item["at"])+interval<=now
+    except (KeyError,ValueError,TypeError):return True
+
 def record_error(path,errors,key,exc):
     errors[key]={"at":datetime.now(timezone.utc).isoformat(),"error":str(exc)[:500]}
     save(path,errors)
@@ -286,7 +298,7 @@ def discover_prior_horses(minutes=20,max_web=300):
     for hid in sorted(horses):
         if hid in checked:continue
         if budget<=0 or time.monotonic()>=end:break
-        if not retry_due(errors,hid):continue
+        if not horse_retry_due(errors,hid):continue
         budget-=1
         try:
             url=sources.SPORT+"/directory/horse/"+hid+"/"
