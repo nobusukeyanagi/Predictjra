@@ -76,7 +76,7 @@ async function main(){
     assert.ok(initial.some(x=>x.endsWith('/catalogue.json')));
     assert.ok(!initial.some(x=>x.endsWith('/live.json')||x.endsWith('/races.json')||x.includes('/shards/')),'large or monthly payload fetched before user opens date');
     if(catalogue.productionReplay){
-      assert.ok(await evaluate("(()=>{const n=document.querySelector('#index-theory-note'),a=document.querySelector('#app');return !!n&&!n.hidden&&n===a.nextElementSibling&&n===a.parentElement.lastElementChild&&n.textContent.includes('予想理論');})()"));
+      assert.ok(await evaluate("(()=>{const n=document.querySelector('#index-theory-note'),a=document.querySelector('#app');return !!n&&!n.hidden&&n===a.nextElementSibling&&n===a.parentElement.lastElementChild&&n.textContent.includes('予想理論')&&getComputedStyle(n).textAlign==='center';})()"));
     }
     const actualYears=await evaluate("Array.from(document.querySelectorAll('.year-group'),g=>({year:g.dataset.year,summary:Array.from(g.querySelectorAll('.year-heading .summary-value'),v=>v.textContent.trim())}))");
     assert.deepEqual(actualYears,catalogue.years.map(y=>({year:String(y.year),summary:expectedSummary(y.summary,true)})),'annual order or summary mismatch');
