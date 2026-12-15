@@ -372,14 +372,22 @@ def acquire_prior_results(minutes=20,max_web=300,archive=None,shard=None):
         pairs=day_cache[ds]
         if rid in pairs:continue
         if time.monotonic()>=end:break
-        if not retry_due(errors,rid):continue
+        error=errors.get(rid,{}).get("error","")
+        sports_error=error.split(" | netkeiba:",1)[0]
+        verified_case=(rid in facts.POST_SETTLEMENT_DISQUALIFICATIONS and
+                       "SportsNavi:" in sports_error and
+                       "win payout horses disagree with official winners" in sports_error and
+                       "403" not in sports_error and "429" not in sports_error)
+        due_now=retry_due(errors,rid)
+        if not due_now and not verified_case:continue
         try:
             cached=cached_pair(archive,rid,ds)
             if cached is not None:result,payout,url=cached
             else:
                 if budget<=0:continue
                 budget-=1
-                result,payout,url=facts.fetch_multisource_full_result(rid,date.fromisoformat(ds))
+                fetch=facts.fetch_sportsnavi_result if verified_case and not due_now else facts.fetch_multisource_full_result
+                result,payout,url=fetch(rid,date.fromisoformat(ds))
             if facts.result_date(result,rid)!=ds:raise ValueError("prior date mismatch")
             facts.validate_result_payout(result,payout,rid)
             rows=raw.normalize(result.to_dict("records"))

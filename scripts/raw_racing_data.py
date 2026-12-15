@@ -103,11 +103,17 @@ def apply_official_correction(record,correction,race_id,day):
     return True
 
 def apply_verified_stayers_track(record,rid,day,race):
-    source="https://app.jra.jp/JRADB/accessS.html?CNAME=sw01sde1006202205011120221203%2F12"
-    if (rid,day)!=("202206050111","2022-12-03"):return False
-    roster=["ディアスティマ","ユーキャンスマイル","マンオブスピリット","メロディーレーン","シークレットラン","ナムラカミカゼ","シルヴァーソニック","アドマイヤアルバ","ディバインフォース","ベスビアナイト","カウディーリョ","プリュムドール","アイアンバローズ","エドノフェリーチェ"]
+    evidence={
+        ("202206050111","2022-12-03"):("https://app.jra.jp/JRADB/accessS.html?CNAME=sw01sde1006202205011120221203%2F12",
+           ["ディアスティマ","ユーキャンスマイル","マンオブスピリット","メロディーレーン","シークレットラン","ナムラカミカゼ","シルヴァーソニック","アドマイヤアルバ","ディバインフォース","ベスビアナイト","カウディーリョ","プリュムドール","アイアンバローズ","エドノフェリーチェ"]),
+        # JRA official meeting report, physical page 6 (race 11, 33011).
+        ("202606050111","2026-12-05"):("https://www.jra.go.jp/datafile/seiseki/report/2026/2026-5nakayama1.pdf#page=6",
+           ["ゴールデンスナップ","シルブロン","ミラージュナイト","マイネルカンパーナ","メリオーレム","ヴェルミセル","メイショウブレゲ","チャックネイト","ローシャムパーク","ブレイヴロッカー","コーチェラバレー","パンジャ","ホーエリート","ショウナンラプンタ","コスモブッドレア"]),
+    }.get((rid,day))
+    if not evidence:return False
+    source,roster=evidence
     rows=record.get("rows",{})
-    if set(rows)!=set(map(str,range(1,15))):return False
+    if set(rows)!=set(map(str,range(1,len(roster)+1))):return False
     try:validate(rows,race,day)
     except ValueError:return False
     if any(name(rows[str(n)].get("horse_name"))!=horse or rows[str(n)].get("surface")!="芝" or integer(rows[str(n)].get("distance_m"))!=3600 or clean(rows[str(n)].get("track_condition")) not in ("","良") for n,horse in enumerate(roster,1)):return False
@@ -312,11 +318,11 @@ def collect(minutes,max_web):
             print("OFFICIAL CORRECTION IDENTITY MISMATCH",rid,flush=True)
     # Official JRA result for the 2022 Stayers Stakes; independent of the
     # SportsNavi header parser. Match exact date, race ID, roster and course.
-    day="2022-12-03";rid="202206050111"
-    if rid in race_map and race_map[rid][0]==day:
-        rec=records[day].get(rid,{})
-        if apply_verified_stayers_track(rec,rid,day,race_map[rid][1]):
-            corrected+=1
+    for day,rid in (("2022-12-03","202206050111"),("2026-12-05","202606050111")):
+        if rid in race_map and race_map[rid][0]==day:
+            rec=records[day].get(rid,{})
+            if apply_verified_stayers_track(rec,rid,day,race_map[rid][1]):
+                corrected+=1
     print("OFFICIAL CORRECTIONS VERIFIED",corrected,flush=True)
     propagated=0
     for day,rs in records.items():

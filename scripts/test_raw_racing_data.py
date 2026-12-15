@@ -135,3 +135,13 @@ assert _st.apply_verified_stayers_track(_rec,_rid,_day,_race)
 assert all(row["track_condition"]=="良" for row in _rec["rows"].values())
 assert not _st.apply_verified_stayers_track(_rec,_rid,_day,_race)
 print("PASS official track evidence identity and idempotence")
+
+# 2026 official report evidence must match the entire 15-runner roster.
+_names26=["ゴールデンスナップ","シルブロン","ミラージュナイト","マイネルカンパーナ","メリオーレム","ヴェルミセル","メイショウブレゲ","チャックネイト","ローシャムパーク","ブレイヴロッカー","コーチェラバレー","パンジャ","ホーエリート","ショウナンラプンタ","コスモブッドレア"]
+_rid26="202606050111";_day26="2026-12-05"
+_rec26={"rows":{str(i):{"race_id":_rid26,"date":_day26,"horse_name":n,"surface":"芝","distance_m":"3600","track_condition":""} for i,n in enumerate(_names26,1)}}
+_race26={"raceId":_rid26,"horseNames":{str(i):n for i,n in enumerate(_names26,1)}}
+assert _st.apply_verified_stayers_track(_rec26,_rid26,_day26,_race26)
+assert all(row["track_condition"]=="良" for row in _rec26["rows"].values())
+assert not _st.apply_verified_stayers_track(_rec26,_rid26,_day26,_race26)
+print("PASS 2026 official report track evidence")
