@@ -287,7 +287,7 @@ function renderParentPools(d){
  const parents=d.renewal?.parents||{},rounds=d.renewal?.heatRounds||{};
  for(const [i,heat] of ['A','B','C'].entries()){
   const r=rounds[heat],active=r?.active===true;
-  const title=node('div');title.append(node('strong',heat),node('span',r?.round?'R'+r.round:'―','lab-parent-scores'));
+  const title=node('div',null,'lab-heat-label');title.append(node('strong',heat),node('span',r?.round?'R'+r.round:'―','lab-parent-scores'));
   const cells=[{content:title,c:'lab-parent-category'}];
   for(const role of ['score','stability','expansion']){
    const e=parents[role]?.[i];
@@ -441,7 +441,10 @@ function renderPolicy(d){
 }
 function renderComparison(d){
  const c=d.comparison,b=$('lab-yearly'),v=$('lab-validation-yearly');b.replaceChildren();v.replaceChildren();
- const periodNote=$('lab-comparison-period-note');periodNote.hidden=!(c?.adopted&&!c.adopted.sameSnapshot);periodNote.textContent=periodNote.hidden?'':'採用理論は採用時の集計結果（再評価待ち）';
+ const periodNote=$('lab-comparison-period-note'),plannedResearch=(d.renewal?.researchYears||[2020,2021,2022,2023,2024]).map(String),actualYears=Object.keys(c?.baseline||{}).sort((a,b)=>Number(a)-Number(b)),actualResearch=actualYears.filter(y=>isResearchYear(y,d)),missingResearch=plannedResearch.filter(y=>!actualResearch.includes(y));
+ const notes=[];if(missingResearch.length)notes.push(actualResearch.length?'研究期間・全期間の集計はラウンドの実績期間（研究 '+actualResearch[0]+'～'+actualResearch.at(-1)+'年）に基づく。未検証年は―。':'研究期間の集計待ち。未検証年は―。');
+ if(c?.adopted&&!c.adopted.sameSnapshot)notes.push('採用理論は採用時の集計結果（再評価待ち）');
+ periodNote.hidden=!notes.length;periodNote.textContent=notes.join(' ');
  $('lab-validation-best-label').textContent='選出'+(c?.champion?.theoryNumber?'（'+c.champion.theoryNumber+'）':'');
  $('lab-overall-best-label').textContent='最高'+(c?.validationBest?.champion?.theoryNumber?'（'+c.validationBest.champion.theoryNumber+'）':'');
  $('lab-validation-adopted-label').textContent='採用'+(c?.adopted?.theoryNumber?'（'+c.adopted.theoryNumber+'）':'');
@@ -454,9 +457,10 @@ function renderComparison(d){
   const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(a)-Number(b));
   const previous=c.champion,adopted=c.adopted,researchBest=c.researchBest?.champion,validationBest=c.validationBest?.champion;
   const research=ys.filter(y=>isResearchYear(y,d)),validation=ys.filter(y=>isValidationYear(y,d));
-  const periods=[...research.map(y=>[y,[y],false,b]),['研究期間',research,true,b],...validation.map(y=>[y,[y],false,v]),['判定期間',validation,true,v],['全期間',ys,false,v]];
-  for(const [label,subset,official,target] of periods){
-   if(!subset.length)continue;
+  const displayResearch=[...new Set([...plannedResearch,...research])].sort((a,b)=>Number(a)-Number(b));
+  const periods=[...displayResearch.map(y=>[y,[y],false,b,!research.includes(y)]),['研究期間',research,true,b],...validation.map(y=>[y,[y],false,v]),['判定期間',validation,true,v],['全期間',ys,false,v]];
+  for(const [label,subset,official,target,placeholder] of periods){
+   if(placeholder||!subset.length){row(target,[label,...Array(9).fill('―')],official?'lab-period-highlight':undefined);continue;}
    const values=(theory,selected=false)=>{
     const records=theory?.yearly,base=adopted?.yearly;
     const w=overallROI(subset,records,'win'),t=overallROI(subset,records,'tri');
@@ -472,7 +476,7 @@ function renderComparison(d){
   }
   if(!b.children.length)empty(b,10,'集計待ち');
   if(!v.children.length)empty(v,10,'集計待ち');
- }else{empty(b,10,'集計待ち');empty(v,10,'集計待ち');}
+ }else{for(const y of plannedResearch)row(b,[y,...Array(9).fill('―')]);row(b,['研究期間',...Array(9).fill('―')],'lab-period-highlight');for(const y of (d.periods?.validationYears||[]))row(v,[y,...Array(9).fill('―')]);row(v,['判定期間',...Array(9).fill('―')],'lab-period-highlight');row(v,['全期間',...Array(9).fill('―')]);}
  renderCandidates();renderCategoryResults(d);
 }
 function render(d){
@@ -482,7 +486,7 @@ function render(d){
  updateSection('progress',[d.round,d.rounds.find(x=>x.round===d.round),d.years,d.candidateEvaluations,d.production,d.state,d.maintenance],()=>renderProgress(d));
  paintResearchState(d);
  updateSection('policy',[d.periods,d.renewal],()=>renderPolicy(d));
- updateSection('comparison',d.comparison,()=>renderComparison(d));
+ updateSection('comparison',[d.comparison,d.renewal?.researchYears,d.periods?.validationYears],()=>renderComparison(d));
  updateSection('history',[d.history,d.production?.events],()=>{
   renderHistory();chart([...(d.history||[])].sort((a,b)=>a.round-b.round));
  });

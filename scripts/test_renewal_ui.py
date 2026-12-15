@@ -25,6 +25,8 @@ assert '<col span="8">' in history_table
 assert re.findall(r'<th>([^<]+)</th>',history_table)==["選出理論","採用判定","研究評価","判定評価","総合評価","継承","進化","探索"]
 assert "現在の親モデル" in html and "独自性" in html
 assert "RENEWAL_GROUPS" in js and "h.round>=201" in js
+assert "displayResearch" in js and "placeholder||!subset.length" in js
+assert "lab-heat-label" in js
 assert len(re.findall(r'id="[^"]+"',html))==len(set(re.findall(r'id="[^"]+"',html)))
 d=json.loads((root/"scripts/research_maintenance.json").read_text())
 assert d["pauseAfterRound"]==200 and d["renewalOperationalReady"] is False
