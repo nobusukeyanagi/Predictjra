@@ -178,10 +178,13 @@ def acquire(year,minutes=20,max_web=100,archive=None):
         # A newly verified official post-settlement case warrants one immediate
         # recheck of a previous validation mismatch, not an access-limit retry.
         error=errors.get(rid,{}).get("error","")
+        sports_error=error.split(" | netkeiba:",1)[0]
         verified_case=(rid in facts.POST_SETTLEMENT_DISQUALIFICATIONS and
-                       "win payout horses disagree with official winners" in error and
-                       "403" not in error and "429" not in error)
-        if not due(rid) and not verified_case:continue
+                       "SportsNavi:" in sports_error and
+                       "win payout horses disagree with official winners" in sports_error and
+                       "403" not in sports_error and "429" not in sports_error)
+        due_now=due(rid)
+        if not due_now and not verified_case:continue
         path=folder/"pairs"/(ds+".json")
         pairs=period.load(path,{})
         try:
@@ -224,7 +227,10 @@ def acquire(year,minutes=20,max_web=100,archive=None):
                 else:success(rid)
             else:
                 budget-=1
-                result,payout,url=facts.fetch_multisource_full_result(rid,date.fromisoformat(ds))
+                # The previous SportsNavi response was readable; only its old
+                # validator failed. Do not revisit a blocked secondary source early.
+                fetch=facts.fetch_sportsnavi_result if verified_case and not due_now else facts.fetch_multisource_full_result
+                result,payout,url=fetch(rid,date.fromisoformat(ds))
                 success(rid)
             if facts.result_date(result,rid)!=ds:raise ValueError("date mismatch")
             facts.synthesize_card_from_result(result,rid)

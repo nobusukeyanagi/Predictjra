@@ -121,3 +121,17 @@ with patch.object(raw,"sportsnavi_html",return_value=("same-page","https://sport
     assert parse.call_args.args[0]=="same-page"
     assert all(r["track_condition"]=="良" for r in rec["rows"].values())
 print("PASS source outcome statistics, bounded source ordering, archive scan revision, and single-response fallback")
+
+# Race-specific JRA track evidence requires all 14 exact runner identities.
+import raw_racing_data as _st
+import copy
+_names=["ディアスティマ","ユーキャンスマイル","マンオブスピリット","メロディーレーン","シークレットラン","ナムラカミカゼ","シルヴァーソニック","アドマイヤアルバ","ディバインフォース","ベスビアナイト","カウディーリョ","プリュムドール","アイアンバローズ","エドノフェリーチェ"]
+_rid="202206050111";_day="2022-12-03"
+_rec={"rows":{str(i):{"race_id":_rid,"date":_day,"horse_name":n,"surface":"芝","distance_m":"3600","track_condition":""} for i,n in enumerate(_names,1)}}
+_race={"raceId":_rid,"horseNames":{str(i):n for i,n in enumerate(_names,1)}}
+_bad=copy.deepcopy(_rec);_bad["rows"]["1"]["horse_name"]="別馬"
+assert not _st.apply_verified_stayers_track(_bad,_rid,_day,_race)
+assert _st.apply_verified_stayers_track(_rec,_rid,_day,_race)
+assert all(row["track_condition"]=="良" for row in _rec["rows"].values())
+assert not _st.apply_verified_stayers_track(_rec,_rid,_day,_race)
+print("PASS official track evidence identity and idempotence")
