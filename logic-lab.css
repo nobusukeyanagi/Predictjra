@@ -62,9 +62,8 @@
 #lab-adoption-historical .lab-historical-table th{text-align:center}
 
 .lab-candidate-table col{width:10%}
-.lab-candidate-table col.lab-candidate-description{width:50%}
+.lab-scroll .lab-candidate-table :is(th,td){padding-inline:3px;white-space:normal;overflow-wrap:anywhere}
 #lab-candidates td:is(:nth-child(2),:nth-child(3)){font-weight:700}
-#lab-candidates .lab-theory-description{white-space:nowrap}
 
 .lab-historical-table col{width:10%}
 .lab-historical-table col:last-child{width:60%}
@@ -72,13 +71,6 @@
 #lab-adoption-historical .lab-historical-table td:last-child{text-align:left;white-space:normal}
 
 
-.lab-theory-details{display:inline;}
-.lab-theory-details>summary{display:inline;cursor:pointer;color:var(--green);font-size:inherit;white-space:nowrap;list-style:none;text-decoration:underline;text-underline-offset:2px}
-.lab-theory-details>summary::-webkit-details-marker{display:none}
-.lab-theory-details>summary::before{content:"▶";display:inline}
-.lab-theory-details[open]>summary::before{content:"▼"}
-.lab-theory-details>div{font-size:inherit;color:var(--muted);line-height:1.5;overflow-wrap:anywhere;white-space:normal}
-.lab-theory-details>.lab-theory-features{margin-top:4px;font-weight:600}
 
 /* Compact policy explanation, matching the research dashboard palette. */
 .lab-policy{font-size:13px;line-height:1.65}

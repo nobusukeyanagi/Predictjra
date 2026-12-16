@@ -33,80 +33,11 @@ const RESEARCH_GROUPS=[['selection-evolve','既存進化',CHART_COLORS.teal],['s
 const RENEWAL_GROUPS=[['maintain','継承',CHART_COLORS.teal],['improve','進化',CHART_COLORS.indigo],['explore','探索',CHART_COLORS.magenta]];
 const RESEARCH_CATEGORY_LABELS=Object.fromEntries([...RESEARCH_GROUPS,...RENEWAL_GROUPS].map(([key,label])=>[key,label]));
 const groupsFor=d=>d?.comparison?.candidates?.some(c=>RENEWAL_GROUPS.some(([key])=>key===c.category))?RENEWAL_GROUPS:RESEARCH_GROUPS;
-function theoryDescription(c){
- const s=c?.spec||{};
- const category=RESEARCH_CATEGORY_LABELS[c?.category]||'';
- if(s.family==='renewal'){
-  const model=s.model||{},rawRule=s.rule||{},rule=rawRule.kind==='shared-legacy-v2'?rawRule.legacy||{}:rawRule,base=theoryDescription({spec:model.spec||{}}),features=[];
-  if(c.ruleGroup){const groups={maintain:'継承',improve:'進化',deepen:'深化',explore:'探索'};features.push('ルール '+(groups[c.ruleGroup]||c.ruleGroup));}
-  if(rule.kind==='shared-v2'){
-   const formulas={'expected-return':'期待回収率',probability:'確率',edge:'期待値'};
-   const selections={joint:'組合せ優先','win-first':'本命優先','top3-first':'3着以内率優先'};
-   features.push((formulas[rule.formula]||'共通評価')+'・'+(selections[rule.selection]||'選定'));
-  }
-  if(Number.isFinite(rule.winWeight)){features.push('単勝・三連単の期待回収率 '+Math.round(rule.winWeight*100)+':'+Math.round((1-rule.winWeight)*100));if(rule.winCap!=null||rule.triCap!=null)features.push('推定払戻上限あり');}
-  else features.push(...theoryDescription({spec:rule.kind==='selection'?rule.spec:{...(model.spec||{}),policy:rule.policy}}).features);
-  if(model.structure?.blend)features.push('複合モデル');
-  return {category,source:base.source,features};
- }
- const sources={index:'既存指数',components:'指数構成要素',market:'市場情報',ensemble:'複合情報',independent:'独立モデル'};
- const expandedSources={raw:'競走データ',recalculated:'再算出指数',hybrid:'競走データ＋再算出指数',existing:'既存指数','index-blend':'既存指数＋再算出指数',full:'全情報融合'};
- const expanded=s.family==='expanded',source=expanded?(expandedSources[s.config?.source||'raw']||'拡張モデル'):(sources[s.family]||'モデル');
- const features=[];
- const number=v=>typeof v==='number'&&Number.isFinite(v);
- const marketLabel=(value,part)=>number(value)?part+(value>0?'市場評価考慮':value<0?'人気重視':'3着以内率重視'):null;
- if(expanded){
-  const p=s.policy||{};
-  if(number(p.edge))features.push(p.edge>0?'本命 勝率・期待値考慮':'本命 勝率重視');
-  if(number(p.place))features.push(marketLabel(p.place,'対抗・相手 '));
-  features.push('独立評価');
- }else{
-  const modes={policy:'D3選定',prob:'勝率重視',win:'勝率重視',edge:'期待値重視',value:'期待値重視',balanced:'バランス重視',direct:'収益予測重視'};
-  let main=modes[s.main]||'';
-  if(s.grammar&&s.main==='formula'){
-   const weights=[['勝率',s.winPower],['3着以内率',s.placePower],['期待値',s.edgePower],['収益予測',s.directPower]].filter(([,v])=>number(v)&&v>0).sort((a,b)=>b[1]-a[1]);
-   main=weights.length?(weights.length>1&&weights[1][1]>=weights[0][1]*.75?weights.slice(0,2).map(x=>x[0]).join('・')+'重視':weights[0][0]+'重視'):'複合評価';
-   if(number(s.edgePower)&&s.edgePower<0)main+='（期待値逆補正）';
-  }
-  if(main)features.push('本命 '+main);
-  if(number(s.second)&&s.second===s.other)features.push(marketLabel(s.second,'対抗・相手 '));
-  else{
-   if(number(s.second))features.push(marketLabel(s.second,'対抗 '));
-   if(number(s.other))features.push(marketLabel(s.other,'相手 '));
-  }
-  if(s.grammar)features.push(s.pairMode==='joint'?'組合せ評価':'独立評価');
-  else if(['policy','prob','win','edge','value','balanced','direct'].includes(s.main))features.push('独立評価');
-  const context={distance:'距離別補正',surface:'馬場別補正',field:'頭数別補正'}[s.context];if(context)features.push(context);
- }
- const delta=expanded?s.policy?.delta:s.delta;
- if(number(delta))features.push(delta===0?'標準頭数':Math.abs(delta)+'頭'+(delta>0?'追加':'削減'));
- if(s.danger)features.push('危険馬除外');
- return {category,source,features:features.filter(Boolean)};
-}
-function theoryCell(c){
- const {category,source,features}=theoryDescription(c);
- const div=node('span',null,'lab-theory-description');
- if(category)div.append(node('span',category),document.createTextNode(' ｜ '));
- div.append(document.createTextNode(source+' ｜ '));
- const details=node('details',null,'lab-theory-details');
- details.append(node('summary','詳細'));
- if(features.length)details.append(node('div',features.join('・'),'lab-theory-features'));
- const s=c.spec||{};
- const labels={model:'モデル',rule:'ルール',legacy:'互換ルール',formula:'評価式',selection:'選定方法',combination:'組合せ方法',jointBlend:'組合せ比重',spec:'設定',kind:'ルール種別',blend:'複合評価',weight:'比重',winWeight:'単勝評価比重',winCap:'単勝推定払戻上限',triCap:'三連単推定払戻上限',family:'モデル種別',main:'本命選定',winPower:'勝率係数',placePower:'3着以内率係数',edgePower:'期待値係数',directPower:'収益予測係数',minWinRatio:'本命候補の最低勝率比',jointPower:'組合せ確率係数',marketPower:'市場確率係数',second:'対抗市場補正',other:'相手市場補正',delta:'選定頭数増減',danger:'危険馬除外',context:'条件別補正',pairMode:'評価方式',config:'モデル設定',policy:'選馬設定',grammar:'評価式',source:'情報源',edge:'期待値補正',place:'3着以内率の市場補正',window:'学習データ上限',refit:'再学習間隔',leaves:'最大葉数',iterations:'学習反復数',regularization:'正則化',algorithm:'学習方式',structure:'評価構造',portfolioMix:'組合せ評価比重',featureMode:'特徴量構成',raceClassMode:'競走クラスの活用',index:'指数算出設定'};
- function addEntries(obj,depth=0){
-  for(const [key,value] of Object.entries(obj)){
-   const label=labels[key]||key;
-   if(value&&typeof value==='object'&&!Array.isArray(value)){details.append(node('div','　'.repeat(depth)+label+'：'));addEntries(value,depth+1);}
-   else details.append(node('div','　'.repeat(depth)+label+'：'+(Array.isArray(value)?value.join(' / '):typeof value==='boolean'?(value?'あり':'なし'):String(value))));
-  }
- }
- addEntries(s);
- const host=node('div');host.append(div,details);return host;
-}
-
 let data=null,showAll=false,historyMode=0,busy=false,adoptionMetric='validation';
 function kpi(label,value){const div=node('div',null,'lab-kpi');div.append(node('span',label),node('strong',value));return div;}
-function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[],years=Object.keys(data?.comparison?.baseline||{}).filter(y=>isResearchYear(y,data));if(!list.length)empty(b,6,'理論の全期間検証を待っています');else list.slice(0,showAll?list.length:3).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',scoreText(c.score),pct(overallROI(years,c.yearly,'win')),pct(overallROI(years,c.yearly,'tri')),{content:theoryCell(c),c:'lab-left'}]));$('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'上位3理論表示':'全'+list.length+'理論表示';}
+const CANDIDATE_ROLE_LABELS={score:'高評価',stability:'安定性',expansion:'独自性'};
+const CANDIDATE_RULE_GROUP_LABELS={maintain:'継承',improve:'進化',deepen:'深化',explore:'探索'};
+function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[],years=Object.keys(data?.comparison?.baseline||{}).filter(y=>isResearchYear(y,data));if(!list.length)empty(b,10,'理論の全期間検証を待っています');else list.slice(0,showAll?list.length:3).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',scoreText(c.score),pct(overallROI(years,c.yearly,'win')),pct(overallROI(years,c.yearly,'tri')),c.parentTheoryNumber||'―',RESEARCH_CATEGORY_LABELS[c.modelGroup||c.category]||'―',CANDIDATE_ROLE_LABELS[c.modelRole]||'―',CANDIDATE_RULE_GROUP_LABELS[c.ruleGroup]||'―',CANDIDATE_ROLE_LABELS[c.ruleRole]||'―']));$('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'上位3理論表示':'全'+list.length+'理論表示';}
 function categoryGroups(d,metric='research'){
  const comparison=d.comparison||{};
  const years=(comparison.validationYears||Object.keys(comparison.baseline||{}).filter(y=>isValidationYear(y,d))).map(String);

@@ -138,6 +138,7 @@ jobs:
           PYTHONPATH=scripts python3 -S .github/pages/parent_rule_display.py _site/data/logic-lab.json
           python3 scripts/test_public_rounds.py _site/data/logic-lab.json
           python3 -S .github/pages/public_identifiers.py dashboard _site
+          PYTHONPATH=scripts python3 -S .github/pages/candidate_lineage.py _site/data/logic-lab.json
           # Keep HTML and its exact JS/CSS versions in sync across deployments.
           python3 - <<'PY'
           from pathlib import Path
