@@ -1,0 +1,62 @@
+"""Isolated contract tests; no production state changes."""
+import random
+import unittest
+from core.renewal_rule_policy import (DEFAULT, canonical_rule, rule_id, mutate, explore,
+    structural_difference, model_originality, sample_races, theory_number, select_parents,
+    generate_bank, ROLES, RESEARCH_YEARS)
+from core.renewal_shared_v2 import evaluate_shared
+from core.renewal_rules import evaluate_portable
+
+class RuleV2Tests(unittest.TestCase):
+    def test_numbering(self):
+        self.assertEqual(sorted(theory_number(g,m,r) for g in range(3) for m in range(3) for r in range(12)),list(range(1,109)))
+        self.assertEqual(theory_number(0,2,0),3)
+        self.assertEqual(theory_number(1,0,0),37)
+
+    def test_sample(self):
+        coverage={str(y):[str(y)+str(i) for i in range(100)] for y in RESEARCH_YEARS}
+        coverage["2025"]=["judgment"]
+        s=sample_races(coverage)
+        self.assertEqual(set(s),{str(y) for y in RESEARCH_YEARS})
+        self.assertTrue(all(len(x)==10 for x in s.values()))
+        self.assertEqual(s,sample_races({y:list(reversed(x)) for y,x in coverage.items()}))
+
+    def test_mutation(self):
+        rng=random.Random(41)
+        for _ in range(30):
+            p=explore(rng)
+            a=mutate(p,rng,"improve")
+            b=mutate(p,rng,"deepen")
+            self.assertEqual(sum(p[k]!=a[k] for k in ("formula","selection","combination")),0)
+            self.assertTrue(1<=sum(p[k]!=b[k] for k in ("formula","selection","combination"))<=2)
+        self.assertAlmostEqual(model_originality(1,0),.2)
+        self.assertAlmostEqual(model_originality(0,1),.8)
+        self.assertEqual(structural_difference(DEFAULT,DEFAULT),0)
+
+    def test_legacy_portable_replay(self):
+        rng=random.Random(8)
+        for n in (5,9,18):
+            for _ in range(10):
+                vectors=[[rng.random() for i in range(n)] for j in range(3)]
+                rules=[{"winWeight":x,"winCap":c,"triCap":t} for x,c,t in [(0.,None,None),(.5,20.,2000.),(1.,12.,None)]]
+                args=(list(range(n,0,-1)),*vectors,2)
+                self.assertEqual(evaluate_shared(*args,rules),evaluate_portable(*args,rules))
+                for p in evaluate_shared(*args,[explore(rng) for i in range(12)]):
+                    self.assertEqual(len(set(p["axes"]+p["opponents"])),4)
+
+    def test_bank_and_selection(self):
+        parents={r:{**DEFAULT,"winWeight":w} for r,w in zip(ROLES,(.1,.5,.9))}
+        # Synthetic oracle tests generation policy, not real race outcomes.
+        def d(a,b,stage):return .3 if rule_id(a)!=rule_id(b) else 0.
+        bank=generate_bank(247,parents,[],d)
+        self.assertEqual(bank,generate_bank(247,parents,[],d))
+        self.assertEqual(len(bank),12)
+        self.assertEqual([x["group"] for x in bank],["maintain"]*3+["improve"]*3+["deepen"]*3+["explore"]*3)
+        def year(score):return {"win":score,"tri":score,"winStake":100,"triStake":100}
+        rows={x["id"]:{str(m):{str(y):year(80+i) for y in RESEARCH_YEARS} for m in range(9)} for i,x in enumerate(bank)}
+        result=select_parents(bank,rows,{},lambda a,b:d(a,b,"full"))
+        self.assertEqual(result["parentIds"]["score"],bank[-1]["id"])
+        self.assertEqual(len(set(result["parentIds"].values())),3)
+        with self.assertRaises(ValueError):generate_bank(247,parents,[],lambda a,b,stage:0.)
+
+if __name__=="__main__":unittest.main()
