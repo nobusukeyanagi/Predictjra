@@ -44,6 +44,20 @@ class RuleV2Tests(unittest.TestCase):
                 for p in evaluate_shared(*args,[explore(rng) for i in range(12)]):
                     self.assertEqual(len(set(p["axes"]+p["opponents"])),4)
 
+    def test_legacy_mutation(self):
+        from core.renewal_legacy_rules import KIND
+        r={"kind":"index-policy","policy":{"edge":.2,"place":.35,"delta":0,"minWinRatio":.45}}
+        wrapped=canonical_rule(r)
+        self.assertEqual(wrapped["kind"],KIND)
+        self.assertEqual(rule_id(r),rule_id(wrapped))
+        rng=random.Random(5)
+        for _ in range(30):
+            changed=mutate(wrapped,rng,"improve")
+            self.assertEqual(changed["legacy"]["policy"]["delta"],0)
+            self.assertNotEqual(rule_id(wrapped),rule_id(changed))
+        self.assertEqual(structural_difference(wrapped,wrapped),0)
+        self.assertEqual(structural_difference(wrapped,DEFAULT),1.)
+
     def test_bank_and_selection(self):
         parents={r:{**DEFAULT,"winWeight":w} for r,w in zip(ROLES,(.1,.5,.9))}
         # Synthetic oracle tests generation policy, not real race outcomes.

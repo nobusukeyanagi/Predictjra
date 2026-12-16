@@ -31,6 +31,11 @@ def theory_id(model,rule):
     return fingerprint({"model":model_id(model),"rule":effective_rule(rule)})
 
 def effective_rule(rule):
+    if rule.get("kind") in ("shared-v2","shared-legacy-v2"):
+        from .renewal_rule_policy import canonical_rule
+        from .renewal_legacy_rules import KIND,effective
+        r=canonical_rule(rule)
+        return effective(r) if r.get("kind")==KIND else r
     if rule.get("kind")=="selection":
         spec=deepcopy(rule["spec"])
         spec.pop("family",None)

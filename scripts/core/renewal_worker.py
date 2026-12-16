@@ -47,9 +47,21 @@ def predict_rules(model,rules,day,race,entry,hs=None,capture=None):
     if portable:
         picks=evaluate_portable(names,w,p,m,min(n-2,len(names)-2),[r for _,r in portable])
         for (i,_),pick in zip(portable,picks,strict=True):output[i]=pick
+    # V2 rules are explicitly versioned: old unwrapped rules keep the old
+    # native dispatch and historical identities.
+    from .renewal_shared_v2 import evaluate_shared
+    from .renewal_legacy_rules import KIND, predict as predict_legacy
+    shared=[(i,r) for i,r in enumerate(rules) if r.get("kind")=="shared-v2"]
+    if shared:
+        picks=evaluate_shared(names,w,p,m,min(n-2,len(names)-2),[r for _,r in shared])
+        for (i,_),pick in zip(shared,picks,strict=True):output[i]=pick
     joint={}
     for i,r in enumerate(rules):
-        if r.get("kind")=="selection" and not expanded:
+        if r.get("kind")=="shared-v2":continue
+        if r.get("kind")==KIND:
+            output[i]=predict_legacy(r,expanded=expanded,entry=entry,day=day,race=race,hs=hs,scored=scored,
+                names=names,w=w,p=p,m=m,original=original,danger=danger,n=n,joint_cache=joint)
+        elif r.get("kind")=="selection" and not expanded:
             output[i]=lab.choose(scored,danger,n,r["spec"],joint_cache=joint)
         elif r.get("kind")=="index-policy" and expanded:
             # Keep old rule behavior at cold start; portable rules instead

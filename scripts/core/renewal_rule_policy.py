@@ -30,6 +30,9 @@ DEFAULT = {"kind": "shared-v2", "winWeight": .5, "jointBlend": .55,
 
 def canonical_rule(rule):
     """Upgrade a portable rule without changing its prediction semantics."""
+    from .renewal_legacy_rules import KIND, NATIVE, wrap
+    if rule.get("kind") in (*NATIVE,KIND):
+        return wrap(rule)
     if set(rule) == {"winWeight", "winCap", "triCap"}:
         rule = {**DEFAULT, **rule}
     if set(rule) != set(DEFAULT) or rule["kind"] != "shared-v2":
@@ -51,7 +54,9 @@ def canonical_rule(rule):
     return result
 
 def rule_id(rule):
-    return fingerprint(canonical_rule(rule))
+    from .renewal_legacy_rules import KIND, effective
+    r=canonical_rule(rule)
+    return fingerprint(effective(r) if r.get("kind")==KIND else r)
 
 def fraction(v):
     if not isinstance(v, (int, float)) or not math.isfinite(v) or not 0 <= v <= 1:
@@ -60,6 +65,12 @@ def fraction(v):
 
 def structural_difference(left, right):
     a, b = canonical_rule(left), canonical_rule(right)
+    from .renewal_legacy_rules import KIND, structural_difference as legacy_difference
+    if a.get("kind")==KIND and b.get("kind")==KIND:
+        return legacy_difference(a,b)
+    if (a.get("kind")==KIND)!=(b.get("kind")==KIND):
+        # Different rule grammars have no one-to-one coefficient mapping.
+        return 1.
     def delta(k, lo, hi):
         x, y = a[k], b[k]
         if x is None or y is None:
@@ -90,6 +101,9 @@ def mutate(base, rng, group, expanded=False):
     if group not in ("improve", "deepen"):
         raise ValueError("mutation needs a parent-local group")
     base = canonical_rule(base)
+    from .renewal_legacy_rules import KIND, mutate as mutate_legacy
+    if base.get("kind")==KIND:
+        return mutate_legacy(base,rng,group,expanded)
     rule = dict(base)
     if group == "deepen":
         for k in rng.sample(list(CHOICES), rng.randint(1,2)):
