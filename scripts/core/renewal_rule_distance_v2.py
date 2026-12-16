@@ -3,6 +3,7 @@ Only scalar distances leave a worker; no pickle of large training datasets
 crosses between workers. Deterministic selection and full coverage preserved.
 """
 from concurrent.futures import ProcessPoolExecutor
+from copy import deepcopy
 from functools import lru_cache
 from multiprocessing import get_context
 from pathlib import Path
@@ -34,7 +35,8 @@ class LocalOracle:
         self.samples={}
     def get(self,rule,stage):
         key=rule_id(rule)
-        self.rules.setdefault(key,rule)
+        self.rules.setdefault(key,deepcopy(rule))
+        rule=self.rules[key]
         if stage=="sample":
             if key in self.full:
                 a,b=self.full[key]
@@ -104,14 +106,19 @@ class ParallelOracle:
     def __call__(self,a,b,stage):
         if stage not in ("sample","full"):raise ValueError("invalid stage")
         ka,kb=rule_id(a),rule_id(b)
+        # Match the reference oracle's registration order, even when a
+        # comparison is already cached or the effective IDs are equal.
+        self.rules.setdefault(ka,deepcopy(a))
+        self.rules.setdefault(kb,deepcopy(b))
         if ka==kb:return 0.
-        key=(*sorted((ka,kb)),stage)
+        ka,kb=sorted((ka,kb))
+        key=(ka,kb,stage)
         if key in self.pairs:
             self.hits+=1
             return self.pairs[key]
         self.misses+=1
         # Run the three independent model comparisons concurrently.
-        futures=[pool.submit(distance,a,b,stage) for pool in self.pools]
+        futures=[pool.submit(distance,self.rules[ka],self.rules[kb],stage) for pool in self.pools]
         value=math.fsum(f.result() for f in futures)/3
         self.pairs[key]=value
         return value

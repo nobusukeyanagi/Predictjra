@@ -43,8 +43,9 @@ jobs:
           path: trial-input
       - run: python scripts/renewal_v2_speed_trial.py ${{ matrix.heat }}
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: speed-${{ matrix.heat }}
           path: trial-output/*.json.gz
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 5
