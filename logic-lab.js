@@ -171,6 +171,7 @@ function chart(history){
  const gridStyle={stroke:'#dce3df','stroke-width':1};
  for(let i=0;i<=6;i++){const v=max-i*10;add('line',{x1:left,y1:y(v),x2:right,y2:y(v),...gridStyle});add('text',{x:left-5,y:y(v)+4,'text-anchor':'end',fill:'#65716a','font-size':10},Number(v.toFixed(2)).toString());}
  const policyRounds=new Set([...document.querySelectorAll('#lab-policy-history [data-policy-round]')].map(el=>Number(el.dataset.policyRound)));
+ if(Number.isInteger(data?.renewal?.singleLineageStart))policyRounds.add(data.renewal.singleLineageStart);
  const firstV2=data?.renewal?.ruleModeFirstCompleted;
  if(Number.isInteger(firstV2))policyRounds.add(firstV2);
  history.forEach((h,i)=>{
@@ -236,9 +237,11 @@ function renderParentPools(d){
  const body=$('lab-parent-pools');body.replaceChildren();
  const table=body.closest('table');table.classList.add('lab-parent-nine','lab-parent-renewal');
  const parents=d.renewal?.parents||{},rounds=d.renewal?.heatRounds||{};
- for(const [i,heat] of ['A','B','C'].entries()){
+ const single=Number.isInteger(d.renewal?.singleLineageStart);
+ table.tHead.rows[0].cells[0].textContent=single?'ラウンド':'ヒート';
+ for(const [i,heat] of (single?['A']:['A','B','C']).entries()){
   const r=rounds[heat],active=r?.active===true;
-  const title=node('div',null,'lab-heat-label');title.append(node('strong',heat),node('span',r?.round?String(r.round):'―','lab-parent-scores'));
+  const title=node('div',null,'lab-heat-label');if(!single)title.append(node('strong',heat));title.append(node('span',r?.round?String(r.round):'―','lab-parent-scores'));
   const cells=[{content:title,c:'lab-parent-category'}];
   for(const role of ['score','stability','expansion']){
    const e=parents[role]?.[i];
@@ -252,9 +255,11 @@ function renderParentRules(d){
  const ruleState=d.renewal?.parentRules;
  section.hidden=!ruleState;body.replaceChildren();
  if(!ruleState)return;
- for(const heat of ['A','B','C']){
+ const single=Number.isInteger(d.renewal?.singleLineageStart);
+ body.closest('table').tHead.rows[0].cells[0].textContent=single?'ラウンド':'ヒート';
+ for(const heat of (single?['A']:['A','B','C'])){
   const r=d.renewal?.heatRounds?.[heat],h=ruleState[heat];
-  const title=node('div',null,'lab-heat-label');title.append(node('strong',heat),node('span',r?.round?String(r.round):'―','lab-parent-scores'));
+  const title=node('div',null,'lab-heat-label');if(!single)title.append(node('strong',heat));title.append(node('span',r?.round?String(r.round):'―','lab-parent-scores'));
   const cells=[{content:title,c:'lab-parent-category'}];
   for(const role of ['score','stability','expansion']){
    const e=h?.[role],label=node('strong',e?.label||'―');
@@ -264,15 +269,16 @@ function renderParentRules(d){
  }
 }
 const HISTORY_MODES=['latest','all','A','B','C'];
+function historyModes(){return Number.isInteger(data?.renewal?.singleLineageStart)?HISTORY_MODES.slice(0,2):HISTORY_MODES;}
 function historyHeat(round){return Number.isInteger(round)&&round>=201?['A','B','C'][(round-201)%3]:null;}
-function historySelection(history=data?.history||[],mode=HISTORY_MODES[historyMode]){
+function historySelection(history=data?.history||[],mode=historyModes()[historyMode]||'latest'){
  const hist=[...history].sort((a,b)=>b.round-a.round);
  return ['A','B','C'].includes(mode)?hist.filter(h=>historyHeat(h.round)===mode):hist;
 }
 function renderHistoryChart(){chart(historySelection().reverse());}
 function renderHistory(){
  const hb=$('lab-history');hb.replaceChildren();
- const mode=HISTORY_MODES[historyMode],hist=historySelection(),more=$('lab-history-more');
+ const mode=historyModes()[historyMode]||'latest',hist=historySelection(),more=$('lab-history-more');
  const shown=mode==='latest'?hist.slice(0,3):hist;
  if(!shown.length)empty(hb,9,['A','B','C'].includes(mode)?'対象ヒートの集計待ち':'継続研究の集計待ち');
  else shown.forEach(h=>{
@@ -418,15 +424,23 @@ let oldModelOriginality,oldResearchProgram;
 function renderPolicy(d){
  oldModelOriginality??=$('lab-policy-model-originality').textContent;
  oldResearchProgram??=$('lab-policy-research-program').textContent;
- const v2=d.renewal?.ruleMode==='shared-v2',start=d.renewal?.ruleModeFirstCompleted;
+ const v2=d.renewal?.ruleMode==='shared-v2',start=d.renewal?.ruleModeFirstCompleted,single=Number.isInteger(d.renewal?.singleLineageStart);
+ for(const el of document.querySelectorAll('[data-single-text]')){
+  el.dataset.legacyText??=el.textContent;
+  el.textContent=single?el.dataset.singleText:el.dataset.legacyText;
+ }
+ $('lab-policy-history-single').hidden=!single;
+ $('lab-policy-history-single-title').textContent=single?'第'+d.renewal.singleLineageStart+'ラウンド　ヒート制廃止':'';
  $('lab-policy-rules-v1').hidden=v2;
  $('lab-policy-rules-v2').hidden=!v2;
  $('lab-policy-parent-rules-v2').hidden=!v2;
- $('lab-policy-parent-update').textContent=v2?'当回ヒートの親モデル・親ルールを更新':'当回ヒートの親モデルを更新';
+ $('lab-policy-parent-update').textContent=v2?(single?'親モデル・親ルールを更新':'当回ヒートの親モデル・親ルールを更新'):'当回ヒートの親モデルを更新';
  const detail=$('lab-policy-parent-update-detail');
  detail.replaceChildren(document.createTextNode('高評価・安定性・独自性の3枠'),node('br'),document.createTextNode(v2?'モデル・ルールを独立して選定':'共通ルールの有効性を検証'));
  $('lab-policy-model-originality').textContent=v2?'モデル構造差20%、予想差80%とする。モデル構造差は使用データ30%、評価方法30%、係数20%、学習範囲10%、学習設定10%とする。予想差は共通12ルールと研究期間の全レースを比較し、本命50%、対抗25%、相手の集合差25%とする。他の8親モデルとの最小の差を独自率（0～1）とし、研究評価×（1＋独自率）÷2を重視する。':oldModelOriginality;
+ if(single)$('lab-policy-model-originality').textContent=$('lab-policy-model-originality').textContent.replace('他の8親モデル','他の2親モデル');
  $('lab-policy-research-program').textContent=v2?'9モデルと共通12ルールによる108理論を検証する。他ヒートの比較用6モデルも含めて並列処理し、学習・検証結果を再利用する。親モデル・親ルールの更新と採用判定を行い、確定保存後は01・03の必要な処理と次回研究を独立して進める。定時起動は停止時の復旧用とする。':oldResearchProgram;
+ if(single)$('lab-policy-research-program').textContent=$('lab-policy-research-program').textContent.replace('他ヒートの比較用6モデルも含めて並列処理し','9モデルを並列処理し');
  $('lab-policy-history-v2').hidden=!Number.isInteger(start);
  $('lab-policy-history-v2-title').textContent=Number.isInteger(start)?'第'+start+'ラウンド　共通12ルール・親ルール制へ移行':'';
  const activeYears=d.renewal?.researchYears||[2020,2021,2022,2023,2024];
@@ -511,7 +525,7 @@ async function refresh(){
  }finally{busy=false;refreshActionsState();}
 }
 $('back-to-top').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
-$('lab-more').addEventListener('click',()=>{showAll=!showAll;renderCandidates();});$('lab-history-more').addEventListener('click',()=>{historyMode=(historyMode+1)%HISTORY_MODES.length;renderHistory();});refresh();setInterval(refresh,60000);setInterval(()=>{if(data&&!document.hidden)paintRoundTime(data);},1000);
+$('lab-more').addEventListener('click',()=>{showAll=!showAll;renderCandidates();});$('lab-history-more').addEventListener('click',()=>{historyMode=(historyMode+1)%historyModes().length;renderHistory();});refresh();setInterval(refresh,60000);setInterval(()=>{if(data&&!document.hidden)paintRoundTime(data);},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(data)paintRoundTime(data);refresh();}});
 
 let chartResizeFrame=0,lastChartWidths='';
