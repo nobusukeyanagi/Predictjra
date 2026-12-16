@@ -10,6 +10,8 @@ import re
 from .renewal_round import make_plan,validate_plan,read_envelope,write_envelope,worker,merge
 from .renewal_layout import fingerprint
 from .renewal_boundary import validate_record
+from .renewal_envelope import read_envelope_bytes
+from .json_io import atomic_write_bytes
 from .renewal_rules import INITIAL_UPDATED_RULES,ALL_COMMON_START_ROUND,common_rules
 
 def check_worker(plan,mid,envelope):
@@ -58,13 +60,26 @@ class Session:
 
     def accept(self,mid,envelope):
         check_worker(self.plan,mid,envelope)
+        self._accept_verified(mid,envelope)
+
+    def accept_file(self,source):
+        # Check the exact bytes once; retain their original compression.
+        # Never trust a filename or copy an unchecked artifact.
+        data=Path(source).read_bytes()
+        envelope=read_envelope_bytes(data)
+        mid=envelope["result"]["modelId"]
+        check_worker(self.plan,mid,envelope)
+        self._accept_verified(mid,envelope,data)
+
+    def _accept_verified(self,mid,envelope,compressed=None):
         path=self.path(mid)
         if path.exists():
             try:previous=check_worker(self.plan,mid,read_envelope(path))
             except (OSError,EOFError,ValueError,KeyError,TypeError):previous=None
             if previous is not None and previous!=envelope:raise ValueError("conflicting valid checkpoint")
             if previous==envelope:return
-        write_envelope(path,envelope)
+        if compressed is None:write_envelope(path,envelope)
+        else:atomic_write_bytes(path,compressed)
 
     def pending(self):
         missing=[]
@@ -74,15 +89,23 @@ class Session:
         return missing
 
     def compute(self,mid,root,cache):
-        if mid not in self.pending():return read_envelope(self.path(mid))
+        try:return check_worker(self.plan,mid,read_envelope(self.path(mid)))
+        except (OSError,EOFError,ValueError,KeyError,TypeError):pass
         envelope=worker(self.plan,mid,root,cache)
         self.accept(mid,envelope)
         return envelope
 
     def finish(self,incumbent):
-        missing=self.pending()
-        if missing:raise ValueError("incomplete session: "+",".join(missing))
-        result=merge(self.plan,[read_envelope(self.path(m)) for m in sorted(self.plan["tasks"])],incumbent)
+        # Read and fully validate each durable checkpoint once for merge;
+        # do not decompress the same payload in pending() and then again.
+        missing=[];envelopes=[]
+        for mid in sorted(self.plan["tasks"]):
+            try:envelopes.append(check_worker(self.plan,mid,read_envelope(self.path(mid))))
+            except (OSError,EOFError,ValueError,KeyError,TypeError):missing.append(mid)
+        if missing:
+            print("RENEWAL INCOMPLETE",len(missing),flush=True)
+            raise ValueError("incomplete session: "+",".join(missing))
+        result=merge(self.plan,envelopes,incumbent)
         path=self.directory/"boundary.json.gz"
         if path.exists() and read_envelope(path)!=result:raise ValueError("conflicting boundary")
         write_envelope(path,result)

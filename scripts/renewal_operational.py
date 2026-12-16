@@ -4,7 +4,7 @@ Requires an explicit readiness flag AND an unpaused round. Until public and
 promotion integration has been verified, the workflow is deliberately locked.
 Canonical updates occur only after the verified handoff and live stop check.
 """
-import argparse,json,os,re,subprocess
+import argparse,json,os,re,subprocess,time
 from pathlib import Path
 from core.renewal_session import Session,prepare_inputs,incumbent_control,check_worker
 from core.renewal_round import make_plan,read_envelope,write_envelope
@@ -105,21 +105,67 @@ def compute(n,mid,cache,output):
     write_envelope(output,envelope)
     prune_cache(cache)
 
-def finish(n,folder):
+def check_control(plan,current,envelope):
+    if envelope["planIdentity"]!=plan["identity"] or envelope["runtime"]!=plan["runtime"]:
+        raise ValueError("control plan or runtime mismatch")
+    control=envelope["control"]
+    if (control["sourceCommit"]!=plan["sourceCommit"] or control["rawCommit"]!=plan["rawCommit"]
+        or control["record"]["id"]!=current["id"]
+        or control["provenance"]["eventDigest"]!=fingerprint(current)
+        or control["provenance"]["kind"]!="frozen-adopted-replay"
+        or set(control["coverage"])!={str(y) for y in plan["years"]}
+        or set(control["record"]["yearly"])!=set(control["coverage"])
+        or set(control["provenance"]["fingerprints"])!=set(control["coverage"])):
+        raise ValueError("control provenance mismatch")
+    for y,ids in control["coverage"].items():
+        fp=control["provenance"]["fingerprints"][y]
+        if (not ids or len(ids)!=len(set(ids)) or control["record"]["yearly"][y]["n"]!=len(ids)
+            or fp["races"]!=len(ids) or not re.fullmatch(r"[0-9a-f]{64}",fp["sha256"])):
+            raise ValueError("control coverage mismatch")
+    return control
+
+def compute_control(n,output):
+    s=guard()
+    if s is None or s["round"]!=n:raise RuntimeError("operational research paused")
+    plan=Session(directory(n)).plan
+    if plan["runtime"]!=identity(ROOT):raise ValueError("control runtime mismatch")
+    current=read_json(STORE/"promotion"/"production.json")["events"][-1]
+    if current!=plan["incumbentEvent"]:raise ValueError("adopted theory changed")
+    started=time.perf_counter()
+    control=incumbent_control(plan,current,ROOT)
+    envelope={"planIdentity":plan["identity"],"runtime":plan["runtime"],"control":control}
+    check_control(plan,current,envelope)
+    write_envelope(output,envelope)
+    print("TIMING incumbent_control",round(time.perf_counter()-started,3),flush=True)
+
+def finish(n,folder,control_path=None):
     s=guard()
     if s is None or s["round"]!=n:raise RuntimeError("operational research paused")
     session=Session(directory(n))
     current=read_json(STORE/"promotion"/"production.json")["events"][-1]
     if current!=session.plan["incumbentEvent"]:raise ValueError("adopted theory changed")
+    start=time.perf_counter()
     for path in sorted(folder.rglob("*.json.gz")):
-        env=read_envelope(path)
-        session.accept(env["result"]["modelId"],env)
-    if session.pending():
-        print("RENEWAL INCOMPLETE",len(session.pending()),flush=True)
-        raise RuntimeError("missing verified model checkpoints")
-    control=incumbent_control(session.plan,current,ROOT)
+        session.accept_file(path)
+    print("TIMING worker_artifact_validation",round(time.perf_counter()-start,3),flush=True)
+    start=time.perf_counter()
+    control=None
+    if control_path is not None:
+        try:
+            control=check_control(session.plan,current,read_envelope(control_path))
+        except (OSError,EOFError,ValueError,TypeError,KeyError,AttributeError) as exc:
+            print("PARALLEL CONTROL UNAVAILABLE; exact replay fallback",str(exc),flush=True)
+    if control is None:
+        control=incumbent_control(session.plan,current,ROOT)
+    else:
+        print("VERIFIED PARALLEL INCUMBENT CONTROL",flush=True)
+    print("TIMING incumbent_load_or_replay",round(time.perf_counter()-start,3),flush=True)
+    start=time.perf_counter()
     result=session.finish(control)
+    print("TIMING review_and_parent_merge",round(time.perf_counter()-start,3),flush=True)
+    start=time.perf_counter()
     complete(session,result,control,s,current)
+    print("TIMING independent_replay_and_handoff",round(time.perf_counter()-start,3),flush=True)
     print("VERIFIED ROUND HANDOFF",n,result["adoption"],flush=True)
 
 def complete(session,result,control,state,current):
@@ -140,7 +186,9 @@ def complete(session,result,control,state,current):
     days=[d for y in plan["years"] for d in lab.read_year(plan["sourceCommit"],y)]
     print("INDEPENDENT REPLAY",n if (n:=plan["round"]) else plan["round"],mid,winner["id"],
           model.get("spec",{}).get("config",{}).get("algorithm","histogram/default"),flush=True)
+    replay_start=time.perf_counter()
     proof=verify_replay(model,rule,days,expected,reader(ROOT,plan["rawCommit"]))
+    print("TIMING independent_replay",round(time.perf_counter()-replay_start,3),flush=True)
     proof.update(planIdentity=plan["identity"],boundaryDigest=fingerprint(result),modelId=mid,productionPromoted=False)
     baseline={}
     for d in days:
@@ -183,10 +231,12 @@ def main():
     sub.add_parser("prepare")
     sub.add_parser("active")
     w=sub.add_parser("worker");w.add_argument("round",type=int);w.add_argument("model");w.add_argument("cache",type=Path);w.add_argument("output",type=Path)
-    f=sub.add_parser("finish");f.add_argument("round",type=int);f.add_argument("folder",type=Path)
+    f=sub.add_parser("finish");f.add_argument("round",type=int);f.add_argument("folder",type=Path);f.add_argument("--control",type=Path)
+    c=sub.add_parser("control");c.add_argument("round",type=int);c.add_argument("output",type=Path)
     a=p.parse_args()
     if a.command=="prepare":prepare()
     elif a.command=="active":print("true" if guard() is not None else "false")
     elif a.command=="worker":compute(a.round,a.model,a.cache,a.output)
-    else:finish(a.round,a.folder)
+    elif a.command=="control":compute_control(a.round,a.output)
+    else:finish(a.round,a.folder,a.control)
 if __name__=="__main__":main()
