@@ -417,7 +417,11 @@ def build():
         n=round_number(latest)
         baseline=baselines(latest,rp)
         candidates=[compact(x,by_round.get(n,{}).get(x["id"]) or first_numbers.get(x["id"])) for x in ranked_for_research(latest)]
-        for x in candidates:x["totalScore"]=total_score(x,baseline)
+        from core.renewal_rule_public_v2 import candidate_slots
+        slots=candidate_slots(load(rp/"plan.json",{}) if rp else {})
+        for x in candidates:
+            x["totalScore"]=total_score(x,baseline)
+            x.update(slots.get(x["id"],{}))
         champion=candidates[0] if candidates else None
         comparison={"label":f"ラウンド{public_round(n)}","champion":champion,"researchBest":research_best,
                     "overallBest":overall_best,"validationBest":validation_best,"baseline":baseline,"candidates":candidates,
@@ -506,6 +510,7 @@ def build():
         from core.renewal_envelope import read_envelope
         p=initial["parents"]
         completed_new=[]
+        rule_state=None;rule_metrics={};rule_first=None
         for path in sorted((STORE/"renewal_sessions").glob("*/boundary.json.gz"),key=lambda x:int(x.parent.name)):
             n=int(path.parent.name)
             # Only a canonically completed round may alter the public parent table.
@@ -513,11 +518,28 @@ def build():
             boundary=read_envelope(path)
             if boundary.get("round")!=n:raise ValueError("invalid renewal boundary")
             p=boundary["parents"];completed_new.append(n)
+            if "ruleState" in boundary:
+                rule_state=boundary["ruleState"]
+                rule_metrics[boundary["heat"]]=boundary["parentRules"]
+                if rule_first is None:rule_first=public_round(n)
         active=current if not maintenance_paused and current>=201 and (STORE/"renewal_sessions"/str(current)/"plan.json.gz").exists() else None
         renewal={"researchYears":initial["researchYears"],"parents":{
             role:[{"id":e["id"],"modelId":e["modelId"],"theoryNumber":first_numbers.get(e["id"]) or last_numbers.get(e["id"]) or "旧研究理論",
                    "researchScore":e["researchScore"],"checkScore":e.get("validationScore")} for e in p[role]] for role in ROLES},
             "heatRounds":{r["heat"]:{"round":r["round"],"active":r["active"]} for r in heat_round_rows(completed_new,active)}}
+        if active is not None:
+            active_plan=read_envelope(STORE/"renewal_sessions"/str(active)/"plan.json.gz")
+            if active_plan.get("version")=="renewal-round-v2":
+                from core.renewal_operational_v2 import validate_plan
+                validate_plan(active_plan)
+                if rule_state is not None and active_plan["ruleStateBefore"]!=rule_state:
+                    raise ValueError("public rule state differs from active plan")
+                rule_state=active_plan["ruleStateBefore"]
+        if rule_state is not None:
+            from core.renewal_rule_public_v2 import public_parent_rules
+            if rule_state["nextRound"]!=current:raise ValueError("public rule state round mismatch")
+            renewal.update(ruleMode="shared-v2",ruleModeFirstCompleted=rule_first,
+                           parentRules=public_parent_rules(rule_state,rule_metrics))
     if renewal and active is not None:
         # Only the real, committed renewal session supplies current progress.
         from core.renewal_layout import GROUPS,fingerprint
