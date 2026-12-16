@@ -123,6 +123,7 @@ jobs:
 
           # Expose only compact aggregate research data, not raw caches or future picks.
           python3 scripts/production_replay.py --publish _site
+          python3 -S .github/pages/public_identifiers.py races _site
           node scripts/normalize_debut_races.cjs _site .
           python3 scripts/build_prediction_lists.py _site
           python3 scripts/test_current_ui.py
@@ -135,6 +136,7 @@ jobs:
           python3 -S scripts/build_lab_dashboard.py --output _site/data/logic-lab.json
           PYTHONPATH=scripts python3 -S .github/pages/parent_rule_display.py _site/data/logic-lab.json
           python3 scripts/test_public_rounds.py _site/data/logic-lab.json
+          python3 -S .github/pages/public_identifiers.py dashboard _site
           # Keep HTML and its exact JS/CSS versions in sync across deployments.
           python3 - <<'PY'
           from pathlib import Path

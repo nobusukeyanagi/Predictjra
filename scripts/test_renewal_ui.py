@@ -15,11 +15,11 @@ assert "<h2>研究方針の変更履歴</h2>" in history
 assert 'id="lab-raw-racing"' in operation and 'class="lab-program-flow"' not in operation
 assert "<h3>3. 理論の生成と検証</h3>\n<p>理論とは、" in policy
 assert "既存理論" not in policy and "拡張理論" not in policy
-assert history.index("R0　")<history.index("R1　") and "既存理論" in history and "拡張理論" in history
+assert history.index("L0　")<history.index("第1ラウンド　") and "既存理論" in history and "拡張理論" in history
 assert "<dt>既存理論</dt>" not in history and "<dt>拡張理論</dt>" not in history
-assert "既存理論とした。</p>" in history.split("R1　")[0]
-assert "拡張理論を導入した。" in history.split("R1　")[1].split("R16　")[0]
-assert "R201　5か年・3区分・3ヒート制" in history
+assert "既存理論とした。</p>" in history.split("第1ラウンド　")[0]
+assert "拡張理論を導入した。" in history.split("第1ラウンド　")[1].split("第16ラウンド　")[0]
+assert "第201ラウンド　5か年・3区分・3ヒート制" in history
 assert not re.search(r'<span class="lab-history-effect">期待する効果[　 ]',history)
 effects=re.findall(r'<span class="lab-history-effect">([^<]+)</span>',history)
 assert len(effects)==12 and all(effect.endswith("期待した。") for effect in effects)

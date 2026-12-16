@@ -55,7 +55,7 @@ def enrich(data,store=STORE):
             check=period_research_score(best["yearly"],report["checkYears"])
             if not math.isclose(research,best["score"],abs_tol=1e-9,rel_tol=0) or not math.isclose(research,report["parentRules"]["metrics"][rid]["score"],abs_tol=1e-9,rel_tol=0):
                 raise ValueError("rule representative score mismatch")
-            e.update(label=f"L{n}-{ids.index(rid)+1:02d}",researchScore=research,checkScore=check)
+            e.update(label=f"R{n}-{ids.index(rid)+1:02d}",researchScore=research,checkScore=check)
             print("PARENT RULE",heat,role,e["label"],round(research,4),round(check,4))
 def main():
     path=Path(sys.argv[1]);data=read(path);enrich(data)

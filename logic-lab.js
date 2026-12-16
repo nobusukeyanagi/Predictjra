@@ -300,7 +300,7 @@ function renderParentPools(d){
  const parents=d.renewal?.parents||{},rounds=d.renewal?.heatRounds||{};
  for(const [i,heat] of ['A','B','C'].entries()){
   const r=rounds[heat],active=r?.active===true;
-  const title=node('div',null,'lab-heat-label');title.append(node('strong',heat),node('span',r?.round?'R'+r.round:'―','lab-parent-scores'));
+  const title=node('div',null,'lab-heat-label');title.append(node('strong',heat),node('span',r?.round?String(r.round):'―','lab-parent-scores'));
   const cells=[{content:title,c:'lab-parent-category'}];
   for(const role of ['score','stability','expansion']){
    const e=parents[role]?.[i];
@@ -316,11 +316,10 @@ function renderParentRules(d){
  if(!ruleState)return;
  for(const heat of ['A','B','C']){
   const r=d.renewal?.heatRounds?.[heat],h=ruleState[heat];
-  const title=node('div',null,'lab-heat-label');title.append(node('strong',heat),node('span',r?.round?'R'+r.round:'―','lab-parent-scores'));
+  const title=node('div',null,'lab-heat-label');title.append(node('strong',heat),node('span',r?.round?String(r.round):'―','lab-parent-scores'));
   const cells=[{content:title,c:'lab-parent-category'}];
   for(const role of ['score','stability','expansion']){
    const e=h?.[role],label=node('strong',e?.label||'―');
-   if(e?.initial)label.title='移行時の初期親ルール（正式番号・判定評価は当該ヒートの研究完了後）';
    cells.push({content:label},scoreText(e?.researchScore),scoreText(e?.checkScore));
   }
   row(body,cells,r?.active===true?'lab-heat-active':null);
@@ -491,7 +490,7 @@ function renderPolicy(d){
  $('lab-policy-model-originality').textContent=v2?'モデル構造差20%、予想差80%とする。モデル構造差は使用データ30%、評価方法30%、係数20%、学習範囲10%、学習設定10%とする。予想差は共通12ルールと研究期間の全レースを比較し、本命50%、対抗25%、相手の集合差25%とする。他の8親モデルとの最小の差を独自率（0～1）とし、研究評価×（1＋独自率）÷2を重視する。':oldModelOriginality;
  $('lab-policy-research-program').textContent=v2?'9モデルと共通12ルールによる108理論を検証する。他ヒートの比較用6モデルも含めて並列処理し、学習・検証結果を再利用する。親モデル・親ルールの更新と採用判定を行い、確定保存後は01・03の必要な処理と次回研究を独立して進める。定時起動は停止時の復旧用とする。':oldResearchProgram;
  $('lab-policy-history-v2').hidden=!Number.isInteger(start);
- $('lab-policy-history-v2-title').textContent=Number.isInteger(start)?'R'+start+'　共通12ルール・親ルール制へ移行':'';
+ $('lab-policy-history-v2-title').textContent=Number.isInteger(start)?'第'+start+'ラウンド　共通12ルール・親ルール制へ移行':'';
  const activeYears=d.renewal?.researchYears||[2020,2021,2022,2023,2024];
  const policy=$('lab-policy-research-years');if(policy)policy.textContent='研究期間｜'+Math.min(...activeYears)+'～'+(validationStart(d)-1)+'年';
 }
