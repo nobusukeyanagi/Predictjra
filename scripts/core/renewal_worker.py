@@ -21,8 +21,9 @@ from .renewal_review import verify_inputs
 VERSION="renewal-worker-v1"
 MAX_RAW=64*1024*1024
 
-def predict_rules(model,rules,day,race,entry,hs=None,capture=None):
-    """Only score vectors and prediction-time metadata enter selection."""
+def prepare_prediction(model,day,race,entry,hs=None):
+    """Prepare one immutable prediction-time context for repeated rules."""
+
     import continuous_lab as lab
     import raw_racing_research as raw
     from settlement_rules import main_horse
@@ -39,17 +40,48 @@ def predict_rules(model,rules,day,race,entry,hs=None,capture=None):
     else:
         scored=selection_scores(model,entry["scores"])
         names,w,p,m=selection_inputs(scored)
+    original=(race.get("modelMeta") or {}).get("labProduction",{}).get("originalPrediction") or race["prediction"]
+    return {"day":day,"race":race,"entry":entry,"hs":hs,"expanded":expanded,
+            "scored":scored,"names":names,"w":w,"p":p,"m":m,"original":original,"danger":danger,"n":n}
+
+def predict_rules(model,rules,day,race,entry,hs=None,capture=None):
+    """Only score vectors and prediction-time metadata enter selection."""
+    return predict_prepared(prepare_prediction(model,day,race,entry,hs),rules,capture=capture)
+
+def predict_prepared(context,rules,capture=None):
+    import continuous_lab as lab
+    import raw_racing_research as raw
+    from settlement_rules import main_horse
+    day,race,entry,hs,expanded,scored,names,w,p,m,original,danger,n=(
+        context[k] for k in ("day","race","entry","hs","expanded","scored","names","w","p","m","original","danger","n"))
     if capture is not None:
         capture([str(race["raceId"]),[int(x) for x in names],*[list(map(float,v)) for v in (w,p,m)],min(n-2,len(names)-2)])
-    original=(race.get("modelMeta") or {}).get("labProduction",{}).get("originalPrediction") or race["prediction"]
     portable=[(i,r) for i,r in enumerate(rules) if "kind" not in r]
     output=[None]*len(rules)
     if portable:
         picks=evaluate_portable(names,w,p,m,min(n-2,len(names)-2),[r for _,r in portable])
         for (i,_),pick in zip(portable,picks,strict=True):output[i]=pick
+    # V2 rules are explicitly versioned: old unwrapped rules keep the old
+    # native dispatch and historical identities.
+    from .renewal_shared_v2 import evaluate_shared
+    from .renewal_legacy_rules import KIND, predict as predict_legacy, proxy_selection_rows
+    shared=[(i,r) for i,r in enumerate(rules) if r.get("kind")=="shared-v2"]
+    if shared:
+        picks=evaluate_shared(names,w,p,m,min(n-2,len(names)-2),[r for _,r in shared])
+        for (i,_),pick in zip(shared,picks,strict=True):output[i]=pick
     joint={}
+    if expanded and any(r.get("kind")==KIND and r["legacy"]["kind"]=="selection" for r in rules):
+        # Reuse proxy features for repeated evaluations of this race, not
+        # across models or races. The returned prediction is unchanged.
+        if "proxyScored" not in context:
+            context["proxyScored"]=proxy_selection_rows(day,race,names,w,p,m)
+        scored=context["proxyScored"]
     for i,r in enumerate(rules):
-        if r.get("kind")=="selection" and not expanded:
+        if r.get("kind")=="shared-v2":continue
+        if r.get("kind")==KIND:
+            output[i]=predict_legacy(r,expanded=expanded,entry=entry,day=day,race=race,hs=hs,scored=scored,
+                names=names,w=w,p=p,m=m,original=original,danger=danger,n=n,joint_cache=joint)
+        elif r.get("kind")=="selection" and not expanded:
             output[i]=lab.choose(scored,danger,n,r["spec"],joint_cache=joint)
         elif r.get("kind")=="index-policy" and expanded:
             # Keep old rule behavior at cold start; portable rules instead
@@ -83,7 +115,7 @@ def save_result(path,key,p):
     if len(raw)>MAX_RAW:raise ValueError("oversized theory evidence")
     atomic_write_bytes(path,gzip.compress(raw,compresslevel=3,mtime=0))
 
-def evaluate_model(model,theories,*,source_commit,raw_commit,years,root,cache,review=False):
+def evaluate_model(model,theories,*,source_commit,raw_commit,years,root,cache,review=False,score_capture=None):
     import continuous_lab as lab
     import logic_lab as old
     import raw_racing_research as raw
@@ -96,7 +128,7 @@ def evaluate_model(model,theories,*,source_commit,raw_commit,years,root,cache,re
     years=tuple(years)
     if years!=tuple(sorted(set(years))) or tuple(y for y in years if y<2025)!=RESEARCH_YEARS:
         raise ValueError("fixed chronological five-year research required")
-    if len({t["id"] for t in theories})!=len(theories) or not theories:raise ValueError("duplicate or empty theory list")
+    if len({t["id"] for t in theories})!=len(theories) or (not theories and score_capture is None):raise ValueError("duplicate or empty theory list")
     if any(t["id"]!=theory_id(model,t["policy"]) for t in theories):raise ValueError("wrong theory identity")
     days={str(y):lab.read_year(source_commit,y) for y in years}
     expanded=structure(model)["family"]=="expanded"
@@ -128,7 +160,7 @@ def evaluate_model(model,theories,*,source_commit,raw_commit,years,root,cache,re
         except (OSError,EOFError,ValueError,TypeError,KeyError):
             review_inputs={str(y):[] for y in RESEARCH_YEARS};capture_review=True
     print("RENEWAL CACHE",len(results),"hits",len(pending),"misses",flush=True)
-    if pending or capture_review:
+    if pending or capture_review or score_capture is not None:
         policies=[t["policy"] for t,_,_ in pending]
         for t,_,_ in pending:
             results[t["id"]]={"id":t["id"],"snapshot":snapshot,"coverage":coverage,
@@ -137,6 +169,7 @@ def evaluate_model(model,theories,*,source_commit,raw_commit,years,root,cache,re
             if (day,r["raceId"])!=(entry["date"],entry["id"]):raise ValueError("score/race identity mismatch")
             legacy.validate_result_payload(r["result"],r["raceId"])
             capture=review_inputs[day[:4]].append if capture_review and day[:4] in review_inputs else None
+            if score_capture is not None:score_capture(day,r,entry,hs)
             if not pending and capture is None:return
             picks=predict_rules(model,policies,day,r,entry,hs,capture=capture)
             for (t,_,_),pick in zip(pending,picks,strict=True):

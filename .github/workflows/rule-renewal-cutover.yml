@@ -1,0 +1,123 @@
+name: 新研究方式・R267移行準備
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/rule-renewal-cutover.yml','scripts/renewal_rule_cutover.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rule-renewal-cutover
+  cancel-in-progress: false
+env:
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: |
+          python scripts/test_renewal_rule_v2.py
+          python scripts/test_renewal_rule_compat.py
+          python scripts/test_renewal_session.py
+          python scripts/test_renewal_operational.py
+          python scripts/test_renewal_ui.py
+          python -S scripts/build_lab_dashboard.py --output "$RUNNER_TEMP/legacy-dashboard.json"
+          PYTHONPATH=scripts python -c 'from renewal_rule_cutover import hold; hold()'
+  seed-workers:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 15
+      matrix:
+        heat: [A,B,C]
+        slot: [0,1,2,3,4,5,6,7,8]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -u scripts/renewal_rule_cutover.py worker --heat "${{ matrix.heat }}" --slot "${{ matrix.slot }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cutover-${{ matrix.heat }}-${{ matrix.slot }}
+          path: cutover-output/
+          compression-level: 0
+          if-no-files-found: error
+  activate:
+    needs: seed-workers
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: cutover-*
+          path: cutover-input
+          merge-multiple: true
+      - run: python -u scripts/renewal_rule_cutover.py finish
+      - uses: actions/upload-artifact@v7
+        with:
+          name: verified-cutover-seed
+          path: cutover-output/
+          if-no-files-found: error
+      - name: Verify paused production and publish only seed and readiness
+        run: |
+          set -euo pipefail
+          BASE="$GITHUB_SHA"
+          SEED=data/history_cache/continuous_lab/renewal_rule_v2_seed.json.gz
+          STATE=data/history_cache/continuous_lab/state.json
+          CFG=scripts/research_maintenance.json
+          for attempt in 1 2 3; do
+            git fetch --no-tags origin main
+            git diff --quiet "$BASE" origin/main -- scripts logic-lab.html logic-lab.js logic-lab.css requirements.txt "$STATE" data/history_cache/continuous_lab/rounds/264 data/history_cache/continuous_lab/rounds/265 data/history_cache/continuous_lab/rounds/266 data/history_cache/continuous_lab/renewal_sessions/264 data/history_cache/continuous_lab/renewal_sessions/265 data/history_cache/continuous_lab/renewal_sessions/266 data/history_cache/continuous_lab/promotion/production.json
+            git checkout --detach origin/main
+            cp cutover-output/seed.json.gz cutover-input/seed.json.gz
+            python scripts/renewal_rule_cutover.py activate
+            python -S scripts/build_lab_dashboard.py --output "$RUNNER_TEMP/v2-dashboard.json"
+            python - "$RUNNER_TEMP/v2-dashboard.json" <<'PY'
+          import json,sys
+          d=json.load(open(sys.argv[1]))
+          assert d["round"]==267 and d["maintenance"]["paused"] and d["renewal"]["ruleMode"]=="shared-v2"
+          assert d["renewal"]["ruleModeFirstCompleted"] is None
+          assert all(d["renewal"]["parentRules"][h][r]["metric"] is not None for h in "ABC" for r in ("score","stability","expansion"))
+          PY
+            git add "$SEED" "$CFG"
+            test "$(git diff --cached --name-only | sort)" = "$(printf '%s\n' "$SEED" "$CFG" | sort)"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Activate verified R267 rule seed; retain hold after R266"
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
+      - name: Publish new research policy while paused
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: python scripts/request_pages.py

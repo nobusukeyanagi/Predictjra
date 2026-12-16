@@ -31,15 +31,13 @@ def theory_id(model,rule):
     return fingerprint({"model":model_id(model),"rule":effective_rule(rule)})
 
 def effective_rule(rule):
-    if rule.get("kind")=="selection":
-        spec=deepcopy(rule["spec"])
-        spec.pop("family",None)
-        if spec.get("pairMode")=="independent" and spec.get("structure")!="portfolio":
-            for k in ("jointPower","marketPower"):spec.pop(k,None)
-        if spec.get("edgePower")==0:spec.pop("context",None)
-        if spec.get("structure")!="portfolio":spec.pop("portfolioMix",None)
-        return {"kind":"selection","spec":spec}
-    return rule
+    if rule.get("kind") in ("shared-v2","shared-legacy-v2"):
+        from .renewal_rule_policy import canonical_rule
+        from .renewal_legacy_rules import KIND,effective
+        r=canonical_rule(rule)
+        return effective(r) if r.get("kind")==KIND else r
+    from .renewal_legacy_rules import effective_native
+    return effective_native(rule)
 
 def initial_rule(parent):
     if "bestRule" in parent:return deepcopy(parent["bestRule"])
@@ -138,7 +136,7 @@ def new_rule(rng):
             "winCap":rng.choice((None,12.,20.,40.,60.)),
             "triCap":rng.choice((None,1000.,2000.,4000.,6000.))}
 
-def generate(round_no,parents,*,updated=INITIAL_UPDATED_RULES,seen_models=(),seen_theories=(),retired=None):
+def generate(round_no,parents,*,updated=INITIAL_UPDATED_RULES,seen_models=(),seen_theories=(),retired=None,models_only=False):
     shared=common_rules(updated)
     shared_keys={fingerprint(effective_rule(r)) for r in shared}
     occupied={model_id(e) for rows in parents.values() for e in rows}
@@ -210,6 +208,22 @@ def generate(round_no,parents,*,updated=INITIAL_UPDATED_RULES,seen_models=(),see
             x=unique(candidate)
             if x is not None:return x
         raise ValueError("bounded exploration exhausted; retain prior state")
+    if models_only:
+        from .renewal_layout import GROUPS
+        if set(parents)!=set(ROLES) or any(len(parents[r])!=3 for r in ROLES) or len(occupied)!=9:
+            raise ValueError("nine distinct parent models required")
+        slot=(round_no-201)%3
+        models=[]
+        for group_index,group in enumerate(GROUPS):
+            for role_index,role in enumerate(ROLES):
+                parent=parents[role][slot] if group!="explore" else None
+                seed=round_no*100003+group_index*1009+role_index*31
+                m=maintain(parent) if group=="maintain" else improve(parent,seed) if group=="improve" else explore(role,seed)
+                models.append({"group":group,"role":role,"parentSlot":slot if parent is not None else None,
+                    "parentId":parent["id"] if parent is not None else None,"model":m,"modelIdentity":model_id(m)})
+        if len({m["modelIdentity"] for m in models})!=9:
+            raise ValueError("duplicate model")
+        return models
     def specific(m,role,group,seed):
         rng=random.Random(seed+391)
         base=initial_rule(m)

@@ -161,3 +161,10 @@
 .lab-parent-renewal .lab-heat-active td{background:#fff3c4}
 .lab-cycle-categories.lab-cycle-renewal{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:640px){.lab-cycle-categories.lab-cycle-renewal{grid-template-columns:repeat(3,minmax(0,1fr))}.lab-cycle-renewal .lab-policy-block{padding-inline:4px}}
+
+/* V2 rule parents use the same table typography and active-heat highlight. */
+.lab-scroll .lab-rule-table{min-width:0;table-layout:fixed}
+.lab-rule-table col{width:calc(100% / 7)}
+.lab-rule-table td .lab-rule-id{font-weight:400;overflow-wrap:anywhere}
+.lab-rule-table td:nth-child(2n+3){font-variant-numeric:tabular-nums;font-weight:700}
+@media(max-width:640px){.lab-rule-table .lab-heat-label{flex-wrap:wrap;gap:0 .3em}}

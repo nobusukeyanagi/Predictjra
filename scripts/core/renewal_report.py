@@ -46,13 +46,17 @@ def prepare_records(plan,boundary,incumbent,baseline,proof):
     if set(fps)!=set(counts) or any(f["races"]!=counts[y] or not re.fullmatch(r"[a-f0-9]{64}",f["sha256"]) for y,f in fps.items()):
         raise ValueError("incomplete independent prediction evidence")
     specs={};categories={};models={}
-    for m in plan["layout"]["models"]:
+    ordered=[(m,t) for m in plan["layout"]["models"] for t in m["theories"]]
+    if plan.get("version")=="renewal-round-v2":
+        from .renewal_operational_v2 import check_handoff
+        check_handoff(plan,boundary)
+        ordered.sort(key=lambda mt:mt[1]["number"])
+    for m,t in ordered:
         model={k:deepcopy(m["model"][k]) for k in ("structure","spec")}
-        for t in m["theories"]:
-            tid=t["id"]
-            if tid!=theory_id(model,t["policy"]) or tid in specs:raise ValueError("invalid theory id")
-            specs[tid]={"family":"renewal","model":model,"rule":deepcopy(t["policy"])}
-            categories[tid]=m["group"];models[tid]=m["modelIdentity"]
+        tid=t["id"]
+        if tid!=theory_id(model,t["policy"]) or tid in specs:raise ValueError("invalid theory id")
+        specs[tid]={"family":"renewal","model":model,"rule":deepcopy(t["policy"])}
+        categories[tid]=m["group"];models[tid]=m["modelIdentity"]
     if len(specs)!=108 or any(list(categories.values()).count(g)!=36 for g in GROUPS):
         raise ValueError("incorrect renewal quotas")
     ranked=[]
@@ -82,4 +86,9 @@ def prepare_records(plan,boundary,incumbent,baseline,proof):
     report={**common,"candidateCount":108,"ranked":ranked,"champion":ranked[0],"baseline":{"yearly":deepcopy(baseline),"development":aggregate(baseline,dev),"check":aggregate(baseline,check)},
             "controls":{ref["id"]:ref},"productionPromoted":False,"renewalBoundaryDigest":fingerprint(boundary),
             "renewalAdoption":deepcopy(boundary["adoption"])}
+    if plan.get("version")=="renewal-round-v2":
+        public_plan["ruleMode"]="shared-v2"
+        report["ruleMode"]="shared-v2"
+        public_plan["ruleBank"]=deepcopy(plan["layout"]["ruleBank"])
+        report["parentRules"]=deepcopy(boundary["parentRules"])
     return public_plan,report

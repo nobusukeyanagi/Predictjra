@@ -46,6 +46,9 @@ def make_plan(round_no,parents,*,source_commit,raw_commit,years,runtime,updated=
     return p
 
 def validate_plan(plan):
+    if plan.get("version")=="renewal-round-v2":
+        from .renewal_operational_v2 import validate_plan as validate_v2
+        return validate_v2(plan)
     if plan["version"]!=VERSION or fingerprint({k:v for k,v in plan.items() if k!="identity"})!=plan["identity"]:
         raise ValueError("plan checksum mismatch")
     if len(plan["layout"]["models"])!=9 or plan["layout"]["theoryCount"]!=108:
@@ -63,6 +66,9 @@ def worker(plan,mid,root,cache):
     return {"planIdentity":plan["identity"],"result":payload}
 
 def merge(plan,envelopes,incumbent):
+    if plan.get("version")=="renewal-round-v2":
+        from .renewal_operational_v2 import merge as merge_v2
+        return merge_v2(plan,envelopes,incumbent)
     # Reuse the tested vectorized pair distance from initial selection.
     from select_renewal_parents import encode,rule_difference,structural
     validate_plan(plan)

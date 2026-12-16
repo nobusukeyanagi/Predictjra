@@ -37,7 +37,13 @@ function theoryDescription(c){
  const s=c?.spec||{};
  const category=RESEARCH_CATEGORY_LABELS[c?.category]||'';
  if(s.family==='renewal'){
-  const model=s.model||{},rule=s.rule||{},base=theoryDescription({spec:model.spec||{}}),features=[];
+  const model=s.model||{},rawRule=s.rule||{},rule=rawRule.kind==='shared-legacy-v2'?rawRule.legacy||{}:rawRule,base=theoryDescription({spec:model.spec||{}}),features=[];
+  if(c.ruleGroup){const groups={maintain:'継承',improve:'進化',deepen:'深化',explore:'探索'};features.push('ルール '+(groups[c.ruleGroup]||c.ruleGroup));}
+  if(rule.kind==='shared-v2'){
+   const formulas={'expected-return':'期待回収率',probability:'確率',edge:'期待値'};
+   const selections={joint:'組合せ優先','win-first':'本命優先','top3-first':'3着以内率優先'};
+   features.push((formulas[rule.formula]||'共通評価')+'・'+(selections[rule.selection]||'選定'));
+  }
   if(Number.isFinite(rule.winWeight)){features.push('単勝・三連単の期待回収率 '+Math.round(rule.winWeight*100)+':'+Math.round((1-rule.winWeight)*100));if(rule.winCap!=null||rule.triCap!=null)features.push('推定払戻上限あり');}
   else features.push(...theoryDescription({spec:rule.kind==='selection'?rule.spec:{...(model.spec||{}),policy:rule.policy}}).features);
   if(model.structure?.blend)features.push('複合モデル');
@@ -86,7 +92,7 @@ function theoryCell(c){
  details.append(node('summary','詳細'));
  if(features.length)details.append(node('div',features.join('・'),'lab-theory-features'));
  const s=c.spec||{};
- const labels={model:'モデル',rule:'ルール',spec:'設定',kind:'ルール種別',blend:'複合評価',weight:'比重',winWeight:'単勝評価比重',winCap:'単勝推定払戻上限',triCap:'三連単推定払戻上限',family:'モデル種別',main:'本命選定',winPower:'勝率係数',placePower:'3着以内率係数',edgePower:'期待値係数',directPower:'収益予測係数',minWinRatio:'本命候補の最低勝率比',jointPower:'組合せ確率係数',marketPower:'市場確率係数',second:'対抗市場補正',other:'相手市場補正',delta:'選定頭数増減',danger:'危険馬除外',context:'条件別補正',pairMode:'評価方式',config:'モデル設定',policy:'選馬設定',grammar:'評価式',source:'情報源',edge:'期待値補正',place:'3着以内率の市場補正',window:'学習データ上限',refit:'再学習間隔',leaves:'最大葉数',iterations:'学習反復数',regularization:'正則化',algorithm:'学習方式',structure:'評価構造',portfolioMix:'組合せ評価比重',featureMode:'特徴量構成',raceClassMode:'競走クラスの活用',index:'指数算出設定'};
+ const labels={model:'モデル',rule:'ルール',legacy:'互換ルール',formula:'評価式',selection:'選定方法',combination:'組合せ方法',jointBlend:'組合せ比重',spec:'設定',kind:'ルール種別',blend:'複合評価',weight:'比重',winWeight:'単勝評価比重',winCap:'単勝推定払戻上限',triCap:'三連単推定払戻上限',family:'モデル種別',main:'本命選定',winPower:'勝率係数',placePower:'3着以内率係数',edgePower:'期待値係数',directPower:'収益予測係数',minWinRatio:'本命候補の最低勝率比',jointPower:'組合せ確率係数',marketPower:'市場確率係数',second:'対抗市場補正',other:'相手市場補正',delta:'選定頭数増減',danger:'危険馬除外',context:'条件別補正',pairMode:'評価方式',config:'モデル設定',policy:'選馬設定',grammar:'評価式',source:'情報源',edge:'期待値補正',place:'3着以内率の市場補正',window:'学習データ上限',refit:'再学習間隔',leaves:'最大葉数',iterations:'学習反復数',regularization:'正則化',algorithm:'学習方式',structure:'評価構造',portfolioMix:'組合せ評価比重',featureMode:'特徴量構成',raceClassMode:'競走クラスの活用',index:'指数算出設定'};
  function addEntries(obj,depth=0){
   for(const [key,value] of Object.entries(obj)){
    const label=labels[key]||key;
@@ -303,6 +309,23 @@ function renderParentPools(d){
   row(body,cells,active?'lab-heat-active':null);
  }
 }
+function renderParentRules(d){
+ const section=$('lab-parent-rule-section'),body=$('lab-parent-rules');
+ const ruleState=d.renewal?.parentRules;
+ section.hidden=!ruleState;body.replaceChildren();
+ if(!ruleState)return;
+ for(const heat of ['A','B','C']){
+  const r=d.renewal?.heatRounds?.[heat],h=ruleState[heat];
+  const title=node('div',null,'lab-heat-label');title.append(node('strong',heat),node('span',r?.round?'R'+r.round:'―','lab-parent-scores'));
+  const cells=[{content:title,c:'lab-parent-category'}];
+  for(const role of ['score','stability','expansion']){
+   const e=h?.[role],label=node('span',e?.label||'―','lab-rule-id');
+   if(e?.id)label.title=e.id;
+   cells.push({content:label},scoreText(e?.metric));
+  }
+  row(body,cells,r?.active===true?'lab-heat-active':null);
+ }
+}
 const HISTORY_MODES=['latest','all','A','B','C'];
 function historyHeat(round){return Number.isInteger(round)&&round>=201?['A','B','C'][(round-201)%3]:null;}
 function historySelection(history=data?.history||[],mode=HISTORY_MODES[historyMode]){
@@ -454,7 +477,20 @@ function renderProgress(d){
  replace('lab-kpis',kpi('状態',progressStatus),kpi('当回ラウンド',fmt(d.round)),kpi('累計研究理論数',fmt(d.candidateEvaluations)),kpi('採用研究理論数',fmt(new Set((d.production?.events||[]).filter(e=>e.event==='promote').map(e=>e.id)).size)));
  paintResearchState(d);
 }
+const oldModelOriginality=$('lab-policy-model-originality').textContent;
+const oldResearchProgram=$('lab-policy-research-program').textContent;
 function renderPolicy(d){
+ const v2=d.renewal?.ruleMode==='shared-v2',start=d.renewal?.ruleModeFirstCompleted;
+ $('lab-policy-rules-v1').hidden=v2;
+ $('lab-policy-rules-v2').hidden=!v2;
+ $('lab-policy-parent-rules-v2').hidden=!v2;
+ $('lab-policy-parent-update').textContent=v2?'当回ヒートの親モデル・親ルールを更新':'当回ヒートの親モデルを更新';
+ const detail=$('lab-policy-parent-update-detail');
+ detail.replaceChildren(document.createTextNode('高評価・安定性・独自性の3枠'),node('br'),document.createTextNode(v2?'モデル・ルールを独立して選定':'共通ルールの有効性を検証'));
+ $('lab-policy-model-originality').textContent=v2?'モデル構造差20%、予想差80%とする。モデル構造差は使用データ30%、評価方法30%、係数20%、学習範囲10%、学習設定10%とする。予想差は共通12ルールと研究期間の全レースを比較し、本命50%、対抗25%、相手の集合差25%とする。他の8親モデルとの最小の差を独自率（0～1）とし、研究評価×（1＋独自率）÷2を重視する。':oldModelOriginality;
+ $('lab-policy-research-program').textContent=v2?'9モデルと共通12ルールによる108理論を検証する。他ヒートの比較用6モデルも含めて並列処理し、学習・検証結果を再利用する。親モデル・親ルールの更新と採用判定を行い、確定保存後は01・03の必要な処理と次回研究を独立して進める。定時起動は停止時の復旧用とする。':oldResearchProgram;
+ $('lab-policy-history-v2').hidden=!Number.isInteger(start);
+ $('lab-policy-history-v2-title').textContent=Number.isInteger(start)?'R'+start+'　共通12ルール・親ルール制へ移行':'';
  const activeYears=d.renewal?.researchYears||[2020,2021,2022,2023,2024];
  const policy=$('lab-policy-research-years');if(policy)policy.textContent='研究期間｜'+Math.min(...activeYears)+'～'+(validationStart(d)-1)+'年';
 }
@@ -510,7 +546,7 @@ function render(d){
   renderHistory();
  });
  updateSection('adoption',[d.shadow,d.comparison?.champion?.id,d.comparison?.candidates,d.comparison?.validationYears,d.comparison?.baseline,d.production?.events],()=>renderAdoption(d));
- updateSection('parents',d.renewal,()=>renderParentPools(d));
+ updateSection('parents',d.renewal,()=>{renderParentPools(d);renderParentRules(d);});
  updateSection('raw',[d.rawRacing,d.periods?.priorHistory,d.publishedAt],()=>renderRawRacing(d));
  refreshActionsState();
 }
