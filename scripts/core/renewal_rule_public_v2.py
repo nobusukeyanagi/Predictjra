@@ -7,7 +7,7 @@ def public_parent_rules(state,metrics_by_heat=None):
     validate_state(state)
     metrics_by_heat=metrics_by_heat or {}
     output={}
-    for heat in HEATS:
+    for heat in state['heats']:
         row=state["heats"][heat]
         selection=metrics_by_heat.get(heat) or {}
         # Metrics are from the same completed heat snapshot only.

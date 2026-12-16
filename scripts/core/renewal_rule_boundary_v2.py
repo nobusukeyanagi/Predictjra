@@ -5,7 +5,7 @@ from copy import deepcopy
 from functools import lru_cache
 import math
 from .renewal_generation import model_id,theory_id,initial_rule
-from .renewal_layout import ROLES,RESEARCH_YEARS,heat_for_round,fingerprint,update_heat_parents
+from .renewal_layout import ROLES,RESEARCH_YEARS,heat_for_round,fingerprint,update_heat_parents,parent_slot_count,active_slot
 from .renewal_rule_policy import model_originality
 from .renewal_rule_round_v2 import summarize,build_layout,theories
 from .renewal_boundary import validate_record,evaluate_record
@@ -14,8 +14,8 @@ from select_renewal_parents import encode,rule_difference,structural
 VERSION="renewal-boundary-v2"
 
 def make_tasks(layout,parents):
-    if set(parents)!=set(ROLES) or any(len(parents[r])!=3 for r in ROLES):
-        raise ValueError("nine parent slots required")
+    count=parent_slot_count(parents)
+    if layout["heat"]!=heat_for_round(layout["round"],count==1):raise ValueError("parent/layout lineage mismatch")
     tasks={}
     rules=[r["rule"] for r in layout["ruleBank"]]
     for m in layout["models"]:
@@ -34,11 +34,11 @@ def make_tasks(layout,parents):
             if tid not in {t["id"] for t in task["theories"]}:
                 task["theories"].append({"id":tid,"policy":deepcopy(rule)})
             refs[mid]={"id":p["id"],"theory":tid}
-    slot=(layout["round"]-201)%3
+    slot=active_slot(layout["round"],parents)
     if {model_id(parents[r][slot]) for r in ROLES}!={m["modelIdentity"] for m in layout["models"][:3]}:
         raise ValueError("retained parent slots mismatch")
-    if len(tasks)!=15 or sum(t["candidate"] for t in tasks.values())!=9:
-        raise ValueError("nine candidates and six controls required")
+    if len(tasks)!=9+3*(count-1) or sum(t["candidate"] for t in tasks.values())!=9:
+        raise ValueError("invalid candidate/control model count")
     return tasks,refs
 
 def validate_inputs(plan,workers,control):
@@ -80,7 +80,8 @@ def validate_inputs(plan,workers,control):
 
 def finalize(plan,workers,control):
     layout=plan["layout"]
-    rebuilt=build_layout(layout["round"],[{k:v for k,v in m.items() if k!="theories"} for m in layout["models"]],layout["ruleBank"])
+    count=parent_slot_count(plan["parents"])
+    rebuilt=build_layout(layout["round"],[{k:v for k,v in m.items() if k!="theories"} for m in layout["models"]],layout["ruleBank"],single=count==1)
     if rebuilt!=layout:raise ValueError("layout changed")
     tasks,refs=make_tasks(layout,plan["parents"])
     if tasks!=plan["tasks"] or refs!=plan["parentRefs"]:raise ValueError("task layout changed")
@@ -127,11 +128,11 @@ def finalize(plan,workers,control):
         pairs[a+":"+b]={"structure":st,"classes":parts,"rules":distances,"prediction":pred,"distance":value}
         return value
     new=update_heat_parents(layout["round"],fresh,entries,model_id,lambda e:e["stability"],lambda a,b:pair(*sorted((model_id(a),model_id(b)))))
-    active=(layout["round"]-201)%3
+    active=active_slot(layout["round"],plan["parents"])
     retired=deepcopy(plan["retired"])
-    heat=heat_for_round(layout["round"])
+    heat=heat_for_round(layout["round"],count==1)
     for role in ROLES:
-        for i in range(3):
+        for i in range(count):
             if i!=active:
                 if model_id(new[role][i])!=model_id(plan["parents"][role][i]):raise ValueError("other heat parent changed")
                 # Preserve inactive parent records exactly.

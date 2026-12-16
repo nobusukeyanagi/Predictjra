@@ -30,13 +30,17 @@ def rule_snapshot(round_no, selection, bank):
             "previousBank":deepcopy(bank)}
 
 def validate_state(state):
-    if state["version"] != VERSION or set(state["heats"]) != set(HEATS):
+    keys=set(state["heats"])
+    if state["version"] != VERSION or keys not in (set(HEATS),{"A"}):
         raise ValueError("invalid rule state")
+    single=keys=={"A"}
     n = state["nextRound"]
     for heat, item in state["heats"].items():
         prev = item["round"]
-        if heat_for_round(prev) != heat or not n-3 <= prev < n:
+        if heat_for_round(prev,single) != heat or not n-3 <= prev < n:
             raise ValueError("stale heat state")
+        if single and prev!=n-1 and not (n==281 and prev==279):
+            raise ValueError("single-lineage rule state is not consecutive")
         if rule_snapshot(prev,{"parents":item["parentRules"],"parentIds":item["parentIds"]},
                          item["previousBank"]) != item:
             raise ValueError("invalid heat snapshot")
@@ -49,14 +53,15 @@ def inputs(state, round_no):
     validate_state(state)
     if state["nextRound"] != round_no:
         raise ValueError("wrong round")
-    row = state["heats"][heat_for_round(round_no)]
+    row = state["heats"][heat_for_round(round_no,set(state["heats"])=={"A"})]
     return {"parents":deepcopy(row["parentRules"]),"previous":[deepcopy(r["rule"]) for r in row["previousBank"]]}
 
 def advance(state, plan, result, *, allow_qualified=False):
     validate_state(state)
     layout = plan["layout"]
     n = layout["round"]
-    heat = heat_for_round(n)
+    single=set(state["heats"])=={"A"}
+    heat = heat_for_round(n,single)
     if n != state["nextRound"] or layout["heat"] != heat or result["round"] != n or result["heat"] != heat:
         raise ValueError("round mismatch")
     prior = state["heats"][heat]
@@ -65,7 +70,7 @@ def advance(state, plan, result, *, allow_qualified=False):
     if any(rule_id(plan["seedParents"]["parents"][r]) != prior["parentIds"][r] for r in ROLES):
         raise ValueError("wrong seed parent rules")
     from .renewal_rule_round_v2 import build_layout
-    rebuilt = build_layout(n,[{k:v for k,v in m.items() if k!="theories"} for m in layout["models"]],layout["ruleBank"])
+    rebuilt = build_layout(n,[{k:v for k,v in m.items() if k!="theories"} for m in layout["models"]],layout["ruleBank"],single=single)
     if rebuilt != layout or result["planDigest"] != fingerprint(plan):
         raise ValueError("plan mismatch")
     retained = layout["ruleBank"][:3]

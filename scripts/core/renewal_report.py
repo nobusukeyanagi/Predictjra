@@ -91,4 +91,6 @@ def prepare_records(plan,boundary,incumbent,baseline,proof):
         report["ruleMode"]="shared-v2"
         public_plan["ruleBank"]=deepcopy(plan["layout"]["ruleBank"])
         report["parentRules"]=deepcopy(boundary["parentRules"])
+        if len(plan["parents"]["score"])==1:
+            public_plan["singleLineage"]=report["singleLineage"]=True
     return public_plan,report

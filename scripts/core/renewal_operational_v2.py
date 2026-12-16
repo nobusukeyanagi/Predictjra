@@ -1,6 +1,6 @@
 """Versioned v2 operational plan adapter. No production I/O or activation."""
 from copy import deepcopy
-from .renewal_layout import fingerprint, ROLES, RESEARCH_YEARS, heat_for_round
+from .renewal_layout import fingerprint, ROLES, RESEARCH_YEARS, heat_for_round,parent_slot_count
 from .renewal_rule_state_v2 import inputs, validate_state, advance
 from .renewal_rule_round_v2 import model_slots, actual_bank, build_layout
 from .renewal_rule_boundary_v2 import make_tasks, finalize
@@ -20,7 +20,10 @@ def validate_plan(p):
     if p["version"]!=VERSION or p["identity"]!=fingerprint({k:v for k,v in p.items() if k!="identity"}):
         raise ValueError("v2 plan checksum mismatch")
     n=p["round"];layout=p["layout"]
-    if n!=layout["round"] or heat_for_round(n)!=layout["heat"] or p["reviewPortable"] is not False:
+    single=parent_slot_count(p["parents"])==1
+    if single!=(set(p["ruleStateBefore"]["heats"])=={"A"}) or set(p["retired"])!=({"A"} if single else {"A","B","C"}):
+        raise ValueError("inconsistent parent and rule lineage")
+    if n!=layout["round"] or heat_for_round(n,single)!=layout["heat"] or p["reviewPortable"] is not False:
         raise ValueError("v2 plan layout mismatch")
     if p["sourceCommit"]!=p["source"] or p["rawCommit"]!=p["raw"] or p["productionPromoted"] is not False:
         raise ValueError("v2 source mismatch")
@@ -37,7 +40,7 @@ def validate_plan(p):
         raise ValueError("v2 retained rules mismatch")
     if {r["id"] for r in layout["ruleBank"][3:]} & {rule_id(r) for r in prior["previous"]}:
         raise ValueError("v2 previous rule repeated")
-    if build_layout(n,[{k:v for k,v in m.items() if k!="theories"} for m in layout["models"]],layout["ruleBank"])!=layout:
+    if build_layout(n,[{k:v for k,v in m.items() if k!="theories"} for m in layout["models"]],layout["ruleBank"],single=single)!=layout:
         raise ValueError("v2 rebuilt layout mismatch")
     tasks,refs=make_tasks(layout,p["parents"])
     if tasks!=p["tasks"] or refs!=p["parentRefs"] or list(tasks)!=p["taskOrder"]:
@@ -51,11 +54,12 @@ def make_plan(round_no,parents,*,rule_state,source_commit,raw_commit,years,runti
     models=model_slots(round_no,parents,seen_models=seen_models,seen_theories=seen_theories,retired=retired)
     bank,evidence=actual_bank(round_no,models,prior["parents"],prior["previous"],source=source_commit,
                               raw=raw_commit,root=root,cache=cache)
-    layout=build_layout(round_no,models,bank)
+    single=parent_slot_count(parents)==1
+    layout=build_layout(round_no,models,bank,single=single)
     tasks,refs=make_tasks(layout,parents)
     payload={"layout":layout,"source":source_commit,"raw":raw_commit,"years":list(years),
              "runtime":runtime,"incumbentEvent":deepcopy(incumbent_event),"parents":deepcopy(parents),
-             "retired":deepcopy(retired or {"A":[],"B":[],"C":[]}),"tasks":tasks,"parentRefs":refs,
+             "retired":deepcopy(retired or ({"A":[]} if single else {"A":[],"B":[],"C":[]})),"tasks":tasks,"parentRefs":refs,
              "taskOrder":list(tasks),"seedParents":{"parents":prior["parents"],"parentIds":{r:rule_id(prior["parents"][r]) for r in ROLES}},
              "generationEvidence":evidence,"productionPromoted":False}
     return seal(payload,rule_state,code_commit=code_commit,started_at=started_at)
@@ -87,6 +91,23 @@ def check_handoff(plan,result):
     validate_plan(plan)
     if result["ruleState"]!=advance(plan["ruleStateBefore"],plan,result,allow_qualified=True):
         raise ValueError("invalid v2 next rule state")
+
+def single_inputs(args,round_no,start):
+    """Preserve A's exact confirmed models, rules and retired settings."""
+    if type(start) is not int or start!=281 or round_no<start:
+        raise ValueError("invalid single-lineage cutover")
+    p=args["parents"];rs=validate_state(args["rule_state"])
+    if rs["nextRound"]!=round_no:raise ValueError("wrong rule state round")
+    if parent_slot_count(p)==1:
+        if set(rs["heats"])!={"A"} or set(args["retired"])!={"A"}:raise ValueError("invalid single-lineage state")
+        return deepcopy(args)
+    if round_no!=start or set(rs["heats"])!={"A","B","C"} or rs["heats"]["A"]["round"]!=279:
+        raise ValueError("single-lineage migration must use confirmed R280 boundary")
+    result={"parents":{r:[deepcopy(p[r][0])] for r in ROLES},
+            "retired":{"A":deepcopy(args["retired"]["A"])},
+            "rule_state":{**deepcopy(rs),"heats":{"A":deepcopy(rs["heats"]["A"])}}}
+    validate_state(result["rule_state"])
+    return result
 
 def next_inputs(round_no,previous):
     state=validate_state(previous["ruleState"])

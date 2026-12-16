@@ -19,7 +19,7 @@ def theories(model,rules):
 def model_slots(round_no,parents,**kwargs):
     return generate(round_no,parents,models_only=True,**kwargs)
 
-def build_layout(round_no,models,bank):
+def build_layout(round_no,models,bank,*,single=False):
     if len(models)!=9 or len({m["modelIdentity"] for m in models})!=9 or len(bank)!=12 or len({r["id"] for r in bank})!=12:
         raise ValueError("9 distinct models and 12 distinct rules required")
     expected=[(g,r) for g in GROUPS for r in ROLES]
@@ -42,7 +42,7 @@ def build_layout(round_no,models,bank):
     flat=[t for m in result for t in m["theories"]]
     if sorted(t["number"] for t in flat)!=list(range(1,109)) or len({t["id"] for t in flat})!=108:
         raise ValueError("invalid 108-theory cardinality")
-    return {"version":VERSION,"round":round_no,"heat":heat_for_round(round_no),"models":result,
+    return {"version":VERSION,"round":round_no,"heat":heat_for_round(round_no,single),"models":result,
             "ruleBank":deepcopy(bank),"theoryCount":108,"categoryCounts":dict.fromkeys(GROUPS,36),
             "commonRuleVersion":fingerprint([r["id"] for r in bank])}
 

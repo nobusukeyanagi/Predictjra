@@ -6,7 +6,7 @@ candidate needs a separately verified adoption event; absence of that event
 must never be treated as a completed round.
 """
 from copy import deepcopy
-from .renewal_layout import fingerprint,ROLES,heat_for_round
+from .renewal_layout import fingerprint,ROLES,heat_for_round,parent_slot_count
 from .renewal_report import prepare_records
 from .renewal_session import prepare_inputs
 
@@ -49,15 +49,16 @@ def stage(plan,boundary,incumbent,baseline,proof,state,production,*,verified_eve
               "productionPromoted":status in ("promoted","adopted")}
     report["productionPromoted"]=decision["productionPromoted"]
     inputs=prepare_inputs(n+1,None,boundary)
-    if len({p["modelId"] for role in ROLES for p in inputs["parents"][role]})!=9:
+    count=parent_slot_count(inputs["parents"])
+    if len({p["modelId"] for role in ROLES for p in inputs["parents"][role]})!=3*count:
         raise ValueError("next parent models not distinct")
     next_state={"version":state["version"],"round":n+1,"years":list(plan["years"]),
                 "reports":[*state.get("reports",[]),f"data/history_cache/continuous_lab/rounds/{n}/report.json"][-2:]}
     # No plan or inference is created for the next round here.
-    bundle={"version":VERSION,"round":n,"heat":heat_for_round(n),"stateBefore":fingerprint(state),
+    bundle={"version":VERSION,"round":n,"heat":heat_for_round(n,count==1),"stateBefore":fingerprint(state),
             "productionBefore":fingerprint(production),"planIdentity":plan["identity"],
             "plan":pp,"report":report,"boundary":deepcopy(boundary),"decision":decision,
-            "production":cfg,"nextState":next_state,"nextHeat":heat_for_round(n+1),
+            "production":cfg,"nextState":next_state,"nextHeat":heat_for_round(n+1,count==1),
             "nextInputsDigest":fingerprint(inputs)}
     bundle["identity"]=fingerprint(bundle)
     return bundle
@@ -68,7 +69,7 @@ def validate(bundle,state,production):
     if bundle["stateBefore"]!=fingerprint(state) or bundle["productionBefore"]!=fingerprint(production):
         raise ValueError("stale handoff; state or adoption changed")
     n=bundle["round"]
-    if state["round"]!=n or bundle["nextState"]["round"]!=n+1 or bundle["nextHeat"]!=heat_for_round(n+1):
+    if state["round"]!=n or bundle["nextState"]["round"]!=n+1 or bundle["nextHeat"]!=heat_for_round(n+1,parent_slot_count(bundle["boundary"]["parents"])==1):
         raise ValueError("invalid next round")
     if bundle["planIdentity"]!=bundle["boundary"]["planIdentity"] or bundle["report"]["planIdentity"]!=bundle["planIdentity"]:
         raise ValueError("invalid handoff provenance")

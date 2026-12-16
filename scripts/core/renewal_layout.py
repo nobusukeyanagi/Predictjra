@@ -70,6 +70,17 @@ def select_parent_models(entries,identity,stability,diversity,*,first_existing=N
             take(role,entry)
     return result
 
+def parent_slot_count(parents):
+    if set(parents)!=set(ROLES):raise ValueError("invalid parent roles")
+    counts={len(parents[r]) for r in ROLES}
+    if counts not in ({1},{3}):raise ValueError("invalid parent slot count")
+    return counts.pop()
+
+def active_slot(round_no,parents):
+    count=parent_slot_count(parents)
+    if round_no<START:raise ValueError("legacy round")
+    return (round_no-START)%count
+
 def update_heat_parents(round_no,parents,entries,identity,stability,diversity):
     """Update only the active heat, without moving any occupied parent slot.
 
@@ -78,11 +89,10 @@ def update_heat_parents(round_no,parents,entries,identity,stability,diversity):
     the earlier role updates. Strict score improvement or better research
     score on a metric tie wins; exact ties retain the incumbent.
     """
-    heat_for_round(round_no)
-    if set(parents)!=set(ROLES) or any(len(parents[r])!=3 for r in ROLES):raise ValueError("invalid parent slots")
+    count=parent_slot_count(parents)
     result=deepcopy(parents)
-    if len({identity(e) for role in ROLES for e in result[role]})!=9:raise ValueError("duplicate parents")
-    slot=(round_no-START)%3
+    if len({identity(e) for role in ROLES for e in result[role]})!=3*count:raise ValueError("duplicate parents")
+    slot=active_slot(round_no,parents)
     for role in ROLES:
         current=result[role][slot]
         others=[e for r in ROLES for i,e in enumerate(result[r]) if (r,i)!=(role,slot)]
@@ -98,13 +108,13 @@ def update_heat_parents(round_no,parents,entries,identity,stability,diversity):
         for e in candidates:
             if identity(e) not in occupied and quality(e)>quality(best):best=e
         result[role][slot]=deepcopy(best)
-    if len({identity(e) for role in ROLES for e in result[role]})!=9:raise ValueError("duplicate updated parents")
+    if len({identity(e) for role in ROLES for e in result[role]})!=3*count:raise ValueError("duplicate updated parents")
     return result
 
-def heat_for_round(round_no):
+def heat_for_round(round_no,single=False):
     if round_no<START:
         raise ValueError("legacy round has no heat")
-    return HEATS[(round_no-START)%len(HEATS)]
+    return 'A' if single else HEATS[(round_no-START)%len(HEATS)]
 
 def heat_round_rows(completed_rounds, active_round=None):
     """Show verified actual usage, never infer completed rounds or planned work."""

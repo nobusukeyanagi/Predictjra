@@ -7,7 +7,7 @@ pre-race score family; expanded models mutate active learning parameters.
 """
 from copy import deepcopy
 import random
-from .renewal_layout import build_layout,fingerprint,ROLES,heat_for_round
+from .renewal_layout import build_layout,fingerprint,ROLES,heat_for_round,parent_slot_count,active_slot
 from .renewal_rules import common_rules,INITIAL_UPDATED_RULES
 from .index_score_cache import effective_model_config
 
@@ -192,7 +192,7 @@ def generate(round_no,parents,*,updated=INITIAL_UPDATED_RULES,seen_models=(),see
                 if x is not None:return x
         raise ValueError("bounded evolution exhausted; retain prior state")
     def explore(role,seed):
-        archive=[e["parent"] for e in (retired or {}).get(heat_for_round(round_no),[]) if e.get("role")==role and e["parent"]["structure"]["family"]=="expanded"]
+        archive=[e["parent"] for e in (retired or {}).get(heat_for_round(round_no,parent_slot_count(parents)==1),[]) if e.get("role")==role and e["parent"]["structure"]["family"]=="expanded"]
         for i in range(ATTEMPTS):
             candidate=explore_model(seed+i*7919)
             # Borrow only a single non-current historical setting from the
@@ -210,9 +210,10 @@ def generate(round_no,parents,*,updated=INITIAL_UPDATED_RULES,seen_models=(),see
         raise ValueError("bounded exploration exhausted; retain prior state")
     if models_only:
         from .renewal_layout import GROUPS
-        if set(parents)!=set(ROLES) or any(len(parents[r])!=3 for r in ROLES) or len(occupied)!=9:
-            raise ValueError("nine distinct parent models required")
-        slot=(round_no-201)%3
+        count=parent_slot_count(parents)
+        if len(occupied)!=3*count:
+            raise ValueError("distinct parent models required")
+        slot=active_slot(round_no,parents)
         models=[]
         for group_index,group in enumerate(GROUPS):
             for role_index,role in enumerate(ROLES):
