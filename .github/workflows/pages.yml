@@ -133,6 +133,7 @@ jobs:
           python3 scripts/audit_race_integrity.py _site
           python3 scripts/test_public_rounds.py
           python3 scripts/test_renewal_ui.py
+          PYTHONPATH=scripts python3 -S .github/pages/test_theory_matrix.py
           python3 -S scripts/build_lab_dashboard.py --output _site/data/logic-lab.json
           PYTHONPATH=scripts python3 -S .github/pages/parent_rule_display.py _site/data/logic-lab.json
           python3 scripts/test_public_rounds.py _site/data/logic-lab.json

@@ -166,3 +166,13 @@
 /* Parent rules use exactly the same ten-column layout as parent models. */
 .lab-rule-table td:not(:first-child){font-weight:400;font-variant-numeric:tabular-nums}
 .lab-rule-table td strong{font-weight:700}
+
+/* Neutral numbering matrix: all 108 combinations in the policy section. */
+.lab-theory-matrix-wrap{margin:8px 0 12px}
+.lab-scroll .lab-theory-matrix{table-layout:fixed;min-width:0}
+.lab-theory-matrix col.lab-matrix-group{width:10%}
+.lab-theory-matrix col.lab-matrix-rule{width:9%}
+.lab-theory-matrix col:not([class]){width:9%}
+.lab-scroll .lab-theory-matrix :is(th,td){background:transparent;color:var(--ink);padding-inline:2px;text-align:center;vertical-align:middle;font-variant-numeric:tabular-nums}
+.lab-scroll .lab-theory-matrix th{white-space:normal;overflow-wrap:anywhere;line-height:1.35;font-weight:700}
+.lab-scroll .lab-theory-matrix tbody td{font-weight:400}

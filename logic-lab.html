@@ -187,6 +187,36 @@
 <p>変化率は継承3モデルの研究期間の予想差を平均する。各年10%の抽出レースで候補を絞り、全研究レースで確認する。通常5回・変更幅を広げた5回の試行を基本とし、基準未達の場合は重複しない最大変化の候補を許容する。完全一致時は段階的に代替方法を試し、生成できない場合は状態を保存して停止する。当回と同一ヒート前回の新規ルールの重複を避ける。</p>
 <p><strong>理論番号</strong>
 継承モデルは1～36、進化モデルは37～72、探索モデルは73～108とする。各36理論の中ではルール順（継承・進化・深化・探索）、モデルの役割順に付番する。</p>
+<p>表内は理論番号（L）の末尾、左のルール番号はルール番号（R）の末尾を示す。</p>
+<div class="lab-scroll lab-theory-matrix-wrap">
+<table class="lab-theory-matrix" id="lab-theory-matrix" aria-label="9モデルと12ルールの組合せによる108理論の番号">
+<colgroup><col class="lab-matrix-group"><col class="lab-matrix-rule"><col span="9"></colgroup>
+<thead>
+<tr><th rowspan="2" scope="col">ルール<br>区分</th><th rowspan="2" scope="col">ルール<br>番号</th><th colspan="3" scope="colgroup">継承モデル</th><th colspan="3" scope="colgroup">進化モデル</th><th colspan="3" scope="colgroup">探索モデル</th></tr>
+<tr><th scope="col">高評価</th><th scope="col">安定性</th><th scope="col">独自性</th><th scope="col">高評価</th><th scope="col">安定性</th><th scope="col">独自性</th><th scope="col">高評価</th><th scope="col">安定性</th><th scope="col">独自性</th></tr>
+</thead>
+<tbody>
+<tr><th rowspan="3" scope="rowgroup">継承</th><th scope="row">01</th><td>01</td><td>02</td><td>03</td><td>37</td><td>38</td><td>39</td><td>73</td><td>74</td><td>75</td></tr>
+<tr><th scope="row">02</th><td>04</td><td>05</td><td>06</td><td>40</td><td>41</td><td>42</td><td>76</td><td>77</td><td>78</td></tr>
+<tr><th scope="row">03</th><td>07</td><td>08</td><td>09</td><td>43</td><td>44</td><td>45</td><td>79</td><td>80</td><td>81</td></tr>
+</tbody>
+<tbody>
+<tr><th rowspan="3" scope="rowgroup">進化</th><th scope="row">04</th><td>10</td><td>11</td><td>12</td><td>46</td><td>47</td><td>48</td><td>82</td><td>83</td><td>84</td></tr>
+<tr><th scope="row">05</th><td>13</td><td>14</td><td>15</td><td>49</td><td>50</td><td>51</td><td>85</td><td>86</td><td>87</td></tr>
+<tr><th scope="row">06</th><td>16</td><td>17</td><td>18</td><td>52</td><td>53</td><td>54</td><td>88</td><td>89</td><td>90</td></tr>
+</tbody>
+<tbody>
+<tr><th rowspan="3" scope="rowgroup">深化</th><th scope="row">07</th><td>19</td><td>20</td><td>21</td><td>55</td><td>56</td><td>57</td><td>91</td><td>92</td><td>93</td></tr>
+<tr><th scope="row">08</th><td>22</td><td>23</td><td>24</td><td>58</td><td>59</td><td>60</td><td>94</td><td>95</td><td>96</td></tr>
+<tr><th scope="row">09</th><td>25</td><td>26</td><td>27</td><td>61</td><td>62</td><td>63</td><td>97</td><td>98</td><td>99</td></tr>
+</tbody>
+<tbody>
+<tr><th rowspan="3" scope="rowgroup">探索</th><th scope="row">10</th><td>28</td><td>29</td><td>30</td><td>64</td><td>65</td><td>66</td><td>100</td><td>101</td><td>102</td></tr>
+<tr><th scope="row">11</th><td>31</td><td>32</td><td>33</td><td>67</td><td>68</td><td>69</td><td>103</td><td>104</td><td>105</td></tr>
+<tr><th scope="row">12</th><td>34</td><td>35</td><td>36</td><td>70</td><td>71</td><td>72</td><td>106</td><td>107</td><td>108</td></tr>
+</tbody>
+</table>
+</div>
 </div>
 <h3>4. 親モデルの選定と更新</h3>
 <p>
