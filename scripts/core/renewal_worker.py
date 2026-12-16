@@ -50,12 +50,14 @@ def predict_rules(model,rules,day,race,entry,hs=None,capture=None):
     # V2 rules are explicitly versioned: old unwrapped rules keep the old
     # native dispatch and historical identities.
     from .renewal_shared_v2 import evaluate_shared
-    from .renewal_legacy_rules import KIND, predict as predict_legacy
+    from .renewal_legacy_rules import KIND, predict as predict_legacy, proxy_selection_rows
     shared=[(i,r) for i,r in enumerate(rules) if r.get("kind")=="shared-v2"]
     if shared:
         picks=evaluate_shared(names,w,p,m,min(n-2,len(names)-2),[r for _,r in shared])
         for (i,_),pick in zip(shared,picks,strict=True):output[i]=pick
     joint={}
+    if expanded and any(r.get("kind")==KIND and r["legacy"]["kind"]=="selection" for r in rules):
+        scored=proxy_selection_rows(day,race,names,w,p,m)
     for i,r in enumerate(rules):
         if r.get("kind")=="shared-v2":continue
         if r.get("kind")==KIND:
@@ -95,7 +97,7 @@ def save_result(path,key,p):
     if len(raw)>MAX_RAW:raise ValueError("oversized theory evidence")
     atomic_write_bytes(path,gzip.compress(raw,compresslevel=3,mtime=0))
 
-def evaluate_model(model,theories,*,source_commit,raw_commit,years,root,cache,review=False):
+def evaluate_model(model,theories,*,source_commit,raw_commit,years,root,cache,review=False,score_capture=None):
     import continuous_lab as lab
     import logic_lab as old
     import raw_racing_research as raw
@@ -140,7 +142,7 @@ def evaluate_model(model,theories,*,source_commit,raw_commit,years,root,cache,re
         except (OSError,EOFError,ValueError,TypeError,KeyError):
             review_inputs={str(y):[] for y in RESEARCH_YEARS};capture_review=True
     print("RENEWAL CACHE",len(results),"hits",len(pending),"misses",flush=True)
-    if pending or capture_review:
+    if pending or capture_review or score_capture is not None:
         policies=[t["policy"] for t,_,_ in pending]
         for t,_,_ in pending:
             results[t["id"]]={"id":t["id"],"snapshot":snapshot,"coverage":coverage,
@@ -149,6 +151,7 @@ def evaluate_model(model,theories,*,source_commit,raw_commit,years,root,cache,re
             if (day,r["raceId"])!=(entry["date"],entry["id"]):raise ValueError("score/race identity mismatch")
             legacy.validate_result_payload(r["result"],r["raceId"])
             capture=review_inputs[day[:4]].append if capture_review and day[:4] in review_inputs else None
+            if score_capture is not None:score_capture(day,r,entry,hs)
             if not pending and capture is None:return
             picks=predict_rules(model,policies,day,r,entry,hs,capture=capture)
             for (t,_,_),pick in zip(pending,picks,strict=True):

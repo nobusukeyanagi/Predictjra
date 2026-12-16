@@ -58,6 +58,23 @@ class RuleV2Tests(unittest.TestCase):
         self.assertEqual(structural_difference(wrapped,wrapped),0)
         self.assertEqual(structural_difference(wrapped,DEFAULT),1.)
 
+    def test_layout(self):
+        from core.renewal_rule_round_v2 import build_layout
+        from core.renewal_generation import model_id
+        from core.renewal_layout import GROUPS
+        parents={r:{**DEFAULT,"winWeight":w} for r,w in zip(ROLES,(.1,.5,.9))}
+        bank=generate_bank(247,parents,[],lambda a,b,stage:.3 if rule_id(a)!=rule_id(b) else 0.)
+        models=[]
+        for i,g in enumerate(GROUPS):
+            for j,r in enumerate(ROLES):
+                m={"structure":{"family":"index","test":i*3+j},"spec":{}}
+                models.append({"group":g,"role":r,"model":m,"modelIdentity":model_id(m)})
+        layout=build_layout(247,models,bank)
+        self.assertEqual(layout["theoryCount"],108)
+        for m in layout["models"]:
+            self.assertEqual([t["ruleId"] for t in m["theories"]],[r["id"] for r in bank])
+        self.assertEqual(sorted(t["number"] for m in layout["models"] for t in m["theories"]),list(range(1,109)))
+
     def test_bank_and_selection(self):
         parents={r:{**DEFAULT,"winWeight":w} for r,w in zip(ROLES,(.1,.5,.9))}
         # Synthetic oracle tests generation policy, not real race outcomes.

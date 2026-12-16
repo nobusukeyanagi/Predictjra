@@ -199,12 +199,12 @@ def theory_number(model_group_index, model_role_index, rule_index):
         raise ValueError("invalid model/rule slot")
     return model_group_index*36+rule_index*3+model_role_index+1
 
-def select_parents(bank, results, incumbent, prediction_distance):
+def select_parents(bank, results, incumbent, prediction_distance, *, initial=False):
     """results[rule_id][model_id] = yearly totals. Research only.
     prediction_distance(a,b) is the full-coverage nine-model mean.
     """
     rules = {r["id"]:canonical_rule(r["rule"]) for r in bank}
-    if len(rules)!=12 or set(results)!=set(rules) or any(rule_id(r)!=k for k,r in rules.items()):
+    if (len(rules)<3 if initial else len(rules)!=12) or len(rules)!=len(bank) or set(results)!=set(rules) or any(rule_id(r)!=k for k,r in rules.items()):
         raise ValueError("complete twelve-rule bank required")
     mids = set(next(iter(results.values())))
     if len(mids)!=9 or any(set(rows)!=mids for rows in results.values()):

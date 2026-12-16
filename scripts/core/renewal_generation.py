@@ -143,7 +143,7 @@ def new_rule(rng):
             "winCap":rng.choice((None,12.,20.,40.,60.)),
             "triCap":rng.choice((None,1000.,2000.,4000.,6000.))}
 
-def generate(round_no,parents,*,updated=INITIAL_UPDATED_RULES,seen_models=(),seen_theories=(),retired=None):
+def generate(round_no,parents,*,updated=INITIAL_UPDATED_RULES,seen_models=(),seen_theories=(),retired=None,models_only=False):
     shared=common_rules(updated)
     shared_keys={fingerprint(effective_rule(r)) for r in shared}
     occupied={model_id(e) for rows in parents.values() for e in rows}
@@ -215,6 +215,22 @@ def generate(round_no,parents,*,updated=INITIAL_UPDATED_RULES,seen_models=(),see
             x=unique(candidate)
             if x is not None:return x
         raise ValueError("bounded exploration exhausted; retain prior state")
+    if models_only:
+        from .renewal_layout import GROUPS
+        if set(parents)!=set(ROLES) or any(len(parents[r])!=3 for r in ROLES) or len(occupied)!=9:
+            raise ValueError("nine distinct parent models required")
+        slot=(round_no-201)%3
+        models=[]
+        for group_index,group in enumerate(GROUPS):
+            for role_index,role in enumerate(ROLES):
+                parent=parents[role][slot] if group!="explore" else None
+                seed=round_no*100003+group_index*1009+role_index*31
+                m=maintain(parent) if group=="maintain" else improve(parent,seed) if group=="improve" else explore(role,seed)
+                models.append({"group":group,"role":role,"parentSlot":slot if parent is not None else None,
+                    "parentId":parent["id"] if parent is not None else None,"model":m,"modelIdentity":model_id(m)})
+        if len({m["modelIdentity"] for m in models})!=9:
+            raise ValueError("duplicate model")
+        return models
     def specific(m,role,group,seed):
         rng=random.Random(seed+391)
         base=initial_rule(m)

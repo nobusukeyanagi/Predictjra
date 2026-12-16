@@ -114,7 +114,7 @@ def predict(rule,*,expanded,entry,day,race,hs,scored,names,w,p,m,original,danger
     import raw_racing_research as raw
     r=wrap(rule)["legacy"]
     if r["kind"]=="selection":
-        rows=proxy_selection_rows(day,race,names,w,p,m) if expanded else scored
+        rows=proxy_selection_rows(day,race,names,w,p,m) if expanded and scored is None else scored
         return lab.choose(rows,danger,n,r["spec"],joint_cache=joint_cache)
     # Match the historical expanded cold-start contract exactly.
     if expanded and entry["probabilities"] is None:
