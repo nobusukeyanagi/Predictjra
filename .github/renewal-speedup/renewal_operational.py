@@ -144,12 +144,10 @@ def finish(n,folder,control_path=None):
     session=Session(directory(n))
     current=read_json(STORE/"promotion"/"production.json")["events"][-1]
     if current!=session.plan["incumbentEvent"]:raise ValueError("adopted theory changed")
+    start=time.perf_counter()
     for path in sorted(folder.rglob("*.json.gz")):
-        env=read_envelope(path)
-        session.accept(env["result"]["modelId"],env)
-    if session.pending():
-        print("RENEWAL INCOMPLETE",len(session.pending()),flush=True)
-        raise RuntimeError("missing verified model checkpoints")
+        session.accept_file(path)
+    print("TIMING worker_artifact_validation",round(time.perf_counter()-start,3),flush=True)
     start=time.perf_counter()
     control=None
     if control_path is not None:

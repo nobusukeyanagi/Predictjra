@@ -23,7 +23,22 @@ if mid in {m["modelIdentity"] for m in plan["layout"]["models"]}:
 with TemporaryDirectory() as d:
     session=Session(d,plan)
     assert len(session.pending())==len(plan["tasks"])
-    session.accept(mid,env)
+    from core.renewal_envelope import write_envelope,read_envelope
+    from unittest.mock import patch
+    source=Path(d)/"incoming.gz"
+    write_envelope(source,env)
+    if hasattr(session,"accept_file"):
+        original=source.read_bytes()
+        with patch("core.renewal_session.write_envelope",side_effect=AssertionError("unnecessary recompression")):
+            session.accept_file(source)
+        assert session.path(mid).read_bytes()==original
+        assert read_envelope(session.path(mid))==env
+        source.write_bytes(b"invalid gzip")
+        try:session.accept_file(source)
+        except (OSError,EOFError,ValueError):pass
+        else:raise AssertionError("corrupt artifact accepted")
+        assert session.path(mid).read_bytes()==original
+    else:session.accept(mid,env)
     assert mid not in Session(d).pending()
     session.accept(mid,env)
     bad=deepcopy(env);bad["planIdentity"]="different"
