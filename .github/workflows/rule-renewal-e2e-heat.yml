@@ -1,0 +1,145 @@
+name: V2 isolated heat
+on:
+  workflow_call:
+    inputs:
+      heat:
+        type: string
+        required: true
+permissions:
+  contents: read
+  actions: read
+env:
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v8
+        if: inputs.heat == 'A'
+        with:
+          pattern: full-plan-*
+          run-id: 49714721857
+          github-token: ${{ github.token }}
+          path: trial-input
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        if: inputs.heat != 'A'
+        with:
+          pattern: v2-e2e-plan-*
+          path: trial-input
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        if: inputs.heat != 'A'
+        with:
+          pattern: v2-e2e-result-*
+          path: trial-input
+          merge-multiple: true
+      - run: python -u scripts/test_renewal_v2_e2e.py prepare "${{ inputs.heat }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: v2-e2e-plan-${{ inputs.heat }}
+          path: trial-output/
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+  worker:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 15
+      matrix:
+        slot: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          name: v2-e2e-plan-${{ inputs.heat }}
+          path: trial-input
+      - run: python -u scripts/test_renewal_v2_e2e.py worker "${{ inputs.heat }}" --slot "${{ matrix.slot }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: v2-e2e-worker-${{ inputs.heat }}-${{ matrix.slot }}
+          path: trial-output/
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+  control:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          name: v2-e2e-plan-${{ inputs.heat }}
+          path: trial-input
+      - run: python -u scripts/test_renewal_v2_e2e.py control "${{ inputs.heat }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: v2-e2e-control-${{ inputs.heat }}
+          path: trial-output/
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+  finalize:
+    needs: [prepare,worker,control]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          name: v2-e2e-plan-${{ inputs.heat }}
+          path: trial-input
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: v2-e2e-worker-${{ inputs.heat }}-*
+          path: trial-input
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: v2-e2e-control-${{ inputs.heat }}
+          path: trial-input
+      - run: python -u scripts/test_renewal_v2_e2e.py finish "${{ inputs.heat }}"
+      - run: git diff --exit-code -- data scripts/research_maintenance.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: v2-e2e-result-${{ inputs.heat }}
+          path: trial-output/
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error

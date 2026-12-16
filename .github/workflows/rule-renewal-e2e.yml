@@ -1,0 +1,75 @@
+name: 新研究方式・3ヒート総合実測
+on:
+  push:
+    branches: [research-rule-renewal]
+    paths:
+      - scripts/test_renewal_v2_e2e*.py
+      - scripts/test_renewal_v2_e2e_browser.cjs
+      - .github/workflows/rule-renewal-e2e*.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: rule-renewal-e2e
+  cancel-in-progress: false
+jobs:
+  heat-a:
+    if: github.ref == 'refs/heads/research-rule-renewal'
+    uses: ./.github/workflows/rule-renewal-e2e-heat.yml
+    with:
+      heat: A
+  heat-b:
+    needs: heat-a
+    uses: ./.github/workflows/rule-renewal-e2e-heat.yml
+    with:
+      heat: B
+  heat-c:
+    needs: heat-b
+    uses: ./.github/workflows/rule-renewal-e2e-heat.yml
+    with:
+      heat: C
+  dashboard:
+    needs: heat-c
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: v2-e2e-plan-*
+          path: trial-input
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: v2-e2e-result-*
+          path: trial-input
+          merge-multiple: true
+      - run: python -u scripts/test_renewal_v2_e2e_dashboard.py
+      - name: Actual Chrome desktop and mobile validation
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" playwright
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          python -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/browser-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          node scripts/test_renewal_v2_e2e_browser.cjs http://127.0.0.1:8765 trial-output
+      - run: git diff --exit-code -- data scripts/research_maintenance.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: v2-e2e-dashboard-and-timing
+          path: trial-output/
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
