@@ -40,9 +40,27 @@ class RuleV2Tests(unittest.TestCase):
                 vectors=[[rng.random() for i in range(n)] for j in range(3)]
                 rules=[{"winWeight":x,"winCap":c,"triCap":t} for x,c,t in [(0.,None,None),(.5,20.,2000.),(1.,12.,None)]]
                 args=(list(range(n,0,-1)),*vectors,2)
-                self.assertEqual(evaluate_shared(*args,rules),evaluate_portable(*args,rules))
+                old=evaluate_portable(*args,rules);new=evaluate_shared(*args,rules)
+                # Pure trifecta ties may swap main/second. All six tickets
+                # remain the same; a v2 tie uses win EV then horse number.
+                self.assertEqual(set(old[0]["axes"]),set(new[0]["axes"]))
+                self.assertEqual(set(old[0]["opponents"]),set(new[0]["opponents"]))
+                self.assertEqual(old[1:],new[1:])
+                self.assertEqual(new,evaluate_shared(list(reversed(args[0])),*[list(reversed(v)) for v in vectors],2,rules))
                 for p in evaluate_shared(*args,[explore(rng) for i in range(12)]):
                     self.assertEqual(len(set(p["axes"]+p["opponents"])),4)
+
+    def test_pure_trifecta_axis_symmetry(self):
+        from core.renewal_rules import _normalized
+        rng=random.Random(923)
+        for _ in range(100):
+            n=9;horses=list(range(1,n+1));w,t,m=[[rng.random() for i in horses] for j in range(3)]
+            rule={**DEFAULT,"winWeight":0.,"winCap":20.,"triCap":2000.}
+            pick=evaluate_shared(horses,w,t,m,3,[rule])[0]
+            import numpy as np
+            merit=np.round(_normalized(w,n)*np.minimum(1/np.maximum(_normalized(m,n),1e-8),20.),10)
+            a,b=pick["axes"]
+            self.assertGreaterEqual((merit[a-1],-a),(merit[b-1],-b))
 
     def test_batched_predictions(self):
         rng=random.Random(104)

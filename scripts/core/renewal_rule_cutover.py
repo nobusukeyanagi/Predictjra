@@ -3,7 +3,7 @@ from .renewal_layout import fingerprint,heat_for_round,ROLES
 from .renewal_rule_state_v2 import validate_state,rule_snapshot
 from .renewal_envelope import read_envelope
 from .json_io import read_json
-import math
+import math,re
 
 VERSION="renewal-rule-cutover-v2"
 
@@ -22,6 +22,13 @@ def verify_seed(store,n,previous,seed=None):
             or source["boundaryDigest"]!=fingerprint(boundary) or report["renewalBoundaryDigest"]!=source["boundaryDigest"]
             or state["heats"][h]["round"]!=r):
             raise ValueError("stale cutover research evidence")
+        archive=seed["archiveEvidence"][h];replays=seed["independentReplayDigests"][h]
+        if (archive["reportDigest"]!=source["reportDigest"] or archive["boundaryDigest"]!=source["boundaryDigest"]
+            or archive["candidateCount"]!=108 or archive["predictionCount"]!=108*sum(boundary["raceCounts"].values())
+            or len(archive["workerDigests"])!=9 or set(archive["workerDigests"])!=set(replays)
+            or any(not re.fullmatch(r"[a-f0-9]{64}",d) for d in [*archive["workerDigests"].values(),*replays.values()])):
+            raise ValueError("incomplete archived and independent replay proof")
+        if not isinstance(seed["historicalChanges"][h],dict):raise ValueError("missing migration delta audit")
         selection=seed["selections"][h];row=state["heats"][h]
         if rule_snapshot(r,selection,row["previousBank"])!=row:raise ValueError("seed parent mismatch")
         if set(selection["metrics"])!={b["id"] for b in row["previousBank"]}:raise ValueError("incomplete seed metrics")

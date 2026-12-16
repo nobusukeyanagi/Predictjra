@@ -21,13 +21,14 @@ ROOT=Path(__file__).resolve().parents[1]
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--round",type=int,required=True)
+    p.add_argument("--native",action="store_true",help="Use immutable historical v1 semantics")
     args=p.parse_args()
     report=json.loads((ROOT/"data/history_cache/continuous_lab/rounds"/str(args.round)/"report.json").read_text())
     winner=report["champion"]
     spec=winner["spec"];model=spec["model"];legacy=spec["rule"]
-    rule=canonical_rule(legacy)
+    rule=legacy if args.native else canonical_rule(legacy)
     assert winner["id"]==theory_id(model,legacy)
-    assert canonical_rule(rule)==rule
+    if not args.native:assert canonical_rule(rule)==rule
     years=report["developmentYears"]+report["checkYears"]
     days=[d for y in years for d in lab.read_year(report["sourceCommit"],y)]
     picks=replay(model,rule,days,reader(ROOT,report["rawCommit"]))
@@ -41,6 +42,6 @@ def main():
             old.add(t,pred,r["result"]);fp.add(day,rid,pred)
     assert totals==winner["yearly"],"settlement totals changed"
     assert {y:f.value() for y,f in fps.items()}==winner["predictionFingerprints"],"historical predictions changed"
-    print("PASS historical champion R"+str(args.round),sum(f.count for f in fps.values()),"races",rule["kind"],flush=True)
+    print("PASS historical champion R"+str(args.round),sum(f.count for f in fps.values()),"races",rule.get("kind","portable-v1"),flush=True)
 
 if __name__=="__main__":main()

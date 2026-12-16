@@ -1,10 +1,11 @@
 """Common inference over both model families' existing probability vectors.
-Legacy portable rules take the exact previous inference path by default.
+The v2 rule uses symmetric triple reduction and fixed tie precision.
+Historical unwrapped v1 rules retain their original evaluator.
 No results or settled payouts enter these functions.
 """
 from itertools import permutations
 import numpy as np
-from .renewal_rules import evaluate_portable, _normalized, _ordered_probability
+from .renewal_rules import _normalized, _ordered_probability
 from .renewal_rule_policy import canonical_rule, DEFAULT
 
 def evaluate_shared(horses,win,top3,market,opponent_count,rules):
@@ -12,14 +13,7 @@ def evaluate_shared(horses,win,top3,market,opponent_count,rules):
     if n<3 or len(set(horses))!=n or type(opponent_count) is not int or not 1<=opponent_count<=n-2:
         raise ValueError("invalid runners or ticket count")
     rules=[canonical_rule(r) for r in rules]
-    portable=[(i,r) for i,r in enumerate(rules) if all(r[k]==DEFAULT[k] for k in ("jointBlend","formula","selection","combination"))]
     result=[None]*len(rules)
-    if portable:
-        picks=evaluate_portable(horses,win,top3,market,opponent_count,[{k:r[k] for k in ("winWeight","winCap","triCap")} for _,r in portable])
-        for (i,_),pick in zip(portable,picks,strict=True):
-            result[i]=pick
-    if len(portable)==len(rules):
-        return result
     order=np.argsort(horses,kind="stable")
     names=np.asarray(horses)[order]
     w,p,m=(_normalized(np.asarray(v,dtype=float)[order],n) for v in (win,top3,market))
@@ -49,17 +43,21 @@ def evaluate_shared(horses,win,top3,market,opponent_count,rules):
                     win_score=np.log1p(win_score)
                     ordered=np.log1p(ordered)
             perms=np.stack([ordered.transpose(a) for a in permutations((0,1,2))])
-            tri={"mean":np.mean,"minimum":np.min,"maximum":np.max}[r["combination"]](perms,axis=0)
-            tri=np.where(distinct,tri,-np.inf)
+            # Identical unordered triples have identical sums even when axes
+            # are swapped. Sort the six terms before reduction, then round
+            # the ranking values (not probabilities or settlement).
+            if r["combination"]=="mean":tri=np.mean(np.sort(perms,axis=0),axis=0)
+            else:tri={"minimum":np.min,"maximum":np.max}[r["combination"]](perms,axis=0)
+            tri=np.where(distinct,np.round(tri,10),-np.inf)
             opp=np.argsort(-tri,axis=2,kind="stable")[:,:,:opponent_count]
             tri_score=np.take_along_axis(tri,opp,axis=2).mean(axis=2)
-            variants[key]=(win_score,tri_score,opp)
+            variants[key]=(np.round(win_score,10),np.round(tri_score,10),opp)
         win_score,tri_score,opp=variants[key]
         weight=r["winWeight"]
         objective=weight*win_score[:,None]+(1-weight)*np.where(valid,tri_score,0.)
-        objective=np.where(valid,objective,-np.inf)
+        objective=np.where(valid,np.round(objective,10),-np.inf)
         if r["selection"]!="joint":
-            primary=win_score if r["selection"]=="win-first" else p
+            primary=win_score if r["selection"]=="win-first" else np.round(p,10)
             main=int(np.argmax(primary))
             objective[np.arange(n)!=main,:]=-np.inf
         candidates=np.argwhere(objective==np.max(objective))
