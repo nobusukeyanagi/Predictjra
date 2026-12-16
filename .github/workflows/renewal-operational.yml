@@ -41,6 +41,7 @@ jobs:
       matrix: ${{ steps.plan.outputs.matrix }}
       has_workers: ${{ steps.plan.outputs.has_workers }}
       checkpoint: ${{ steps.checkpoint.outputs.commit }}
+      parallel_control: ${{ steps.speedup.outputs.enabled }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -59,6 +60,16 @@ jobs:
           python scripts/test_renewal_boundary.py
           python scripts/test_renewal_resume.py
           python scripts/test_renewal_deterministic_scores.py
+          python scripts/test_renewal_parallel_control.py
+      - name: Activate staged orchestration only at an unfrozen round boundary
+        id: speedup
+        run: |
+          bash .github/renewal-speedup/activate.sh
+          if grep -q '^def compute_control(' scripts/renewal_operational.py; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Check recovery scope and preserve invalidated evidence
         id: recovery
         env:
@@ -92,7 +103,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
-      max-parallel: 9
+      max-parallel: 15
       fail-fast: false
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix || '{"include":[]}') }}
     steps:
@@ -134,8 +145,38 @@ jobs:
           compression-level: 0
           retention-days: 14
           if-no-files-found: error
+  incumbent:
+    needs: prepare
+    if: needs.prepare.outputs.enabled == 'true' && needs.prepare.outputs.parallel_control == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.checkpoint }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Independently replay adopted theory alongside candidate workers
+        env:
+          ROUND: ${{ needs.prepare.outputs.round }}
+        run: |
+          git fetch --no-tags origin main
+          git show FETCH_HEAD:scripts/research_maintenance.json > scripts/research_maintenance.json
+          python -u scripts/renewal_operational.py control "$ROUND" "$RUNNER_TEMP/incumbent/control.json.gz"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: renewal-incumbent-control
+          path: ${{ runner.temp }}/incumbent/
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
   finalize:
-    needs: [prepare, worker]
+    needs: [prepare, worker, incumbent]
     if: always() && !cancelled() && needs.prepare.outputs.enabled == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -157,6 +198,12 @@ jobs:
           pattern: renewal-operational-*
           path: ${{ runner.temp }}/workers
           merge-multiple: true
+      - uses: actions/download-artifact@v8
+        if: needs.prepare.outputs.parallel_control == 'true'
+        continue-on-error: true
+        with:
+          name: renewal-incumbent-control
+          path: ${{ runner.temp }}/incumbent
       - name: Verify all results and stage complete handoff
         id: merge
         env:
@@ -164,7 +211,11 @@ jobs:
         run: |
           git fetch --no-tags origin main
           git merge --ff-only FETCH_HEAD
-          python -u scripts/renewal_operational.py finish "$ROUND" "$RUNNER_TEMP/workers"
+          if [[ "${{ needs.prepare.outputs.parallel_control }}" == true ]]; then
+            python -u scripts/renewal_operational.py finish "$ROUND" "$RUNNER_TEMP/workers" --control "$RUNNER_TEMP/incumbent/control.json.gz"
+          else
+            python -u scripts/renewal_operational.py finish "$ROUND" "$RUNNER_TEMP/workers"
+          fi
       - name: Commit entire verified round atomically
         if: success() && steps.merge.outputs.complete == 'true'
         env:
