@@ -1,0 +1,57 @@
+name: 新研究方式・正式処理接続検証
+on:
+  push:
+    branches: [research-rule-renewal]
+    paths:
+      - scripts/core/renewal_operational_v2.py
+      - scripts/test_renewal_operational_v2.py
+      - scripts/renewal_operational.py
+      - .github/workflows/rule-renewal-operational.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: rule-renewal-operational
+  cancel-in-progress: true
+jobs:
+  integration:
+    if: github.ref == 'refs/heads/research-rule-renewal'
+    runs-on: ubuntu-latest
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: full-plan-*
+          run-id: 49714721857
+          github-token: ${{ github.token }}
+          path: trial-input
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: full-summary-*
+          run-id: 49714721857
+          github-token: ${{ github.token }}
+          path: trial-input
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: control-*
+          run-id: 49714721857
+          github-token: ${{ github.token }}
+          path: trial-input
+          merge-multiple: true
+      - run: python scripts/test_renewal_operational_v2.py
+      - run: python scripts/test_renewal_session.py
+      - run: python scripts/test_renewal_operational.py

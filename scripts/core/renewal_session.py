@@ -143,6 +143,9 @@ def prepare_inputs(round_no,initial,previous=None):
                 "retired":{"A":[],"B":[],"C":[]}}
     if previous is None or previous["round"]!=round_no-1:
         raise ValueError("previous verified renewal boundary required")
+    if "ruleState" in previous:
+        from .renewal_operational_v2 import next_inputs
+        return next_inputs(round_no,previous)
     updated=deepcopy(previous["commonReview"]["updated"])
     if round_no>=ALL_COMMON_START_ROUND:
         updated=common_rules(updated)

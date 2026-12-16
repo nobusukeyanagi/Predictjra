@@ -60,14 +60,31 @@ def prepare():
         data=lab.prepare_round(s,lab.live_data())
         commit=lab.head()
         if data["years"][:5]!=list(range(2020,2025)):raise ValueError("five-year source not ready")
-        plan=make_plan(n,source_commit=data["sourceCommit"],raw_commit=commit,years=data["years"],
-                       runtime=identity(ROOT),seen_models=seen_models,seen_theories=seen_theories,
-                       pair_cache=previous.get("pairCache") if previous else None,**args)
         from datetime import datetime,timezone
-        plan["startedAt"]=datetime.now(timezone.utc).isoformat()
-        plan["codeCommit"]=commit
-        plan["incumbentEvent"]=current
-        plan["identity"]=fingerprint({k:v for k,v in plan.items() if k!="identity"})
+        started=datetime.now(timezone.utc).isoformat()
+        cfg=read_json(ROOT/"scripts/research_maintenance.json")
+        v2=cfg.get("renewalRuleV2Ready") is True
+        if previous and "ruleState" in previous and not v2:
+            raise ValueError("v2 research cannot silently revert to v1")
+        if v2:
+            from core.renewal_operational_v2 import make_plan as make_v2_plan
+            if "rule_state" not in args:
+                # Explicit cutover seed; never infer or reuse stale trial parents.
+                seed=read_envelope(STORE/"renewal_rule_v2_seed.json.gz")
+                if previous is None or seed["priorBoundaryDigest"]!=fingerprint(previous) or seed["ruleState"]["nextRound"]!=n:
+                    raise ValueError("v2 cutover seed is stale")
+                args={"parents":args["parents"],"retired":args["retired"],"rule_state":seed["ruleState"]}
+            plan=make_v2_plan(n,source_commit=data["sourceCommit"],raw_commit=commit,years=data["years"],
+                              runtime=identity(ROOT),incumbent_event=current,root=ROOT,cache=ROOT/".ci-renewal-cache"/"generation",
+                              seen_models=seen_models,seen_theories=seen_theories,code_commit=commit,started_at=started,**args)
+        else:
+            plan=make_plan(n,source_commit=data["sourceCommit"],raw_commit=commit,years=data["years"],
+                           runtime=identity(ROOT),seen_models=seen_models,seen_theories=seen_theories,
+                           pair_cache=previous.get("pairCache") if previous else None,**args)
+            plan["startedAt"]=started
+            plan["codeCommit"]=commit
+            plan["incumbentEvent"]=current
+            plan["identity"]=fingerprint({k:v for k,v in plan.items() if k!="identity"})
         session=Session(d,plan)
     plan=session.plan
     if plan["round"]!=n or plan["runtime"]!=identity(ROOT):
@@ -189,6 +206,9 @@ def complete(session,result,control,state,current):
     replay_start=time.perf_counter()
     proof=verify_replay(model,rule,days,expected,reader(ROOT,plan["rawCommit"]))
     print("TIMING independent_replay",round(time.perf_counter()-replay_start,3),flush=True)
+    if plan.get("version")=="renewal-round-v2":
+        from core.renewal_operational_v2 import with_replay
+        result=with_replay(plan,result,proof)
     proof.update(planIdentity=plan["identity"],boundaryDigest=fingerprint(result),modelId=mid,productionPromoted=False)
     baseline={}
     for d in days:

@@ -53,7 +53,7 @@ def inputs(state, round_no):
     row = state["heats"][heat_for_round(round_no)]
     return {"parents":deepcopy(row["parentRules"]),"previous":[deepcopy(r["rule"]) for r in row["previousBank"]]}
 
-def advance(state, plan, result):
+def advance(state, plan, result, *, allow_qualified=False):
     validate_state(state)
     layout = plan["layout"]
     n = layout["round"]
@@ -92,7 +92,7 @@ def advance(state, plan, result):
         raise ValueError("invalid coverage")
     # An isolated rule handoff cannot resolve a qualified adoption. The
     # operational coordinator must complete its separate adoption gate first.
-    if result["adoption"]["qualified"]:
+    if result["adoption"]["qualified"] and not allow_qualified:
         raise ValueError("qualified adoption requires verified operational handoff")
     after = deepcopy(state)
     after["heats"][heat] = rule_snapshot(n,result["parentRules"],layout["ruleBank"])

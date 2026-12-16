@@ -72,6 +72,8 @@ def validate(bundle,state,production):
         raise ValueError("invalid next round")
     if bundle["planIdentity"]!=bundle["boundary"]["planIdentity"] or bundle["report"]["planIdentity"]!=bundle["planIdentity"]:
         raise ValueError("invalid handoff provenance")
+    if bundle["report"].get("ruleMode")=="shared-v2" and bundle["report"]["renewalBoundaryDigest"]!=fingerprint(bundle["boundary"]):
+        raise ValueError("invalid v2 boundary digest")
     if bundle["nextInputsDigest"]!=fingerprint(prepare_inputs(n+1,None,bundle["boundary"])):
         raise ValueError("invalid next parent snapshot")
     return bundle
