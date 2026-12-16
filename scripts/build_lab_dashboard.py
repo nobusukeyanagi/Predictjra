@@ -532,13 +532,13 @@ def build():
                 p={role:[p[role][0]] for role in ROLES}
                 rule_state={**rule_state,"heats":{"A":rule_state["heats"]["A"]}}
             if set(rule_state["heats"])!={"A"} or any(len(p[r])!=1 for r in ROLES):raise ValueError("invalid public single-lineage state")
-            rounds={"A":{"round":active if active is not None else rule_state["heats"]["A"]["round"],"active":active is not None}}
+            public_heat_rounds={"A":{"round":active if active is not None else rule_state["heats"]["A"]["round"],"active":active is not None}}
         else:
-            rounds={r["heat"]:{"round":r["round"],"active":r["active"]} for r in heat_round_rows(completed_new,active)}
+            public_heat_rounds={r["heat"]:{"round":r["round"],"active":r["active"]} for r in heat_round_rows(completed_new,active)}
         renewal={"researchYears":initial["researchYears"],"singleLineageStart":single_start if single else None,"parents":{
             role:[{"id":e["id"],"modelId":e["modelId"],"theoryNumber":first_numbers.get(e["id"]) or last_numbers.get(e["id"]) or "旧研究理論",
                    "researchScore":e["researchScore"],"checkScore":e.get("validationScore")} for e in p[role]] for role in ROLES},
-            "heatRounds":rounds}
+            "heatRounds":public_heat_rounds}
         if active is not None:
             active_plan=read_envelope(STORE/"renewal_sessions"/str(active)/"plan.json.gz")
             if active_plan.get("version")=="renewal-round-v2":
