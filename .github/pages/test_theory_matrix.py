@@ -9,6 +9,8 @@ class Matrix(HTMLParser):
         self.active=False
         self.body=False
         self.rows=[]
+        self.roles=[]
+        self.read_role=False
         self.cell=None
     def handle_starttag(self,tag,attrs):
         if tag=="table" and dict(attrs).get("id")=="lab-theory-matrix":self.active=True
@@ -16,10 +18,14 @@ class Matrix(HTMLParser):
         if tag=="tbody":self.body=True
         if self.body and tag=="tr":self.rows.append([])
         if self.body and tag=="td":self.cell=""
+        if self.body and tag=="th" and dict(attrs).get("class")=="lab-matrix-role-cell":
+            self.read_role=True;self.cell=""
     def handle_data(self,data):
         if self.cell is not None:self.cell+=data
     def handle_endtag(self,tag):
         if not self.active:return
+        if tag=="th" and self.read_role:
+            self.roles.append(self.cell.strip());self.cell=None;self.read_role=False
         if tag=="td" and self.cell is not None:
             self.rows[-1].append(self.cell.strip());self.cell=None
         if tag=="tbody":self.body=False
@@ -31,5 +37,6 @@ assert html.index("<strong>理論番号</strong>")<html.index('id="lab-theory-ma
 p=Matrix();p.feed(html)
 expected=[[f"{theory_number(g,m,r):02d}" for g in range(3) for m in range(3)] for r in range(12)]
 assert p.rows==expected
+assert p.roles==["高評価","安定性","独自性"]*3+["―"]*3
 assert sorted(int(x) for row in p.rows for x in row)==list(range(1,109))
 print("PASS policy 9 x 12 theory numbering matrix (108 unique numbers)")
