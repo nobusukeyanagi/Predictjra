@@ -161,7 +161,7 @@ function chart(history){
  const host=$('lab-chart');host.replaceChildren();
  if(!history.length){host.append(node('p','継続研究のラウンド1集計後に表示します。','lab-note'));return;}
  const width=Math.max(280,Math.round(host.clientWidth||640)),left=42,right=width-22;
- const {svg,add}=svgChart(width,174,'研究評価・判定評価・総合評価の推移。縦線は新理論採用決定。');
+ const {svg,add}=svgChart(width,174,'研究評価・判定評価・総合評価の推移。細い縦実線は研究方針変更、太い縦破線は新理論採用決定。');
  const validationScore=h=>periodScore(Object.keys(h.champion?.yearly||{}).filter(y=>isValidationYear(y,data)),h.champion?.yearly);
  const scoreColor=CHART_COLORS.teal,checkColor=CHART_COLORS.blue,totalColor=CHART_COLORS.purple;
  const series=[['研究評価',scoreColor,h=>h.champion?.score],['判定評価',checkColor,validationScore],['総合評価',totalColor,h=>h.champion?.totalScore]];
@@ -170,10 +170,11 @@ function chart(history){
  const x=i=>left+(history.length===1?(right-left)/2:i*(right-left)/(history.length-1)),y=v=>153-(v-min)/(max-min)*145;
  const gridStyle={stroke:'#dce3df','stroke-width':1};
  for(let i=0;i<=6;i++){const v=max-i*10;add('line',{x1:left,y1:y(v),x2:right,y2:y(v),...gridStyle});add('text',{x:left-5,y:y(v)+4,'text-anchor':'end',fill:'#65716a','font-size':10},Number(v.toFixed(2)).toString());}
- const events=data?.production?.events||[];
+ const policyRounds=new Set([...document.querySelectorAll('#lab-policy-history [data-policy-round]')].map(el=>Number(el.dataset.policyRound)));
+ const firstV2=data?.renewal?.ruleModeFirstCompleted;
+ if(Number.isInteger(firstV2))policyRounds.add(firstV2);
  history.forEach((h,i)=>{
-  if(!events.some(e=>e.event==='promote'&&Number(e.reason?.round)===Number(h.round)&&e.id===h.champion?.id))return;
-  add('line',{x1:x(i),x2:x(i),y1:y(max),y2:y(min),...gridStyle,'data-adoption-round':h.round});
+  if(policyRounds.has(h.round))add('line',{x1:x(i),x2:x(i),y1:y(max),y2:y(min),...gridStyle,'data-policy-round':h.round});
  });
  const defs=add('defs',{}),clip=document.createElementNS(SVG_NS,'clipPath'),rect=document.createElementNS(SVG_NS,'rect');
  clip.setAttribute('id','lab-score-clip');rect.setAttribute('x',left-8);rect.setAttribute('y',8);rect.setAttribute('width',right-left+16);rect.setAttribute('height',145);clip.append(rect);defs.append(clip);
@@ -182,9 +183,14 @@ function chart(history){
   const flush=()=>{if(points.length>1)add('polyline',{points:points.join(' '),fill:'none',stroke:color,'stroke-width':2,'stroke-linejoin':'round','clip-path':'url(#lab-score-clip)'});points=[];};
   history.forEach((h,i)=>{const v=get(h);if(Number.isFinite(v))points.push(x(i)+','+y(v));else flush();});flush();
  }
+ const events=data?.production?.events||[];
+ history.forEach((h,i)=>{
+  if(!events.some(e=>e.event==='promote'&&Number(e.reason?.round)===Number(h.round)&&e.id===h.champion?.id))return;
+  add('line',{x1:x(i),x2:x(i),y1:y(max),y2:y(min),...CHART_REFERENCE_STYLE,'data-adoption-round':h.round});
+ });
  const stride=Math.max(1,Math.ceil(history.length/Math.max(4,Math.floor((right-left)/55))));
  history.forEach((h,i)=>{if(i%stride===0||i===history.length-1)add('text',{x:x(i),y:170,'text-anchor':'middle',fill:'#65716a','font-size':10},h.round);});
- host.append(svg);const legend=node('div',null,'lab-chart-legend');for(const [label,color] of series){const item=node('span','━ '+label);item.style.color=color;legend.append(item);}const adopted=node('span','│ 採用');adopted.style.color='var(--muted)';legend.append(adopted);host.append(legend);
+ host.append(svg);const legend=node('div',null,'lab-chart-legend');for(const [label,color] of series){const item=node('span','━ '+label);item.style.color=color;legend.append(item);}const policy=node('span','│ 方針変更');policy.style.color='var(--muted)';legend.append(policy);const adopted=node('span','┊ 採用');adopted.style.color='var(--muted)';legend.append(adopted);host.append(legend);
  if(values.some(v=>v<min||v>max))host.append(node('p','50～110の範囲外の評価値は履歴表で確認できます。','lab-note'));
 }
 function adoptionTable(host,headers,rows,tableClass){
