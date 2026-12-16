@@ -52,6 +52,9 @@ jobs:
           python-version: '3.13.18'
           cache: pip
       - run: python -m pip install -r requirements.txt
+      - name: Verify safe concurrency of research and UI changes
+        if: github.event_name == 'push'
+        run: bash .github/renewal-speedup/test_transaction_guard.sh
       - name: Verify rule migration and real R208 generation fixture
         if: github.event_name == 'push'
         run: |
@@ -177,7 +180,7 @@ jobs:
           if-no-files-found: error
   finalize:
     needs: [prepare, worker, incumbent]
-    if: always() && !cancelled() && needs.prepare.outputs.enabled == 'true'
+    if: always() && !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.enabled == 'true' && needs.prepare.outputs.checkpoint != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
