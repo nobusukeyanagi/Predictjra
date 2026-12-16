@@ -14,8 +14,83 @@ env:
   OPENBLAS_NUM_THREADS: '2'
   MKL_NUM_THREADS: '2'
 jobs:
-  verify:
+  diagnose:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        round: [265,266]
+        mode: [native,converted]
+        years: [research,all]
+        include:
+          - round: 265
+            mode: historical
+            years: all
+          - round: 266
+            mode: historical
+            years: all
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Diagnose against frozen reports without modifying any records
+        env:
+          ROUND: ${{ matrix.round }}
+          MODE: ${{ matrix.mode }}
+          YEARS: ${{ matrix.years }}
+        run: |
+          set -euo pipefail
+          if [[ "$MODE" == historical ]]; then
+            cp scripts/test_renewal_cutover_diagnosis.py "$RUNNER_TEMP/diagnose.py"
+            git worktree add --detach "$RUNNER_TEMP/old-runtime" d0b2c386c5766e89a0b31fd54cc91b3c42c351a8
+            cp "$RUNNER_TEMP/diagnose.py" "$RUNNER_TEMP/old-runtime/scripts/test_renewal_cutover_diagnosis.py"
+            cd "$RUNNER_TEMP/old-runtime"
+            python -u scripts/test_renewal_cutover_diagnosis.py --round "$ROUND" --mode native --years "$YEARS" --out "$RUNNER_TEMP/result.json"
+          else
+            python -u scripts/test_renewal_cutover_diagnosis.py --round "$ROUND" --mode "$MODE" --years "$YEARS" --out "$RUNNER_TEMP/result.json"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: diagnosis-${{ matrix.round }}-${{ matrix.mode }}-${{ matrix.years }}
+          path: ${{ runner.temp }}/result.json
+          if-no-files-found: error
+  diagnose-summary:
+    needs: diagnose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: diagnosis-*
+          path: evidence
+      - run: |
+          python - <<'PY'
+          import json,pathlib
+          data={}
+          for p in pathlib.Path("evidence").glob("*/result.json"):
+              d=json.loads(p.read_text());data[p.parent.name]=d
+              print(p.parent.name,"mismatches",d["mismatches"],flush=True)
+          assert len(data)==10
+          for n in (265,266):
+              for period in ("research","all"):
+                  a=data[f"diagnosis-{n}-native-{period}"]
+                  b=data[f"diagnosis-{n}-converted-{period}"]
+                  print("NATIVE vs CONVERTED",n,period,sum(a["rows"][k]["predictions"]!=b["rows"][k]["predictions"] for k in a["rows"]),flush=True)
+              a=data[f"diagnosis-{n}-native-all"];b=data[f"diagnosis-{n}-native-research"];c=data[f"diagnosis-{n}-historical-all"]
+              print("NATIVE FULL vs FIVE",n,sum(any(a["rows"][k]["predictions"][y]!=b["rows"][k]["predictions"][y] for y in b["rows"][k]["predictions"]) for k in a["rows"]),flush=True)
+              print("NATIVE vs OLD CODE",n,sum(a["rows"][k]["predictions"]!=c["rows"][k]["predictions"] for k in a["rows"]),flush=True)
+          # Never enable research on a diagnostic run. A new migration commit
+          # must explicitly re-enable the full, strict verification.
+          PY
+  verify:
+    needs: diagnose-summary
+    if: false # Diagnostic-only run; never activate the seed
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
