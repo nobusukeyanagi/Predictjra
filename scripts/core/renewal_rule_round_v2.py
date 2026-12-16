@@ -127,8 +127,13 @@ class DistanceOracle:
         if ka==kb:return 0.
         return self.compare(*sorted((ka,kb)),stage)
 
-def actual_bank(round_no,models,parents,previous,*,source,raw,root,cache):
+def actual_bank(round_no,models,parents,previous,*,source,raw,root,cache,parallel=True):
     retained=[m["model"] for m in models[:3]]
+    if parallel:
+        from .renewal_rule_distance_v2 import ParallelOracle
+        with ParallelOracle(retained,source=source,raw=raw,root=root,cache=cache) as oracle:
+            bank=generate_bank(round_no,parents,previous,oracle)
+            return bank,oracle.evidence()
     rules=[canonical_rule(parents[r]) for r in ROLES]
     rows=[];coverage=None
     for model in retained:

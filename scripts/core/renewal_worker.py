@@ -21,8 +21,9 @@ from .renewal_review import verify_inputs
 VERSION="renewal-worker-v1"
 MAX_RAW=64*1024*1024
 
-def predict_rules(model,rules,day,race,entry,hs=None,capture=None):
-    """Only score vectors and prediction-time metadata enter selection."""
+def prepare_prediction(model,day,race,entry,hs=None):
+    """Prepare one immutable prediction-time context for repeated rules."""
+
     import continuous_lab as lab
     import raw_racing_research as raw
     from settlement_rules import main_horse
@@ -39,9 +40,22 @@ def predict_rules(model,rules,day,race,entry,hs=None,capture=None):
     else:
         scored=selection_scores(model,entry["scores"])
         names,w,p,m=selection_inputs(scored)
+    original=(race.get("modelMeta") or {}).get("labProduction",{}).get("originalPrediction") or race["prediction"]
+    return {"day":day,"race":race,"entry":entry,"hs":hs,"expanded":expanded,
+            "scored":scored,"names":names,"w":w,"p":p,"m":m,"original":original,"danger":danger,"n":n}
+
+def predict_rules(model,rules,day,race,entry,hs=None,capture=None):
+    """Only score vectors and prediction-time metadata enter selection."""
+    return predict_prepared(prepare_prediction(model,day,race,entry,hs),rules,capture=capture)
+
+def predict_prepared(context,rules,capture=None):
+    import continuous_lab as lab
+    import raw_racing_research as raw
+    from settlement_rules import main_horse
+    day,race,entry,hs,expanded,scored,names,w,p,m,original,danger,n=(
+        context[k] for k in ("day","race","entry","hs","expanded","scored","names","w","p","m","original","danger","n"))
     if capture is not None:
         capture([str(race["raceId"]),[int(x) for x in names],*[list(map(float,v)) for v in (w,p,m)],min(n-2,len(names)-2)])
-    original=(race.get("modelMeta") or {}).get("labProduction",{}).get("originalPrediction") or race["prediction"]
     portable=[(i,r) for i,r in enumerate(rules) if "kind" not in r]
     output=[None]*len(rules)
     if portable:
@@ -57,7 +71,11 @@ def predict_rules(model,rules,day,race,entry,hs=None,capture=None):
         for (i,_),pick in zip(shared,picks,strict=True):output[i]=pick
     joint={}
     if expanded and any(r.get("kind")==KIND and r["legacy"]["kind"]=="selection" for r in rules):
-        scored=proxy_selection_rows(day,race,names,w,p,m)
+        # Reuse proxy features for repeated evaluations of this race, not
+        # across models or races. The returned prediction is unchanged.
+        if "proxyScored" not in context:
+            context["proxyScored"]=proxy_selection_rows(day,race,names,w,p,m)
+        scored=context["proxyScored"]
     for i,r in enumerate(rules):
         if r.get("kind")=="shared-v2":continue
         if r.get("kind")==KIND:
@@ -110,7 +128,7 @@ def evaluate_model(model,theories,*,source_commit,raw_commit,years,root,cache,re
     years=tuple(years)
     if years!=tuple(sorted(set(years))) or tuple(y for y in years if y<2025)!=RESEARCH_YEARS:
         raise ValueError("fixed chronological five-year research required")
-    if len({t["id"] for t in theories})!=len(theories) or not theories:raise ValueError("duplicate or empty theory list")
+    if len({t["id"] for t in theories})!=len(theories) or (not theories and score_capture is None):raise ValueError("duplicate or empty theory list")
     if any(t["id"]!=theory_id(model,t["policy"]) for t in theories):raise ValueError("wrong theory identity")
     days={str(y):lab.read_year(source_commit,y) for y in years}
     expanded=structure(model)["family"]=="expanded"

@@ -1,0 +1,50 @@
+name: 新研究方式・高速化同一性検証
+on:
+  push:
+    branches: [research-rule-renewal]
+    paths:
+      - scripts/renewal_v2_speed_trial.py
+      - scripts/core/renewal_rule_distance_v2.py
+      - .github/workflows/rule-renewal-speed.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: rule-renewal-speed
+  cancel-in-progress: true
+env:
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/research-rule-renewal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        heat: [A,B,C]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          name: plan-${{ matrix.heat }}
+          run-id: 49702017094
+          github-token: ${{ github.token }}
+          path: trial-input
+      - run: python scripts/renewal_v2_speed_trial.py ${{ matrix.heat }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: speed-${{ matrix.heat }}
+          path: trial-output/*.json.gz
+          if-no-files-found: error
+          retention-days: 5

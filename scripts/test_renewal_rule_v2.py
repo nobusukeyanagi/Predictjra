@@ -44,6 +44,29 @@ class RuleV2Tests(unittest.TestCase):
                 for p in evaluate_shared(*args,[explore(rng) for i in range(12)]):
                     self.assertEqual(len(set(p["axes"]+p["opponents"])),4)
 
+    def test_batched_predictions(self):
+        rng=random.Random(104)
+        for n in (5,9,18):
+            for _ in range(8):
+                vectors=[[rng.random() for i in range(n)] for j in range(3)]
+                rules=[{**DEFAULT,"winWeight":w} for w in (0.,.5,1.)]
+                rules += [explore(rng) for i in range(6)]
+                r=explore(rng)
+                rules += [{**r,"winWeight":w} for w in (0.,.5,1.)]
+                args=(list(range(n,0,-1)),*vectors,2)
+                self.assertEqual(evaluate_shared(*args,rules),[evaluate_shared(*args,[r])[0] for r in rules])
+
+    def test_sample_duplicate_shortcut(self):
+        parents={r:{**DEFAULT,"winWeight":w} for r,w in zip(ROLES,(.1,.5,.9))}
+        prior={**DEFAULT,"winWeight":.333}
+        calls=[]
+        def d(a,b,stage):
+            calls.append((rule_id(a),rule_id(b),stage))
+            return .3 if rule_id(a)!=rule_id(b) else 0.
+        generate_bank(247,parents,[prior],d)
+        self.assertTrue(any(b==rule_id(prior) and stage=="sample" for a,b,stage in calls))
+        self.assertFalse(any(b==rule_id(prior) and stage=="full" for a,b,stage in calls))
+
     def test_legacy_mutation(self):
         from core.renewal_legacy_rules import KIND
         r={"kind":"index-policy","policy":{"edge":.2,"place":.35,"delta":0,"minWinRatio":.45}}

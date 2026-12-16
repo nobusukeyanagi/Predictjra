@@ -176,7 +176,15 @@ def generate_bank(round_no, parents, previous, distance, *, mutation=mutate, exp
                     if sampled < threshold and attempt < 5:
                         continue
                     change = measure(candidate,references,"full")
-                    if change <= 0 or any(fraction(distance(candidate,r,"full")) == 0 for r in distinct):
+                    # A nonzero difference on a strict subset proves full
+                    # non-equivalence. Only zero on the sample requires the
+                    # full duplicate check. Acceptance thresholds still use
+                    # all research races and the same reference rules.
+                    if change <= 0 or any(
+                        fraction(distance(candidate,r,"sample")) == 0
+                        and fraction(distance(candidate,r,"full")) == 0
+                        for r in distinct
+                    ):
                         continue
                     row = {"group":group,"role":role,"rule":candidate,"id":key,
                            "actualGroup":actual,"change":change,"metThreshold":change>=threshold}
