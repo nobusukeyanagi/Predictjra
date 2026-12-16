@@ -477,9 +477,10 @@ function renderProgress(d){
  replace('lab-kpis',kpi('状態',progressStatus),kpi('当回ラウンド',fmt(d.round)),kpi('累計研究理論数',fmt(d.candidateEvaluations)),kpi('採用研究理論数',fmt(new Set((d.production?.events||[]).filter(e=>e.event==='promote').map(e=>e.id)).size)));
  paintResearchState(d);
 }
-const oldModelOriginality=$('lab-policy-model-originality').textContent;
-const oldResearchProgram=$('lab-policy-research-program').textContent;
+let oldModelOriginality,oldResearchProgram;
 function renderPolicy(d){
+ oldModelOriginality??=$('lab-policy-model-originality').textContent;
+ oldResearchProgram??=$('lab-policy-research-program').textContent;
  const v2=d.renewal?.ruleMode==='shared-v2',start=d.renewal?.ruleModeFirstCompleted;
  $('lab-policy-rules-v1').hidden=v2;
  $('lab-policy-rules-v2').hidden=!v2;

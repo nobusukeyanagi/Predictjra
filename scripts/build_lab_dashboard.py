@@ -530,8 +530,12 @@ def build():
         if active is not None:
             active_plan=read_envelope(STORE/"renewal_sessions"/str(active)/"plan.json.gz")
             if active_plan.get("version")=="renewal-round-v2":
-                from core.renewal_operational_v2 import validate_plan
-                validate_plan(active_plan)
+                # Public build uses python -S; validate the immutable checksum
+                # and rule-state snapshot without importing numerical workers.
+                from core.renewal_layout import fingerprint
+                from core.renewal_rule_state_v2 import validate_state
+                if active_plan["identity"]!=fingerprint({k:v for k,v in active_plan.items() if k!="identity"}):raise ValueError("invalid active v2 plan checksum")
+                validate_state(active_plan["ruleStateBefore"])
                 if rule_state is not None and active_plan["ruleStateBefore"]!=rule_state:
                     raise ValueError("public rule state differs from active plan")
                 rule_state=active_plan["ruleStateBefore"]

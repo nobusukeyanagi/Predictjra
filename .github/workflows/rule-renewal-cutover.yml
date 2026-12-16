@@ -28,7 +28,7 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: |
           python scripts/test_renewal_rule_v2.py
-          python scripts/test_renewal_rule_compat.py
+          python scripts/test_renewal_rule_compat.py --round 266
           python scripts/test_renewal_session.py
           python scripts/test_renewal_operational.py
           python scripts/test_renewal_ui.py

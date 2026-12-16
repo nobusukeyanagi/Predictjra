@@ -92,7 +92,7 @@ assert PRODUCTION_REPLAY_VERSION=="public-replay-v1"
 print("PASS shared HTTP transport, charset, bounded read and failure propagation")
 
 research_text=(root/".github/workflows/renewal-operational.yml").read_text()
-assert "max-parallel: 9" in research_text and "fail-fast: false" in research_text
+assert "max-parallel: 15" in research_text and "fail-fast: false" in research_text
 assert "renewal_operational.py worker" in research_text and "renewal_operational.py finish" in research_text
 assert "needs.prepare.outputs.checkpoint" in research_text
 assert "push_renewal_transaction.sh" in research_text

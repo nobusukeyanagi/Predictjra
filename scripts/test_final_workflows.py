@@ -4,7 +4,13 @@ root=Path(__file__).resolve().parents[1]
 folder=root/".github/workflows"
 expected={"pages":"01 ページ公開","renewal-operational":"02 理論研究","production-replay":"03 予想再構築",
           "update-races":"04 最新データ取得","raw-racing":"05 競走データ補完","maintenance":"06 システム保守"}
-assert {p.stem for p in folder.glob("*.yml")}==set(expected)
+actual={p.stem for p in folder.glob("*.yml")}
+# One guarded cutover workflow is allowed only for the explicit R267 migration.
+assert actual in (set(expected),set(expected)|{"rule-renewal-cutover"})
+if "rule-renewal-cutover" in actual:
+    cutover=(folder/"rule-renewal-cutover.yml").read_text()
+    assert "name: 新研究方式・R267移行準備" in cutover and "schedule:" not in cutover
+    assert "renewal_rule_cutover.py activate" in cutover and "retain hold after R266" in cutover
 files={k:(folder/(k+".yml")).read_text() for k in expected}
 for k,name in expected.items():assert files[k].splitlines()[0]=="name: "+name
 for k in ("renewal-operational","update-races"):assert "cron: '17 2,10,18 * * *'" in files[k]
