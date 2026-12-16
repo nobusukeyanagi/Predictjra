@@ -1,0 +1,143 @@
+name: 新研究方式・親モデル更新と採用判定検証
+on:
+  push:
+    branches: [research-rule-renewal]
+    paths:
+      - scripts/renewal_v2_boundary_trial.py
+      - scripts/core/renewal_rule_boundary_v2.py
+      - .github/workflows/rule-renewal-boundary.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: rule-renewal-boundary
+  cancel-in-progress: true
+env:
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/research-rule-renewal'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        heat: [A,B,C]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          name: plan-${{ matrix.heat }}
+          run-id: 49702017094
+          github-token: ${{ github.token }}
+          path: trial-input
+      - run: python scripts/renewal_v2_boundary_trial.py prepare ${{ matrix.heat }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: full-plan-${{ matrix.heat }}
+          path: trial-output/*.json.gz
+          if-no-files-found: error
+          retention-days: 5
+  research:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        heat: [A,B,C]
+        slot: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          name: full-plan-${{ matrix.heat }}
+          path: trial-input
+      - run: python scripts/renewal_v2_boundary_trial.py compute ${{ matrix.heat }} --slot ${{ matrix.slot }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: full-worker-${{ matrix.heat }}-${{ matrix.slot }}
+          path: trial-output/*.json.gz
+          if-no-files-found: error
+          retention-days: 5
+  control:
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        heat: [A,B,C]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          name: full-plan-${{ matrix.heat }}
+          path: trial-input
+      - run: python scripts/renewal_v2_boundary_trial.py control ${{ matrix.heat }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: control-${{ matrix.heat }}
+          path: trial-output/*.json.gz
+          if-no-files-found: error
+          retention-days: 5
+  finish:
+    needs: [research,control]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        heat: [A,B,C]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          name: full-plan-${{ matrix.heat }}
+          path: trial-input
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: full-worker-${{ matrix.heat }}-*
+          path: trial-input
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: control-${{ matrix.heat }}
+          path: trial-input
+      - run: python scripts/renewal_v2_boundary_trial.py finish ${{ matrix.heat }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: full-summary-${{ matrix.heat }}
+          path: trial-output/*.json.gz
+          if-no-files-found: error
+          retention-days: 5
