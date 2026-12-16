@@ -24,7 +24,7 @@ def enrich(data,store=STORE):
     if plan["round"]!=n or plan["identity"]!=public["planIdentity"] or plan["identity"]!=fingerprint({k:v for k,v in plan.items() if k!="identity"}):
         raise ValueError("completed candidate plan mismatch")
     layout=plan["layout"]
-    if layout["heat"]!=heat_for_round(n):raise ValueError("candidate heat mismatch")
+    if layout["heat"]!=heat_for_round(n,len(plan['parents']['score'])==1):raise ValueError("candidate heat mismatch")
     parents={m["parentId"] for m in layout["models"] if m["parentId"]}
     labels={}
     for path in sorted((store/"rounds").glob("*/plan.json"),key=lambda p:int(p.parent.name)):

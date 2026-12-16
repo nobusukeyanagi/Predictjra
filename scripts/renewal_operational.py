@@ -73,6 +73,11 @@ def prepare():
                 from core.renewal_rule_cutover import verify_seed
                 seed=verify_seed(STORE,n,previous)
                 args={"parents":args["parents"],"retired":args["retired"],"rule_state":seed["ruleState"]}
+            start=cfg.get("renewalSingleHeatStartRound")
+            if start is not None and n>=start:
+                from core.renewal_operational_v2 import single_inputs
+                args=single_inputs(args,n,start)
+            elif len(args["parents"]["score"])!=3:raise ValueError("single lineage cannot silently revert")
             plan=make_v2_plan(n,source_commit=data["sourceCommit"],raw_commit=commit,years=data["years"],
                               runtime=identity(ROOT),incumbent_event=current,root=ROOT,cache=ROOT/".ci-renewal-cache"/"generation",
                               seen_models=seen_models,seen_theories=seen_theories,code_commit=commit,started_at=started,**args)
@@ -86,6 +91,9 @@ def prepare():
             plan["identity"]=fingerprint({k:v for k,v in plan.items() if k!="identity"})
         session=Session(d,plan)
     plan=session.plan
+    start=read_json(ROOT/"scripts/research_maintenance.json").get("renewalSingleHeatStartRound")
+    if (start is not None and n>=start)!=(len(plan["parents"]["score"])==1):
+        raise ValueError("frozen plan lineage does not match configured mode")
     if plan["round"]!=n or plan["runtime"]!=identity(ROOT):
         raise ValueError("frozen operational plan requires exact source runtime")
     current=read_json(STORE/"promotion"/"production.json")["events"][-1]

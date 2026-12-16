@@ -523,10 +523,22 @@ def build():
                 rule_metrics[boundary["heat"]]=boundary["parentRules"]
                 if rule_first is None:rule_first=public_round(n)
         active=current if not maintenance_paused and current>=201 and (STORE/"renewal_sessions"/str(current)/"plan.json.gz").exists() else None
-        renewal={"researchYears":initial["researchYears"],"parents":{
+        single_start=readiness.get("renewalSingleHeatStartRound")
+        single=type(single_start) is int and current>=single_start
+        if single:
+            if rule_state is None:raise ValueError("missing single-lineage rule state")
+            if len(p["score"])==3:
+                if current!=single_start or rule_state["heats"]["A"]["round"]!=279:raise ValueError("invalid public migration boundary")
+                p={role:[p[role][0]] for role in ROLES}
+                rule_state={**rule_state,"heats":{"A":rule_state["heats"]["A"]}}
+            if set(rule_state["heats"])!={"A"} or any(len(p[r])!=1 for r in ROLES):raise ValueError("invalid public single-lineage state")
+            rounds={"A":{"round":active if active is not None else rule_state["heats"]["A"]["round"],"active":active is not None}}
+        else:
+            rounds={r["heat"]:{"round":r["round"],"active":r["active"]} for r in heat_round_rows(completed_new,active)}
+        renewal={"researchYears":initial["researchYears"],"singleLineageStart":single_start if single else None,"parents":{
             role:[{"id":e["id"],"modelId":e["modelId"],"theoryNumber":first_numbers.get(e["id"]) or last_numbers.get(e["id"]) or "旧研究理論",
                    "researchScore":e["researchScore"],"checkScore":e.get("validationScore")} for e in p[role]] for role in ROLES},
-            "heatRounds":{r["heat"]:{"round":r["round"],"active":r["active"]} for r in heat_round_rows(completed_new,active)}}
+            "heatRounds":rounds}
         if active is not None:
             active_plan=read_envelope(STORE/"renewal_sessions"/str(active)/"plan.json.gz")
             if active_plan.get("version")=="renewal-round-v2":
