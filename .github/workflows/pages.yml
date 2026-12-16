@@ -12,6 +12,7 @@ on:
       - 'logic-lab.html'
       - 'logic-lab.js'
       - 'logic-lab.css'
+      - '.github/pages/**'
       - 'scripts/build_lab_dashboard.py'
       - 'scripts/core/renewal_envelope.py'
       - 'scripts/test_renewal_ui.py'
@@ -132,6 +133,7 @@ jobs:
           python3 scripts/test_public_rounds.py
           python3 scripts/test_renewal_ui.py
           python3 -S scripts/build_lab_dashboard.py --output _site/data/logic-lab.json
+          PYTHONPATH=scripts python3 -S .github/pages/parent_rule_display.py _site/data/logic-lab.json
           python3 scripts/test_public_rounds.py _site/data/logic-lab.json
           # Keep HTML and its exact JS/CSS versions in sync across deployments.
           python3 - <<'PY'

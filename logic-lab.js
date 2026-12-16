@@ -319,9 +319,9 @@ function renderParentRules(d){
   const title=node('div',null,'lab-heat-label');title.append(node('strong',heat),node('span',r?.round?'R'+r.round:'―','lab-parent-scores'));
   const cells=[{content:title,c:'lab-parent-category'}];
   for(const role of ['score','stability','expansion']){
-   const e=h?.[role],label=node('span',e?.label||'―','lab-rule-id');
-   if(e?.id)label.title=e.id;
-   cells.push({content:label},scoreText(e?.metric));
+   const e=h?.[role],label=node('strong',e?.label||'―');
+   if(e?.initial)label.title='移行時の初期親ルール（正式番号・判定評価は当該ヒートの研究完了後）';
+   cells.push({content:label},scoreText(e?.researchScore),scoreText(e?.checkScore));
   }
   row(body,cells,r?.active===true?'lab-heat-active':null);
  }
