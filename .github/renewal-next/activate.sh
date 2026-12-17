@@ -10,9 +10,9 @@ mapfile -t entries <<'EOF'
 67a5c8c6d699208dadda0dfd9abf30cc3ac65770 scripts/core/renewal_rule_boundary_v2.py
 9f0bc53065102abdd67df0cd7593c23753b9dc84 scripts/test_renewal_layout.py
 f70f625da7e9bd3be71d3ef6ae6940dc3cd1815c scripts/build_lab_dashboard.py
-64519aa7a06bb07f4f87e44cdf0dd95759ebca5b logic-lab.js
-a45fd3c5ee23c90e9435561ef11955919b09bf39 logic-lab.html
-7190754567bbdf80b7e5074c21bd496bbdba72d3 scripts/test_browser.cjs
+dcbcb2c1da226e37b60684a153676bd591ef6fb7 logic-lab.js
+45eec2883c1e6df5a772beb104ce55ff28ad8338 logic-lab.html
+85c28bab9829b1f123948161c1692c68e9b58523 scripts/test_browser.cjs
 EOF
 for entry in "${entries[@]}"; do
   read -r sha path <<< "$entry"
@@ -32,6 +32,6 @@ git add scripts/core/renewal_layout.py scripts/core/renewal_rule_boundary_v2.py 
 git rm -r .github/renewal-next
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-git commit -m "Activate unrestricted nine-model parent reselection at L$round"
+git commit -m "Activate unrestricted nine-model parent reselection at R$round"
 bash scripts/push_renewal_transaction.sh plan "$round"
-echo "PASS parent reselection active for L$round finalization"
+echo "PASS parent reselection active for R$round finalization"

@@ -70,7 +70,7 @@ assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(Object.entries(EVALU
  ['validation',3,'validationBest','overall','validation'],
  ['overall',4,'overallBest','research','overall']
 ]);
-labCtx.sortFixture=[{values:[1,null,80]},{values:[2,'L9-2',95]},{values:[3,'L9-10',95]},{values:[4,'L9-1',null]}];
+labCtx.sortFixture=[{values:[1,null,80]},{values:[2,'R9-2',95]},{values:[3,'R9-10',95]},{values:[4,'R9-1',null]}];
 for(const [column,direction,expected] of [[2,-1,[2,3,1,4]],[2,1,[1,2,3,4]],[1,1,[4,2,3,1]]]){
  labCtx.sortConfig={column,direction};
  assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify([...sortFixture].sort((a,b)=>compareCandidateEntries(a,b,sortConfig)).map(x=>x.values[0]))',labCtx)),expected);

@@ -19,11 +19,11 @@ def test_pipeline():
     def normalize(data):
         stages.append("normalize")
         assert data["theoryNumber"] == "R290-01"
-        data["theoryNumber"] = "L290-01"
+        data["theoryNumber"] = "R290-01"
 
     def verify(data):
         stages.append("verify")
-        assert data["theoryNumber"] == "L290-01"
+        assert data["theoryNumber"] == "R290-01"
 
     def audit(path):
         stages.append("audit")
@@ -46,7 +46,7 @@ def test_pipeline():
             pipeline.finalize_dashboard(path, audit)
             assert stages == ["clock", "rules", "pools", "audit", "normalize", "verify", "lineage"]
             result = json.loads(path.read_text(encoding="utf-8"))
-            assert result["theoryNumber"] == "L290-01" and result["lineage"]
+            assert result["theoryNumber"] == "R290-01" and result["lineage"]
 
             def reject(path):
                 raise ValueError("rejected original-number audit")

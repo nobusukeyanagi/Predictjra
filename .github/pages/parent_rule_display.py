@@ -120,7 +120,7 @@ def annotate_pools(data,store=STORE):
         e=renewal["parentRules"]["A"][role]
         e["changed"]=i>=len(previous_rules) or e["id"]!=previous_rules[i]
     renewal["cultivationParents"]=[
-        {"theoryNumber":f'L{n}-{row["number"]:02d}',"researchScore":row["researchScore"],
+        {"theoryNumber":f'R{n}-{row["number"]:02d}',"researchScore":row["researchScore"],
          "checkScore":row.get("validationScore"),"changed":i>=len(previous_sources) or
              row["modelId"]!=previous_sources[i]["modelId"]}
         for i,row in enumerate(sources)]

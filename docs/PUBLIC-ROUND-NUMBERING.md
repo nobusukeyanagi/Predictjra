@@ -11,3 +11,5 @@ files, plan identifiers, state pointers, adopted-runtime manifests, and
 deduplication inputs remain unchanged. Actual candidate counts are retained,
 including early integrated rounds with fewer than 96 candidates. Public
 replay metadata is translated only when building the public artifact.
+
+Public display uses R for rounds, theories and rules alike (R295, R295-05). Their semantic type is distinguished by the field and context, not the prefix. Legacy L labels are normalized only in the public artifact; canonical hashes and adoption identities are unchanged.

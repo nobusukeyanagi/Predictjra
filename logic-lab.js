@@ -509,10 +509,10 @@ function renderPolicy(d){
  $('lab-policy-research-program').textContent=v2?'9モデルと共通12ルールによる108理論を検証する。他ヒートの比較用6モデルも含めて並列処理し、学習・検証結果を再利用する。親モデル・親ルールの更新と採用判定を行い、確定保存後は01・03の必要な処理と次回研究を独立して進める。定時起動は停止時の復旧用とする。':oldResearchProgram;
  if(single)$('lab-policy-research-program').textContent=$('lab-policy-research-program').textContent.replace('他ヒートの比較用6モデルも含めて並列処理し','9モデルを並列処理し');
  $('lab-policy-history-v2').hidden=!Number.isInteger(start);
- $('lab-policy-history-v2-title').textContent=Number.isInteger(start)?'L'+start+'　共通12ルール・親ルール制へ移行':'';
+ $('lab-policy-history-v2-title').textContent=Number.isInteger(start)?'R'+start+'　共通12ルール・親ルール制へ移行':'';
  const allocation=d.renewal?.allocationStart;
  const change=$('lab-policy-history-allocation');change.hidden=!Number.isInteger(allocation);
- if(Number.isInteger(allocation)){change.dataset.policyRound=allocation;$('lab-policy-history-allocation-title').textContent='L'+allocation+'　育成区分・ルール配分・理論番号の変更';}
+ if(Number.isInteger(allocation)){change.dataset.policyRound=allocation;$('lab-policy-history-allocation-title').textContent='R'+allocation+'　育成区分・ルール配分・理論番号の変更';}
  const activeYears=d.renewal?.researchYears||[2020,2021,2022,2023,2024];
  const policy=$('lab-policy-research-years');if(policy)policy.textContent='研究期間｜'+Math.min(...activeYears)+'～'+(validationStart(d)-1)+'年';
 }

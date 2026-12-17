@@ -61,7 +61,7 @@ def enrich(data,store=STORE):
     if len(meta)!=108 or set(meta)!={c["id"] for c in candidates}:raise ValueError("incomplete candidate lineage")
     for c in candidates:
         number,fields=meta[c["id"]]
-        if c["theoryNumber"]!=f"L{n}-{number:02d}" or c["category"]!=fields["modelGroup"]:
+        if c["theoryNumber"]!=f"R{n}-{number:02d}" or c["category"]!=fields["modelGroup"]:
             raise ValueError("candidate numbering/category mismatch")
         c.update(fields)
     if comparison.get("champion"):
