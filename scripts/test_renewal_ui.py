@@ -15,17 +15,17 @@ assert "<h2>研究方針の変更履歴</h2>" in history
 assert 'id="lab-raw-racing"' in operation and 'class="lab-program-flow"' not in operation
 assert "<h3>3. 理論の生成と検証</h3>\n<p>理論とは、" in policy
 assert "既存理論" not in policy and "拡張理論" not in policy
-assert history.index("L0　")<history.index("第1ラウンド　") and "既存理論" in history and "拡張理論" in history
+assert history.index("L0　")<history.index("L1　") and "既存理論" in history and "拡張理論" in history
 assert "<dt>既存理論</dt>" not in history and "<dt>拡張理論</dt>" not in history
-assert "既存理論とした。</p>" in history.split("第1ラウンド　")[0]
-assert "拡張理論を導入した。" in history.split("第1ラウンド　")[1].split("第16ラウンド　")[0]
-assert "第201ラウンド　5か年・3区分・3ヒート制" in history
+assert "既存理論とした。</p>" in history.split("L1　")[0]
+assert "拡張理論を導入した。" in history.split("L1　")[1].split("L16　")[0]
+assert "L201　5か年・3区分・3ヒート制" in history
 assert not re.search(r'<span class="lab-history-effect">期待する効果[　 ]',history)
 effects=re.findall(r'<span class="lab-history-effect">([^<]+)</span>',history)
 assert len(effects)==13 and all(effect.endswith("期待した。") for effect in effects)
 assert 'id="lab-policy-history-single" data-policy-round="281"' in history
-assert "第281ラウンド　ヒート制廃止" in history
-assert "ヒート制を廃止し、第279ラウンド終了時点のヒートAの親モデル・親ルールを引き継いだ。" in history
+assert "L281　ヒート制廃止" in history
+assert "ヒート制を廃止し、L279終了時点のヒートAの親モデル・親ルールを引き継いだ。" in history
 assert html.count('class="lab-parent-table') == 1
 assert "現在の親モデル・親ルール" in html
 assert '<th rowspan="2">項目</th>' in html and html.count('<th>番号</th>') == 3
