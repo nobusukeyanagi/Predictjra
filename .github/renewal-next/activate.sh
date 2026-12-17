@@ -2,12 +2,16 @@
 # One-time retirement of historical, artifact-dependent research rehearsals.
 # Never alter the source fingerprint of an already frozen round.
 set -euo pipefail
+mode="${1:-activate}"
+[[ "$mode" == activate || "$mode" == --check ]] || exit 2
 base=data/history_cache/continuous_lab
-round="$(jq -er .round "$base/state.json")"
-jq -e --argjson n "$round" '.renewalOperationalReady == true and (.pauseAfterRound == null or .pauseAfterRound >= $n)' scripts/research_maintenance.json >/dev/null || exit 0
-if [[ "$round" -lt 290 || -e "$base/renewal_sessions/$round/plan.json.gz" || -e "$base/rounds/$round/report.json" ]]; then
-  echo "Frozen round; defer historical rehearsal retirement"
-  exit 0
+if [[ "$mode" == activate ]]; then
+  round="$(jq -er .round "$base/state.json")"
+  jq -e --argjson n "$round" '.renewalOperationalReady == true and (.pauseAfterRound == null or .pauseAfterRound >= $n)' scripts/research_maintenance.json >/dev/null || exit 0
+  if [[ "$round" -lt 290 || -e "$base/renewal_sessions/$round/plan.json.gz" || -e "$base/rounds/$round/report.json" ]]; then
+    echo "Frozen round; defer historical rehearsal retirement"
+    exit 0
+  fi
 fi
 git diff --quiet && git diff --cached --quiet
 mapfile -t entries <<'EOF'
@@ -19,13 +23,15 @@ mapfile -t entries <<'EOF'
   d3f8bc70250e154743059e92140d694c95d91e60 scripts/test_renewal_v2_e2e_browser.cjs
   d3129b7c7991cbd3de66e779da2f07057194a678 scripts/test_renewal_operational_v2.py
   cf9752e365cf9c39f3e03128a1b307c6e1bc8205 scripts/test_renewal_cutover_diagnosis.py
+  e61acac4a962fa0756d39cb4d686edc8b4cfb02a scripts/test_renewal_rule_public_v2.py
+  19ed672b31a60cbf61beb869a2cf7223366c13ec scripts/test_renewal_rule_state_v2.py
 EOF
 files=()
 excludes=()
 pattern=()
 for entry in "${entries[@]}"; do
   read -r sha path <<< "$entry"
-  [[ "$(git hash-object "$path")" == "$sha" ]] || { echo "::warning::Historical rehearsal changed: $path; review required"; exit 0; }
+  [[ "$(git hash-object "$path")" == "$sha" ]] || { echo "::warning::Historical rehearsal changed: $path; review required"; [[ "$mode" == activate ]] && exit 0; exit 1; }
   files+=("$path")
   excludes+=(":(exclude)$path")
   name="${path##*/}"
@@ -41,6 +47,11 @@ set -e
 if [[ "$status" != 1 ]]; then
   echo "::warning::Archive review required (reference check status $status)"
   printf '%s\n' "$matches"
+  [[ "$mode" == activate ]] && exit 0
+  exit 1
+fi
+if [[ "$mode" == --check ]]; then
+  printf 'PASS read-only archive preflight: %s files, no external static references\n' "${#files[@]}"
   exit 0
 fi
 archive=docs/archived-rehearsals
@@ -54,4 +65,4 @@ git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 git commit -m "Archive historical three-heat rehearsal entrypoints at research boundary L$round"
 bash scripts/push_renewal_transaction.sh plan "$round"
-echo "PASS archived eight historical rehearsal files at unfrozen L$round"
+echo "PASS archived ten historical rehearsal files at unfrozen L$round"
