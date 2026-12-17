@@ -33,20 +33,36 @@ def enrich(data,store=STORE):
         for key,label in theory_numbers(r,read(path)).items():
             if key in parents:labels.setdefault(key,theory_label(label))
         if set(labels)==parents:break
+    ranked="rankedRuleIds" in plan
+    if ranked:
+        previous=read_envelope(store/"renewal_sessions"/str(n-1)/"boundary.json.gz")
+        occupied={p["modelId"] for rows in plan["parents"].values() for p in rows}
+        sources=[];seen=set()
+        for row in sorted(previous["ranked"],key=lambda e:(-e["researchScore"],e["id"])):
+            mid=row["modelId"]
+            if row["group"] not in ("cultivate","explore") or mid in occupied or mid in seen:continue
+            sources.append(row["id"]);seen.add(mid)
+            if len(sources)==2:break
     meta={}
     for m in layout["models"]:
         role,group=m["role"],m["group"]
         pid=m["parentId"]
         if group=="explore":
             if pid is not None:raise ValueError("exploration has direct parent")
+        elif ranked and group=="cultivate":
+            if not role.isdigit() or not 1<=int(role)<=len(sources) or pid!=sources[int(role)-1]:
+                raise ValueError("wrong cultivation source")
         elif pid!=plan["parents"][role][m["parentSlot"]]["id"]:
             raise ValueError("wrong generation parent")
         label=labels.get(pid) if pid else None
         if pid and not label:raise ValueError("parent theory number unavailable")
         for row in m["theories"]:
             if row["id"] in meta:raise ValueError("duplicate candidate")
-            meta[row["id"]]=(row["number"],dict(parentTheoryNumber=label,modelGroup=group,modelRole=role,
-                ruleGroup=row["ruleGroup"],ruleRole=None if row["ruleGroup"]=="explore" else row["ruleRole"]))
+            fields=dict(parentTheoryNumber=label,modelGroup=group,modelRole=None if ranked and group=="explore" else role,
+                ruleGroup=row["ruleGroup"],ruleRole=row["ruleRole"] if ranked or row["ruleGroup"]!="explore" else None)
+            if ranked:
+                fields["ruleLabel"]={"maintain":"継承","improve":"進化","explore":"探索"}[row["ruleGroup"]]+row["ruleRole"]
+            meta[row["id"]]=(row["number"],fields)
     if len(meta)!=108 or set(meta)!={c["id"] for c in candidates}:raise ValueError("incomplete candidate lineage")
     for c in candidates:
         number,fields=meta[c["id"]]

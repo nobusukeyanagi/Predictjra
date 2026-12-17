@@ -55,7 +55,7 @@ const COLUMN_METRICS=Object.fromEntries(Object.entries(EVALUATIONS).map(([key,va
 const CHART_COLORS={teal:'#218477',blue:'#3268B4',purple:'#975589',indigo:'#465CB5',magenta:'#A34E85',ochre:'#B58A24'};
 const RESEARCH_GROUPS=[['selection-evolve','既存進化',CHART_COLORS.teal],['selection-explore','既存探索',CHART_COLORS.indigo],['index-evolve','拡張進化',CHART_COLORS.magenta],['index-explore','拡張探索',CHART_COLORS.ochre]];
 const RENEWAL_GROUPS=[['maintain','継承',CHART_COLORS.teal],['improve','進化',CHART_COLORS.indigo],['explore','探索',CHART_COLORS.magenta]];
-const ALLOCATION_GROUPS=[...RENEWAL_GROUPS.slice(0,2),['cultivate','育成',CHART_COLORS.purple],RENEWAL_GROUPS[2]];
+const ALLOCATION_GROUPS=[...RENEWAL_GROUPS.slice(0,2),['cultivate','育成',CHART_COLORS.magenta],['explore','探索',CHART_COLORS.ochre]];
 const ALL_RESEARCH_GROUPS=[...RESEARCH_GROUPS,...ALLOCATION_GROUPS];
 const RESEARCH_CATEGORY_LABELS=Object.fromEntries(ALL_RESEARCH_GROUPS.map(([key,label])=>[key,label]));
 const RESEARCH_CATEGORY_COLORS=Object.fromEntries(ALL_RESEARCH_GROUPS.map(([key,,color])=>[key,color]));
@@ -95,7 +95,7 @@ function nextSortDirection(column,sort=candidateSort){
 function candidateCell(c,value,column,index){
  if(column===0)return index+1;
  if(column===6){
-  const label=node('span',value??'―'),color=RESEARCH_CATEGORY_COLORS[c.modelGroup||c.category];
+  const label=node('span',value??'―'),color=(c.ruleLabel?ALLOCATION_GROUPS:RENEWAL_GROUPS).find(([key])=>key===(c.modelGroup||c.category))?.[2]||RESEARCH_CATEGORY_COLORS[c.modelGroup||c.category];
   if(color)label.style.color=color;
   return {content:label};
  }
