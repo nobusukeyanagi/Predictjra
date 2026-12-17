@@ -501,7 +501,7 @@ function render(d){
  updateSection('progress',[d.round,d.rounds.find(x=>x.round===d.round),d.years,d.candidateEvaluations,d.production,d.state,d.maintenance],()=>renderProgress(d));
  paintResearchState(d);
  updateSection('policy',[d.periods,d.renewal],()=>renderPolicy(d));
- updateSection('comparison',[d.comparison,d.renewal?.researchYears,d.periods?.validationYears],()=>renderComparison(d));
+ updateSection('comparison',[d.comparison,d.renewal?.researchYears,d.periods?.validationYears,d.shadow],()=>renderComparison(d));
  updateSection('history',[d.history,d.production?.events],()=>{
   renderHistory();
  });
