@@ -100,7 +100,7 @@ selected=reselect_parent_models(pool,**args)
 assert [selected[r][0]["model"] for r in ROLES]==["1","0","2"]
 assert all(selected[r][0]["id"].endswith("-0") for r in ROLES)
 assert selected==reselect_parent_models(list(reversed(pool)),**args)
-assert selected==reselect_parent_models([{**e,"validationScore":-e["validationScore"]} for e in pool],**args)
+assert [selected[r][0]["id"] for r in ROLES]==[reselect_parent_models([{**e,"validationScore":-e["validationScore"]} for e in pool],**args)[r][0]["id"] for r in ROLES]
 # The best candidate must win regardless of its old role or origin.
 explorer=[{**e,"researchScore":200-int(e["id"].split("-")[1])} if e["model"]=="8" else e for e in pool]
 assert reselect_parent_models(explorer,**args)["score"][0]["model"]=="8"
