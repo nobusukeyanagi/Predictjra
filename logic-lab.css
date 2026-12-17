@@ -63,7 +63,7 @@
 
 .lab-candidate-table col{width:10%}
 .lab-scroll .lab-candidate-table :is(th,td){padding-inline:3px;white-space:normal;overflow-wrap:anywhere}
-#lab-candidates td:is(:nth-child(2),:nth-child(3)){font-weight:700}
+#lab-candidates td:is(:nth-child(2),:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(7)){font-weight:700}
 
 .lab-historical-table col{width:10%}
 .lab-historical-table col:last-child{width:60%}
@@ -168,6 +168,7 @@
 
 /* Sort headers keep the shared table appearance; selected theory follows its row. */
 .lab-shell .lab-candidate-table th .lab-candidate-sort:not(.site-title){display:block;width:100%;border:0;border-radius:0;padding:0;background:transparent;color:inherit;font:inherit;white-space:normal;overflow-wrap:anywhere}
+.lab-shell .lab-candidate-table th .lab-candidate-sort:is([data-sort-column="2"],[data-sort-column="3"],[data-sort-column="4"]):not(.site-title){text-decoration:underline;text-underline-offset:2px}
 .lab-shell .lab-candidate-table th .lab-candidate-sort:not(.site-title):hover{text-decoration:underline;background:transparent}
 .lab-candidate-table th .lab-candidate-sort:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .lab-candidate-table tbody tr.lab-candidate-selected td{background:var(--lab-table-period-fill)}

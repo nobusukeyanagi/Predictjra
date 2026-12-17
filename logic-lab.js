@@ -32,6 +32,7 @@ const CHART_COLORS={teal:'#218477',blue:'#3268B4',purple:'#975589',indigo:'#465C
 const RESEARCH_GROUPS=[['selection-evolve','既存進化',CHART_COLORS.teal],['selection-explore','既存探索',CHART_COLORS.indigo],['index-evolve','拡張進化',CHART_COLORS.magenta],['index-explore','拡張探索',CHART_COLORS.ochre]];
 const RENEWAL_GROUPS=[['maintain','継承',CHART_COLORS.teal],['improve','進化',CHART_COLORS.indigo],['explore','探索',CHART_COLORS.magenta]];
 const RESEARCH_CATEGORY_LABELS=Object.fromEntries([...RESEARCH_GROUPS,...RENEWAL_GROUPS].map(([key,label])=>[key,label]));
+const RESEARCH_CATEGORY_COLORS=Object.fromEntries([...RESEARCH_GROUPS,...RENEWAL_GROUPS].map(([key,,color])=>[key,color]));
 const groupsFor=d=>d?.comparison?.candidates?.some(c=>RENEWAL_GROUPS.some(([key])=>key===c.category))?RENEWAL_GROUPS:RESEARCH_GROUPS;
 let data=null,showAll=false,historyMode=0,busy=false,distributionMetric='research',candidateSort={column:2,direction:-1};
 function kpi(label,value){const div=node('div',null,'lab-kpi');div.append(node('span',label),node('strong',value));return div;}
@@ -57,7 +58,10 @@ function renderCandidates(){
  if(!entries.length)empty(b,10,'理論の全期間検証を待っています');
  else entries.slice(0,showAll?entries.length:3).forEach(({c,values})=>{
   const selected=champion&&(champion.id!=null?c.id===champion.id:champion.theoryNumber!=null&&c.theoryNumber===champion.theoryNumber);
-  row(b,values.map((v,i)=>i>=2&&i<=4?scoreText(v):v??'―'),selected?'lab-candidate-selected':null);
+  row(b,values.map((v,i)=>{
+   if(i===6){const label=node('span',v??'―');const color=RESEARCH_CATEGORY_COLORS[c.modelGroup||c.category];if(color)label.style.color=color;return {content:label};}
+   return i>=2&&i<=4?scoreText(v):v??'―';
+  }),selected?'lab-candidate-selected':null);
  });
  for(const button of document.querySelectorAll('.lab-candidate-sort')){
   const active=Number(button.dataset.sortColumn)===column,th=button.parentElement;
