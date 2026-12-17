@@ -57,7 +57,7 @@
 ## 4. 検証と保守
 
 - 01：構造・番号・データ・公開成果物の検証、ソース変更時のPC／スマートフォン検証。
-- 06：15分ごとの研究復旧監視、週次の復元訓練。手動regression（回帰・復元）、acceptance（回帰・復元・画面・停止検証）、preflight（実データ隔離検証）。
+- 06：15分ごとの研究復旧監視、週次の復元訓練。手動regression（回帰・復元）、acceptance（回帰・復元・画面・停止検証）、preflight（最新確定ラウンドの保存・実データ隔離再現検証）。
 - `python scripts/run_regression_tests.py --profile quick` または `--profile full`：ローカル／保守用回帰検証。
 - `python scripts/restore_data_snapshot.py <commit> <repository外の新規ディレクトリ>`：コミット済みデータを指紋照合付きで復元する。元リポジトリを変更しない。
 

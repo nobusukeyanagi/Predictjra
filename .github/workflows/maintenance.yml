@@ -3,13 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'regression = 回帰・復元 / acceptance = 回帰・復元・画面・停止検証 / preflight = 実データ隔離検証'
+        description: 'regression = 回帰・復元 / acceptance = 回帰・復元・画面・停止検証 / preflight = 最新確定ラウンドの隔離再現検証'
         type: choice
         options: [regression, acceptance, preflight]
         default: regression
   push:
     branches: [main]
-    paths: ['.github/workflows/maintenance.yml','scripts/test_renewal_coordinator_real.py','scripts/test_final_workflows.py']
+    paths: ['.github/workflows/maintenance.yml','scripts/test_renewal_completed_real.py','scripts/test_final_workflows.py']
   schedule:
     - cron: '17 20 * * 0'
     - cron: '*/15 * * * *'
@@ -178,160 +178,26 @@ jobs:
           CHROME_BIN="$CHROME_BIN" node scripts/test_browser.cjs _site
           echo "PASS isolated Pages artifact browser checks (no deployment)"
 
-  prepare:
+  preflight:
     if: (github.event_name == 'workflow_dispatch' && inputs.mode == 'preflight') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[renewal-preflight]'))
     runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.plan.outputs.matrix }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.13.18'
-          cache: pip
-      - run: python -m pip install -r requirements.txt
-      - id: plan
-        run: python scripts/test_renewal_round_real.py prepare "$RUNNER_TEMP/fixture/plan.json.gz" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: renewal-fixture-plan
-          path: ${{ runner.temp }}/fixture/
-  worker:
-    needs: prepare
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      max-parallel: 9
-      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.13.18'
-          cache: pip
-      - run: python -m pip install -r requirements.txt
-      - uses: actions/download-artifact@v8
-        with:
-          name: renewal-fixture-plan
-          path: ${{ runner.temp }}/fixture
-      - name: Evaluate one model independently
-        env:
-          MODEL: ${{ matrix.model }}
-        run: python -u scripts/test_renewal_round_real.py worker "$RUNNER_TEMP/fixture/plan.json.gz" "$MODEL" "$RUNNER_TEMP/worker/$MODEL.json.gz" "$RUNNER_TEMP/renewal-cache"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: renewal-round-worker-${{ matrix.model }}
-          path: ${{ runner.temp }}/worker/
-          compression-level: 0
-          retention-days: 14
-          if-no-files-found: error
-  merge:
-    needs: worker
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.13.18'
-          cache: pip
-      - run: python -m pip install -r requirements.txt
-      - uses: actions/download-artifact@v8
-        with:
-          name: renewal-fixture-plan
-          path: ${{ runner.temp }}/fixture
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: renewal-round-worker-*
-          merge-multiple: true
-          path: ${{ runner.temp }}/workers
-      - name: Verify full results and simulate boundary without production changes
-        run: python -u scripts/test_renewal_round_real.py merge "$RUNNER_TEMP/fixture/plan.json.gz" "$RUNNER_TEMP/workers" "$RUNNER_TEMP/report/rehearsal.json.gz"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: renewal-round-rehearsal
-          path: ${{ runner.temp }}/report/
-          retention-days: 14
-          if-no-files-found: error
-
-  replay:
-    needs: merge
-    runs-on: ubuntu-latest
     timeout-minutes: 90
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13.18'
           cache: pip
       - run: python -m pip install -r requirements.txt
-      - uses: actions/download-artifact@v8
-        with:
-          name: renewal-fixture-plan
-          path: ${{ runner.temp }}/plan
-      - uses: actions/download-artifact@v8
-        with:
-          name: renewal-round-rehearsal
-          path: ${{ runner.temp }}/report
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: renewal-round-worker-*
-          path: ${{ runner.temp }}/workers
-          merge-multiple: true
-      - name: Independently reproduce selected theory and live target
-        run: python -u scripts/test_renewal_inference_real.py "$RUNNER_TEMP/plan/plan.json.gz" "$RUNNER_TEMP/report/rehearsal.json.gz" "$RUNNER_TEMP/workers" "$RUNNER_TEMP/proof/replay.json.gz"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: renewal-independent-replay-proof
-          path: ${{ runner.temp }}/proof/
-          retention-days: 14
-          if-no-files-found: error
-
-  handoff:
-    needs: replay
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.13.18'
-          cache: pip
-      - run: python -m pip install -r requirements.txt
-      - uses: actions/download-artifact@v8
-        with:
-          name: renewal-fixture-plan
-          path: ${{ runner.temp }}/plan
-      - uses: actions/download-artifact@v8
-        with:
-          name: renewal-round-rehearsal
-          path: ${{ runner.temp }}/boundary
-      - uses: actions/download-artifact@v8
-        with:
-          name: renewal-independent-replay-proof
-          path: ${{ runner.temp }}/proof
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: renewal-round-worker-*
-          path: ${{ runner.temp }}/workers
-          merge-multiple: true
-      - name: Verify report, canonical transaction and actual operational coordinator in isolation
+      - name: Verify the latest completed research handoff and independently replay its selected model
+        run: python -u scripts/test_renewal_completed_real.py
+      - name: Verify canonical data remained untouched
         run: |
-          for suite in report handoff persistence adopted_runtime; do
-            python -u "scripts/test_renewal_${suite}_real.py" "$RUNNER_TEMP/plan/plan.json.gz" "$RUNNER_TEMP/boundary/rehearsal.json.gz" "$RUNNER_TEMP/proof/replay.json.gz"
-          done
-          python -u scripts/test_renewal_coordinator_real.py "$RUNNER_TEMP/plan/plan.json.gz" "$RUNNER_TEMP/boundary/rehearsal.json.gz" "$RUNNER_TEMP/workers"
+          git diff --exit-code -- data/ scripts/research_maintenance.json
+          test -z "$(git status --porcelain -- data/)"

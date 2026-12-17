@@ -19,7 +19,9 @@ assert "research-watchdog:" in files["maintenance"] and "recover:" in files["ren
 assert "renewal_recovery.sh dispatch" in files["maintenance"] and "renewal_recovery.sh dispatch" in files["renewal-operational"]
 assert "inputs.recovery_mode != 'fresh'" in files["renewal-operational"]
 assert "inputs.mode == 'preflight'" in files["maintenance"]
-assert "test_renewal_coordinator_real.py" in files["maintenance"]
+assert "test_renewal_completed_real.py" in files["maintenance"]
+assert "test_renewal_round_real.py" not in files["maintenance"]
+assert "persist-credentials: false" in files["maintenance"].split("\n  preflight:\n",1)[1]
 for k,s in files.items():
     assert "gh workflow run research-extension.yml" not in s,k
     assert "gh workflow run logic-lab.yml" not in s,k
