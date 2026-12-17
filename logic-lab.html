@@ -12,7 +12,7 @@
 <title>YANAGI SYSTEM FOR JRA</title>
 <link rel="stylesheet" href="./styles.css?v=20261215-footer-center">
 <link rel="stylesheet" href="./logic-lab.css?v=20261217-adoption-red">
-<script src="./logic-lab.js?v=20261217-adoption-red" defer></script>
+<script src="./logic-lab.js?v=20261217-parent-merged" defer></script>
 </head>
 <body>
 <main class="page-shell lab-shell">
@@ -103,22 +103,12 @@
 </table>
 </div>
 <div class="lab-parent-section">
-<h2>現在の親モデル</h2>
+<h2>現在の親モデル・親ルール</h2>
 <div class="lab-scroll">
-<table class="lab-parent-table">
+<table class="lab-parent-table lab-parent-nine lab-parent-renewal">
 <colgroup><col span="10"></colgroup>
-<thead><tr><th rowspan="2">ヒート</th><th colspan="3">高評価</th><th colspan="3">安定性</th><th colspan="3">独自性</th></tr><tr><th>理論番号</th><th>研究評価</th><th>判定評価</th><th>理論番号</th><th>研究評価</th><th>判定評価</th><th>理論番号</th><th>研究評価</th><th>判定評価</th></tr></thead>
+<thead><tr><th rowspan="2">項目</th><th colspan="3">高評価</th><th colspan="3">安定性</th><th colspan="3">独自性</th></tr><tr><th>番号</th><th>研究評価</th><th>判定評価</th><th>番号</th><th>研究評価</th><th>判定評価</th><th>番号</th><th>研究評価</th><th>判定評価</th></tr></thead>
 <tbody id="lab-parent-pools"></tbody>
-</table>
-</div>
-</div>
-<div class="lab-parent-section" id="lab-parent-rule-section" hidden>
-<h2>現在の親ルール</h2>
-<div class="lab-scroll">
-<table class="lab-parent-table lab-rule-table lab-parent-nine lab-parent-renewal">
-<colgroup><col span="10"></colgroup>
-<thead><tr><th rowspan="2">ヒート</th><th colspan="3">高評価</th><th colspan="3">安定性</th><th colspan="3">独自性</th></tr><tr><th>ルール番号</th><th>研究評価</th><th>判定評価</th><th>ルール番号</th><th>研究評価</th><th>判定評価</th><th>ルール番号</th><th>研究評価</th><th>判定評価</th></tr></thead>
-<tbody id="lab-parent-rules"></tbody>
 </table>
 </div>
 </div>
@@ -328,8 +318,8 @@
 <p id="lab-policy-history-v2" hidden><strong id="lab-policy-history-v2-title"></strong>
 全9モデルで共通12ルールを使用し、ルールを継承・進化・深化・探索の4区分に分けた。親ルールをヒート別に管理し、親モデル・親ルールの独自性評価では予想差を重視する方式とした。
 <span class="lab-history-effect">モデルとルールを独立して育成し、予想差を伴う新たな組合せの発見と研究効率の向上を期待した。</span></p>
-<p id="lab-policy-history-single" hidden><strong id="lab-policy-history-single-title"></strong>
-ヒート制を廃止し、第279ラウンド終了時点のヒートAの親モデル・親ルールを引き継ぐ。毎ラウンド同一系統を更新し、108理論制と採用条件を維持する。
+<p id="lab-policy-history-single" data-policy-round="281"><strong id="lab-policy-history-single-title">第281ラウンド　ヒート制廃止</strong>
+ヒート制を廃止し、第279ラウンド終了時点のヒートAの親モデル・親ルールを引き継いだ。毎ラウンド同一系統を更新する方式に変更し、108理論制と採用条件は維持した。
 <span class="lab-history-effect">研究資源を集中し、世代交代の高速化と研究効率の向上を期待した。</span></p>
 </section>
 </div>

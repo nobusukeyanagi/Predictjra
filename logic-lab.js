@@ -235,37 +235,20 @@ function renderRawRacing(d){
 
 function renderParentPools(d){
  const body=$('lab-parent-pools');body.replaceChildren();
- const table=body.closest('table');table.classList.add('lab-parent-nine','lab-parent-renewal');
- const parents=d.renewal?.parents||{},rounds=d.renewal?.heatRounds||{};
- const single=Number.isInteger(d.renewal?.singleLineageStart);
- table.tHead.rows[0].cells[0].textContent=single?'ラウンド':'ヒート';
- for(const [i,heat] of (single?['A']:['A','B','C']).entries()){
-  const r=rounds[heat],active=r?.active===true;
-  const title=node('div',null,'lab-heat-label');if(!single)title.append(node('strong',heat));title.append(node('span',r?.round?String(r.round):'―','lab-parent-scores'));
-  const cells=[{content:title,c:'lab-parent-category'}];
-  for(const role of ['score','stability','expansion']){
-   const e=parents[role]?.[i];
-   cells.push({content:node('strong',e?.theoryNumber||'―')},scoreText(e?.researchScore),scoreText(e?.checkScore));
+ const parents=d.renewal?.parents||{},rules=d.renewal?.parentRules||{},rounds=d.renewal?.heatRounds||{};
+ const single=Number.isInteger(d.renewal?.singleLineageStart)||Number(d.round)>=281;
+ const heats=single?['A']:['A','B','C'];
+ for(const [i,heat] of heats.entries()){
+  const active=rounds[heat]?.active===true;
+  for(const kind of ['親モデル','親ルール']){
+   const title=single?kind:kind+' '+heat;
+   const cells=[{t:title,c:'lab-parent-category'}];
+   for(const role of ['score','stability','expansion']){
+    const e=kind==='親モデル'?parents[role]?.[i]:rules[heat]?.[role];
+    cells.push({content:node('strong',(kind==='親モデル'?e?.theoryNumber:e?.label)||'―')},scoreText(e?.researchScore),scoreText(e?.checkScore));
+   }
+   row(body,cells,active?'lab-heat-active':null);
   }
-  row(body,cells,active?'lab-heat-active':null);
- }
-}
-function renderParentRules(d){
- const section=$('lab-parent-rule-section'),body=$('lab-parent-rules');
- const ruleState=d.renewal?.parentRules;
- section.hidden=!ruleState;body.replaceChildren();
- if(!ruleState)return;
- const single=Number.isInteger(d.renewal?.singleLineageStart);
- body.closest('table').tHead.rows[0].cells[0].textContent=single?'ラウンド':'ヒート';
- for(const heat of (single?['A']:['A','B','C'])){
-  const r=d.renewal?.heatRounds?.[heat],h=ruleState[heat];
-  const title=node('div',null,'lab-heat-label');if(!single)title.append(node('strong',heat));title.append(node('span',r?.round?String(r.round):'―','lab-parent-scores'));
-  const cells=[{content:title,c:'lab-parent-category'}];
-  for(const role of ['score','stability','expansion']){
-   const e=h?.[role],label=node('strong',e?.label||'―');
-   cells.push({content:label},scoreText(e?.researchScore),scoreText(e?.checkScore));
-  }
-  row(body,cells,r?.active===true?'lab-heat-active':null);
  }
 }
 const HISTORY_MODES=['latest','all','A','B','C'];
@@ -429,8 +412,6 @@ function renderPolicy(d){
   el.dataset.legacyText??=el.textContent;
   el.textContent=single?el.dataset.singleText:el.dataset.legacyText;
  }
- $('lab-policy-history-single').hidden=!single;
- $('lab-policy-history-single-title').textContent=single?'第'+d.renewal.singleLineageStart+'ラウンド　ヒート制廃止':'';
  $('lab-policy-rules-v1').hidden=v2;
  $('lab-policy-rules-v2').hidden=!v2;
  $('lab-policy-parent-rules-v2').hidden=!v2;
@@ -498,7 +479,7 @@ function render(d){
   renderHistory();
  });
  updateSection('adoption',[d.shadow,d.comparison?.champion?.id,d.comparison?.candidates,d.comparison?.validationYears,d.comparison?.baseline,d.production?.events],()=>renderAdoption(d));
- updateSection('parents',d.renewal,()=>{renderParentPools(d);renderParentRules(d);});
+ updateSection('parents',d.renewal,()=>renderParentPools(d));
  updateSection('raw',[d.rawRacing,d.periods?.priorHistory,d.publishedAt],()=>renderRawRacing(d));
  refreshActionsState();
 }
