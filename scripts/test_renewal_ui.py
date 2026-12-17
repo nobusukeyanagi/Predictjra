@@ -22,7 +22,10 @@ assert "拡張理論を導入した。" in history.split("第1ラウンド　")[
 assert "第201ラウンド　5か年・3区分・3ヒート制" in history
 assert not re.search(r'<span class="lab-history-effect">期待する効果[　 ]',history)
 effects=re.findall(r'<span class="lab-history-effect">([^<]+)</span>',history)
-assert len(effects)==12 and all(effect.endswith("期待した。") for effect in effects)
+assert len(effects)==13 and all(effect.endswith("期待した。") for effect in effects)
+assert 'id="lab-policy-history-single" hidden' in history
+assert "ヒート制を廃止し、第279ラウンド終了時点のヒートAの親モデル・親ルールを引き継ぐ。" in history
+assert "singleLineageStart" in js and "lab-policy-history-single-title" in js
 assert "lab-history-note" not in html and "右3列は各研究区分の判定評価の中央値。" not in html
 history_table=html.split('<table class="lab-history-table">',1)[1].split('</table>',1)[0]
 assert '<col span="9">' in history_table
