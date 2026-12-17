@@ -69,7 +69,7 @@ function renderCandidates(){
   if(active)th.setAttribute('aria-sort',direction===1?'ascending':'descending');else th.removeAttribute('aria-sort');
   button.setAttribute('aria-label',button.textContent+'。クリックで'+(active&&direction===1||!active&&Number(button.dataset.sortColumn)>=2&&Number(button.dataset.sortColumn)<=4?'降順':'昇順')+'に並べ替え');
  }
- $('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'全'+list.length+'理論表示':'上記3理論表示';$('lab-more').setAttribute('aria-label',$('lab-more').textContent+'。クリックで表示を切替');
+ $('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'全理論表示':'上位理論表示';$('lab-more').setAttribute('aria-label',$('lab-more').textContent+'。クリックで表示を切替');
 }
 function categoryGroups(d,metric='research'){
  const comparison=d.comparison||{};
@@ -286,7 +286,7 @@ function renderHistory(){
   row(hb,[champion?.theoryNumber||'―',decision,scoreText(champion?.score),scoreText(check),scoreText(champion?.totalScore),...RENEWAL_GROUPS.map(([key])=>h.round>=201?scoreText(h.categoryCheckMedians?.[key]):'―'),Number.isFinite(h.durationSeconds)&&h.durationSeconds>0?clockText(h.durationSeconds):'―'],adopted?'lab-history-adopted':null);
  });
  more.hidden=!(data?.history||[]).length;
- more.textContent=mode==='latest'?'最新3ラウンド表示':mode==='all'?'全ラウンド表示':'ヒート'+mode+'表示';
+ more.textContent=mode==='latest'?'直近ラウンド表示':mode==='all'?'全ラウンド表示':'ヒート'+mode+'表示';
  more.setAttribute('aria-label',more.textContent+'。クリックで表示を切替');
  renderHistoryChart();
 }
