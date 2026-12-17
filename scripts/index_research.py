@@ -39,15 +39,23 @@ class Context:
         return math.nan,math.nan
     def enrich(self,rows,day):
         rows=[r for r in rows if r.get("date")==day]
-        ts=[seconds(r.get("time")) for r in rows if math.isfinite(seconds(r.get("time")))]
-        ss=[num(r.get("last_3f")) for r in rows if math.isfinite(num(r.get("last_3f")))]
-        third=min((seconds(r.get("time")) for r in rows if num(r.get("finish_position"))==3 and math.isfinite(seconds(r.get("time")))),default=math.nan)
-        refs={}
+        ts=[];ss=[];third_times=[]
+        keyed=[]
         for r in rows:
-            key=tuple(self.keys(r))
+            t=seconds(r.get("time"));s=num(r.get("last_3f"))
+            if math.isfinite(t):
+                ts.append(t)
+                if num(r.get("finish_position"))==3:third_times.append(t)
+            if math.isfinite(s):ss.append(s)
+            keyed.append((r,tuple(self.keys(r))))
+        third=min(third_times,default=math.nan)
+        median=float(np.median(ts)) if ts else math.nan
+        section=float(np.median(ss)) if ss else math.nan
+        refs={}
+        for r,key in keyed:
             if key not in refs:refs[key]=self.reference(r)
-        return [{**r,"_field":len(rows),"_ref":refs[tuple(self.keys(r))],"_median":float(np.median(ts)) if ts else math.nan,
-                 "_section":float(np.median(ss)) if ss else math.nan,"_third":third} for r in rows]
+        return [{**r,"_field":len(rows),"_ref":refs[key],"_median":median,
+                 "_section":section,"_third":third} for r,key in keyed]
     def update(self,rows):
         for r in rows:
             t=seconds(r.get("time"));d=num(r.get("distance_m"))
