@@ -591,7 +591,10 @@ async function refresh(){
  }finally{busy=false;refreshActionsState();}
 }
 $('back-to-top').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
-$('lab-evaluation').addEventListener('click',()=>selectEvaluation(data,EVALUATIONS[distributionMetric].next));
+$('lab-evaluation').addEventListener('click',()=>{
+ selectEvaluation(data,EVALUATIONS[distributionMetric].next);
+ $('lab-evaluation').focus({preventScroll:true});
+});
 $('lab-more').addEventListener('click',()=>{
  showAll=!showAll;
  renderCandidates();
