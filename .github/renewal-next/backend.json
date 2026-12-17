@@ -1,0 +1,162 @@
+{
+  "ops": [
+    {
+      "path": "scripts/core/renewal_generation.py",
+      "old": "retired=None,models_only=False):",
+      "value": "retired=None,models_only=False,cultivation=None):"
+    },
+    {
+      "path": "scripts/core/renewal_generation.py",
+      "old": "        for group_index,group in enumerate(GROUPS):\n",
+      "value": "        for group_index,group in enumerate(GROUPS if cultivation is None else GROUPS[:2]):\n"
+    },
+    {
+      "path": "scripts/core/renewal_generation.py",
+      "old": "        if len({m[\"modelIdentity\"] for m in models})!=9:",
+      "value": "        if cultivation is not None:\n            if len(cultivation)>2 or len({model_id(p) for p in cultivation})!=len(cultivation) or any(model_id(p) in occupied for p in cultivation):\n                raise ValueError(\"invalid cultivation sources\")\n            for i in range(3):\n                parent=cultivation[i] if i<len(cultivation) else None\n                group=\"cultivate\" if parent is not None else \"explore\"\n                role=str(i+1) if parent is not None else str(i-len(cultivation)+1)\n                seed=round_no*100003+3027+i*31\n                model=improve(parent,seed) if parent is not None else explore(None,seed)\n                models.append({\"group\":group,\"role\":role,\"parentSlot\":None,\n                    \"parentId\":parent[\"id\"] if parent is not None else None,\"model\":model,\"modelIdentity\":model_id(model)})\n        if len({m[\"modelIdentity\"] for m in models})!=9:"
+    },
+    {
+      "path": "scripts/core/renewal_rule_policy.py",
+      "old": "*, mutation=mutate, exploration=explore):",
+      "value": "*, mutation=mutate, exploration=explore, ranked=None):"
+    },
+    {
+      "path": "scripts/core/renewal_rule_policy.py",
+      "old": "    retained = [canonical_rule(parents[r]) for r in ROLES]\n    if len({rule_id(r) for r in retained}) != 3:\n        raise ValueError(\"distinct parent rules required\")",
+      "value": "    sources = [canonical_rule(parents[r]) for r in ROLES] if ranked is None else [canonical_rule(r) for r in ranked]\n    if len(sources)!=(3 if ranked is None else 6) or len({rule_id(r) for r in sources})!=len(sources):\n        raise ValueError(\"distinct rule sources required\")\n    retained = sources if ranked is None else sources[:2]"
+    },
+    {
+      "path": "scripts/core/renewal_rule_policy.py",
+      "old": "            for role,r in zip(ROLES,retained)]\n    for group in GROUPS[1:]:\n        for index in range(3):\n            parent = retained[index] if group != \"explore\" else None\n            role = ROLES[index] if parent is not None else str(index+1)",
+      "value": "            for role,r in zip(ROLES if ranked is None else (\"1\",\"2\"),retained)]\n    for group in (GROUPS[1:] if ranked is None else (\"improve\",\"explore\")):\n        for index in range(3 if ranked is None else (6 if group==\"improve\" else 4)):\n            parent = sources[index] if group != \"explore\" else None\n            role = ROLES[index] if parent is not None and ranked is None else str(index+1)"
+    },
+    {
+      "path": "scripts/core/renewal_rule_policy.py",
+      "old": "            fallback = (\"improve\",\"deepen\",\"explore\") if group == \"improve\" else (\"deepen\",\"explore\") if group == \"deepen\" else (\"explore\",)",
+      "value": "            fallback = ((\"improve\",\"deepen\") if index%2==0 else (\"deepen\",\"improve\")) if ranked is not None and group==\"improve\" else ((\"improve\",\"deepen\",\"explore\") if group == \"improve\" else (\"deepen\",\"explore\") if group == \"deepen\" else (\"explore\",))"
+    },
+    {
+      "path": "scripts/core/renewal_rule_policy.py",
+      "old": "                    if best is None or change > best[\"change\"]:",
+      "value": "                    if ranked is not None and parent is not None:row[\"parentRuleId\"]=rule_id(parent)\n                    if best is None or change > best[\"change\"]:"
+    },
+    {
+      "path": "scripts/core/renewal_rule_policy.py",
+      "old": "*, initial=False):",
+      "value": "*, initial=False, ranked=False):"
+    },
+    {
+      "path": "scripts/core/renewal_rule_policy.py",
+      "old": "    for role in ROLES:\n        used=list(selected.values())",
+      "value": "    if ranked:\n        retained={r[\"id\"] for r in bank if r[\"group\"]==\"maintain\"}\n        order=sorted(rules,key=lambda k:(-metrics[k][\"score\"],k not in retained,k))\n        distinct=[]\n        for key in order:\n            if all(difference(key,old)>0 for old in distinct):distinct.append(key)\n            if len(distinct)==6:break\n        if len(distinct)<6:raise ValueError(\"six distinct ranked rules required\")\n        selected=dict(zip(ROLES,distinct[:3]))\n        for k in distinct[:3]:metrics[k][\"selectedMetric\"]=metrics[k][\"score\"]\n        return {\"parents\":{r:deepcopy(rules[k]) for r,k in selected.items()},\n                \"parentIds\":selected,\"metrics\":metrics,\"rankedRuleIds\":distinct}\n    for role in ROLES:\n        used=list(selected.values())"
+    },
+    {
+      "path": "scripts/core/renewal_rule_round_v2.py",
+      "old": "    expected=[(g,r) for g in GROUPS for r in ROLES]\n    if [(m[\"group\"],m[\"role\"]) for m in models]!=expected:\n        raise ValueError(\"unexpected model slot order\")\n    rule_slots=[(g,r) for g in (\"maintain\",\"improve\",\"deepen\") for r in ROLES]+[(\"explore\",str(i)) for i in (1,2,3)]",
+      "value": "    ranked=bank[0][\"role\"]==\"1\"\n    expected=[(g,r) for g in GROUPS for r in ROLES]\n    if ranked:\n        count=sum(m[\"group\"]==\"cultivate\" for m in models)\n        expected=expected[:6]+[(\"cultivate\",str(i+1)) for i in range(count)]+[(\"explore\",str(i+1)) for i in range(3-count)]\n        if not single or count>2:raise ValueError(\"invalid cultivation allocation\")\n    if [(m[\"group\"],m[\"role\"]) for m in models]!=expected:\n        raise ValueError(\"unexpected model slot order\")\n    rule_slots=([(g,str(i+1)) for g,n in ((\"maintain\",2),(\"improve\",6),(\"explore\",4)) for i in range(n)] if ranked else\n        [(g,r) for g in (\"maintain\",\"improve\",\"deepen\") for r in ROLES]+[(\"explore\",str(i)) for i in (1,2,3)])"
+    },
+    {
+      "path": "scripts/core/renewal_rule_round_v2.py",
+      "old": "\"ruleRole\":r[\"role\"],\"number\":theory_number(i//3,i%3,j)",
+      "value": "\"ruleRole\":r[\"role\"],\"number\":i*12+j+1 if ranked else theory_number(i//3,i%3,j)"
+    },
+    {
+      "path": "scripts/core/renewal_rule_round_v2.py",
+      "old": "\"categoryCounts\":dict.fromkeys(GROUPS,36),",
+      "value": "\"categoryCounts\":({g:12*sum(m[\"group\"]==g for m in models) for g in (\"maintain\",\"improve\",\"cultivate\",\"explore\")} if ranked else dict.fromkeys(GROUPS,36)),"
+    },
+    {
+      "path": "scripts/core/renewal_rule_round_v2.py",
+      "old": "initial=initial)\n\nclass DistanceOracle",
+      "value": "initial=initial,ranked=bank[0][\"role\"]==\"1\")\n\nclass DistanceOracle"
+    },
+    {
+      "path": "scripts/core/renewal_rule_round_v2.py",
+      "old": "cache,parallel=True):",
+      "value": "cache,parallel=True,ranked=None):"
+    },
+    {
+      "path": "scripts/core/renewal_rule_round_v2.py",
+      "old": "generate_bank(round_no,parents,previous,oracle)",
+      "value": "generate_bank(round_no,parents,previous,oracle,ranked=ranked)"
+    },
+    {
+      "path": "scripts/core/renewal_operational_v2.py",
+      "old": "    if [r[\"id\"] for r in layout[\"ruleBank\"][:3]]!=[p[\"seedParents\"][\"parentIds\"][r] for r in ROLES]:\n        raise ValueError(\"v2 retained rules mismatch\")\n    if {r[\"id\"] for r in layout[\"ruleBank\"][3:]} & {rule_id(r) for r in prior[\"previous\"]}:",
+      "value": "    ranked=p.get(\"rankedRuleIds\")\n    if ranked is not None:\n        if not single or len(ranked)!=6 or len(set(ranked))!=6 or not set(ranked)<={rule_id(r) for r in prior[\"previous\"]}:\n            raise ValueError(\"invalid ranked rule sources\")\n        if [r[\"id\"] for r in layout[\"ruleBank\"][:2]]!=ranked[:2] or [r.get(\"parentRuleId\") for r in layout[\"ruleBank\"][2:8]]!=ranked:\n            raise ValueError(\"ranked rule lineage mismatch\")\n    elif [r[\"id\"] for r in layout[\"ruleBank\"][:3]]!=[p[\"seedParents\"][\"parentIds\"][r] for r in ROLES]:\n        raise ValueError(\"v2 retained rules mismatch\")\n    if {r[\"id\"] for r in layout[\"ruleBank\"][2 if ranked is not None else 3:]} & {rule_id(r) for r in prior[\"previous\"]}:"
+    },
+    {
+      "path": "scripts/core/renewal_operational_v2.py",
+      "old": "retired=None,code_commit=None,started_at=None):",
+      "value": "retired=None,code_commit=None,started_at=None,allocation_previous=None):"
+    },
+    {
+      "path": "scripts/core/renewal_operational_v2.py",
+      "old": "    models=model_slots(round_no,parents,seen_models=seen_models,seen_theories=seen_theories,retired=retired)\n    bank,evidence=actual_bank(round_no,models,prior[\"parents\"],prior[\"previous\"],source=source_commit,\n                              raw=raw_commit,root=root,cache=cache)",
+      "value": "    ranked=None;cultivation=None\n    if allocation_previous is not None:\n        from .renewal_allocation import next_sources\n        cultivation,ranked=next_sources(round_no,parents,prior[\"previous\"],allocation_previous)\n    models=model_slots(round_no,parents,seen_models=seen_models,seen_theories=seen_theories,retired=retired,cultivation=cultivation)\n    bank,evidence=actual_bank(round_no,models,prior[\"parents\"],prior[\"previous\"],source=source_commit,\n                              raw=raw_commit,root=root,cache=cache,ranked=ranked)"
+    },
+    {
+      "path": "scripts/core/renewal_operational_v2.py",
+      "old": "    return seal(payload,rule_state,code_commit=code_commit,started_at=started_at)",
+      "value": "    if ranked is not None:payload[\"rankedRuleIds\"]=[rule_id(r) for r in ranked]\n    return seal(payload,rule_state,code_commit=code_commit,started_at=started_at)"
+    },
+    {
+      "path": "scripts/core/renewal_rule_state_v2.py",
+      "old": "    retained = layout[\"ruleBank\"][:3]\n    if [r[\"id\"] for r in retained] != [prior[\"parentIds\"][r] for r in ROLES]:\n        raise ValueError(\"retained rule mismatch\")\n    old_ids = {r[\"id\"] for r in prior[\"previousBank\"]}\n    if any(r[\"id\"] in old_ids for r in layout[\"ruleBank\"][3:]):",
+      "value": "    ranked=plan.get(\"rankedRuleIds\")\n    retained_count=2 if ranked is not None else 3\n    retained = layout[\"ruleBank\"][:retained_count]\n    if [r[\"id\"] for r in retained] != (ranked[:2] if ranked is not None else [prior[\"parentIds\"][r] for r in ROLES]):\n        raise ValueError(\"retained rule mismatch\")\n    old_ids = {r[\"id\"] for r in prior[\"previousBank\"]}\n    if any(r[\"id\"] in old_ids for r in layout[\"ruleBank\"][retained_count:]):"
+    },
+    {
+      "path": "scripts/core/renewal_report.py",
+      "old": "    if len(specs)!=108 or any(list(categories.values()).count(g)!=36 for g in GROUPS):",
+      "value": "    quotas=plan[\"layout\"].get(\"categoryCounts\",{g:36 for g in GROUPS})\n    if len(specs)!=108 or any(list(categories.values()).count(g)!=count for g,count in quotas.items()):"
+    },
+    {
+      "path": "scripts/core/renewal_report.py",
+      "old": "\"categoryCounts\":{g:36 for g in GROUPS},\"groupSize\":12",
+      "value": "\"categoryCounts\":quotas,\"groupSize\":12"
+    },
+    {
+      "path": "scripts/core/renewal_report.py",
+      "old": "        public_plan[\"ruleBank\"]=deepcopy(plan[\"layout\"][\"ruleBank\"])",
+      "value": "        public_plan[\"ruleBank\"]=deepcopy(plan[\"layout\"][\"ruleBank\"])\n        if \"rankedRuleIds\" in plan:\n            public_plan[\"allocation\"]=\"3321-264\"\n            public_plan[\"candidateSlots\"]={t[\"id\"]:{\"ruleGroup\":t[\"ruleGroup\"],\"ruleRole\":t[\"ruleRole\"],\"ruleLabel\":{\"maintain\":\"継承\",\"improve\":\"進化\",\"explore\":\"探索\"}[t[\"ruleGroup\"]]+t[\"ruleRole\"],\"modelRole\":m[\"role\"] if m[\"group\"]!=\"explore\" else None,\"modelGroup\":m[\"group\"],\"parentId\":m[\"parentId\"]} for m,t in ordered}\n            report[\"allocation\"]=\"3321-264\""
+    },
+    {
+      "path": "scripts/renewal_operational.py",
+      "old": "seen_models=seen_models,seen_theories=seen_theories,code_commit=commit,started_at=started,**args)",
+      "value": "seen_models=seen_models,seen_theories=seen_theories,code_commit=commit,started_at=started,\n                              allocation_previous=previous if cfg.get('renewalAllocationStartRound') is not None and n>=cfg['renewalAllocationStartRound'] else None,**args)"
+    },
+    {
+      "path": "scripts/core/renewal_rule_public_v2.py",
+      "old": "    bank=plan[\"ruleBank\"];keys=list(plan[\"specs\"])",
+      "value": "    if plan.get(\"allocation\")==\"3321-264\":\n        slots=plan[\"candidateSlots\"]\n        if set(slots)!=set(plan[\"specs\"]) or len(slots)!=108:raise ValueError(\"invalid allocation slots\")\n        return slots\n    bank=plan[\"ruleBank\"];keys=list(plan[\"specs\"])"
+    },
+    {
+      "path": "scripts/build_lab_dashboard.py",
+      "old": "groups={category:[] for category in (GROUPS if plan.get('researchMode')=='renewal-report-v1' else RESEARCH_CATEGORIES)}",
+      "value": "groups={category:[] for category in (plan.get(\"categoryCounts\",dict.fromkeys(GROUPS,36)) if plan.get('researchMode')=='renewal-report-v1' else RESEARCH_CATEGORIES)}"
+    },
+    {
+      "path": "scripts/build_lab_dashboard.py",
+      "old": "categories=GROUPS if plan.get('researchMode')=='renewal-report-v1' else RESEARCH_CATEGORIES",
+      "value": "categories=plan.get(\"categoryCounts\",dict.fromkeys(GROUPS,36)) if plan.get('researchMode')=='renewal-report-v1' else RESEARCH_CATEGORIES"
+    },
+    {
+      "path": "scripts/build_lab_dashboard.py",
+      "old": "            x.update(slots.get(x[\"id\"],{}))",
+      "value": "            x.update(slots.get(x[\"id\"],{}))\n            if x.get(\"parentId\"):x[\"parentTheoryNumber\"]=first_numbers.get(x[\"parentId\"]) or last_numbers.get(x[\"parentId\"])"
+    },
+    {
+      "path": "scripts/build_lab_dashboard.py",
+      "old": "        renewal={\"researchYears\":initial[\"researchYears\"],",
+      "value": "        renewal={\"allocationStart\":readiness.get(\"renewalAllocationStartRound\"),\"researchYears\":initial[\"researchYears\"],"
+    },
+    {
+      "path": "scripts/build_lab_dashboard.py",
+      "old": "        parent_plan={\"round\":current,\"startedAt\":plan.get(\"startedAt\"),\"categorySize\":36,\"categoryCounts\":{g:36 for g in GROUPS},\"groupSize\":12}\n        progress={g:[] for g in GROUPS}",
+      "value": "        counts=plan[\"layout\"].get(\"categoryCounts\",{g:36 for g in GROUPS})\n        parent_plan={\"round\":current,\"startedAt\":plan.get(\"startedAt\"),\"categorySize\":36,\"categoryCounts\":counts,\"groupSize\":12}\n        progress={g:[] for g in counts}"
+    }
+  ],
+  "newFiles": {
+    "scripts/core/renewal_allocation.py": "\"\"\"Research-only sources for variable cultivation and ranked rule evolution.\"\"\"\nfrom .renewal_generation import model_id\nfrom .renewal_rule_policy import rule_id\nfrom .renewal_layout import ROLES\n\ndef next_sources(round_no,parents,previous_bank,boundary):\n    if boundary[\"round\"]!=round_no-1 or len(previous_bank)!=12:\n        raise ValueError(\"verified preceding allocation required\")\n    occupied={model_id(p) for role in ROLES for p in parents[role]}\n    rows=sorted(boundary[\"ranked\"],key=lambda e:(-e[\"researchScore\"],e[\"id\"]))\n    cultivation=[];seen=set()\n    for row in rows:\n        if row[\"group\"] not in (\"cultivate\",\"explore\"):continue\n        key=model_id(row)\n        if key in occupied or key in seen:continue\n        cultivation.append(row);seen.add(key)\n        if len(cultivation)==2:break\n    bank={rule_id(r):r for r in previous_bank}\n    ranking=boundary[\"parentRules\"].get(\"rankedRuleIds\")\n    if ranking is None:\n        retained=set(boundary[\"parentRules\"][\"parentIds\"].values())\n        scores={}\n        for row in rows:scores[row[\"ruleId\"]]=max(scores.get(row[\"ruleId\"],float(\"-inf\")),row[\"researchScore\"])\n        if set(scores)!=set(bank):raise ValueError(\"incomplete previous rule scores\")\n        ranking=sorted(scores,key=lambda k:(-scores[k],k not in retained,k))[:6]\n    if len(ranking)!=6 or len(set(ranking))!=6 or not set(ranking)<=set(bank):\n        raise ValueError(\"invalid verified ranked rules\")\n    return cultivation,[bank[k] for k in ranking]\n"
+  }
+}
