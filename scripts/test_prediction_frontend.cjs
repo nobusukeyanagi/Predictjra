@@ -62,7 +62,23 @@ for(const [values,expected] of [
  labCtx.values=values;
  assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(distributionScale(values))',labCtx)),expected);
 }
-console.log('PASS both point charts retain the standard 50–110 scale and extend by ten for outliers');
+console.log('PASS point chart retains the standard 50–110 scale and extends by ten for outliers');
+
+// One metric definition for the three synchronized views; sort ties and missing values.
+assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(Object.entries(EVALUATIONS).map(([key,v])=>[key,v.column,v.best,v.next,COLUMN_METRICS[v.column]]))',labCtx)),[
+ ['research',2,'researchBest','validation','research'],
+ ['validation',3,'validationBest','overall','validation'],
+ ['overall',4,'overallBest','research','overall']
+]);
+labCtx.sortFixture=[{values:[1,null,80]},{values:[2,'L9-2',95]},{values:[3,'L9-10',95]},{values:[4,'L9-1',null]}];
+for(const [column,direction,expected] of [[2,-1,[2,3,1,4]],[2,1,[1,2,3,4]],[1,1,[4,2,3,1]]]){
+ labCtx.sortConfig={column,direction};
+ assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify([...sortFixture].sort((a,b)=>compareCandidateEntries(a,b,sortConfig)).map(x=>x.values[0]))',labCtx)),expected);
+}
+assert.equal(vm.runInContext("nextSortDirection(3,{column:2,direction:-1})",labCtx),-1);
+assert.equal(vm.runInContext("nextSortDirection(3,{column:3,direction:-1})",labCtx),1);
+assert.equal(vm.runInContext("nextSortDirection(1,{column:2,direction:-1})",labCtx),1);
+console.log('PASS evaluation mapping, numeric ordering, stable ties, missing values and sort directions');
 
 
 // Missing prediction metadata must never fall back to a hard-coded race sample.

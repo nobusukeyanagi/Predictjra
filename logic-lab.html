@@ -11,8 +11,8 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <title>YANAGI SYSTEM FOR JRA</title>
 <link rel="stylesheet" href="./styles.css?v=20261215-footer-center">
-<link rel="stylesheet" href="./logic-lab.css?v=20261217-unified-yearly">
-<script src="./logic-lab.js?v=20261217-sync-evaluation" defer></script>
+<link rel="stylesheet" href="./logic-lab.css?v=20261217-ui-refactor">
+<script src="./logic-lab.js?v=20261217-ui-refactor" defer></script>
 </head>
 <body>
 <main class="page-shell lab-shell">
@@ -46,8 +46,7 @@
 <tr><th scope="col">順位</th><th scope="col"><button type="button" class="lab-candidate-sort" data-sort-column="1">理論番号</button></th><th scope="col" aria-sort="descending"><button type="button" class="lab-candidate-sort" data-sort-column="2">研究評価</button></th><th scope="col"><button type="button" class="lab-candidate-sort" data-sort-column="3">判定評価</button></th><th scope="col"><button type="button" class="lab-candidate-sort" data-sort-column="4">総合評価</button></th><th scope="col"><button type="button" class="lab-candidate-sort" data-sort-column="5">親理論</button></th><th scope="col"><button type="button" class="lab-candidate-sort" data-sort-column="6">モデル区分</button></th><th scope="col"><button type="button" class="lab-candidate-sort" data-sort-column="7">モデル役割</button></th><th scope="col"><button type="button" class="lab-candidate-sort" data-sort-column="8">ルール区分</button></th><th scope="col"><button type="button" class="lab-candidate-sort" data-sort-column="9">ルール役割</button></th>
 </tr>
 </thead>
-<tbody id="lab-candidates">
-</tbody>
+<tbody id="lab-candidates"></tbody>
 </table>
 </div>
 <div class="lab-progress-candidates"><h2 id="lab-selected-heading">判定待ち</h2>
@@ -61,8 +60,7 @@
 <tr><th class="lab-yearly-metric">評価</th><th>単勝</th><th>三連単</th><th class="lab-yearly-metric">評価</th><th>単勝</th><th>三連単</th><th class="lab-yearly-metric">評価</th><th>単勝</th><th>三連単</th>
 </tr>
 </thead>
-<tbody id="lab-yearly">
-</tbody>
+<tbody id="lab-yearly"></tbody>
 </table>
 </div><p class="lab-note" id="lab-comparison-period-note" hidden></p>
 </div>
@@ -80,8 +78,7 @@
 <tr><th>選出理論</th><th>採用判定</th><th>研究評価</th><th>判定評価</th><th>総合評価</th><th>継承中央値</th><th>進化中央値</th><th>探索中央値</th><th>所要時間</th>
 </tr>
 </thead>
-<tbody id="lab-history">
-</tbody>
+<tbody id="lab-history"></tbody>
 </table>
 </div>
 <div class="lab-parent-section">

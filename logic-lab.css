@@ -1,3 +1,4 @@
+/* Research laboratory: layout, tables, charts, progress and policy. */
 .lab-shell{--lab-table-font:13px;--lab-table-min-width:840px;--lab-table-row-height:34px;--lab-table-body-line-height:19px;--lab-table-period-fill:#fff6d6;max-width:980px;padding-bottom:30px}
 .lab-panel-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .lab-panel .lab-panel-heading h2{margin:0;flex-shrink:0}
@@ -20,7 +21,6 @@
 .lab-scroll th{background:var(--green);color:#fff;font-weight:750;padding-block:4px}
 .lab-scroll tbody td{height:var(--lab-table-row-height);line-height:var(--lab-table-body-line-height);padding-block:7px;vertical-align:middle}
 .lab-scroll td:first-child{font-weight:700}
-.lab-scroll td.lab-left{text-align:left;white-space:normal;min-width:180px}
 .lab-up,.lab-down{font-weight:750}
 .lab-up{color:var(--hit)}
 .lab-down{color:var(--ink)}
@@ -30,21 +30,17 @@
 .lab-panel-heading #lab-more,.lab-panel-heading #lab-history-more{margin:0 0 0 auto}
 @media(max-width:600px){.lab-kpis{gap:4px}.lab-kpi{min-width:0;padding:6px 4px;display:flex;flex-direction:column;justify-content:space-between}.lab-kpi span{font-size:clamp(9px,2.6vw,11px);line-height:1.4;overflow-wrap:anywhere}.lab-kpi strong{font-size:clamp(14px,4.2vw,20px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.lab-panel{padding:9px}}
 
-
-
 .lab-scroll :is(.lab-yearly-table,.lab-candidate-table,.lab-parent-table,.lab-history-table){table-layout:fixed;min-width:var(--lab-table-min-width)}
 .lab-parent-section{margin-top:24px}
-:is(.lab-parent-table,.lab-history-table) col{width:calc(100% / 9)}
+.lab-history-table col{width:calc(100% / 9)}
 .lab-parent-table td:first-child{text-align:center}
 .lab-parent-table td strong{display:block;font-weight:700}
-.lab-parent-table td strong.lab-new-parent{font-weight:700;color:var(--hit)}
 .lab-history-table tbody td{font-weight:400}
 .lab-history-table tbody td:is(:first-child,:nth-child(2)){font-weight:700}
-.lab-history-table tbody tr.lab-history-adopted td{background:#fff6d6}
+.lab-history-table tbody tr.lab-history-adopted td{background:var(--lab-table-period-fill)}
 .lab-history-table tbody tr.lab-history-adopted td:nth-child(2){color:var(--hit)}
-.lab-parent-table td .lab-parent-scores{display:block;font-size:11px;color:var(--muted);line-height:1.45;white-space:normal}
 .lab-scroll :is(.lab-parent-table,.lab-history-table) :is(th,td){padding-inline:3px;white-space:normal;overflow-wrap:anywhere;text-align:center}
-.lab-yearly-table col{width:10%}
+.lab-yearly-table col,.lab-candidate-table col{width:10%}
 .lab-yearly-table tbody td{font-weight:400}
 .lab-yearly-table tbody td:is(:first-child,:nth-child(3n+2)){font-weight:700}
 .lab-yearly-table tbody tr.lab-period-highlight td{background:var(--lab-table-period-fill)}
@@ -59,13 +55,8 @@
 .lab-round-time{font-size:12px;color:var(--muted);text-align:left;white-space:nowrap;line-height:1.2;font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){.lab-progress-research.lab-time-progress.lab-time-animate{transition:none}}
 
-
-.lab-candidate-table col{width:10%}
 .lab-scroll .lab-candidate-table :is(th,td){padding-inline:3px;white-space:normal;overflow-wrap:anywhere}
 #lab-candidates td:is(:nth-child(2),:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(7)){font-weight:700}
-
-
-
 
 /* Compact policy explanation, matching the research dashboard palette. */
 .lab-policy{font-size:13px;line-height:1.65}
@@ -119,18 +110,10 @@
 .lab-policy-conditions{margin:8px 0;padding-left:1.6em;font-weight:700;color:var(--ink)}
 .lab-policy-conditions li+li{margin-top:4px}
 
-.lab-policy .lab-policy-caution{border-top:1px solid var(--line);padding-top:10px;margin-top:14px}
-
-
 .lab-category-distribution svg text[text-anchor="end"]{font-weight:700}
-
-/* All four evaluation scores are bold; result colors reuse the decision palette. */
-
 
 .lab-parent-table.lab-parent-nine col{width:10%}
 .lab-parent-table.lab-parent-nine td.lab-parent-category{font-weight:700}
-
-.lab-parent-table td.lab-used-parent{background-color:#fff3c4}
 
 .lab-policy .lab-history-effect{display:block;margin-top:.25em}
 
@@ -138,19 +121,9 @@
 .lab-shell .lab-chart-legend button.lab-distribution-toggle:not(.site-title):hover{background:none;color:var(--green)}
 .lab-distribution-toggle:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 
-/* R201 research renewal. Legacy historical records retain original values. */
-.lab-history-table col{width:calc(100% / 9)}
-.lab-parent-renewal col{width:10%}
-.lab-parent-renewal td strong{font-weight:700}
-.lab-parent-renewal .lab-heat-label{display:flex;align-items:baseline;justify-content:center;gap:.35em;white-space:nowrap}
-.lab-parent-renewal .lab-heat-label strong,.lab-parent-renewal .lab-heat-label .lab-parent-scores{display:inline;white-space:nowrap}
+/* Current parent table and three-category policy layout. */
 .lab-cycle-categories.lab-cycle-renewal{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:640px){.lab-cycle-categories.lab-cycle-renewal{grid-template-columns:repeat(3,minmax(0,1fr))}.lab-cycle-renewal .lab-policy-block{padding-inline:4px}}
-
-/* V2 rule parents use the same table typography and active-heat highlight. */
-/* Parent rules use exactly the same ten-column layout as parent models. */
-.lab-rule-table td:not(:first-child){font-weight:400;font-variant-numeric:tabular-nums}
-.lab-rule-table td strong{font-weight:700}
 
 /* Numbering matrix: shared table design, no category-specific colors. */
 .lab-theory-matrix-wrap{margin:8px 0 12px}
