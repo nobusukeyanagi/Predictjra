@@ -165,3 +165,9 @@
 .lab-scroll .lab-theory-matrix :is(th,td){padding-inline:3px;white-space:normal;overflow-wrap:anywhere;vertical-align:middle;font-variant-numeric:tabular-nums}
 .lab-scroll .lab-theory-matrix tbody th{background:var(--surface);color:var(--ink);font-weight:700}
 .lab-scroll .lab-theory-matrix tbody td{font-weight:400}
+
+/* Sort headers keep the shared table appearance; selected theory follows its row. */
+.lab-shell .lab-candidate-table th .lab-candidate-sort:not(.site-title){display:block;width:100%;border:0;border-radius:0;padding:0;background:transparent;color:inherit;font:inherit;white-space:normal;overflow-wrap:anywhere}
+.lab-shell .lab-candidate-table th .lab-candidate-sort:not(.site-title):hover{text-decoration:underline;background:transparent}
+.lab-candidate-table th .lab-candidate-sort:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.lab-candidate-table tbody tr.lab-candidate-selected td{background:var(--lab-table-period-fill)}

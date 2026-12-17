@@ -33,16 +33,42 @@ const RESEARCH_GROUPS=[['selection-evolve','既存進化',CHART_COLORS.teal],['s
 const RENEWAL_GROUPS=[['maintain','継承',CHART_COLORS.teal],['improve','進化',CHART_COLORS.indigo],['explore','探索',CHART_COLORS.magenta]];
 const RESEARCH_CATEGORY_LABELS=Object.fromEntries([...RESEARCH_GROUPS,...RENEWAL_GROUPS].map(([key,label])=>[key,label]));
 const groupsFor=d=>d?.comparison?.candidates?.some(c=>RENEWAL_GROUPS.some(([key])=>key===c.category))?RENEWAL_GROUPS:RESEARCH_GROUPS;
-let data=null,showAll=false,historyMode=0,busy=false,adoptionMetric='validation';
+let data=null,showAll=false,historyMode=0,busy=false,distributionMetric='research',candidateSort={column:2,direction:-1};
 function kpi(label,value){const div=node('div',null,'lab-kpi');div.append(node('span',label),node('strong',value));return div;}
 const CANDIDATE_ROLE_LABELS={score:'高評価',stability:'安定性',expansion:'独自性'};
 const CANDIDATE_RULE_GROUP_LABELS={maintain:'継承',improve:'進化',deepen:'深化',explore:'探索'};
-function renderCandidates(){const b=$('lab-candidates');b.replaceChildren();const list=data?.comparison?.candidates||[],years=Object.keys(data?.comparison?.baseline||{}).filter(y=>isResearchYear(y,data));if(!list.length)empty(b,10,'理論の全期間検証を待っています');else list.slice(0,showAll?list.length:3).forEach((c,i)=>row(b,[i+1,c.theoryNumber||'―',scoreText(c.score),pct(overallROI(years,c.yearly,'win')),pct(overallROI(years,c.yearly,'tri')),c.parentTheoryNumber||'―',RESEARCH_CATEGORY_LABELS[c.modelGroup||c.category]||'―',CANDIDATE_ROLE_LABELS[c.modelRole]||'―',CANDIDATE_RULE_GROUP_LABELS[c.ruleGroup]||'―',CANDIDATE_ROLE_LABELS[c.ruleRole]||'―']));$('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'全'+list.length+'理論表示':'上記3理論表示';$('lab-more').setAttribute('aria-label',$('lab-more').textContent+'。クリックで表示を切替');}
+function candidateMetric(c,d,metric){
+ const comparison=d.comparison||{};
+ const allYears=Object.keys(comparison.baseline||{});
+ const years=(comparison.validationYears||allYears.filter(y=>isValidationYear(y,d))).map(String);
+ return metric==='validation'?periodScore(years,c.yearly):metric==='overall'?(Number.isFinite(c.totalScore)?c.totalScore:periodScore(allYears,c.yearly)):c.score;
+}
+function renderCandidates(){
+ const b=$('lab-candidates');b.replaceChildren();
+ const list=data?.comparison?.candidates||[],champion=data?.comparison?.champion;
+ const entries=list.map((c,i)=>({c,values:[i+1,c.theoryNumber||null,candidateMetric(c,data,'research'),candidateMetric(c,data,'validation'),candidateMetric(c,data,'overall'),c.parentTheoryNumber||null,RESEARCH_CATEGORY_LABELS[c.modelGroup||c.category]||null,CANDIDATE_ROLE_LABELS[c.modelRole]||null,CANDIDATE_RULE_GROUP_LABELS[c.ruleGroup]||null,CANDIDATE_ROLE_LABELS[c.ruleRole]||null]}));
+ const {column,direction}=candidateSort;
+ entries.sort((a,b)=>{
+  const x=a.values[column],y=b.values[column],missing=v=>v==null||(typeof v==='number'&&!Number.isFinite(v));
+  if(missing(x)||missing(y))return Number(missing(x))-Number(missing(y))||a.values[0]-b.values[0];
+  const cmp=typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'ja',{numeric:true});
+  return direction*cmp||a.values[0]-b.values[0];
+ });
+ if(!entries.length)empty(b,10,'理論の全期間検証を待っています');
+ else entries.slice(0,showAll?entries.length:3).forEach(({c,values})=>{
+  const selected=champion&&(champion.id!=null?c.id===champion.id:champion.theoryNumber!=null&&c.theoryNumber===champion.theoryNumber);
+  row(b,values.map((v,i)=>i>=2&&i<=4?scoreText(v):v??'―'),selected?'lab-candidate-selected':null);
+ });
+ for(const button of document.querySelectorAll('.lab-candidate-sort')){
+  const active=Number(button.dataset.sortColumn)===column,th=button.parentElement;
+  if(active)th.setAttribute('aria-sort',direction===1?'ascending':'descending');else th.removeAttribute('aria-sort');
+  button.setAttribute('aria-label',button.textContent+'。クリックで'+(active&&direction===1||!active&&Number(button.dataset.sortColumn)>=2&&Number(button.dataset.sortColumn)<=4?'降順':'昇順')+'に並べ替え');
+ }
+ $('lab-more').hidden=list.length<=3;$('lab-more').textContent=showAll?'全'+list.length+'理論表示':'上記3理論表示';$('lab-more').setAttribute('aria-label',$('lab-more').textContent+'。クリックで表示を切替');
+}
 function categoryGroups(d,metric='research'){
  const comparison=d.comparison||{};
- const years=(comparison.validationYears||Object.keys(comparison.baseline||{}).filter(y=>isValidationYear(y,d))).map(String);
- const allYears=Object.keys(comparison.baseline||{});
- const candidates=(comparison.candidates||[]).map(c=>metric==='validation'?{...c,score:periodScore(years,c.yearly)}:metric==='overall'?{...c,score:Number.isFinite(c.totalScore)?c.totalScore:periodScore(allYears,c.yearly)}:c);
+ const candidates=(comparison.candidates||[]).map(c=>({...c,score:candidateMetric(c,d,metric)}));
  return groupsFor(d).map(([key,label,color])=>{
   const items=candidates.filter(c=>c.category===key);
   const plotted=items.filter(c=>Number.isFinite(c.score)).sort((a,b)=>a.score-b.score);
@@ -76,21 +102,22 @@ function distributionScale(values){
  const ticks=Array.from({length:(max-min)/10+1},(_,i)=>min+i*10);
  return {min,max,ticks};
 }
-function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'){
- const adoption=metric!=='research',label=metric==='overall'?'総合評価':adoption?'判定評価':'研究評価';
- const host=$(adoption?'lab-validation-distribution':'lab-category-distribution');if(!host)return;host.replaceChildren();
+const DISTRIBUTION_LABELS={research:'研究評価',validation:'判定評価',overall:'総合評価'};
+const DISTRIBUTION_NEXT={research:'validation',validation:'overall',overall:'research'};
+function renderCategoryDistribution(d,groups=categoryGroups(d,distributionMetric),metric=distributionMetric){
+ const adoption=metric!=='research',label=DISTRIBUTION_LABELS[metric];
+ const host=$('lab-category-distribution');if(!host)return;host.replaceChildren();
  const toggleLabel=()=>{
-  if(!adoption)return node('span','値は'+label);
   const button=node('button','値は'+label,'lab-distribution-toggle');button.type='button';
-  button.setAttribute('aria-label','値は'+label+'。クリックで'+(metric==='overall'?'判定評価':'総合評価')+'に切替');
+  button.setAttribute('aria-label','値は'+label+'。クリックで'+DISTRIBUTION_LABELS[DISTRIBUTION_NEXT[metric]]+'に切替');
   button.addEventListener('click',()=>{
-   adoptionMetric=metric==='overall'?'validation':'overall';
-   renderCategoryDistribution(d,categoryGroups(d,adoptionMetric),adoptionMetric);
+   distributionMetric=DISTRIBUTION_NEXT[metric];
+   renderCategoryDistribution(d,categoryGroups(d,distributionMetric),distributionMetric);
    host.querySelector('.lab-distribution-toggle')?.focus({preventScroll:true});
   });return button;
  };
  const values=groups.flatMap(g=>g.plotted.map(c=>c.score));
- if(!values.length){host.append(node('p',label+'の集計待ち','lab-note'));if(adoption){const legend=node('div',null,'lab-chart-legend');legend.append(toggleLabel());host.append(legend);}return;}
+ if(!values.length){host.append(node('p',label+'の集計待ち','lab-note'));const legend=node('div',null,'lab-chart-legend');legend.append(toggleLabel());host.append(legend);return;}
  const comparison=d.comparison||{},years=(comparison.researchYears?.length?comparison.researchYears:Object.keys(comparison.baseline||{}).filter(y=>isResearchYear(y,d))).map(String);
  // The validation reference is the exact incumbent score used by this round's gate,
  // never the new champion's score after promotion or a different snapshot.
@@ -152,10 +179,10 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
  host.append(legend);
 }
 function renderCategoryResults(d){
- const groups=categoryGroups(d);
+ const groups=categoryGroups(d,distributionMetric);
  const unclassified=(d.comparison?.candidates||[]).filter(c=>!groupsFor(d).some(([key])=>key===c.category)).length;
  const note=$('lab-category-note');note.hidden=!unclassified;note.textContent=unclassified?'区分記録なし：'+fmt(unclassified)+'理論（集計対象外）。':'';
- renderCategoryDistribution(d,groups);
+ renderCategoryDistribution(d,groups,distributionMetric);
 }
 function chart(history){
  const host=$('lab-chart');host.replaceChildren();
@@ -211,8 +238,6 @@ function renderAdoption(d){
  const status={promoted:'採用',adopted:'採用',not_qualified:'不採用',implementation_pending:'不採用（本番適用準備中）',pending:'判定保留',comparison_pending:'判定保留（採用理論の再評価待ち）',previously_adopted:'不採用（再採用対象外）'}[s?.status]||'判定待ち';
  hist.append(node('h2','判定結果：'+status));
  if(s?.id&&d.comparison?.champion?.id&&s.id!==d.comparison.champion.id)hist.append(node('p','判定対象は最新の選出理論とは異なります。','lab-note'));
- const chartHost=node('div',null,'lab-category-distribution');chartHost.id='lab-validation-distribution';hist.append(chartHost);
- renderCategoryDistribution(d,categoryGroups(d,adoptionMetric),adoptionMetric);
  const h=s?.historical||{},c=h.checks||{};
  adoptionTable(hist,['評価','判定','選出','採用','判定項目'],[
  ['研究評価',decision(c.researchImprovement),decisionScore(h.researchScore,c.researchImprovement),scoreText(h.incumbentResearchScore),'選出理論の研究評価が採用理論を上回る'],
@@ -508,6 +533,11 @@ async function refresh(){
  }finally{busy=false;refreshActionsState();}
 }
 $('back-to-top').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+for(const button of document.querySelectorAll('.lab-candidate-sort'))button.addEventListener('click',()=>{
+ const column=Number(button.dataset.sortColumn);
+ candidateSort={column,direction:candidateSort.column===column?-candidateSort.direction:column>=2&&column<=4?-1:1};
+ renderCandidates();
+});
 $('lab-more').addEventListener('click',()=>{showAll=!showAll;renderCandidates();});$('lab-history-more').addEventListener('click',()=>{historyMode=(historyMode+1)%historyModes().length;renderHistory();});refresh();setInterval(refresh,60000);setInterval(()=>{if(data&&!document.hidden)paintRoundTime(data);},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(data)paintRoundTime(data);refresh();}});
 
@@ -516,9 +546,9 @@ window.addEventListener('resize',()=>{
  if(chartResizeFrame)return;
  chartResizeFrame=requestAnimationFrame(()=>{
   chartResizeFrame=0;
-  const widths=[$('lab-chart').clientWidth,$('lab-category-distribution').clientWidth,$('lab-validation-distribution')?.clientWidth].join(':');
+  const widths=[$('lab-chart').clientWidth,$('lab-category-distribution').clientWidth].join(':');
   if(!data||widths===lastChartWidths)return;
   lastChartWidths=widths;
-  renderHistoryChart();renderCategoryDistribution(data);renderCategoryDistribution(data,categoryGroups(data,adoptionMetric),adoptionMetric);
+  renderHistoryChart();renderCategoryDistribution(data);
  });
 },{passive:true});
