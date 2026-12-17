@@ -44,3 +44,15 @@
 L294の確定、L295の計画未作成、停止境界294を確認。事前検証が正常終了した10ファイルを元のGit blobのまま `docs/archived-rehearsals/` へ移動し、移行専用の一時フックを撤去した。研究状態・履歴・採用イベント・停止設定は維持する。旧理論の再現用coreモジュールは変更しない。
 
 06の旧R201専用preflightは当時の停止条件（R200停止）に依存しており、現行の保守停止では実行できない。旧構成を `docs/archived-workflows/maintenance-r201-preflight.yml` に保管し、現行preflightを直近の確定ラウンドの監査・隔離再現に更新した。保存済み108理論・採用判定・引継ぎ・停止条件を照合し、選出モデルの12理論を再計算、選出理論の予想指紋を独立再現する。全108理論を新規に計算する試験ではない。既存の旧実データ検証CLIは今回保持し、現行preflightの結果確認後に別途分離候補とする。
+
+### 追加のアーカイブと保持方針
+
+R201導入時の実データ検証8件と完了済みの移行CLI2件を追加分離。合計20件を元のblobで保全する。現行preflightの実データ再現、全回帰、隔離復元・停止検証は維持する。アーカイブ済み入口の誤参照・誤実行を防止する検証を追加した。
+
+次の手動保守・研究支援入口は、現行の自動運用から独立するが、機能そのものは廃止されていないため現位置に保持する。
+
+- 性能・再現性調査：benchmark_index_cache.py、benchmark_research_cache.py、check_index_public_trial.py、check_index_replay.py、check_next_research_round.py、test_renewal_rule_compat.py（実行対象と引数を明示して使用）。
+- 予想・保存保守：publish_history_archive.py / .sh、publish_resumable_year.sh、reselect_unified_main.py、resettle_all.py（本番データへの書込可能性があり、必要時のみ独立した手順で実施）。
+- 既存互換入口：ルートのD2関連、scripts/prediction_logic.py、D2/D3最適化ツール。既存利用者との契約を壊さない。
+
+過去の採用理論は記録されたGit revisionと依存環境から再現する。今回のソース整理に伴い、新規ラウンドのランタイム指紋は変わるが、過去の指紋・凍結計画・採用イベントは更新しない。

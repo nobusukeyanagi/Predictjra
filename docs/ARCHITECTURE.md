@@ -78,3 +78,5 @@
 ソース変更時の01ページ公開では、従来の構文・参照監査に加え、`.github/pages/dependency_inventory.py` で追跡対象コードを分類する。Pythonの相対import、Actionsから呼ばれる共通シェル・Python、HTMLからの静的参照を追跡し、現行運用、保守・検証、間接・旧互換、要確認の候補をログに出力する。動的参照や外部CLI、過去の凍結済み理論の再現は静的解析だけでは判定できないため、自動削除しない。
 
 個別の依存関係監査結果・整理候補は [CODE-INVENTORY.md](CODE-INVENTORY.md) を参照。
+
+完了済みの導入・移行・旧実測CLIは [archived-rehearsals](archived-rehearsals/README.md) に保全する。現行の自動検証と再現用coreモジュールは維持し、手動保守入口の区分は [CODE-INVENTORY.md](CODE-INVENTORY.md) に記録する。

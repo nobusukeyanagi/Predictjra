@@ -18,3 +18,18 @@
 | test_renewal_rule_state_v2.py | 旧3ヒートの成果物引継ぎ・再開検証 |
 
 現行のモデル・ルール生成、採用判定、凍結計画、旧理論再現に必要な core モジュールは保持する。現行のテストは scripts/ に残し、過去試験の記録だけを分離する。
+
+## R201導入時の実データ隔離検証・完了済み移行
+
+L294確定後の保守停止中に、以下のファイルも元のGit blobを保ったまま分離。旧実データ隔離検証はR200停止とR201未開始を要求するため、現行preflightでの使用を終了した。移行用CLIはそれぞれ当時の一度限りの停止境界を要求する。現行の検証および `scripts/core/renewal_rule_cutover.py` は保持する。
+
+- `test_renewal_adopted_runtime_real.py`
+- `test_renewal_coordinator_real.py`
+- `test_renewal_handoff_real.py`
+- `test_renewal_inference_real.py`
+- `test_renewal_persistence_real.py`
+- `test_renewal_report_real.py`
+- `test_renewal_round_real.py`
+- `test_renewal_worker_real.py`
+- `migrate_public_round_numbers.py`
+- `renewal_rule_cutover.py`
