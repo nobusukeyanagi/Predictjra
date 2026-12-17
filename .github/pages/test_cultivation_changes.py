@@ -13,9 +13,12 @@ explorer={"modelId":"explorer","group":"explore"}
 assert cultivation_changes(plan,[one,two],previous)==[False,False]
 assert cultivation_changes(plan,[one,explorer],previous)==[False,True]
 assert cultivation_changes(plan,[explorer,two],previous)==[True,False]
-assert cultivation_changes(plan,[two,one],previous)==[True,True]
-assert cultivation_changes(plan,[two,explorer],previous)==[True,True]
+assert cultivation_changes(plan,[explorer,one],previous)==[True,False]
+assert cultivation_changes(plan,[two],previous)==[False]
+assert cultivation_changes(plan,[two,one],previous[:1])==[True,False]
+assert cultivation_changes(plan,[two,one],previous)==[False,False]
+assert cultivation_changes(plan,[two,explorer],previous)==[False,True]
 assert cultivation_changes(plan,[one,two],previous[:1])==[False,True]
 assert cultivation_changes(plan,[one,two],[])==[True,True]
 assert cultivation_changes(plan,[],previous)==[]
-print("PASS cultivation lineage continuation, replacement, rank change and new slots")
+print("PASS cultivation lineage continuation, replacement and rank-independent continuity")

@@ -98,19 +98,18 @@ def completed_session(store,n):
 def cultivation_changes(plan,sources,previous_sources):
     """Compare direct cultivation lineage, not the identity of a mutated model.
 
-    A descendant continuing in the same ranked cultivation slot is unchanged.
-    An exploration entrant, a different lineage in that slot, or a newly
-    occupied slot is a replacement. Use the frozen plan, never infer from
-    changing public theory numbers or similar scores.
+    Any descendant of a previous cultivation source is unchanged, regardless
+    of rank. A newly selected lineage is a replacement. Use the frozen plan,
+    never infer from changing public theory numbers or similar scores.
     """
     models={m["modelIdentity"]:m for m in plan["layout"]["models"]}
+    prior_ids={row["id"] for row in previous_sources}
     changes=[]
-    for i,row in enumerate(sources):
+    for row in sources:
         model=models[row["modelId"]]
         if model["group"]!=row["group"] or model["group"] not in ("cultivate","explore"):
             raise ValueError("invalid cultivation source lineage")
-        changes.append(i>=len(previous_sources) or model["group"]!="cultivate"
-                       or model["parentId"]!=previous_sources[i]["id"])
+        changes.append(model["group"]!="cultivate" or model["parentId"] not in prior_ids)
     return changes
 
 def annotate_pools(data,store=STORE):
