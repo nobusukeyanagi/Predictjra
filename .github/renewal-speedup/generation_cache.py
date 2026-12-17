@@ -10,9 +10,11 @@ import shutil
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import json
 
 ROOT=Path(__file__).resolve().parents[2]
 CACHE=ROOT/".ci-renewal-cache"
+SHARED=ROOT/".ci-renewal-shared-scores"
 MAX_BYTES=256*1024*1024
 MAX_FILE=64*1024*1024
 NAME=re.compile(r"[0-9a-f]{64}\.json\.gz")
@@ -54,34 +56,72 @@ def copy_matching(generation,target,names):
                 tmp.unlink(missing_ok=True)
     return copied
 
-def seed(n,mid):
-    generation=CACHE/"generation"
-    if not valid_files(generation,"selection-scores"):
-        print("GENERATION SEED: no compatible annual archive")
-        return
+def scope(n,mid,manifest):
+    """Key the score archive by actual family set and all annual input keys."""
     from core.renewal_envelope import read_envelope
     from core.renewal_generation import score_families,structure
     from core.research_runtime import identity
+    from core.renewal_layout import fingerprint
     from core import selection_score_cache as sx
     import continuous_lab as lab
     plan=read_envelope(ROOT/"data/history_cache/continuous_lab/renewal_sessions"/str(n)/"plan.json.gz")
     if plan["round"]!=n or plan["runtime"]!=identity(ROOT) or mid not in plan["tasks"]:
-        raise ValueError("generation seed plan/runtime mismatch")
+        raise ValueError("shared score plan/runtime mismatch")
     model=plan["tasks"][mid]["model"]
     if structure(model)["family"]=="expanded":
-        print("GENERATION SEED: expanded stream requires all seven years")
+        print("SHARED SCORE CACHE: expanded stream uses separate model-specific cache")
         return
     families=score_families(model)
-    available={p.name for p in valid_files(generation,"selection-scores")}
-    names=set()
+    names=[]
     for y in plan["years"]:
-        if y>=2025:continue
         days=lab.read_year(plan["sourceCommit"],y)
-        key=sx.cache_key(days,y,families,plan["runtime"],lab.MIN_TRAIN,lab.REFIT_DATES)
-        name=key+".json.gz"
-        if name in available:names.add(name)
-    copied=copy_matching(generation,CACHE/"scores"/"selection-scores",names)
-    print(f"GENERATION SEED {copied} matching annual score files",flush=True)
+        names.append(sx.cache_key(days,y,families,plan["runtime"],lab.MIN_TRAIN,lab.REFIT_DATES)+".json.gz")
+    if len(names)!=len(set(names)):
+        raise ValueError("duplicate annual score key")
+    prefix="renewal-shared-selection-v1-"+fingerprint(plan["runtime"])+"-"+fingerprint(families)+"-"
+    key=prefix+fingerprint(names)
+    manifest.write_text(json.dumps({"names":names,"key":key}),encoding="utf-8")
+    with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as f:
+        f.write(f"key={key}\nprefix={prefix}\n")
+    print("SHARED SCORE FAMILY",",".join(families),flush=True)
+
+def manifest_names(manifest):
+    if not manifest.is_file():return set()
+    names=json.loads(manifest.read_text(encoding="utf-8"))["names"]
+    if not names or any(not NAME.fullmatch(n) for n in names) or len(set(names))!=len(names):
+        raise ValueError("invalid annual score manifest")
+    return set(names)
+
+def seed_manifest(manifest):
+    names=manifest_names(manifest)
+    if not names:return
+    target=CACHE/"scores"/"selection-scores"
+    # Prefer existing per-model cache, then full-period shared scores, then
+    # preparation scores. Actual worker checks every copied payload.
+    copied=copy_matching(SHARED,target,names)
+    copied+=copy_matching(CACHE/"generation",target,names)
+    print(f"SHARED SCORE SEED {copied} matching annual files",flush=True)
+
+def export_manifest(manifest):
+    names=manifest_names(manifest)
+    if not names:return False
+    # Never save a partial archive under an exact full-period key.
+    source=CACHE/"scores"/"selection-scores"
+    if any(not (source/n).is_file() or (source/n).is_symlink() or (source/n).stat().st_size>MAX_FILE for n in names):
+        return False
+    if sum((source/n).stat().st_size for n in names)>MAX_BYTES:return False
+    shutil.rmtree(SHARED,ignore_errors=True)
+    target=SHARED/"selection-scores"
+    copied=copy_matching(source,target,names)
+    print(f"SHARED SCORE EXPORT {copied} annual files",flush=True)
+    return copied==len(names)
+
+def seed(n,mid):
+    # Compatibility with older workflow definitions during rolling upgrades.
+    with TemporaryDirectory() as tmp:
+        manifest=Path(tmp)/"scope.json"
+        scope(n,mid,manifest)
+        seed_manifest(manifest)
 
 def self_test():
     with TemporaryDirectory() as tmp:
@@ -99,6 +139,24 @@ def self_test():
         assert copy_matching(generation,target,{a})==0 and (target/a).read_bytes()==b"worker"
         assert prune(generation,0)==0 and not valid_files(generation)
         assert (target/a).read_bytes()==b"worker"
+        # Exact key manifest, no partial save, preservation of already present files.
+        from unittest.mock import patch
+        manifest=root/"manifest.json"
+        manifest.write_text(json.dumps({"names":[a,b]}))
+        local=root/"local";shared=root/"shared"
+        scores=local/"scores"/"selection-scores";scores.mkdir(parents=True)
+        (scores/a).write_bytes(b"first")
+        with patch.object(sys.modules[__name__],"CACHE",local),patch.object(sys.modules[__name__],"SHARED",shared):
+            assert not export_manifest(manifest)
+            (scores/b).write_bytes(b"second")
+            assert export_manifest(manifest)
+            (scores/b).unlink()
+            seed_manifest(manifest)
+            assert (scores/a).read_bytes()==b"first" and (scores/b).read_bytes()==b"second"
+        manifest.write_text(json.dumps({"names":["../unsafe"]}))
+        try:manifest_names(manifest)
+        except ValueError:pass
+        else:raise AssertionError("unsafe manifest accepted")
     print("PASS generation cache transport, isolation, budget and existing score preservation")
 
 if __name__=="__main__":
@@ -107,6 +165,12 @@ if __name__=="__main__":
         kept=prune(CACHE/"generation")
         with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as f:
             f.write("has_scores="+str(bool(kept)).lower()+"\n")
+    elif mode=="scope":scope(int(sys.argv[2]),sys.argv[3],Path(sys.argv[4]))
+    elif mode=="seed-manifest":seed_manifest(Path(sys.argv[2]))
+    elif mode=="export":
+        complete=export_manifest(Path(sys.argv[2]))
+        with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as f:
+            f.write("complete="+str(complete).lower()+"\n")
     elif mode=="seed":seed(int(sys.argv[2]),sys.argv[3])
     elif mode=="self-test":self_test()
     else:raise ValueError("unknown generation cache mode")

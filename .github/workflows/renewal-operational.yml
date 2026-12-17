@@ -181,21 +181,34 @@ jobs:
           restore-keys: |
             renewal-v1-${{ runner.os }}-${{ needs.prepare.outputs.runtime }}-${{ matrix.model }}-${{ needs.prepare.outputs.plan }}-
             renewal-v1-${{ runner.os }}-${{ needs.prepare.outputs.runtime }}-${{ matrix.model }}-
+      - name: Identify shared annual score series
+        id: shared_scope
+        continue-on-error: true
+        env:
+          ROUND: ${{ needs.prepare.outputs.round }}
+          MODEL: ${{ matrix.model }}
+          PYTHONPATH: scripts
+        run: python .github/renewal-speedup/generation_cache.py scope "$ROUND" "$MODEL" "$RUNNER_TEMP/shared-score-scope.json"
+      - name: Restore model-independent annual scores
+        id: shared_restore
+        if: inputs.recovery_mode != 'fresh' && inputs.recovery_mode != 'replan' && steps.shared_scope.outputs.key != ''
+        continue-on-error: true
+        uses: actions/cache/restore@v5
+        with:
+          path: .ci-renewal-shared-scores
+          key: ${{ steps.shared_scope.outputs.key }}
+          restore-keys: ${{ steps.shared_scope.outputs.prefix }}
       - name: Restore shared preparation scores for cold models
-        if: inputs.recovery_mode != 'fresh' && inputs.recovery_mode != 'replan' && needs.prepare.outputs.generation_cache != '' && steps.model_cache.outputs.cache-matched-key == ''
+        if: inputs.recovery_mode != 'fresh' && inputs.recovery_mode != 'replan' && steps.shared_scope.outputs.key != '' && steps.shared_restore.outputs.cache-hit != 'true' && needs.prepare.outputs.generation_cache != '' && steps.model_cache.outputs.cache-matched-key == ''
         continue-on-error: true
         uses: actions/cache/restore@v5
         with:
           path: .ci-renewal-cache/generation
           key: ${{ needs.prepare.outputs.generation_cache }}
       - name: Seed only matching annual score files
-        if: inputs.recovery_mode != 'fresh' && inputs.recovery_mode != 'replan' && needs.prepare.outputs.generation_cache != '' && steps.model_cache.outputs.cache-matched-key == ''
+        if: inputs.recovery_mode != 'fresh' && inputs.recovery_mode != 'replan' && steps.shared_scope.outputs.key != ''
         continue-on-error: true
-        env:
-          ROUND: ${{ needs.prepare.outputs.round }}
-          MODEL: ${{ matrix.model }}
-          PYTHONPATH: scripts
-        run: python .github/renewal-speedup/generation_cache.py seed "$ROUND" "$MODEL"
+        run: python .github/renewal-speedup/generation_cache.py seed-manifest "$RUNNER_TEMP/shared-score-scope.json"
       - name: Check live stop switch and compute missing model
         env:
           ROUND: ${{ needs.prepare.outputs.round }}
@@ -205,6 +218,18 @@ jobs:
           git show FETCH_HEAD:scripts/research_maintenance.json > scripts/research_maintenance.json
           rm -rf .ci-renewal-cache/generation
           python -u scripts/renewal_operational.py worker "$ROUND" "$MODEL" .ci-renewal-cache "$RUNNER_TEMP/worker/$MODEL.json.gz"
+      - name: Export complete shared score series
+        id: shared_export
+        if: success() && steps.shared_scope.outputs.key != '' && steps.shared_restore.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: python .github/renewal-speedup/generation_cache.py export "$RUNNER_TEMP/shared-score-scope.json"
+      - name: Save full-period shared scores for other models
+        if: steps.shared_export.outputs.complete == 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: .ci-renewal-shared-scores
+          key: ${{ steps.shared_scope.outputs.key }}
       - uses: actions/cache/save@v5
         if: success()
         continue-on-error: true
