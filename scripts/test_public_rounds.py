@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from build_lab_dashboard import public_round, public_theory_label, theory_numbers, round_number, STORE, current_parent_evidence, match_parent_record
 
-from build_lab_dashboard import recent_round_durations, category_check_medians, renewal_round_durations, renewal_timing_basis, renewal_started_at, round_timing
+from build_lab_dashboard import recent_round_durations, category_check_medians, renewal_round_durations, renewal_timing_basis, renewal_started_at, round_timing, display_clock_window
 from core.policy import RESEARCH_CATEGORIES
 from datetime import datetime, timezone, timedelta
 def timing_commit(message, seconds):
@@ -39,6 +39,13 @@ assert len(renewal_round_durations(new_commits+[new_commits[0]],211,new_starts.g
 assert len(renewal_round_durations(new_commits,211,lambda n:None if n==202 else new_starts[n]))==9
 with patch.dict("os.environ",{"GH_TOKEN":"","GITHUB_REPOSITORY":""}):
     assert round_timing({},211,{},None)=={"round":211,"startedAt":None,"basis":"fallback","averageSeconds":1200,"sampleCount":0}
+# Display clock uses verified round completion independently of actual research timing.
+stamp=lambda seconds:(base+timedelta(seconds=seconds)).isoformat()
+assert display_clock_window(stamp(0),False,[])=={"displayStartedAt":stamp(0),"displayStoppedAt":None}
+assert display_clock_window(stamp(0),True,[])=={"displayStartedAt":stamp(0),"displayStoppedAt":stamp(0)}
+assert display_clock_window(stamp(0),True,[(stamp(60),False)])=={"displayStartedAt":stamp(60),"displayStoppedAt":None}
+assert display_clock_window(stamp(0),False,[(stamp(30),True),(stamp(90),False)])=={"displayStartedAt":stamp(60),"displayStoppedAt":None}
+assert display_clock_window(stamp(0),False,[(stamp(30),True)])=={"displayStartedAt":stamp(0),"displayStoppedAt":stamp(30)}
 import tempfile
 from core.renewal_envelope import write_envelope
 with tempfile.TemporaryDirectory() as td:

@@ -41,7 +41,7 @@ assert "displayResearch" in js and "placeholder||!subset.length" in js
 assert "lab-heat-label" not in js
 assert "for(const kind of ['親モデル','親ルール'])" in js
 assert "const title=single?kind:kind+' '+heat;" in js
-assert "lab-parent-category" in js
+assert "lab-parent-category" in js and "lab-heat-active" not in js
 assert 'id="lab-parent-rule-section"' not in html
 assert 'id="lab-parent-pools"' in html
 assert "研究期間・全期間の集計はラウンドの実績期間" not in js and "未検証年は―。" not in js

@@ -235,11 +235,10 @@ function renderRawRacing(d){
 
 function renderParentPools(d){
  const body=$('lab-parent-pools');body.replaceChildren();
- const parents=d.renewal?.parents||{},rules=d.renewal?.parentRules||{},rounds=d.renewal?.heatRounds||{};
+ const parents=d.renewal?.parents||{},rules=d.renewal?.parentRules||{};
  const single=Number.isInteger(d.renewal?.singleLineageStart)||Number(d.round)>=281;
  const heats=single?['A']:['A','B','C'];
  for(const [i,heat] of heats.entries()){
-  const active=rounds[heat]?.active===true;
   for(const kind of ['親モデル','親ルール']){
    const title=single?kind:kind+' '+heat;
    const cells=[{t:title,c:'lab-parent-category'}];
@@ -247,7 +246,7 @@ function renderParentPools(d){
     const e=kind==='親モデル'?parents[role]?.[i]:rules[heat]?.[role];
     cells.push({content:node('strong',(kind==='親モデル'?e?.theoryNumber:e?.label)||'―')},scoreText(e?.researchScore),scoreText(e?.checkScore));
    }
-   row(body,cells,active?'lab-heat-active':null);
+   row(body,cells);
   }
  }
 }
@@ -310,7 +309,8 @@ function paintRoundTime(d,now=Date.now()){
  if(!track||!note)return;
  const average=timing?.averageSeconds,estimated=timing?.basis==='fixed'||timing?.basis==='fallback';
  const enabled=timing?.round===d?.round&&(estimated||timing.sampleCount===10)&&Number.isFinite(average)&&average>0;
- const animate=enabled&&track.classList.contains('lab-time-progress')&&roundClock.round===d.round&&roundClock.startedAt===timing.startedAt;
+ const clockStart=timing?.displayStartedAt||timing?.startedAt;
+ const animate=enabled&&track.classList.contains('lab-time-progress')&&roundClock.round===d.round&&roundClock.startedAt===clockStart;
  track.classList.toggle('lab-time-animate',animate);
  // Cancel any in-flight registered-property transition before replacing the round.
  if(!animate){track.style.transition='none';void getComputedStyle(track).getPropertyValue('--round-progress');}
@@ -324,14 +324,16 @@ function paintRoundTime(d,now=Date.now()){
   track.removeAttribute('aria-description');
   void getComputedStyle(track).getPropertyValue('--round-progress');track.style.removeProperty('transition');return;
  }
- const start=Date.parse(timing.startedAt||''),valid=Number.isFinite(start);
- if(roundClock.round!==d.round||roundClock.startedAt!==timing.startedAt){
-  roundClock={round:d.round,startedAt:timing.startedAt,elapsed:0};
+ const start=Date.parse(clockStart||''),valid=Number.isFinite(start);
+ if(roundClock.round!==d.round||roundClock.startedAt!==clockStart){
+  roundClock={round:d.round,startedAt:clockStart,elapsed:0};
   const checkpoint=Date.parse(d.checkpointAt||'');
   if(valid&&Number.isFinite(checkpoint))roundClock.elapsed=Math.max(0,(Math.min(checkpoint,now)-start)/1000);
  }
  const complete=Boolean(d.rounds?.find(r=>r.round===d.round)?.adoptionComplete);
- if(valid&&researchAlive(d)&&!complete)roundClock.elapsed=Math.max(0,(now-start)/1000);
+ const stopped=Date.parse(timing.displayStoppedAt||'');
+ if(valid&&Number.isFinite(stopped))roundClock.elapsed=Math.max(0,(Math.min(stopped,now)-start)/1000);
+ else if(valid&&researchAlive(d)&&!complete)roundClock.elapsed=Math.max(0,(now-start)/1000);
  const fraction=roundTimeFraction(roundClock.elapsed,average,complete);
  track.style.setProperty('--round-progress',(fraction*100).toFixed(4)+'%');
  if(!animate){void getComputedStyle(track).getPropertyValue('--round-progress');track.style.removeProperty('transition');}

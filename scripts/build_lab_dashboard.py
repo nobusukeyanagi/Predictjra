@@ -5,8 +5,8 @@ Standard library only. No raw race features or shadow picks are copied.
 The dashboard never edits the research or production data.
 """
 from pathlib import Path
-from datetime import datetime, timezone
-import argparse, json, subprocess, math, re, os
+from datetime import datetime, timezone, timedelta
+import argparse, json, subprocess, math, re, os, base64
 from urllib.request import Request, urlopen
 from urllib.parse import urlencode
 from statistics import median
@@ -245,7 +245,7 @@ def renewal_timing_basis(number, durations=()):
     return {"basis":"fallback","averageSeconds":RENEWAL_INITIAL_SECONDS,"sampleCount":min(count,RENEWAL_TIMING_SAMPLES-1)}
 
 
-def renewal_history_durations(number):
+def renewal_history_durations(number, completion=None):
     """Read actual final commits; never estimate or substitute old round times."""
     token=os.environ.get("GH_TOKEN")
     repo=os.environ.get("GITHUB_REPOSITORY")
@@ -265,7 +265,65 @@ def renewal_history_durations(number):
             page+=1
     except (OSError,ValueError,TypeError,subprocess.SubprocessError) as exc:
         print("History timing partially unavailable:",type(exc).__name__)
+    if completion is not None:
+        matches=[c for c in commits if c.get("commit",{}).get("message","").split("\n",1)[0]==f"Renewal: complete research round {number-1}"]
+        if len(matches)==1 and renewal_started_at(number-1):
+            item=matches[0]
+            stamp=item.get("commit",{}).get("committer",{}).get("date")
+            if stamp and item.get("sha"):
+                completion.update(at=stamp,sha=item["sha"],head=head)
     return renewal_duration_map(commits,set(range(RENEWAL_FIRST_ROUND,number)),renewal_started_at)
+
+
+def display_clock_window(completed_at, initially_paused, changes):
+    """Use the prior verified completion; subtract deliberate maintenance holds."""
+    origin=datetime.fromisoformat(completed_at.replace("Z","+00:00"))
+    stopped=origin if initially_paused else None
+    for stamp,paused in sorted(changes,key=lambda x:datetime.fromisoformat(x[0].replace("Z","+00:00"))):
+        at=datetime.fromisoformat(stamp.replace("Z","+00:00"))
+        if at<origin and stopped is None:
+            continue
+        if paused and stopped is None:
+            stopped=at
+        elif not paused and stopped is not None:
+            origin+=at-stopped
+            stopped=None
+    return {"displayStartedAt":origin.isoformat(),"displayStoppedAt":stopped.isoformat() if stopped else None}
+
+
+def renewal_display_clock(number, completion, paused):
+    if not completion:return {}
+    at=completion["at"]
+    token=os.environ.get("GH_TOKEN")
+    repo=os.environ.get("GITHUB_REPOSITORY")
+    path="scripts/research_maintenance.json"
+    try:
+        def api(endpoint,params):
+            request=Request("https://api.github.com/repos/"+repo+"/"+endpoint+"?"+urlencode(params),
+                            headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json"})
+            with urlopen(request,timeout=8) as response:return json.load(response)
+        def is_paused(ref):
+            item=api("contents/"+path,{"ref":ref})
+            cfg=json.loads(base64.b64decode(item["content"]))
+            boundary=cfg.get("pauseAfterRound")
+            return (boundary is not None and number>boundary) or cfg.get("renewalOperationalReady") is not True
+        # Most rounds have no maintenance changes; reuse the current state then.
+        changes=[]
+        page=1
+        while True:
+            batch=api("commits",{"sha":completion["head"],"path":path,"since":at,"per_page":100,"page":page})
+            changes.extend(c for c in batch if c["sha"]!=completion["sha"])
+            if len(batch)<100:break
+            page+=1
+        if not changes:return display_clock_window(at,paused,[])
+        initial=is_paused(completion["sha"])
+        transitions=[(c["commit"]["committer"]["date"],is_paused(c["sha"])) for c in reversed(changes)]
+        # A stale/incomplete history must not override the actual maintenance state.
+        if transitions[-1][1]!=paused:raise ValueError("maintenance clock state mismatch")
+        return display_clock_window(at,initial,transitions)
+    except (OSError,ValueError,TypeError,KeyError,AttributeError) as exc:
+        print("Display clock maintenance history unavailable:",type(exc).__name__)
+        return display_clock_window(at,paused,[])
 
 
 def round_timing(state, number, current_plan, current_round, history_durations=None):
@@ -581,14 +639,16 @@ def build():
             progress[m["group"]].append({"done":12*len(years) if complete else 0,"total":12*len(years),"complete":complete})
         rounds=[r for r in rounds if r["round"]!=current]
         rounds.append({"round":current,"candidateCount":108,"years":[],"complete":False,"groupProgress":progress,"adoptionComplete":False,"sourceCommit":plan["sourceCommit"]})
-    history_durations=renewal_history_durations(current)
+    completion={}
+    history_durations=renewal_history_durations(current,completion)
+    display_clock=renewal_display_clock(current,completion,maintenance_paused)
     for item in history:item["durationSeconds"]=history_durations.get(item["round"])
     display_round=public_round(current) or 1
     current_round=next((x for x in rounds if x["round"]==display_round),None)
     tasks=len(current_round["years"]) if current_round else 0
     return {"version":DASHBOARD_VERSION,"publishedAt":datetime.now(timezone.utc).isoformat(),"checkpointAt":updated,
             "round":display_round,"completedRounds":completed,
-            "roundTiming":round_timing(s,current,parent_plan,current_round,history_durations),
+            "roundTiming":{**round_timing(s,current,parent_plan,current_round,history_durations),**display_clock},
             "years":years,"completedTasks":tasks,"totalTasks":len(years)+1,
             "periods":{"researchYears":[y for y in years if research_year(y)] or research_years,
                        "validationYears":[y for y in years if validation_year(y)],
