@@ -66,7 +66,7 @@ function svgChart(width,height,label){
  };
  return {svg,add};
 }
-const CHART_REFERENCE_STYLE={stroke:'#c62828','stroke-width':2.5};
+const CHART_REFERENCE_STYLE={stroke:'#c62828','stroke-width':2};
 function distributionScale(values){
  const finite=values.filter(Number.isFinite);
  if(!finite.length)return null;
