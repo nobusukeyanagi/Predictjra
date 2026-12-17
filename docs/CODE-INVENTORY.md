@@ -1,0 +1,28 @@
+# 依存関係監査・整理記録
+
+2026-12-17。初回の全追跡対象ソース監査は [01 ページ公開の実行記録](https://github.com/nobusukeyanagi/predictjra/actions/runs/49977251844) で正常終了。245ファイル・985静的参照を確認した。
+
+静的分類は自動削除の根拠ではない。研究ランタイム指紋には scripts 内の非テストPythonが含まれるため、研究ラウンド途中に移動・削除・編集しない。
+
+## 個別確認対象
+
+| ファイル | 保持・整理方針 |
+|---|---|
+| optimize_single_win_d2.py / single_win_d2.py | 互換CLI・import入口。test_project_layout.py の契約に基づき維持 |
+| scripts/optimize_single_win_d2.py / scripts/optimize_single_win_d3.py | D2/D3研究の手動再現用。現行研究と分離候補 |
+| scripts/prediction_logic.py | 互換import入口。維持 |
+| scripts/benchmark_index_cache.py / scripts/benchmark_research_cache.py | 手動性能測定用。通常実行と分離候補 |
+| scripts/check_index_public_trial.py / scripts/check_index_replay.py / scripts/check_next_research_round.py | 実データ・再現性確認用。検証専用として整理候補 |
+| scripts/migrate_public_round_numbers.py | 番号移行用。再実行要否と保存契約を確認後に整理 |
+| scripts/publish_history_archive.py / scripts/publish_history_archive.sh / scripts/publish_resumable_year.sh | 保存・公開の手動入口候補。外部参照と復旧手順を確認 |
+| scripts/renewal_rule_cutover.py | 研究方式移行用。旧計画の再現・参照を確認後に整理 |
+| scripts/renewal_v2_boundary_trial.py / scripts/renewal_v2_speed_trial.py | 導入時の検証用。検証専用として分離候補 |
+| scripts/reselect_unified_main.py / scripts/resettle_all.py | 過去理論・結果の手動再集計候補。保存データへの影響を確認 |
+
+全18ファイルについて、上記は静的監査からの用途仮分類であり、個別の実行経路・動的参照・再現契約の完全確認前には削除しない。
+
+## 実施済み
+
+- 旧並列処理移行用の一時的な置換処理を撤去。現行02が参照する入口と将来の安全な境界切替フックは維持。
+- 06の全回帰後に再実行されていた7件のテストを整理。全回帰に含まれるため検証範囲は維持。独立した構成検証ジョブも維持。
+- 研究計算、研究設定、計画・報告・採用イベントは変更しない。

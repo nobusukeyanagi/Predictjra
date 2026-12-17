@@ -58,16 +58,8 @@ jobs:
           python-version: '3.13.18'
           cache: pip
       - run: python -m pip install -r requirements.txt
-      - name: Run regression and renewal contracts
-        run: |
-          python -u scripts/run_regression_tests.py --profile full --continue-on-error
-          python scripts/test_renewal_generation.py
-          python scripts/test_renewal_boundary.py
-          python scripts/test_renewal_session.py
-          python scripts/test_renewal_operational.py
-          python scripts/test_renewal_ui.py
-          python scripts/test_consolidated_repair.py
-          python scripts/test_final_workflows.py
+      - name: Run all regression and renewal contracts once
+        run: python -u scripts/run_regression_tests.py --profile full --continue-on-error
       - run: python3 scripts/audit_dependencies.py
 
   configuration:
