@@ -5,7 +5,7 @@ from copy import deepcopy
 from functools import lru_cache
 import math
 from .renewal_generation import model_id,theory_id,initial_rule
-from .renewal_layout import ROLES,RESEARCH_YEARS,heat_for_round,fingerprint,update_heat_parents,parent_slot_count,active_slot
+from .renewal_layout import ROLES,RESEARCH_YEARS,heat_for_round,fingerprint,update_heat_parents,parent_slot_count,active_slot,reselect_parent_models,PARENT_RESELECTION_START
 from .renewal_rule_policy import model_originality
 from .renewal_rule_round_v2 import summarize,build_layout,theories
 from .renewal_boundary import validate_record,evaluate_record
@@ -127,7 +127,14 @@ def finalize(plan,workers,control):
         value=model_originality(st,pred)
         pairs[a+":"+b]={"structure":st,"classes":parts,"rules":distances,"prediction":pred,"distance":value}
         return value
-    new=update_heat_parents(layout["round"],fresh,entries,model_id,lambda e:e["stability"],lambda a,b:pair(*sorted((model_id(a),model_id(b)))))
+    reselect=count==1 and layout["round"]>=PARENT_RESELECTION_START
+    stability=lambda e:e["stability"]
+    diversity=lambda a,b:pair(*sorted((model_id(a),model_id(b))))
+    if reselect:
+        new=reselect_parent_models(entries,model_id,stability,diversity)
+    else:
+        new=update_heat_parents(layout["round"],fresh,entries,model_id,stability,diversity)
+    retained={model_id(p) for role in ROLES for p in new[role]}
     active=active_slot(layout["round"],plan["parents"])
     retired=deepcopy(plan["retired"])
     heat=heat_for_round(layout["round"],count==1)
@@ -137,7 +144,9 @@ def finalize(plan,workers,control):
                 if model_id(new[role][i])!=model_id(plan["parents"][role][i]):raise ValueError("other heat parent changed")
                 # Preserve inactive parent records exactly.
                 new[role][i]=deepcopy(plan["parents"][role][i])
-        if model_id(fresh[role][active])!=model_id(new[role][active]):
+        dropped=(model_id(fresh[role][active]) not in retained if reselect
+                 else model_id(fresh[role][active])!=model_id(new[role][active]))
+        if dropped:
             retired[heat].append({"retiredAt":layout["round"],"role":role,"parent":fresh[role][active]})
     ref=evaluate_record(incumbent,years)
     checks={"researchImprovement":winner["researchScore"]>ref["researchScore"],

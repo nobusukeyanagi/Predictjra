@@ -536,7 +536,8 @@ def build():
             public_heat_rounds={"A":{"round":active if active is not None else rule_state["heats"]["A"]["round"],"active":active is not None}}
         else:
             public_heat_rounds={r["heat"]:{"round":r["round"],"active":r["active"]} for r in heat_round_rows(completed_new,active)}
-        renewal={"allocationStart":readiness.get("renewalAllocationStartRound"),"researchYears":initial["researchYears"],"singleLineageStart":single_start if single else None,"parents":{
+        from core.renewal_layout import PARENT_RESELECTION_START
+        renewal={"parentReselectionStart":PARENT_RESELECTION_START if current>=PARENT_RESELECTION_START else None,"allocationStart":readiness.get("renewalAllocationStartRound"),"researchYears":initial["researchYears"],"singleLineageStart":single_start if single else None,"parents":{
             role:[{"id":e["id"],"modelId":e["modelId"],"theoryNumber":first_numbers.get(e["id"]) or last_numbers.get(e["id"]) or "旧研究理論",
                    "researchScore":e["researchScore"],"checkScore":e.get("validationScore")} for e in p[role]] for role in ROLES},
             "heatRounds":public_heat_rounds}

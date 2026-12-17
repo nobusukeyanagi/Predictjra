@@ -10,6 +10,7 @@ import json
 import math
 
 START=201
+PARENT_RESELECTION_START=297
 HEATS=("A","B","C")
 ROLES=("score","stability","expansion")
 ROLE_LABELS=dict(zip(ROLES,("高評価","安定性","独自性")))
@@ -110,6 +111,28 @@ def update_heat_parents(round_no,parents,entries,identity,stability,diversity):
         result[role][slot]=deepcopy(best)
     if len({identity(e) for role in ROLES for e in result[role]})!=3*count:raise ValueError("duplicate updated parents")
     return result
+
+def reselect_parent_models(entries,identity,stability,diversity):
+    """Select three distinct representatives from all nine researched models.
+
+    No previous-role reservation and no extra reference rule: every model
+    competes on its best research-scored candidate among the common twelve.
+    Ties use research score and deterministic theory identity.
+    """
+    remaining=representatives(entries,identity)
+    if len(remaining)!=9:
+        raise ValueError("nine researched models required")
+    selected=[]
+    for role in ROLES:
+        def quality(e):
+            research=e["researchScore"]
+            metric=research if role=="score" else stability(e) if role=="stability" else originality_score(e,selected,diversity)
+            if not math.isfinite(metric):raise ValueError("invalid parent metric")
+            return (-metric,-research,e["id"])
+        best=min(remaining,key=quality)
+        selected.append(best)
+        remaining=[e for e in remaining if identity(e)!=identity(best)]
+    return {role:[deepcopy(e)] for role,e in zip(ROLES,selected)}
 
 def heat_for_round(round_no,single=False):
     if round_no<START:

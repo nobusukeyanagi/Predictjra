@@ -263,6 +263,7 @@ function chart(history){
  const policyRounds=new Set([...document.querySelectorAll('#lab-policy-history [data-policy-round]')].map(el=>Number(el.dataset.policyRound)));
  if(Number.isInteger(data?.renewal?.singleLineageStart))policyRounds.add(data.renewal.singleLineageStart);
  if(Number.isInteger(data?.renewal?.allocationStart))policyRounds.add(data.renewal.allocationStart);
+ if(Number.isInteger(data?.renewal?.parentReselectionStart))policyRounds.add(data.renewal.parentReselectionStart);
  const firstV2=data?.renewal?.ruleModeFirstCompleted;
  if(Number.isInteger(firstV2))policyRounds.add(firstV2);
  history.forEach((h,i)=>{
@@ -513,6 +514,15 @@ function renderPolicy(d){
  const allocation=d.renewal?.allocationStart;
  const change=$('lab-policy-history-allocation');change.hidden=!Number.isInteger(allocation);
  if(Number.isInteger(allocation)){change.dataset.policyRound=allocation;$('lab-policy-history-allocation-title').textContent='R'+allocation+'　育成区分・ルール配分・理論番号の変更';}
+ const reselection=d.renewal?.parentReselectionStart,reselect=Number.isInteger(reselection);
+ const reselectionHistory=$('lab-policy-history-reselection');
+ reselectionHistory.hidden=!reselect;
+ if(reselect){
+  reselectionHistory.dataset.policyRound=reselection;
+  $('lab-policy-history-reselection-title').textContent='R'+reselection+'　継承モデルの再選定';
+  $('lab-policy-parent-selection').textContent='前回の9モデルから、高評価・安定性・独自性の順に重複なく3モデルを選定する。高評価は9モデル、安定性は残り8モデル、独自性は残り7モデルを対象とし、既存の役割に制約されない。各モデルは共通12ルールのうち研究評価が最高の理論を代表とし、判定評価は選定に用いない。継承対象から外れた親モデルは探索材料として保存する。';
+  $('lab-policy-model-originality').textContent=$('lab-policy-model-originality').textContent.replace('他の2親モデル','先に選定した高評価・安定性モデル');
+ }
  const activeYears=d.renewal?.researchYears||[2020,2021,2022,2023,2024];
  const policy=$('lab-policy-research-years');if(policy)policy.textContent='研究期間｜'+Math.min(...activeYears)+'～'+(validationStart(d)-1)+'年';
 }

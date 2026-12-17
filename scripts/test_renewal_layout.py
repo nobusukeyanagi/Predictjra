@@ -87,3 +87,24 @@ for invalid_rules,invalid_races in [(rules[:-1],races),(rules,races[:1]),(rules,
     except ValueError:pass
     else:raise AssertionError("incomplete common prediction evidence accepted")
 print("PASS exact research-only stability and full common-rule prediction difference")
+
+# New single-lineage selection: a former stability/originality model may
+# become the highest-score parent. Only the current 9 x 12 candidates count.
+pool=[{"id":f"{i}-{j}","model":str(i),"researchScore":score-j,
+       "stable":stable,"validationScore":10000-i}
+      for i,(score,stable) in enumerate([(90,95),(110,70),(100,80),(85,10),
+          (84,20),(83,30),(82,40),(81,50),(80,60)]) for j in range(12)]
+args=dict(identity=identity,stability=lambda e:e["stable"],
+          diversity=lambda a,b:1.0 if a["model"]=="2" else 0.0)
+selected=reselect_parent_models(pool,**args)
+assert [selected[r][0]["model"] for r in ROLES]==["1","0","2"]
+assert all(selected[r][0]["id"].endswith("-0") for r in ROLES)
+assert selected==reselect_parent_models(list(reversed(pool)),**args)
+assert [selected[r][0]["id"] for r in ROLES]==[reselect_parent_models([{**e,"validationScore":-e["validationScore"]} for e in pool],**args)[r][0]["id"] for r in ROLES]
+# The best candidate must win regardless of its old role or origin.
+explorer=[{**e,"researchScore":200-int(e["id"].split("-")[1])} if e["model"]=="8" else e for e in pool]
+assert reselect_parent_models(explorer,**args)["score"][0]["model"]=="8"
+try:reselect_parent_models([e for e in pool if e["model"]!="8"],**args)
+except ValueError:pass
+else:raise AssertionError("incomplete nine-model pool accepted")
+print("PASS unrestricted nine-model reselection, distinct roles, current candidates, research-only ranking")
