@@ -528,7 +528,7 @@ function renderYearlyComparison(d){
  $('lab-research-highest-label').textContent=theoryHeading('最高',best);
  $('lab-previous-label').textContent=theoryHeading('選出',c?.champion);
  $('lab-best-label').textContent=theoryHeading('採用',c?.adopted);
- $('lab-selected-heading').textContent=c?.champion?.theoryNumber?c.champion.theoryNumber+'：'+selectionStatus(d):'判定待ち';
+ $('lab-selected-heading').textContent=c?.champion?.theoryNumber?'採用判定 '+c.champion.theoryNumber+' '+selectionStatus(d):'採用判定（判定待ち）';
  const ys=Object.keys(c?.baseline||{}).sort((a,b)=>Number(a)-Number(b));
  const research=ys.filter(y=>isResearchYear(y,d)),validation=ys.filter(y=>isValidationYear(y,d));
  const displayResearch=[...new Set([...plannedResearch,...research])].sort((a,b)=>Number(a)-Number(b));
@@ -542,7 +542,7 @@ function renderYearlyComparison(d){
 }
 function renderComparison(d){
  const c=d.comparison;
- $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?c.label+' 研究結果':c.label):'研究結果（集計待ち）';
+ $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?'研究結果 '+c.label:c.label):'研究結果（集計待ち）';
  renderYearlyComparison(d);
  renderCandidates(d);renderCategoryResults(d);
 }
