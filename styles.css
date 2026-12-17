@@ -210,22 +210,6 @@ body {
 .judgement.hit { color: #fff; background: var(--hit); }
 .judgement.miss { color: #fff; background: var(--miss); }
 .judgement.pending { color: #57615c; background: #e9eeeb; }
-.judgement-stack {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  line-height: 1;
-}
-.prediction-result-mark {
-  color: var(--hit);
-  background: transparent;
-  font-size: 15px;
-  font-weight: 900;
-  line-height: 1;
-  white-space: nowrap;
-}
 .money, .rate { text-align: right !important; font-weight: 800; white-space: nowrap; padding-left: 10px !important; padding-right: 10px !important; }
 
 /* v55: ticket-specific payout colors and compact two-line trifecta cell. */
@@ -253,7 +237,6 @@ body {
 .payout-neutral { color: var(--ink) !important; }
 .no-prediction-label { display: block; width: 100%; color: var(--muted); font-size: 13px; font-weight: 800; text-align: left; }
 .no-prediction-dash { color: #a9b1ad; }
-.day-toggle-spacer { width: 30px; height: 30px; }
 .overall-card {
   border: 3px solid var(--hit);
   border-radius: 0;
@@ -342,7 +325,6 @@ body {
     padding-right: 0;
   }
   .day-toggle { grid-area: toggle; align-self: center; }
-  .day-toggle-spacer { grid-area: toggle; }
   .summary-item { gap: 3px; }
   .date-label { font-size: 15px; }
 
@@ -432,23 +414,6 @@ body {
 .race-table thead .column-row th:nth-child(5) {
   color: #fff;
   background: var(--green);
-}
-
-/* 危険馬3着以内の補助判定 */
-.judgement-combo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  white-space: nowrap;
-}
-.prediction-danger-mark {
-  color: #6f42c1;
-  background: transparent;
-  font-size: 15px;
-  font-weight: 900;
-  line-height: 1;
-  white-space: nowrap;
 }
 
 /* SP: タイトルとページ遷移ボタンをブラウザ幅内に収める */
