@@ -32,6 +32,7 @@ cp "$stage/renewal-operational.yml" "$wf"
 git add "$wf"
 git rm "$stage/activate.sh" "$stage/renewal-operational.yml"
 # Queue the next source-only migration; it has its own round and parity guards.
+mkdir -p "$stage"
 cp .github/renewal-replay-next/activate.sh "$stage/activate.sh"
 git add "$stage/activate.sh"
 git config user.name "github-actions[bot]"
