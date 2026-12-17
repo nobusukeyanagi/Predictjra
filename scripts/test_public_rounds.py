@@ -5,7 +5,12 @@ import sys
 from pathlib import Path
 from build_lab_dashboard import public_round, public_theory_label, theory_numbers, round_number, STORE, current_parent_evidence, match_parent_record
 
-from build_lab_dashboard import recent_round_durations, category_check_medians, renewal_round_durations, renewal_timing_basis, renewal_started_at, round_timing, display_clock_window
+from build_lab_dashboard import recent_round_durations, category_check_medians, renewal_round_durations, renewal_timing_basis, renewal_started_at, round_timing
+from importlib.util import spec_from_file_location, module_from_spec
+_clock_spec=spec_from_file_location('display_clock',Path(__file__).resolve().parents[1]/'.github/pages/display_clock.py')
+_clock=module_from_spec(_clock_spec)
+_clock_spec.loader.exec_module(_clock)
+display_clock_window=_clock.display_clock_window
 from core.policy import RESEARCH_CATEGORIES
 from datetime import datetime, timezone, timedelta
 def timing_commit(message, seconds):
