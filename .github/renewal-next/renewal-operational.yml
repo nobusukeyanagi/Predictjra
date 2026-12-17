@@ -53,7 +53,39 @@ jobs:
         with:
           python-version: '3.13.18'
           cache: pip
-      - run: python -m pip install -r requirements.txt
+      - name: Identify pinned Python environment
+        id: python_scope
+        run: python .github/renewal-speedup/python_environment.py scope
+      - name: Restore exact installed dependencies
+        id: python_env
+        uses: actions/cache/restore@v5
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/ysjra-python
+          key: ${{ steps.python_scope.outputs.key }}
+      - name: Verify or rebuild pinned Python environment
+        id: python_ready
+        env:
+          VENV: ${{ runner.temp }}/ysjra-python
+        run: |
+          started=$SECONDS
+          base_python="$(command -v python)"
+          if ! "$base_python" .github/renewal-speedup/python_environment.py verify "$VENV"; then
+            rm -rf "$VENV"
+            "$base_python" -m venv "$VENV"
+            "$VENV/bin/python" -m pip install -r requirements.txt
+            "$base_python" .github/renewal-speedup/python_environment.py verify "$VENV"
+            echo "rebuilt=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "$VENV/bin" >> "$GITHUB_PATH"
+          echo "TIMING python_environment_verify_or_install $((SECONDS-started)) seconds"
+      - name: Save verified dependency environment
+        if: steps.python_ready.outputs.rebuilt == 'true' && steps.python_env.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/ysjra-python
+          key: ${{ steps.python_scope.outputs.key }}
       - name: Verify safe concurrency and generation cache isolation
         if: github.event_name == 'push'
         run: |
@@ -170,7 +202,39 @@ jobs:
         with:
           python-version: '3.13.18'
           cache: pip
-      - run: python -m pip install -r requirements.txt
+      - name: Identify pinned Python environment
+        id: python_scope
+        run: python .github/renewal-speedup/python_environment.py scope
+      - name: Restore exact installed dependencies
+        id: python_env
+        uses: actions/cache/restore@v5
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/ysjra-python
+          key: ${{ steps.python_scope.outputs.key }}
+      - name: Verify or rebuild pinned Python environment
+        id: python_ready
+        env:
+          VENV: ${{ runner.temp }}/ysjra-python
+        run: |
+          started=$SECONDS
+          base_python="$(command -v python)"
+          if ! "$base_python" .github/renewal-speedup/python_environment.py verify "$VENV"; then
+            rm -rf "$VENV"
+            "$base_python" -m venv "$VENV"
+            "$VENV/bin/python" -m pip install -r requirements.txt
+            "$base_python" .github/renewal-speedup/python_environment.py verify "$VENV"
+            echo "rebuilt=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "$VENV/bin" >> "$GITHUB_PATH"
+          echo "TIMING python_environment_verify_or_install $((SECONDS-started)) seconds"
+      - name: Save verified dependency environment
+        if: steps.python_ready.outputs.rebuilt == 'true' && steps.python_env.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/ysjra-python
+          key: ${{ steps.python_scope.outputs.key }}
       - uses: actions/cache/restore@v5
         id: model_cache
         if: inputs.recovery_mode != 'fresh' && inputs.recovery_mode != 'replan'
@@ -258,7 +322,39 @@ jobs:
         with:
           python-version: '3.13.18'
           cache: pip
-      - run: python -m pip install -r requirements.txt
+      - name: Identify pinned Python environment
+        id: python_scope
+        run: python .github/renewal-speedup/python_environment.py scope
+      - name: Restore exact installed dependencies
+        id: python_env
+        uses: actions/cache/restore@v5
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/ysjra-python
+          key: ${{ steps.python_scope.outputs.key }}
+      - name: Verify or rebuild pinned Python environment
+        id: python_ready
+        env:
+          VENV: ${{ runner.temp }}/ysjra-python
+        run: |
+          started=$SECONDS
+          base_python="$(command -v python)"
+          if ! "$base_python" .github/renewal-speedup/python_environment.py verify "$VENV"; then
+            rm -rf "$VENV"
+            "$base_python" -m venv "$VENV"
+            "$VENV/bin/python" -m pip install -r requirements.txt
+            "$base_python" .github/renewal-speedup/python_environment.py verify "$VENV"
+            echo "rebuilt=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "$VENV/bin" >> "$GITHUB_PATH"
+          echo "TIMING python_environment_verify_or_install $((SECONDS-started)) seconds"
+      - name: Save verified dependency environment
+        if: steps.python_ready.outputs.rebuilt == 'true' && steps.python_env.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/ysjra-python
+          key: ${{ steps.python_scope.outputs.key }}
       - name: Identify exact incumbent evaluation inputs
         id: control_scope
         continue-on-error: true
@@ -318,7 +414,39 @@ jobs:
         with:
           python-version: '3.13.18'
           cache: pip
-      - run: python -m pip install -r requirements.txt
+      - name: Identify pinned Python environment
+        id: python_scope
+        run: python .github/renewal-speedup/python_environment.py scope
+      - name: Restore exact installed dependencies
+        id: python_env
+        uses: actions/cache/restore@v5
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/ysjra-python
+          key: ${{ steps.python_scope.outputs.key }}
+      - name: Verify or rebuild pinned Python environment
+        id: python_ready
+        env:
+          VENV: ${{ runner.temp }}/ysjra-python
+        run: |
+          started=$SECONDS
+          base_python="$(command -v python)"
+          if ! "$base_python" .github/renewal-speedup/python_environment.py verify "$VENV"; then
+            rm -rf "$VENV"
+            "$base_python" -m venv "$VENV"
+            "$VENV/bin/python" -m pip install -r requirements.txt
+            "$base_python" .github/renewal-speedup/python_environment.py verify "$VENV"
+            echo "rebuilt=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "$VENV/bin" >> "$GITHUB_PATH"
+          echo "TIMING python_environment_verify_or_install $((SECONDS-started)) seconds"
+      - name: Save verified dependency environment
+        if: steps.python_ready.outputs.rebuilt == 'true' && steps.python_env.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/ysjra-python
+          key: ${{ steps.python_scope.outputs.key }}
       - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
