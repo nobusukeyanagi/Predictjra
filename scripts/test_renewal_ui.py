@@ -21,6 +21,8 @@ assert "既存理論とした。</p>" in history.split("R1　")[0]
 assert "拡張理論を導入した。" in history.split("R1　")[1].split("R16　")[0]
 assert "R201　5か年・3区分・3ヒート制" in history
 assert not re.search(r'<span class="lab-history-effect">期待する効果[　 ]',history)
+assert "<br" not in history, "policy history must not insert extra line breaks"
+assert not re.search(r'\s+<span class="lab-history-effect">',history), "effects must follow the preceding sentence directly"
 effects=re.findall(r'<span class="lab-history-effect">([^<]+)</span>',history)
 assert effects and all(effect.endswith("期待した。") for effect in effects)
 for entry in re.findall(r'<p\b[^>]*>(.*?)</p>',history,re.S):
