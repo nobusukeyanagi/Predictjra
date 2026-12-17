@@ -115,6 +115,17 @@ def save_result(path,key,p):
     if len(raw)>MAX_RAW:raise ValueError("oversized theory evidence")
     atomic_write_bytes(path,gzip.compress(raw,compresslevel=3,mtime=0))
 
+def settle_rule_picks(picks,result,buckets):
+    """Reuse identical ordered axis/opponent settlement within one race only."""
+    import logic_lab as old
+    grouped={}
+    for pick,bucket in zip(picks,buckets,strict=True):
+        key=(tuple(pick["axes"]),tuple(pick["opponents"]))
+        if key not in grouped:grouped[key]=(pick,[])
+        grouped[key][1].append(bucket)
+    for pick,targets in grouped.values():
+        old.add_many(pick,result,*targets)
+
 def evaluate_model(model,theories,*,source_commit,raw_commit,years,root,cache,review=False,score_capture=None):
     import continuous_lab as lab
     import logic_lab as old
@@ -172,10 +183,11 @@ def evaluate_model(model,theories,*,source_commit,raw_commit,years,root,cache,re
             if score_capture is not None:score_capture(day,r,entry,hs)
             if not pending and capture is None:return
             picks=predict_rules(model,policies,day,r,entry,hs,capture=capture)
+            y=day[:4]
+            buckets=[results[t["id"]]["yearly"][y] for t,_,_ in pending]
+            settle_rule_picks(picks,r["result"],buckets)
             for (t,_,_),pick in zip(pending,picks,strict=True):
-                record=results[t["id"]];y=day[:4]
-                old.add(record["yearly"][y],pick,r["result"])
-                record["predictions"][y].append([*pick["axes"],*pick["opponents"]])
+                results[t["id"]]["predictions"][y].append([*pick["axes"],*pick["opponents"]])
         if expanded:
             config=model["spec"]["config"]
             exp=[(day,r["raceId"],[int(h["no"]) for h in hs]) for day,r,hs in races]
