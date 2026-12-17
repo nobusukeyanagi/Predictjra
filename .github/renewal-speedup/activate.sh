@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ -f .github/renewal-next/activate.sh ]]; then bash .github/renewal-next/activate.sh; fi
 staged=.github/renewal-speedup/renewal_operational.py
 [[ -f "$staged" ]] || exit 0
 base=data/history_cache/continuous_lab
