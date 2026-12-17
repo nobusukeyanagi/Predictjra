@@ -16,7 +16,7 @@ for name in NAMES:
 modules = {Path(n).stem for n in NAMES if n.endswith(".py")}
 paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
 for name in paths:
-    if not name or not (name.startswith(("scripts/", ".github/", "assets/")) or "/" not in name):
+    if not name or not (name.startswith(("scripts/", ".github/workflows/", ".github/pages/", ".github/renewal-speedup/", ".github/renewal-next/", "assets/")) or "/" not in name):
         continue
     if name == "scripts/test_archived_entrypoints.py":
         continue

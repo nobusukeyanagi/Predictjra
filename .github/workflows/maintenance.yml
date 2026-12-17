@@ -9,7 +9,7 @@ on:
         default: regression
   push:
     branches: [main]
-    paths: ['.github/workflows/maintenance.yml','scripts/test_renewal_completed_real.py','scripts/test_final_workflows.py']
+    paths: ['.github/workflows/maintenance.yml','scripts/test_renewal_completed_real.py','scripts/test_final_workflows.py','scripts/test_archived_entrypoints.py']
   schedule:
     - cron: '17 20 * * 0'
     - cron: '*/15 * * * *'
