@@ -36,9 +36,15 @@ def validate_plan(p):
     from .renewal_rule_policy import rule_id
     if p["seedParents"]["parentIds"]!={r:rule_id(prior["parents"][r]) for r in ROLES}:
         raise ValueError("v2 parent identities mismatch")
-    if [r["id"] for r in layout["ruleBank"][:3]]!=[p["seedParents"]["parentIds"][r] for r in ROLES]:
+    ranked=p.get("rankedRuleIds")
+    if ranked is not None:
+        if not single or len(ranked)!=6 or len(set(ranked))!=6 or not set(ranked)<={rule_id(r) for r in prior["previous"]}:
+            raise ValueError("invalid ranked rule sources")
+        if [r["id"] for r in layout["ruleBank"][:2]]!=ranked[:2] or [r.get("parentRuleId") for r in layout["ruleBank"][2:8]]!=ranked:
+            raise ValueError("ranked rule lineage mismatch")
+    elif [r["id"] for r in layout["ruleBank"][:3]]!=[p["seedParents"]["parentIds"][r] for r in ROLES]:
         raise ValueError("v2 retained rules mismatch")
-    if {r["id"] for r in layout["ruleBank"][3:]} & {rule_id(r) for r in prior["previous"]}:
+    if {r["id"] for r in layout["ruleBank"][2 if ranked is not None else 3:]} & {rule_id(r) for r in prior["previous"]}:
         raise ValueError("v2 previous rule repeated")
     if build_layout(n,[{k:v for k,v in m.items() if k!="theories"} for m in layout["models"]],layout["ruleBank"],single=single)!=layout:
         raise ValueError("v2 rebuilt layout mismatch")
@@ -48,12 +54,16 @@ def validate_plan(p):
     return p
 
 def make_plan(round_no,parents,*,rule_state,source_commit,raw_commit,years,runtime,incumbent_event,root,cache,
-              seen_models=(),seen_theories=(),retired=None,code_commit=None,started_at=None):
+              seen_models=(),seen_theories=(),retired=None,code_commit=None,started_at=None,allocation_previous=None):
     prior=inputs(rule_state,round_no)
     from .renewal_rule_policy import rule_id
-    models=model_slots(round_no,parents,seen_models=seen_models,seen_theories=seen_theories,retired=retired)
+    ranked=None;cultivation=None
+    if allocation_previous is not None:
+        from .renewal_allocation import next_sources
+        cultivation,ranked=next_sources(round_no,parents,prior["previous"],allocation_previous)
+    models=model_slots(round_no,parents,seen_models=seen_models,seen_theories=seen_theories,retired=retired,cultivation=cultivation)
     bank,evidence=actual_bank(round_no,models,prior["parents"],prior["previous"],source=source_commit,
-                              raw=raw_commit,root=root,cache=cache)
+                              raw=raw_commit,root=root,cache=cache,ranked=ranked)
     single=parent_slot_count(parents)==1
     layout=build_layout(round_no,models,bank,single=single)
     tasks,refs=make_tasks(layout,parents)
@@ -62,6 +72,7 @@ def make_plan(round_no,parents,*,rule_state,source_commit,raw_commit,years,runti
              "retired":deepcopy(retired or ({"A":[]} if single else {"A":[],"B":[],"C":[]})),"tasks":tasks,"parentRefs":refs,
              "taskOrder":list(tasks),"seedParents":{"parents":prior["parents"],"parentIds":{r:rule_id(prior["parents"][r]) for r in ROLES}},
              "generationEvidence":evidence,"productionPromoted":False}
+    if ranked is not None:payload["rankedRuleIds"]=[rule_id(r) for r in ranked]
     return seal(payload,rule_state,code_commit=code_commit,started_at=started_at)
 
 def merge(plan,envelopes,control):

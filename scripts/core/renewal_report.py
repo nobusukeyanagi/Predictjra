@@ -57,7 +57,8 @@ def prepare_records(plan,boundary,incumbent,baseline,proof):
         if tid!=theory_id(model,t["policy"]) or tid in specs:raise ValueError("invalid theory id")
         specs[tid]={"family":"renewal","model":model,"rule":deepcopy(t["policy"])}
         categories[tid]=m["group"];models[tid]=m["modelIdentity"]
-    if len(specs)!=108 or any(list(categories.values()).count(g)!=36 for g in GROUPS):
+    quotas=plan["layout"].get("categoryCounts",{g:36 for g in GROUPS})
+    if len(specs)!=108 or any(list(categories.values()).count(g)!=count for g,count in quotas.items()):
         raise ValueError("incorrect renewal quotas")
     ranked=[]
     for e in boundary["ranked"]:
@@ -82,7 +83,7 @@ def prepare_records(plan,boundary,incumbent,baseline,proof):
     common={"version":VERSION,"round":n,"sourceCommit":plan["sourceCommit"],"rawCommit":plan["rawCommit"],
             "researchMode":VERSION,"developmentYears":dev,"checkYears":check,"planIdentity":plan["identity"],
             "researchManifest":{"version":2,"runtime":plan["runtime"],"years":years,"codeCommit":plan.get("codeCommit")}}
-    public_plan={**common,"specs":specs,"categories":categories,"controls":[],"categoryCounts":{g:36 for g in GROUPS},"groupSize":12}
+    public_plan={**common,"specs":specs,"categories":categories,"controls":[],"categoryCounts":quotas,"groupSize":12}
     report={**common,"candidateCount":108,"ranked":ranked,"champion":ranked[0],"baseline":{"yearly":deepcopy(baseline),"development":aggregate(baseline,dev),"check":aggregate(baseline,check)},
             "controls":{ref["id"]:ref},"productionPromoted":False,"renewalBoundaryDigest":fingerprint(boundary),
             "renewalAdoption":deepcopy(boundary["adoption"])}
@@ -90,6 +91,10 @@ def prepare_records(plan,boundary,incumbent,baseline,proof):
         public_plan["ruleMode"]="shared-v2"
         report["ruleMode"]="shared-v2"
         public_plan["ruleBank"]=deepcopy(plan["layout"]["ruleBank"])
+        if "rankedRuleIds" in plan:
+            public_plan["allocation"]="3321-264"
+            public_plan["candidateSlots"]={t["id"]:{"ruleGroup":t["ruleGroup"],"ruleRole":t["ruleRole"],"ruleLabel":{"maintain":"継承","improve":"進化","explore":"探索"}[t["ruleGroup"]]+t["ruleRole"],"modelRole":m["role"] if m["group"]!="explore" else None,"modelGroup":m["group"],"parentId":m["parentId"]} for m,t in ordered}
+            report["allocation"]="3321-264"
         report["parentRules"]=deepcopy(boundary["parentRules"])
         if len(plan["parents"]["score"])==1:
             public_plan["singleLineage"]=report["singleLineage"]=True

@@ -162,7 +162,7 @@ if len(sys.argv)>1:
         assert re.fullmatch(r"R"+str(item["round"])+r"-\d+",item["champion"]["theoryNumber"])
         values=item["categoryCheckMedians"]
         from core.renewal_layout import GROUPS
-        assert set(values)==set(GROUPS if item['round']>=201 else RESEARCH_CATEGORIES)
+        assert set(values)==set(((*GROUPS,"cultivate") if data.get("renewal",{}).get("allocationStart") and item["round"]>=data["renewal"]["allocationStart"] else GROUPS) if item["round"]>=201 else RESEARCH_CATEGORIES)
         assert all(v is None or isinstance(v,(int,float)) for v in values.values())
         if item["round"]<16:assert all(v is None for v in values.values())
         if item["round"] in (1,16,history[-1]["round"]):
@@ -170,7 +170,7 @@ if len(sys.argv)>1:
             report=json.loads((rp/"report.json").read_text())
             plan=json.loads((rp/"plan.json").read_text())
             assert values==category_check_medians(report,plan)
-            if item["round"]>=16:assert all(v is not None for v in values.values())
+            if item["round"]>=16:assert all(v is not None for k,v in values.items() if plan.get("categoryCounts",{}).get(k,1)>0)
     for item in data["rounds"]:
         assert item["round"]==data["round"]
     comparison=data["comparison"]

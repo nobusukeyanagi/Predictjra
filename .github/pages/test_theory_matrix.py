@@ -35,8 +35,8 @@ root=Path(__file__).resolve().parents[2]
 html=(root/"logic-lab.html").read_text(encoding="utf-8")
 assert html.index("<strong>理論番号</strong>")<html.index('id="lab-theory-matrix"')<html.index("<h3>4. 親モデルの選定と更新</h3>")
 p=Matrix();p.feed(html)
-expected=[[f"{theory_number(g,m,r):02d}" for g in range(3) for m in range(3)] for r in range(12)]
+expected=[[f"{m*12+r+1:02d}" for m in range(9)] for r in range(12)]
 assert p.rows==expected
-assert p.roles==["高評価","安定性","独自性"]*3+["―"]*3
+assert p.roles==["継承1","継承2","進化1","進化2","進化3","進化4","進化5","進化6","探索1","探索2","探索3","探索4"]
 assert sorted(int(x) for row in p.rows for x in row)==list(range(1,109))
 print("PASS policy 9 x 12 theory numbering matrix (108 unique numbers)")

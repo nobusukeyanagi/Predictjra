@@ -80,7 +80,8 @@ def prepare():
             elif len(args["parents"]["score"])!=3:raise ValueError("single lineage cannot silently revert")
             plan=make_v2_plan(n,source_commit=data["sourceCommit"],raw_commit=commit,years=data["years"],
                               runtime=identity(ROOT),incumbent_event=current,root=ROOT,cache=ROOT/".ci-renewal-cache"/"generation",
-                              seen_models=seen_models,seen_theories=seen_theories,code_commit=commit,started_at=started,**args)
+                              seen_models=seen_models,seen_theories=seen_theories,code_commit=commit,started_at=started,
+                              allocation_previous=previous if cfg.get('renewalAllocationStartRound') is not None and n>=cfg['renewalAllocationStartRound'] else None,**args)
         else:
             plan=make_plan(n,source_commit=data["sourceCommit"],raw_commit=commit,years=data["years"],
                            runtime=identity(ROOT),seen_models=seen_models,seen_theories=seen_theories,

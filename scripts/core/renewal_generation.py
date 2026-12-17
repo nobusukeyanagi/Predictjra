@@ -136,7 +136,7 @@ def new_rule(rng):
             "winCap":rng.choice((None,12.,20.,40.,60.)),
             "triCap":rng.choice((None,1000.,2000.,4000.,6000.))}
 
-def generate(round_no,parents,*,updated=INITIAL_UPDATED_RULES,seen_models=(),seen_theories=(),retired=None,models_only=False):
+def generate(round_no,parents,*,updated=INITIAL_UPDATED_RULES,seen_models=(),seen_theories=(),retired=None,models_only=False,cultivation=None):
     shared=common_rules(updated)
     shared_keys={fingerprint(effective_rule(r)) for r in shared}
     occupied={model_id(e) for rows in parents.values() for e in rows}
@@ -215,13 +215,24 @@ def generate(round_no,parents,*,updated=INITIAL_UPDATED_RULES,seen_models=(),see
             raise ValueError("distinct parent models required")
         slot=active_slot(round_no,parents)
         models=[]
-        for group_index,group in enumerate(GROUPS):
+        for group_index,group in enumerate(GROUPS if cultivation is None else GROUPS[:2]):
             for role_index,role in enumerate(ROLES):
                 parent=parents[role][slot] if group!="explore" else None
                 seed=round_no*100003+group_index*1009+role_index*31
                 m=maintain(parent) if group=="maintain" else improve(parent,seed) if group=="improve" else explore(role,seed)
                 models.append({"group":group,"role":role,"parentSlot":slot if parent is not None else None,
                     "parentId":parent["id"] if parent is not None else None,"model":m,"modelIdentity":model_id(m)})
+        if cultivation is not None:
+            if len(cultivation)>2 or len({model_id(p) for p in cultivation})!=len(cultivation) or any(model_id(p) in occupied for p in cultivation):
+                raise ValueError("invalid cultivation sources")
+            for i in range(3):
+                parent=cultivation[i] if i<len(cultivation) else None
+                group="cultivate" if parent is not None else "explore"
+                role=str(i+1) if parent is not None else str(i-len(cultivation)+1)
+                seed=round_no*100003+3027+i*31
+                model=improve(parent,seed) if parent is not None else explore(None,seed)
+                models.append({"group":group,"role":role,"parentSlot":None,
+                    "parentId":parent["id"] if parent is not None else None,"model":model,"modelIdentity":model_id(model)})
         if len({m["modelIdentity"] for m in models})!=9:
             raise ValueError("duplicate model")
         return models

@@ -22,7 +22,7 @@ assert "拡張理論を導入した。" in history.split("L1　")[1].split("L16�
 assert "L201　5か年・3区分・3ヒート制" in history
 assert not re.search(r'<span class="lab-history-effect">期待する効果[　 ]',history)
 effects=re.findall(r'<span class="lab-history-effect">([^<]+)</span>',history)
-assert len(effects)==13 and all(effect.endswith("期待した。") for effect in effects)
+assert len(effects)==14 and all(effect.endswith("期待した。") for effect in effects)
 assert 'id="lab-policy-history-single" data-policy-round="281"' in history
 assert "L281　ヒート制廃止" in history
 assert "ヒート制を廃止し、L279終了時点のヒートAの親モデル・親ルールを引き継いだ。" in history
@@ -32,8 +32,8 @@ assert '<th rowspan="2">項目</th>' in html and html.count('<th>番号</th>') =
 assert "singleLineageStart" in js and "renderParentRules" not in js
 assert "lab-history-note" not in html and "右3列は各研究区分の判定評価の中央値。" not in html
 history_table=html.split('<table class="lab-history-table">',1)[1].split('</table>',1)[0]
-assert '<col span="9">' in history_table
-assert re.findall(r'<th>([^<]+)</th>',history_table)==["選出理論","採用判定","研究評価","判定評価","総合評価","継承中央値","進化中央値","探索中央値","所要時間"]
+assert '<col span="10">' in history_table
+assert re.findall(r'<th>([^<]+)</th>',history_table)==["選出理論","採用判定","研究評価","判定評価","総合評価","継承中央値","進化中央値","育成中央値","探索中央値","所要時間"]
 assert "現在の親モデル" in html and "独自性" in html
 assert "RENEWAL_GROUPS" in js and "h.round>=201" in js
 assert "displayResearch" in js and "placeholder||!subset.length" in js
@@ -53,4 +53,4 @@ assert "pauseAfterRound" in d and (d["pauseAfterRound"] is None or (type(d["paus
 assert type(d["renewalOperationalReady"]) is bool
 print("PASS staged renewal UI policy, legacy history and maintenance guard")
 
-assert re.findall(r'<strong class="lab-cycle-count">([^<]+)</strong>',html)==["継承36理論","進化36理論","探索36理論"]
+assert re.findall(r'<strong class="lab-cycle-count">([^<]+)</strong>',html)==["継承36理論","進化36理論","育成0～24理論","探索12～36理論"]

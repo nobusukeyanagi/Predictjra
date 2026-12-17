@@ -92,7 +92,7 @@ def compact(c,number=None):
 def category_check_medians(report,plan):
     """Compute medians from the actual round's validation results, never infer legacy categories."""
     from core.renewal_layout import GROUPS
-    groups={category:[] for category in (GROUPS if plan.get('researchMode')=='renewal-report-v1' else RESEARCH_CATEGORIES)}
+    groups={category:[] for category in (plan.get("categoryCounts",dict.fromkeys(GROUPS,36)) if plan.get('researchMode')=='renewal-report-v1' else RESEARCH_CATEGORIES)}
     categories=plan.get("categories") or {}
     controls=set(plan.get("controls",[]))
     check_years=[str(y) for y in report.get("checkYears",[])]
@@ -145,7 +145,7 @@ def validation_end(report):
 
 def group_progress(plan,year_totals,expanded_records,years,complete=False):
     from core.renewal_layout import GROUPS
-    categories=GROUPS if plan.get('researchMode')=='renewal-report-v1' else RESEARCH_CATEGORIES
+    categories=plan.get("categoryCounts",dict.fromkeys(GROUPS,36)) if plan.get('researchMode')=='renewal-report-v1' else RESEARCH_CATEGORIES
     groups={}
     controls=set(plan.get("controls",[]))
     for category in categories:
@@ -422,6 +422,7 @@ def build():
         for x in candidates:
             x["totalScore"]=total_score(x,baseline)
             x.update(slots.get(x["id"],{}))
+            if x.get("parentId"):x["parentTheoryNumber"]=first_numbers.get(x["parentId"]) or last_numbers.get(x["parentId"])
         champion=candidates[0] if candidates else None
         comparison={"label":f"ラウンド{public_round(n)}","champion":champion,"researchBest":research_best,
                     "overallBest":overall_best,"validationBest":validation_best,"baseline":baseline,"candidates":candidates,
@@ -535,7 +536,7 @@ def build():
             public_heat_rounds={"A":{"round":active if active is not None else rule_state["heats"]["A"]["round"],"active":active is not None}}
         else:
             public_heat_rounds={r["heat"]:{"round":r["round"],"active":r["active"]} for r in heat_round_rows(completed_new,active)}
-        renewal={"researchYears":initial["researchYears"],"singleLineageStart":single_start if single else None,"parents":{
+        renewal={"allocationStart":readiness.get("renewalAllocationStartRound"),"researchYears":initial["researchYears"],"singleLineageStart":single_start if single else None,"parents":{
             role:[{"id":e["id"],"modelId":e["modelId"],"theoryNumber":first_numbers.get(e["id"]) or last_numbers.get(e["id"]) or "旧研究理論",
                    "researchScore":e["researchScore"],"checkScore":e.get("validationScore")} for e in p[role]] for role in ROLES},
             "heatRounds":public_heat_rounds}
@@ -561,6 +562,16 @@ def build():
             if rule_state["nextRound"]!=current:raise ValueError("public rule state round mismatch")
             renewal.update(ruleMode="shared-v2",ruleModeFirstCompleted=rule_first,
                            parentRules=public_parent_rules(rule_state,rule_metrics))
+            if renewal.get("allocationStart") is not None and current>=renewal["allocationStart"]:
+                selection=rule_metrics["A"]
+                bank=rule_state["heats"]["A"]["previousBank"]
+                best={}
+                for row in sorted(boundary["ranked"],key=lambda e:(-e["researchScore"],e["id"])):
+                    best.setdefault(row["ruleId"],row)
+                retained=set(selection["parentIds"].values())
+                ranking=selection.get("rankedRuleIds") or sorted(best,key=lambda k:(-best[k]["researchScore"],k not in retained,k))
+                ids=[r["id"] for r in bank]
+                renewal["parentRules"]={"A":{role:{"rank":i+1,"id":key,"label":f'R{boundary["round"]}-{ids.index(key)+1:02d}',"researchScore":best[key]["researchScore"],"checkScore":best[key].get("validationScore")} for i,(role,key) in enumerate(zip(ROLES[:2],ranking[:2]))}}
     if renewal and active is not None:
         # Only the real, committed renewal session supplies current progress.
         from core.renewal_layout import GROUPS,fingerprint
@@ -568,8 +579,9 @@ def build():
         plan=read_envelope(path/"plan.json.gz")
         if plan["round"]!=current or plan["identity"]!=fingerprint({k:v for k,v in plan.items() if k!="identity"}):raise ValueError("invalid active renewal plan")
         years=plan["years"]
-        parent_plan={"round":current,"startedAt":plan.get("startedAt"),"categorySize":36,"categoryCounts":{g:36 for g in GROUPS},"groupSize":12}
-        progress={g:[] for g in GROUPS}
+        counts=plan["layout"].get("categoryCounts",{g:36 for g in GROUPS})
+        parent_plan={"round":current,"startedAt":plan.get("startedAt"),"categorySize":36,"categoryCounts":counts,"groupSize":12}
+        progress={g:[] for g in counts}
         for m in plan["layout"]["models"]:
             saved=path/"workers"/(m["modelIdentity"]+".json.gz")
             complete=False

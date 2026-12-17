@@ -22,10 +22,16 @@ def model_slots(round_no,parents,**kwargs):
 def build_layout(round_no,models,bank,*,single=False):
     if len(models)!=9 or len({m["modelIdentity"] for m in models})!=9 or len(bank)!=12 or len({r["id"] for r in bank})!=12:
         raise ValueError("9 distinct models and 12 distinct rules required")
+    ranked=bank[0]["role"]=="1"
     expected=[(g,r) for g in GROUPS for r in ROLES]
+    if ranked:
+        count=sum(m["group"]=="cultivate" for m in models)
+        expected=expected[:6]+[("cultivate",str(i+1)) for i in range(count)]+[("explore",str(i+1)) for i in range(3-count)]
+        if not single or count>2:raise ValueError("invalid cultivation allocation")
     if [(m["group"],m["role"]) for m in models]!=expected:
         raise ValueError("unexpected model slot order")
-    rule_slots=[(g,r) for g in ("maintain","improve","deepen") for r in ROLES]+[("explore",str(i)) for i in (1,2,3)]
+    rule_slots=([(g,str(i+1)) for g,n in (("maintain",2),("improve",6),("explore",4)) for i in range(n)] if ranked else
+        [(g,r) for g in ("maintain","improve","deepen") for r in ROLES]+[("explore",str(i)) for i in (1,2,3)])
     if [(r["group"],r["role"]) for r in bank]!=rule_slots:
         raise ValueError("unexpected rule slot order")
     if any(rule_id(r["rule"])!=r["id"] for r in bank):
@@ -37,13 +43,13 @@ def build_layout(round_no,models,bank,*,single=False):
         for j,r in enumerate(bank):
             rows.append({"id":theory_id(m["model"],r["rule"]),"policy":deepcopy(r["rule"]),
                          "kind":"shared-v2","ruleId":r["id"],"ruleGroup":r["group"],
-                         "ruleRole":r["role"],"number":theory_number(i//3,i%3,j)})
+                         "ruleRole":r["role"],"number":i*12+j+1 if ranked else theory_number(i//3,i%3,j)})
         result.append({**deepcopy(m),"theories":rows})
     flat=[t for m in result for t in m["theories"]]
     if sorted(t["number"] for t in flat)!=list(range(1,109)) or len({t["id"] for t in flat})!=108:
         raise ValueError("invalid 108-theory cardinality")
     return {"version":VERSION,"round":round_no,"heat":heat_for_round(round_no,single),"models":result,
-            "ruleBank":deepcopy(bank),"theoryCount":108,"categoryCounts":dict.fromkeys(GROUPS,36),
+            "ruleBank":deepcopy(bank),"theoryCount":108,"categoryCounts":({g:12*sum(m["group"]==g for m in models) for g in ("maintain","improve","cultivate","explore")} if ranked else dict.fromkeys(GROUPS,36)),
             "commonRuleVersion":fingerprint([r["id"] for r in bank])}
 
 def check_results(models,rules,workers,years,source,raw):
@@ -85,7 +91,7 @@ def select_from_workers(bank,models,workers,*,years,source,raw,incumbent=None,in
     @lru_cache(None)
     def compare(a,b):
         return math.fsum(rule_difference(vectors(m,a),vectors(m,b)) for m in ids)/9
-    return select_parents(bank,results,incumbent or {},lambda a,b:compare(*sorted((rule_id(a),rule_id(b)))),initial=initial)
+    return select_parents(bank,results,incumbent or {},lambda a,b:compare(*sorted((rule_id(a),rule_id(b)))),initial=initial,ranked=bank[0]["role"]=="1")
 
 class DistanceOracle:
     """Generate score streams only once for each of 3 retained models.
@@ -127,12 +133,12 @@ class DistanceOracle:
         if ka==kb:return 0.
         return self.compare(*sorted((ka,kb)),stage)
 
-def actual_bank(round_no,models,parents,previous,*,source,raw,root,cache,parallel=True):
+def actual_bank(round_no,models,parents,previous,*,source,raw,root,cache,parallel=True,ranked=None):
     retained=[m["model"] for m in models[:3]]
     if parallel:
         from .renewal_rule_distance_v2 import ParallelOracle
         with ParallelOracle(retained,source=source,raw=raw,root=root,cache=cache) as oracle:
-            bank=generate_bank(round_no,parents,previous,oracle)
+            bank=generate_bank(round_no,parents,previous,oracle,ranked=ranked)
             return bank,oracle.evidence()
     rules=[canonical_rule(parents[r]) for r in ROLES]
     rows=[];coverage=None
@@ -145,7 +151,7 @@ def actual_bank(round_no,models,parents,previous,*,source,raw,root,cache,paralle
         if worker["coverage"]!=coverage:raise ValueError("retained model coverage mismatch")
         rows.append(stream)
     oracle=DistanceOracle(retained,rows,coverage)
-    bank=generate_bank(round_no,parents,previous,oracle)
+    bank=generate_bank(round_no,parents,previous,oracle,ranked=ranked)
     # Evidence includes the sample identities; not target outcomes.
     return bank,{"coverage":fingerprint(coverage),"sample":fingerprint(oracle.sample),
                  "sampleCounts":{y:len(ids) for y,ids in oracle.sample.items()},

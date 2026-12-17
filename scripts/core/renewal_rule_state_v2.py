@@ -73,11 +73,13 @@ def advance(state, plan, result, *, allow_qualified=False):
     rebuilt = build_layout(n,[{k:v for k,v in m.items() if k!="theories"} for m in layout["models"]],layout["ruleBank"],single=single)
     if rebuilt != layout or result["planDigest"] != fingerprint(plan):
         raise ValueError("plan mismatch")
-    retained = layout["ruleBank"][:3]
-    if [r["id"] for r in retained] != [prior["parentIds"][r] for r in ROLES]:
+    ranked=plan.get("rankedRuleIds")
+    retained_count=2 if ranked is not None else 3
+    retained = layout["ruleBank"][:retained_count]
+    if [r["id"] for r in retained] != (ranked[:2] if ranked is not None else [prior["parentIds"][r] for r in ROLES]):
         raise ValueError("retained rule mismatch")
     old_ids = {r["id"] for r in prior["previousBank"]}
-    if any(r["id"] in old_ids for r in layout["ruleBank"][3:]):
+    if any(r["id"] in old_ids for r in layout["ruleBank"][retained_count:]):
         raise ValueError("duplicate previous rule")
     expected = {t["id"]:t for m in layout["models"] for t in m["theories"]}
     ranked = result["ranked"]
