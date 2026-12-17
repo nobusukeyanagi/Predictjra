@@ -31,6 +31,9 @@ fi
 cp "$stage/renewal-operational.yml" "$wf"
 git add "$wf"
 git rm "$stage/activate.sh" "$stage/renewal-operational.yml"
+# Queue the next source-only migration; it has its own round and parity guards.
+cp .github/renewal-replay-next/activate.sh "$stage/activate.sh"
+git add "$stage/activate.sh"
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 git commit -m "Activate incumbent and Python environment caches at unfrozen boundary"

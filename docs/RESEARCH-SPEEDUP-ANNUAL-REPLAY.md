@@ -1,0 +1,3 @@
+# Phase 5: annual independent replay and expanded profiling
+
+Stage after the earlier workflow migration, earliest R305, never inside a frozen round. Run two actual full R300 research years in serial and two-process replay, requiring identical picks and archived prediction fingerprints before activation. The operational winner verification retains exact per-race and settlement checks. Expanded chronology stays serial. Add elapsed phase measurement for expanded warmup, fitting, scoring and history; no estimator or training policy change. Source fingerprint changes once on activation, so existing runtime-keyed score caches require a new warm-up. No expected speedup is guaranteed until measured. Existing production replay remains unchanged.
