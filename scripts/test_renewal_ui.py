@@ -37,7 +37,13 @@ assert re.findall(r'<th>([^<]+)</th>',history_table)==["選出理論","採用判
 assert "現在の親モデル" in html and "独自性" in html
 assert "RENEWAL_GROUPS" in js and "h.round>=201" in js
 assert "displayResearch" in js and "placeholder||!subset.length" in js
-assert "lab-heat-label" in js
+# Current single-lineage parent table replaces the retired heat label.
+assert "lab-heat-label" not in js
+assert "for(const kind of ['親モデル','親ルール'])" in js
+assert "const title=single?kind:kind+' '+heat;" in js
+assert "lab-parent-category" in js
+assert 'id="lab-parent-rule-section"' not in html
+assert 'id="lab-parent-pools"' in html
 assert "研究期間・全期間の集計はラウンドの実績期間" not in js and "未検証年は―。" not in js
 assert len(re.findall(r'id="[^"]+"',html))==len(set(re.findall(r'id="[^"]+"',html)))
 d=json.loads((root/"scripts/research_maintenance.json").read_text())
