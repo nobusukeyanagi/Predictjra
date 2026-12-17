@@ -27,6 +27,9 @@ if ! PYTHONPATH=scripts python scripts/test_parallel_annual_replay.py; then
 fi
 git add scripts/core/renewal_inference.py scripts/renewal_operational.py scripts/raw_racing_research.py scripts/test_parallel_annual_replay.py
 git rm -r "$stage" .github/renewal-next/activate.sh
+mkdir -p .github/renewal-next
+cp .github/renewal-fit-next/activate.sh .github/renewal-next/activate.sh
+git add .github/renewal-next/activate.sh
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 git commit -m "Activate exact annual independent replay and expanded model phase timing"
