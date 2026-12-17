@@ -1,0 +1,270 @@
+{
+  "ops": [
+    {
+      "path": "logic-lab.html",
+      "old": "<table class=\"lab-candidate-table\">\n<colgroup><col span=\"10\"></colgroup>",
+      "value": "<table class=\"lab-candidate-table\">\n<colgroup><col span=\"9\"></colgroup>"
+    },
+    {
+      "path": "logic-lab.html",
+      "old": "data-sort-column=\"8\">ルール区分</button></th><th scope=\"col\"><button type=\"button\" class=\"lab-candidate-sort\" data-sort-column=\"9\">ルール役割</button>",
+      "value": "data-sort-column=\"8\">ルール</button>"
+    },
+    {
+      "path": "logic-lab.html",
+      "old": "<th>進化中央値</th><th>探索中央値</th>",
+      "value": "<th>進化中央値</th><th>育成中央値</th><th>探索中央値</th>"
+    },
+    {
+      "path": "logic-lab.html",
+      "old": "<table class=\"lab-history-table\">\n<colgroup><col span=\"9\">",
+      "value": "<table class=\"lab-history-table\">\n<colgroup><col span=\"10\">"
+    },
+    {
+      "path": "logic-lab.html",
+      "old": "<div class=\"lab-policy-block\" data-cycle=\"current\"><strong class=\"lab-cycle-count\">探索36理論</strong><span>独立したモデルを生成<br>3モデル × 12ルール</span></div>",
+      "value": "<div class=\"lab-policy-block\" data-cycle=\"current\"><strong class=\"lab-cycle-count\">育成0～24理論</strong><span>新興系統を改良<br>0～2モデル × 12ルール</span></div>\n  <div class=\"lab-policy-block\" data-cycle=\"current\"><strong class=\"lab-cycle-count\">探索12～36理論</strong><span>独立したモデルを生成<br>1～3モデル × 12ルール</span></div>"
+    },
+    {
+      "path": "logic-lab.html",
+      "old": "探索では親モデルの直接改良に依存せず3モデルを生成する。",
+      "value": "残り3モデルは育成・探索に配分する。育成は前回の育成・探索モデルのうち次回の継承対象外の研究評価上位2モデルを改良する。候補が不足する場合は空き枠を探索に充てる。探索では独立したモデルを生成する。"
+    },
+    {
+      "path": "logic-lab.html",
+      "old": "<dt>継承3ルール</dt><dd data-single-text=\"3親ルールをそのまま使用する。\">当回ヒートの3親ルールをそのまま使用する。</dd>\n<dt>進化3ルール</dt><dd>各親ルールを小幅に変更する。予想変化率1%以上を目標とする。</dd>\n<dt>深化3ルール</dt><dd>各親ルールから直接、より大きな構造変更を行う。予想変化率5%以上を目標とする。</dd>\n<dt>探索3ルール</dt><dd>役割を固定せず独立生成する。継承3ルールと他の探索ルールとの差10%以上を目標とする。</dd>\n",
+      "value": "<dt>継承2ルール</dt><dd>前回の研究評価1～2位のルールをそのまま使用する。</dd>\n<dt>進化6ルール</dt><dd>前回の研究評価1～6位の各ルールを改良する。小幅変更と構造変更を含む。</dd>\n<dt>探索4ルール</dt><dd>独立生成する。継承2ルールと他の探索ルールとの差10%以上を目標とする。</dd>\n"
+    },
+    {
+      "path": "logic-lab.html",
+      "old": "継承モデルは1～36、進化モデルは37～72、探索モデルは73～108とする。各36理論の中ではルール順（継承・進化・深化・探索）、モデルの役割順に付番する。",
+      "value": "継承モデルは1～36、進化モデルは37～72、育成モデルは73～96、探索モデルは97～108とする。各モデルに連続する12番号を割り当てる。育成候補が不足する場合は73～96の空きモデル枠を探索に使用する。"
+    },
+    {
+      "path": "logic-lab.html",
+      "old": "<table class=\"lab-theory-matrix\" id=\"lab-theory-matrix\" aria-label=\"9モデルと12ルールの組合せによる108理論の番号\">\n<colgroup><col class=\"lab-matrix-group\"><col class=\"lab-matrix-role\"><col class=\"lab-matrix-rule\"><col span=\"9\"></colgroup>\n<thead>\n<tr><th rowspan=\"2\" scope=\"col\">ルール<br>区分</th><th rowspan=\"2\" scope=\"col\">役割</th><th rowspan=\"2\" scope=\"col\">ルール<br>番号</th><th colspan=\"3\" scope=\"colgroup\">継承モデル</th><th colspan=\"3\" scope=\"colgroup\">進化モデル</th><th colspan=\"3\" scope=\"colgroup\">探索モデル</th></tr>\n<tr><th scope=\"col\">高評価</th><th scope=\"col\">安定性</th><th scope=\"col\">独自性</th><th scope=\"col\">高評価</th><th scope=\"col\">安定性</th><th scope=\"col\">独自性</th><th scope=\"col\">高評価</th><th scope=\"col\">安定性</th><th scope=\"col\">独自性</th></tr>\n</thead>\n<tbody>\n<tr><th rowspan=\"3\" scope=\"rowgroup\">継承</th><th class=\"lab-matrix-role-cell\" scope=\"row\">高評価</th><th scope=\"row\">01</th><td>01</td><td>02</td><td>03</td><td>37</td><td>38</td><td>39</td><td>73</td><td>74</td><td>75</td></tr>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">安定性</th><th scope=\"row\">02</th><td>04</td><td>05</td><td>06</td><td>40</td><td>41</td><td>42</td><td>76</td><td>77</td><td>78</td></tr>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">独自性</th><th scope=\"row\">03</th><td>07</td><td>08</td><td>09</td><td>43</td><td>44</td><td>45</td><td>79</td><td>80</td><td>81</td></tr>\n</tbody>\n<tbody>\n<tr><th rowspan=\"3\" scope=\"rowgroup\">進化</th><th class=\"lab-matrix-role-cell\" scope=\"row\">高評価</th><th scope=\"row\">04</th><td>10</td><td>11</td><td>12</td><td>46</td><td>47</td><td>48</td><td>82</td><td>83</td><td>84</td></tr>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">安定性</th><th scope=\"row\">05</th><td>13</td><td>14</td><td>15</td><td>49</td><td>50</td><td>51</td><td>85</td><td>86</td><td>87</td></tr>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">独自性</th><th scope=\"row\">06</th><td>16</td><td>17</td><td>18</td><td>52</td><td>53</td><td>54</td><td>88</td><td>89</td><td>90</td></tr>\n</tbody>\n<tbody>\n<tr><th rowspan=\"3\" scope=\"rowgroup\">深化</th><th class=\"lab-matrix-role-cell\" scope=\"row\">高評価</th><th scope=\"row\">07</th><td>19</td><td>20</td><td>21</td><td>55</td><td>56</td><td>57</td><td>91</td><td>92</td><td>93</td></tr>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">安定性</th><th scope=\"row\">08</th><td>22</td><td>23</td><td>24</td><td>58</td><td>59</td><td>60</td><td>94</td><td>95</td><td>96</td></tr>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">独自性</th><th scope=\"row\">09</th><td>25</td><td>26</td><td>27</td><td>61</td><td>62</td><td>63</td><td>97</td><td>98</td><td>99</td></tr>\n</tbody>\n<tbody>\n<tr><th rowspan=\"3\" scope=\"rowgroup\">探索</th><th class=\"lab-matrix-role-cell\" scope=\"row\">―</th><th scope=\"row\">10</th><td>28</td><td>29</td><td>30</td><td>64</td><td>65</td><td>66</td><td>100</td><td>101</td><td>102</td></tr>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">―</th><th scope=\"row\">11</th><td>31</td><td>32</td><td>33</td><td>67</td><td>68</td><td>69</td><td>103</td><td>104</td><td>105</td></tr>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">―</th><th scope=\"row\">12</th><td>34</td><td>35</td><td>36</td><td>70</td><td>71</td><td>72</td><td>106</td><td>107</td><td>108</td></tr>\n</tbody>\n</table>",
+      "value": "<table class=\"lab-theory-matrix\" id=\"lab-theory-matrix\" aria-label=\"9モデルと12ルールの組合せによる108理論の番号\">\n<colgroup><col><col span=\"9\"></colgroup>\n<thead>\n<tr><th rowspan=\"2\" scope=\"col\">ルール</th><th colspan=\"3\" scope=\"colgroup\">継承モデル</th><th colspan=\"3\" scope=\"colgroup\">進化モデル</th><th colspan=\"2\" scope=\"colgroup\">育成モデル</th><th rowspan=\"2\" scope=\"col\">探索モデル</th></tr>\n<tr><th scope=\"col\">高評価</th><th scope=\"col\">安定性</th><th scope=\"col\">独自性</th><th scope=\"col\">高評価</th><th scope=\"col\">安定性</th><th scope=\"col\">独自性</th><th scope=\"col\">1位</th><th scope=\"col\">2位</th></tr>\n</thead>\n<tbody>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">継承1</th><td>01</td><td>13</td><td>25</td><td>37</td><td>49</td><td>61</td><td>73</td><td>85</td><td>97</td></tr>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">継承2</th><td>02</td><td>14</td><td>26</td><td>38</td><td>50</td><td>62</td><td>74</td><td>86</td><td>98</td></tr>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">進化1</th><td>03</td><td>15</td><td>27</td><td>39</td><td>51</td><td>63</td><td>75</td><td>87</td><td>99</td></tr>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">進化2</th><td>04</td><td>16</td><td>28</td><td>40</td><td>52</td><td>64</td><td>76</td><td>88</td><td>100</td></tr>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">進化3</th><td>05</td><td>17</td><td>29</td><td>41</td><td>53</td><td>65</td><td>77</td><td>89</td><td>101</td></tr>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">進化4</th><td>06</td><td>18</td><td>30</td><td>42</td><td>54</td><td>66</td><td>78</td><td>90</td><td>102</td></tr>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">進化5</th><td>07</td><td>19</td><td>31</td><td>43</td><td>55</td><td>67</td><td>79</td><td>91</td><td>103</td></tr>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">進化6</th><td>08</td><td>20</td><td>32</td><td>44</td><td>56</td><td>68</td><td>80</td><td>92</td><td>104</td></tr>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">探索1</th><td>09</td><td>21</td><td>33</td><td>45</td><td>57</td><td>69</td><td>81</td><td>93</td><td>105</td></tr>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">探索2</th><td>10</td><td>22</td><td>34</td><td>46</td><td>58</td><td>70</td><td>82</td><td>94</td><td>106</td></tr>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">探索3</th><td>11</td><td>23</td><td>35</td><td>47</td><td>59</td><td>71</td><td>83</td><td>95</td><td>107</td></tr>\n<tr><th class=\"lab-matrix-role-cell\" scope=\"row\">探索4</th><td>12</td><td>24</td><td>36</td><td>48</td><td>60</td><td>72</td><td>84</td><td>96</td><td>108</td></tr>\n</tbody>\n</table>"
+    },
+    {
+      "path": "logic-lab.html",
+      "old": "表内の数値は理論番号（L）およびルール番号（R）のハイフン以降を示す。",
+      "value": "表内の数値は理論番号（L）のハイフン以降を示す。"
+    },
+    {
+      "path": "logic-lab.html",
+      "old": "<p><strong>親ルールの選定と更新</strong>\n<span data-single-text=\"高評価・安定性・独自性の3親ルールを保持する。\">各ヒートに高評価・安定性・独自性の3親ルールを保持する。</span>当回の12ルールを9モデルの研究成績で評価し、高評価・安定性・独自性の順に重複しない3ルールを選定する。同点の場合は現在の親ルールを優先する。</p>\n<dl class=\"lab-policy-deflist lab-policy-nested\">\n<dt>高評価</dt><dd>9モデルの研究評価の最高値。</dd>\n<dt>安定性</dt><dd>9モデル×5年の45年度別評価の平均から、母標準偏差の0.5倍を引いた値。</dd>\n<dt>独自性</dt><dd>9モデルの最高研究評価×（0.5＋0.5×独自率）。選定済みの2親ルールとの最小差を独自率とする。構造差20%、予想差80%とし、構造差は係数・評価式・選定方法・組合せ方法を均等に評価する。予想差は9モデル・全研究レースについて本命50%、対抗25%、相手の集合差25%で評価する。</dd>\n</dl>",
+      "value": "<p><strong>親ルールの選定と更新</strong>\n当回の12ルールを9モデルにおける研究評価の最高値で順位付けする。予想が完全に一致するルールは重複して選定せず、同点の場合は継承ルールを優先する。1～2位を継承、1～6位を進化の生成元とする。</p>"
+    },
+    {
+      "path": "logic-lab.html",
+      "old": "<p id=\"lab-policy-history-single\" data-policy-round=\"281\"><strong id=\"lab-policy-history-single-title\">L281　ヒート制廃止</strong>\nヒート制を廃止し、L279終了時点のヒートAの親モデル・親ルールを引き継いだ。毎ラウンド同一系統を更新する方式に変更し、108理論制と採用条件は維持した。\n<span class=\"lab-history-effect\">研究資源を集中し、世代交代の高速化と研究効率の向上を期待した。</span></p>",
+      "value": "<p id=\"lab-policy-history-single\" data-policy-round=\"281\"><strong id=\"lab-policy-history-single-title\">L281　ヒート制廃止</strong>\nヒート制を廃止し、L279終了時点のヒートAの親モデル・親ルールを引き継いだ。毎ラウンド同一系統を更新する方式に変更し、108理論制と採用条件は維持した。\n<span class=\"lab-history-effect\">研究資源を集中し、世代交代の高速化と研究効率の向上を期待した。</span></p>\n<p id=\"lab-policy-history-allocation\" hidden><strong id=\"lab-policy-history-allocation-title\"></strong><br>育成区分を導入し、継承3・進化3を固定して育成0～2・探索1～3の可変配分とした。共通ルールを継承2・進化6・探索4とし、研究評価による順位選定とモデル単位の理論番号に変更した。<br><span class=\"lab-history-effect\">有望な新興系統の継続育成とルールの分散改良による研究効率の向上を期待した。</span></p>"
+    },
+    {
+      "path": "logic-lab.html",
+      "old": "logic-lab.js?v=20261217-ui-refactor",
+      "value": "logic-lab.js?v=allocation-3321-264"
+    },
+    {
+      "path": "logic-lab.html",
+      "old": "logic-lab.css?v=20261217-ui-refactor",
+      "value": "logic-lab.css?v=allocation-3321-264"
+    },
+    {
+      "path": "logic-lab.js",
+      "old": "const ALL_RESEARCH_GROUPS=[...RESEARCH_GROUPS,...RENEWAL_GROUPS];",
+      "value": "const ALLOCATION_GROUPS=[...RENEWAL_GROUPS.slice(0,2),['cultivate','育成',CHART_COLORS.purple],RENEWAL_GROUPS[2]];\nconst ALL_RESEARCH_GROUPS=[...RESEARCH_GROUPS,...ALLOCATION_GROUPS];"
+    },
+    {
+      "path": "logic-lab.js",
+      "old": "const groupsFor=d=>d?.comparison?.candidates?.some(c=>RENEWAL_GROUPS.some(([key])=>key===c.category))?RENEWAL_GROUPS:RESEARCH_GROUPS;",
+      "value": "const groupsFor=d=>{const rows=d?.comparison?.candidates||[];return rows.some(c=>c.ruleLabel||c.category==='cultivate')?ALLOCATION_GROUPS.filter(([key])=>rows.some(c=>c.category===key)):rows.some(c=>RENEWAL_GROUPS.some(([key])=>key===c.category))?RENEWAL_GROUPS:RESEARCH_GROUPS;};"
+    },
+    {
+      "path": "logic-lab.js",
+      "old": "CANDIDATE_ROLE_LABELS[c.modelRole]||null,\n   CANDIDATE_RULE_GROUP_LABELS[c.ruleGroup]||null,CANDIDATE_ROLE_LABELS[c.ruleRole]||null",
+      "value": "CANDIDATE_ROLE_LABELS[c.modelRole]||(c.modelGroup==='cultivate'&&c.modelRole?c.modelRole+'位':null),\n   c.ruleLabel||(CANDIDATE_RULE_GROUP_LABELS[c.ruleGroup]?(CANDIDATE_RULE_GROUP_LABELS[c.ruleGroup]+(CANDIDATE_ROLE_LABELS[c.ruleRole]?'・'+CANDIDATE_ROLE_LABELS[c.ruleRole]:'')):null)"
+    },
+    {
+      "path": "logic-lab.js",
+      "old": "empty(body,10,'理論の全期間検証を待っています')",
+      "value": "empty(body,9,'理論の全期間検証を待っています')"
+    },
+    {
+      "path": "logic-lab.js",
+      "old": "empty(hb,9,",
+      "value": "empty(hb,10,"
+    },
+    {
+      "path": "logic-lab.js",
+      "old": "...RENEWAL_GROUPS.map(([key])=>h.round>=201?scoreText(h.categoryCheckMedians?.[key]):'―')",
+      "value": "...ALLOCATION_GROUPS.map(([key])=>h.round>=201?scoreText(h.categoryCheckMedians?.[key]):'―')"
+    },
+    {
+      "path": "logic-lab.js",
+      "old": "const groups=r.groupProgress&&RENEWAL_GROUPS.some(([key])=>key in r.groupProgress)?RENEWAL_GROUPS:RESEARCH_GROUPS;",
+      "value": "const groups=r.groupProgress&&'cultivate' in r.groupProgress?ALLOCATION_GROUPS.filter(([key])=>r.groupProgress[key]?.length):r.groupProgress&&RENEWAL_GROUPS.some(([key])=>key in r.groupProgress)?RENEWAL_GROUPS:RESEARCH_GROUPS;"
+    },
+    {
+      "path": "logic-lab.js",
+      "old": " const activeYears=d.renewal?.researchYears||[2020,2021,2022,2023,2024];",
+      "value": " const allocation=d.renewal?.allocationStart;\n const change=$('lab-policy-history-allocation');change.hidden=!Number.isInteger(allocation);\n if(Number.isInteger(allocation)){change.dataset.policyRound=allocation;$('lab-policy-history-allocation-title').textContent='L'+allocation+'　育成区分・ルール配分・理論番号の変更';}\n const activeYears=d.renewal?.researchYears||[2020,2021,2022,2023,2024];"
+    },
+    {
+      "path": "logic-lab.js",
+      "old": "cells.push({content:node('strong',(kind==='親モデル'?e?.theoryNumber:e?.label)||'―')},scoreText(e?.researchScore),scoreText(e?.checkScore));",
+      "value": "const label=(kind==='親モデル'?e?.theoryNumber:e?.label)||'―';\n    cells.push({content:node('strong',kind==='親ルール'&&e?.rank?e.rank+'位 '+label:label)},scoreText(e?.researchScore),scoreText(e?.checkScore));"
+    },
+    {
+      "path": "logic-lab.css",
+      "old": ".lab-history-table col{width:calc(100% / 9)}",
+      "value": ".lab-history-table col{width:10%}"
+    },
+    {
+      "path": "logic-lab.css",
+      "old": ".lab-yearly-table col,.lab-candidate-table col{width:10%}",
+      "value": ".lab-yearly-table col{width:10%}\n.lab-candidate-table col{width:calc(100% / 9)}"
+    },
+    {
+      "path": "logic-lab.css",
+      "old": ".lab-theory-matrix col{width:calc(100% / 12)}",
+      "value": ".lab-theory-matrix col{width:10%}"
+    },
+    {
+      "path": "logic-lab.css",
+      "old": ".lab-cycle-categories.lab-cycle-renewal{grid-template-columns:repeat(3,minmax(0,1fr))}",
+      "value": ".lab-cycle-categories.lab-cycle-renewal{grid-template-columns:repeat(4,minmax(0,1fr))}"
+    },
+    {
+      "path": "logic-lab.css",
+      "old": "@media(max-width:640px){.lab-cycle-categories.lab-cycle-renewal{grid-template-columns:repeat(4,minmax(0,1fr))}",
+      "value": "@media(max-width:640px){.lab-cycle-categories.lab-cycle-renewal{grid-template-columns:repeat(2,minmax(0,1fr))}"
+    },
+    {
+      "path": "scripts/test_renewal_ui.py",
+      "old": "assert len(effects)==13",
+      "value": "assert len(effects)==14"
+    },
+    {
+      "path": "scripts/test_renewal_ui.py",
+      "old": "assert '<col span=\"9\">' in history_table",
+      "value": "assert '<col span=\"10\">' in history_table"
+    },
+    {
+      "path": "scripts/test_renewal_ui.py",
+      "old": "\"進化中央値\",\"探索中央値\"",
+      "value": "\"進化中央値\",\"育成中央値\",\"探索中央値\""
+    },
+    {
+      "path": "scripts/test_renewal_ui.py",
+      "old": "[\"継承36理論\",\"進化36理論\",\"探索36理論\"]",
+      "value": "[\"継承36理論\",\"進化36理論\",\"育成0～24理論\",\"探索12～36理論\"]"
+    },
+    {
+      "path": ".github/pages/test_theory_matrix.py",
+      "old": "expected=[[f\"{theory_number(g,m,r):02d}\" for g in range(3) for m in range(3)] for r in range(12)]",
+      "value": "expected=[[f\"{m*12+r+1:02d}\" for m in range(9)] for r in range(12)]"
+    },
+    {
+      "path": ".github/pages/test_theory_matrix.py",
+      "old": "assert p.roles==[\"高評価\",\"安定性\",\"独自性\"]*3+[\"―\"]*3",
+      "value": "assert p.roles==[\"継承1\",\"継承2\",\"進化1\",\"進化2\",\"進化3\",\"進化4\",\"進化5\",\"進化6\",\"探索1\",\"探索2\",\"探索3\",\"探索4\"]"
+    },
+    {
+      "path": "scripts/test_public_rounds.py",
+      "old": "assert set(values)==set(GROUPS if item['round']>=201 else RESEARCH_CATEGORIES)",
+      "value": "assert set(values)==set(((*GROUPS,\"cultivate\") if data.get(\"renewal\",{}).get(\"allocationStart\") and item[\"round\"]>=data[\"renewal\"][\"allocationStart\"] else GROUPS) if item[\"round\"]>=201 else RESEARCH_CATEGORIES)"
+    },
+    {
+      "path": "scripts/test_public_rounds.py",
+      "old": "if item[\"round\"]>=16:assert all(v is not None for v in values.values())",
+      "value": "if item[\"round\"]>=16:assert all(v is not None for k,v in values.items() if plan.get(\"categoryCounts\",{}).get(k,1)>0)"
+    },
+    {
+      "path": "scripts/test_browser.cjs",
+      "old": "roles.join(',')===['高評価','安定性','独自性','高評価','安定性','独自性','高評価','安定性','独自性','―','―','―'].join(',')",
+      "value": "roles.join(',')===['継承1','継承2','進化1','進化2','進化3','進化4','進化5','進化6','探索1','探索2','探索3','探索4'].join(',')"
+    },
+    {
+      "path": "scripts/test_browser.cjs",
+      "old": "new Set(current).size===3",
+      "value": "new Set(current).size===4"
+    },
+    {
+      "path": "scripts/test_browser.cjs",
+      "old": "x.textContent.endsWith('36理論')",
+      "value": "x.textContent.endsWith('理論')"
+    },
+    {
+      "path": "scripts/test_browser.cjs",
+      "old": "x.textContent.includes('3モデル × 12ルール')",
+      "value": "x.textContent.includes('モデル × 12ルール')"
+    },
+    {
+      "path": "scripts/test_browser.cjs",
+      "old": "['継承36理論','進化36理論','探索36理論']",
+      "value": "['継承36理論','進化36理論','育成0～24理論','探索12～36理論']"
+    },
+    {
+      "path": "scripts/test_browser.cjs",
+      "old": "start with three categories",
+      "value": "start with four categories"
+    },
+    {
+      "path": "scripts/test_browser.cjs",
+      "old": "{cols:10,first:['L265-12','継承','高評価','深化','独自性'],second:['―','探索','独自性','探索','―']",
+      "value": "{cols:9,first:['L265-12','継承','高評価','深化・独自性'],second:['―','探索','独自性','探索']"
+    },
+    {
+      "path": "scripts/test_browser.cjs",
+      "old": "r=>r.cells.length===10).map(r=>r.cells[1])",
+      "value": "r=>r.cells.length===9).map(r=>r.cells[1])"
+    },
+    {
+      "path": "scripts/test_browser.cjs",
+      "old": ".filter(r=>r.cells.length===10);return headers",
+      "value": ".filter(r=>r.cells.length===9);return headers"
+    },
+    {
+      "path": "scripts/test_browser.cjs",
+      "old": "['順位','理論番号','研究評価','判定評価','総合評価','親理論','モデル区分','モデル役割','ルール区分','ルール役割']",
+      "value": "['順位','理論番号','研究評価','判定評価','総合評価','親理論','モデル区分','モデル役割','ルール']"
+    },
+    {
+      "path": "scripts/test_browser.cjs",
+      "old": "ratios.candidate.length===10&&ratios.candidate.every(w=>Math.abs(w-ratios.year)<1.5)",
+      "value": "ratios.candidate.length===9&&ratios.candidate.every(w=>Math.abs(w-ratios.year*10/9)<1.5)"
+    },
+    {
+      "path": "scripts/test_browser.cjs",
+      "old": "[\"選出理論\",\"採用判定\",\"研究評価\",\"判定評価\",\"総合評価\",\"継承中央値\",\"進化中央値\",\"探索中央値\",\"所要時間\"]",
+      "value": "[\"選出理論\",\"採用判定\",\"研究評価\",\"判定評価\",\"総合評価\",\"継承中央値\",\"進化中央値\",\"育成中央値\",\"探索中央値\",\"所要時間\"]"
+    },
+    {
+      "path": "scripts/test_browser.cjs",
+      "old": "...Array(7).fill('400')",
+      "value": "...Array(8).fill('400')"
+    },
+    {
+      "path": "scripts/test_browser.cjs",
+      "old": "'60.25','61.25','62.25','14:05'",
+      "value": "'60.25','61.25','―','62.25','14:05'"
+    },
+    {
+      "path": "scripts/test_browser.cjs",
+      "old": "['L200-02','不採用',...Array(7).fill('―')]",
+      "value": "['L200-02','不採用',...Array(8).fill('―')]"
+    },
+    {
+      "path": "scripts/test_browser.cjs",
+      "old": "[...RESEARCH_GROUPS,...RENEWAL_GROUPS].find",
+      "value": "[...RESEARCH_GROUPS,...ALLOCATION_GROUPS].find"
+    },
+    {
+      "path": "scripts/build_lab_dashboard.py",
+      "old": "                           parentRules=public_parent_rules(rule_state,rule_metrics))",
+      "value": "                           parentRules=public_parent_rules(rule_state,rule_metrics))\n            if renewal.get(\"allocationStart\") is not None and current>=renewal[\"allocationStart\"]:\n                selection=rule_metrics[\"A\"]\n                bank=rule_state[\"heats\"][\"A\"][\"previousBank\"]\n                best={}\n                for row in sorted(boundary[\"ranked\"],key=lambda e:(-e[\"researchScore\"],e[\"id\"])):\n                    best.setdefault(row[\"ruleId\"],row)\n                retained=set(selection[\"parentIds\"].values())\n                ranking=selection.get(\"rankedRuleIds\") or sorted(best,key=lambda k:(-best[k][\"researchScore\"],k not in retained,k))\n                ids=[r[\"id\"] for r in bank]\n                renewal[\"parentRules\"]={\"A\":{role:{\"rank\":i+1,\"id\":key,\"label\":f'R{boundary[\"round\"]}-{ids.index(key)+1:02d}',\"researchScore\":best[key][\"researchScore\"],\"checkScore\":best[key].get(\"validationScore\")} for i,(role,key) in enumerate(zip(ROLES[:2],ranking[:2]))}}"
+    }
+  ],
+  "newFiles": {}
+}
