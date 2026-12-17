@@ -43,6 +43,7 @@ jobs:
       has_workers: ${{ steps.plan.outputs.has_workers }}
       checkpoint: ${{ steps.checkpoint.outputs.commit }}
       parallel_control: ${{ steps.speedup.outputs.enabled }}
+      generation_cache: ${{ steps.generation_publish.outputs.key }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,9 +54,11 @@ jobs:
           python-version: '3.13.18'
           cache: pip
       - run: python -m pip install -r requirements.txt
-      - name: Verify safe concurrency of research and UI changes
+      - name: Verify safe concurrency and generation cache isolation
         if: github.event_name == 'push'
-        run: bash .github/renewal-speedup/test_transaction_guard.sh
+        run: |
+          bash .github/renewal-speedup/test_transaction_guard.sh
+          python .github/renewal-speedup/generation_cache.py self-test
       - name: Verify rule migration and real R208 generation fixture
         if: github.event_name == 'push'
         run: |
@@ -82,6 +85,25 @@ jobs:
           RECOVERY_ROUND: ${{ inputs.recovery_round }}
           RECOVERY_SOURCE_RUN: ${{ inputs.recovery_source_run }}
         run: bash scripts/renewal_recovery.sh prepare
+      - name: Identify compatible generation score cache
+        id: generation_scope
+        if: steps.recovery.outputs.proceed == 'true'
+        env:
+          RUNNER_OS_NAME: ${{ runner.os }}
+        run: |
+          runtime="$(PYTHONPATH=scripts python -c 'from pathlib import Path; from core.research_runtime import identity; from core.renewal_layout import fingerprint; print(fingerprint(identity(Path.cwd())))')"
+          echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
+          echo "prefix=renewal-generation-v1-$RUNNER_OS_NAME-$runtime-" >> "$GITHUB_OUTPUT"
+          echo "key=renewal-generation-v1-$RUNNER_OS_NAME-$runtime-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - name: Restore verified annual generation scores
+        id: generation_restore
+        if: steps.generation_scope.outcome == 'success' && inputs.recovery_mode != 'fresh' && inputs.recovery_mode != 'replan'
+        continue-on-error: true
+        uses: actions/cache/restore@v5
+        with:
+          path: .ci-renewal-cache/generation
+          key: ${{ steps.generation_scope.outputs.key }}
+          restore-keys: ${{ steps.generation_scope.outputs.prefix }}
       - id: plan
         if: steps.recovery.outputs.proceed == 'true'
         run: python scripts/renewal_operational.py prepare
@@ -96,6 +118,34 @@ jobs:
             bash scripts/push_renewal_transaction.sh plan "${{ steps.plan.outputs.round }}"
           fi
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Bound and inspect optional generation cache
+        id: generation_budget
+        if: steps.plan.outputs.enabled == 'true' && (steps.plan.outputs.score_cache_updated == 'true' || steps.plan.outputs.index_cache_updated == 'true')
+        continue-on-error: true
+        run: python .github/renewal-speedup/generation_cache.py prune
+      - name: Save generation scores for subsequent rounds
+        id: generation_save
+        if: steps.generation_budget.outcome == 'success' && steps.generation_budget.outputs.has_scores == 'true' && steps.generation_restore.outputs.cache-hit != 'true' && steps.generation_scope.outputs.runtime == steps.plan.outputs.runtime
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: .ci-renewal-cache/generation
+          key: ${{ steps.generation_scope.outputs.key }}
+      - name: Expose optional generation cache to research workers
+        id: generation_publish
+        if: steps.plan.outputs.enabled == 'true'
+        env:
+          SAVED: ${{ steps.generation_save.outcome }}
+          NEW_KEY: ${{ steps.generation_scope.outputs.key }}
+          OLD_KEY: ${{ steps.generation_restore.outputs.cache-matched-key }}
+          CACHE_RUNTIME: ${{ steps.generation_scope.outputs.runtime }}
+          PLAN_RUNTIME: ${{ steps.plan.outputs.runtime }}
+        run: |
+          key=""
+          if [[ "$CACHE_RUNTIME" == "$PLAN_RUNTIME" ]]; then
+            if [[ "$SAVED" == success ]]; then key="$NEW_KEY"; else key="$OLD_KEY"; fi
+          fi
+          echo "key=$key" >> "$GITHUB_OUTPUT"
       - name: Publish frozen-plan progress
         if: steps.plan.outputs.enabled == 'true'
         env:
@@ -122,13 +172,30 @@ jobs:
           cache: pip
       - run: python -m pip install -r requirements.txt
       - uses: actions/cache/restore@v5
+        id: model_cache
         if: inputs.recovery_mode != 'fresh' && inputs.recovery_mode != 'replan'
+        continue-on-error: true
         with:
           path: .ci-renewal-cache
           key: renewal-v1-${{ runner.os }}-${{ needs.prepare.outputs.runtime }}-${{ matrix.model }}-${{ needs.prepare.outputs.plan }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             renewal-v1-${{ runner.os }}-${{ needs.prepare.outputs.runtime }}-${{ matrix.model }}-${{ needs.prepare.outputs.plan }}-
             renewal-v1-${{ runner.os }}-${{ needs.prepare.outputs.runtime }}-${{ matrix.model }}-
+      - name: Restore shared preparation scores for cold models
+        if: inputs.recovery_mode != 'fresh' && inputs.recovery_mode != 'replan' && needs.prepare.outputs.generation_cache != '' && steps.model_cache.outputs.cache-matched-key == ''
+        continue-on-error: true
+        uses: actions/cache/restore@v5
+        with:
+          path: .ci-renewal-cache/generation
+          key: ${{ needs.prepare.outputs.generation_cache }}
+      - name: Seed only matching annual score files
+        if: inputs.recovery_mode != 'fresh' && inputs.recovery_mode != 'replan' && needs.prepare.outputs.generation_cache != '' && steps.model_cache.outputs.cache-matched-key == ''
+        continue-on-error: true
+        env:
+          ROUND: ${{ needs.prepare.outputs.round }}
+          MODEL: ${{ matrix.model }}
+          PYTHONPATH: scripts
+        run: python .github/renewal-speedup/generation_cache.py seed "$ROUND" "$MODEL"
       - name: Check live stop switch and compute missing model
         env:
           ROUND: ${{ needs.prepare.outputs.round }}
@@ -136,6 +203,7 @@ jobs:
         run: |
           git fetch --no-tags origin main
           git show FETCH_HEAD:scripts/research_maintenance.json > scripts/research_maintenance.json
+          rm -rf .ci-renewal-cache/generation
           python -u scripts/renewal_operational.py worker "$ROUND" "$MODEL" .ci-renewal-cache "$RUNNER_TEMP/worker/$MODEL.json.gz"
       - uses: actions/cache/save@v5
         if: success()
