@@ -3,7 +3,7 @@
 
 This utility is for local/maintenance use.  It does not change production data or
 prediction logic.  ``quick`` focuses on prediction/selection contracts; ``full`` runs
-every ``scripts/test_*.py`` regression script.
+all self-contained ``scripts/test_*.py`` regression scripts.
 """
 from __future__ import annotations
 
@@ -71,8 +71,11 @@ def candidate_status() -> str:
 def selected_tests(profile: str) -> list[Path]:
     if profile == "quick":
         return [SCRIPTS / name for name in QUICK_TESTS]
-    # Artifact-dependent rehearsals have their own reproducible maintenance mode.
-    return sorted(p for p in SCRIPTS.glob("test_*.py") if not p.name.endswith("_real.py")) + [SCRIPTS / "test_prediction_frontend.cjs"]
+    # Explicit historical replay requires a selected --round; real-artifact
+    # rehearsals have their own maintenance mode. Neither is a no-argument test.
+    manual = {"test_renewal_rule_compat.py"}
+    return sorted(p for p in SCRIPTS.glob("test_*.py")
+                  if not p.name.endswith("_real.py") and p.name not in manual) + [SCRIPTS / "test_prediction_frontend.cjs"]
 
 
 def changed_tests(paths):

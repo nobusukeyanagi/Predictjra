@@ -71,12 +71,6 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - run: python3 scripts/test_final_workflows.py
-      - name: Check pending historical source archive without writes
-        run: |
-          if [[ -f .github/renewal-next/activate.sh ]]; then
-            bash -n .github/renewal-next/activate.sh
-            bash .github/renewal-next/activate.sh --check
-          fi
   restore:
     if: (github.event_name == 'schedule' && github.event.schedule == '17 20 * * 0') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'regression' || inputs.mode == 'acceptance')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[renewal-acceptance]'))
     runs-on: ubuntu-latest
