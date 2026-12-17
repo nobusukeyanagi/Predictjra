@@ -212,7 +212,7 @@ def complete(session,result,control,state,current):
     print("INDEPENDENT REPLAY",n if (n:=plan["round"]) else plan["round"],mid,winner["id"],
           model.get("spec",{}).get("config",{}).get("algorithm","histogram/default"),flush=True)
     replay_start=time.perf_counter()
-    proof=verify_replay(model,rule,days,expected,reader(ROOT,plan["rawCommit"]))
+    proof=verify_replay(model,rule,days,expected,reader(ROOT,plan["rawCommit"]),parallel=True)
     print("TIMING independent_replay",round(time.perf_counter()-replay_start,3),flush=True)
     if plan.get("version")=="renewal-round-v2":
         from core.renewal_operational_v2 import with_replay

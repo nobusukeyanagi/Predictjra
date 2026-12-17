@@ -209,6 +209,8 @@ def index_estimators(config):
 
 def walk_forward_index_scores(config,days,read_day,*,target_day=None,pending_days=(),capture_target=None):
     # Only earlier completed days enter the feature history and training.
+    from time import perf_counter
+    phase=defaultdict(float);fits=0;started=perf_counter()
     history=defaultdict(list);training=[];wins=[];places=[];last_fit=-100;model=None
     source=config.get("source","raw");context=ix.Context() if source in ("recalculated","hybrid","index-blend","full") else None
     completed_count=0
@@ -217,6 +219,7 @@ def walk_forward_index_scores(config,days,read_day,*,target_day=None,pending_day
     pending_days=set(pending_days)
     # Pre-2020 careers are warm-up facts, not training/evaluation outcomes.
     # Only use them when the fixed research period actually starts in 2020.
+    tick=perf_counter()
     if days and min(days).startswith("2020-") and hasattr(read_day,"prior_days"):
         from race_grade_backfill import grade
         for day,records in read_day.prior_days():
@@ -232,12 +235,15 @@ def walk_forward_index_scores(config,days,read_day,*,target_day=None,pending_day
                     if r.get("date")==day and r.get("horse_name") and r.get("horse_id") and raw.integer(r.get("finish_position")) is not None:
                         history[raw.name(r["horse_name"])].append(r)
             if context:context.update(completed)
+    phase["warmup"]=perf_counter()-tick
     for day,races in days.items():
         i=completed_count
         if len(training)>=MIN_TRAIN_ROWS and i-last_fit>=config["refit"]:
+            tick=perf_counter()
             x=np.asarray(training[-config["window"]:],dtype=float)
             w,p=index_estimators(config)
             w.fit(x,wins[-len(x):]);p.fit(x,places[-len(x):]);model=(w,p);last_fit=i
+            phase["fit"]+=perf_counter()-tick;fits+=1
         if day==target_day and capture_target is not None:
             # Capture the fully trained state exactly at the target boundary.
             # The generator returns before any target outcome/raw is accessed.
@@ -253,7 +259,9 @@ def walk_forward_index_scores(config,days,read_day,*,target_day=None,pending_day
             if old.excluded(race) or not race.get("prediction"):continue
             hs=(race.get("modelMeta") or {}).get("indexDetail",{}).get("horses",[])
             if len(hs)<3:continue
+            tick=perf_counter()
             entry,xx=score_index_race(config,day,race,hs,history,context,model,grade_lookup)
+            phase["score"]+=perf_counter()-tick
             yield entry
             # An unfinalized target is scored without consulting its result,
             # nonstarter labels or same-day raw records.
@@ -264,6 +272,7 @@ def walk_forward_index_scores(config,days,read_day,*,target_day=None,pending_day
             pending.extend((x,int(h["no"]) in winning,int(h["no"]) in top) for x,h in zip(xx,hs) if int(h["no"]) not in non)
         if day==target_day:return
         if day in pending_days:continue
+        tick=perf_counter()
         completed_count+=1
         for x,w,p in pending:training.append(x);wins.append(w);places.append(p)
         completed=[]
@@ -278,7 +287,10 @@ def walk_forward_index_scores(config,days,read_day,*,target_day=None,pending_day
                 if r.get("date")==day and r.get("horse_name") and r.get("horse_id") and raw.integer(r.get("finish_position")) is not None:
                     history[raw.name(r["horse_name"])].append(r)
         if context:context.update(completed)
+        phase["history"]+=perf_counter()-tick
         if i%50==0:print("RAW RESEARCH",day,flush=True)
+    import json
+    print("INDEX PHASE TIMING",json.dumps({"algorithm":config.get("algorithm","histogram"),"fits":fits,"days":completed_count,"elapsedSeconds":round(perf_counter()-started,3),"phaseSeconds":{k:round(v,3) for k,v in phase.items()}},sort_keys=True),flush=True)
 
 def prediction_from_score(race,hs,entry,policy):
     pred=(race.get("modelMeta") or {}).get("labProduction",{}).get("originalPrediction") or race["prediction"]

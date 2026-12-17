@@ -82,13 +82,51 @@ def live_scorer(model,rule,prior_days,day,read_day=None):
             return deepcopy(predict_rules(model,[rule],day,r,entry)[0])
     return choose
 
-def verify_replay(model,rule,days,expected,read_day=None):
+def _replay_annual(model,rule,annual):
+    return replay(model,rule,annual)
+
+def parallel_replay(model,rule,days,read_day=None):
+    """Independently recompute annual selection scores without sharing predictions.
+
+    Expanded models train across years; they must retain their serial chronology.
+    Keep two numerical threads per process; never split the same year's training.
+    """
+    import os
+    from concurrent.futures import ProcessPoolExecutor
+    from concurrent.futures.process import BrokenProcessPool
+    from multiprocessing import get_context
+    import continuous_lab as lab
+    annual={}
+    for d in sorted(days,key=lambda d:d["date"]):
+        annual.setdefault(d["date"][:4],[]).append(d)
+    if (structure(model)["family"]=="expanded" or len(annual)<2 or
+        (os.cpu_count() or 1)<4 or
+        any(not lab.complete_day(d) for d in days) or
+        len({d["date"] for d in days})!=len(days)):
+        return replay(model,rule,days,read_day)
+    try:
+        with ProcessPoolExecutor(max_workers=2,mp_context=get_context("spawn")) as pool:
+            futures=[pool.submit(_replay_annual,model,rule,ds) for ds in annual.values()]
+            result={}
+            for f in futures:
+                picks=f.result()
+                if result.keys() & picks.keys():raise ValueError("duplicate annual replay race")
+                result.update(picks)
+    except (OSError,BrokenProcessPool) as exc:
+        print("PARALLEL REPLAY unavailable; independent serial fallback",type(exc).__name__,flush=True)
+        return replay(model,rule,days,read_day)
+    expected={r["raceId"] for d in days for r in d["races"] if not lab.excluded(r)}
+    if set(result)!=expected:raise ValueError("incomplete parallel replay")
+    print("PARALLEL REPLAY",len(annual),"annual jobs",len(result),"races",flush=True)
+    return result
+
+def verify_replay(model,rule,days,expected,read_day=None,*,parallel=False):
     import continuous_lab as lab
     import logic_lab as old
     from .prediction_fingerprint import PredictionFingerprint
     from .renewal_generation import theory_id
     if expected["id"]!=theory_id(model,rule):raise ValueError("theory mismatch")
-    picks=replay(model,rule,days,read_day)
+    picks=(parallel_replay if parallel else replay)(model,rule,days,read_day)
     evidence={};coverage={};totals={}
     for d in sorted(days,key=lambda d:d["date"]):
         day=d["date"];y=day[:4]
