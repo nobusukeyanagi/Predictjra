@@ -181,6 +181,8 @@ if len(sys.argv)>1:
             best=comparison.get(key)
             if best:
                 assert best["round"] in {h["round"] for h in history}
+                if comparison.get("historicalBestStartRound") is not None:
+                    assert comparison["historicalBestStartRound"]==201 and best["round"]>=201
                 assert re.fullmatch(r"R"+str(best["round"])+r"-\d+",best["champion"]["theoryNumber"])
     pools=data["parentPools"]
     assert set(pools) in ({"selection-evolve","selection-explore","index-evolve","index-explore"},{"selection","index"})

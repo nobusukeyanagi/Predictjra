@@ -11,6 +11,7 @@ from pathlib import Path
 
 import candidate_lineage
 import display_clock
+import historical_best
 import parent_rule_display
 import public_identifiers
 
@@ -37,6 +38,7 @@ def finalize_dashboard(path, audit=audit_original_numbers):
     display_clock.apply(data)
     parent_rule_display.enrich(data)
     parent_rule_display.annotate_pools(data)
+    historical_best.apply(data)
     # The existing audit checks the persisted intermediate data against its
     # canonical report. It also executes all static public-round fixtures.
     write_dashboard(path, data)

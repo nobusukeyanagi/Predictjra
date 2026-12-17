@@ -29,7 +29,7 @@ def test_pipeline():
         stages.append("audit")
         data = json.loads(path.read_text(encoding="utf-8"))
         assert data["theoryNumber"] == "R290-01"
-        assert all(data[k] for k in ("clock", "rules", "pools"))
+        assert all(data[k] for k in ("clock", "rules", "pools", "best"))
         assert "lineage" not in data
 
     with TemporaryDirectory() as tmp:
@@ -38,13 +38,14 @@ def test_pipeline():
             patch.object(pipeline.display_clock, "apply", stage("clock")),
             patch.object(pipeline.parent_rule_display, "enrich", stage("rules")),
             patch.object(pipeline.parent_rule_display, "annotate_pools", stage("pools")),
+            patch.object(pipeline.historical_best, "apply", stage("best")),
             patch.object(pipeline.public_identifiers, "normalize", normalize),
             patch.object(pipeline.public_identifiers, "verify_dashboard", verify),
             patch.object(pipeline.candidate_lineage, "enrich", stage("lineage")),
         ):
             path.write_text('{"theoryNumber":"R290-01"}', encoding="utf-8")
             pipeline.finalize_dashboard(path, audit)
-            assert stages == ["clock", "rules", "pools", "audit", "normalize", "verify", "lineage"]
+            assert stages == ["clock", "rules", "pools", "best", "audit", "normalize", "verify", "lineage"]
             result = json.loads(path.read_text(encoding="utf-8"))
             assert result["theoryNumber"] == "R290-01" and result["lineage"]
 
@@ -59,7 +60,7 @@ def test_pipeline():
                 pass
             else:
                 raise AssertionError("audit failure must stop publication")
-            assert stages == ["clock", "rules", "pools"]
+            assert stages == ["clock", "rules", "pools", "best"]
             assert json.loads(path.read_text(encoding="utf-8"))["theoryNumber"] == "R290-01"
 
 
