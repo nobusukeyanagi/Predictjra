@@ -343,3 +343,68 @@ jobs:
             python -u "scripts/test_renewal_${suite}_real.py" "$RUNNER_TEMP/plan/plan.json.gz" "$RUNNER_TEMP/boundary/rehearsal.json.gz" "$RUNNER_TEMP/proof/replay.json.gz"
           done
           python -u scripts/test_renewal_coordinator_real.py "$RUNNER_TEMP/plan/plan.json.gz" "$RUNNER_TEMP/boundary/rehearsal.json.gz" "$RUNNER_TEMP/workers"
+
+  # BEGIN one-time retired workflow cleanup
+  retired-workflow-cleanup:
+    if: github.event_name == 'push' && github.repository == 'nobusukeyanagi/predictjra' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Remove nine retired research workflow registrations'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Remove only the nine obsolete workflow histories
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          repo=os.environ["GH_REPO"]
+          assert repo=="nobusukeyanagi/predictjra"
+          targets={
+              454692877:"renewal-ui.yml",
+              456096532:"rule-renewal-e2e.yml",
+              455940897:"rule-renewal-trial.yml",
+              456071470:"rule-renewal-state.yml",
+              456079120:"rule-renewal-operational.yml",
+              456088739:"rule-renewal-ui.yml",
+              456011419:"rule-renewal-boundary.yml",
+              455927878:"rule-renewal-isolated.yml",
+              456048351:"rule-renewal-speed.yml",
+          }
+          def api(endpoint,*args,missing=False):
+              p=subprocess.run(["gh","api",f"repos/{repo}/{endpoint}",*args],text=True,capture_output=True)
+              if p.returncode:
+                  if missing and "HTTP 404" in p.stderr:return None
+                  raise RuntimeError(f"{endpoint}: {p.stderr.strip()}")
+              return p.stdout
+          live={e["name"] for e in json.loads(api("contents/.github/workflows?ref=main"))}
+          expected={"pages.yml","renewal-operational.yml","production-replay.yml","update-races.yml","raw-racing.yml","maintenance.yml"}
+          assert live==expected,live
+          assert not live.intersection(targets.values())
+          verified=[]
+          for wid,name in targets.items():
+              raw=api(f"actions/workflows/{wid}",missing=True)
+              if raw is None:
+                  print("ALREADY REMOVED",wid,name,flush=True)
+                  continue
+              workflow=json.loads(raw)
+              assert workflow["id"]==wid and workflow["path"]==".github/workflows/"+name
+              raw=api(f"actions/workflows/{wid}/runs?per_page=100","--paginate","--jq",'.workflow_runs[] | [.id,.status,.workflow_id] | @tsv')
+              rows=[r.split("\t") for r in raw.splitlines() if r]
+              assert all(len(r)==3 and r[1]=="completed" and int(r[2])==wid for r in rows),(wid,"noncompleted or unexpected run")
+              verified.append((wid,name,[int(r[0]) for r in rows]))
+              print("VERIFIED",wid,name,len(rows),flush=True)
+          for wid,name,runs in verified:
+              api(f"actions/workflows/{wid}/disable","-X","PUT")
+              for rid in runs:
+                  api(f"actions/runs/{rid}","-X","DELETE",missing=True)
+              remaining=api(f"actions/workflows/{wid}/runs?per_page=1",missing=True)
+              count=0 if remaining is None else json.loads(remaining)["total_count"]
+              assert count==0,(wid,count)
+              print("CLEANED",wid,name,"deleted",len(runs),"remaining",count,flush=True)
+          print("COMPLETE: only retired workflow histories were removed.",flush=True)
+          PY
+  # END one-time retired workflow cleanup
