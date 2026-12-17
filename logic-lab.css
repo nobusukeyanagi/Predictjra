@@ -41,7 +41,7 @@
 .lab-history-table tbody tr.lab-history-adopted td:nth-child(2){color:var(--hit)}
 .lab-scroll :is(.lab-parent-table,.lab-history-table) :is(th,td){padding-inline:3px;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .lab-yearly-table col{width:10%}
-.lab-candidate-table col{width:calc(100% / 9)}
+.lab-candidate-table col{width:12.5%}
 .lab-yearly-table tbody td{font-weight:400}
 .lab-yearly-table tbody td:is(:first-child,:nth-child(3n+2)){font-weight:700}
 .lab-yearly-table tbody tr.lab-period-highlight td{background:var(--lab-table-period-fill)}
@@ -57,7 +57,7 @@
 @media(prefers-reduced-motion:reduce){.lab-progress-research.lab-time-progress.lab-time-animate{transition:none}}
 
 .lab-scroll .lab-candidate-table :is(th,td){padding-inline:3px;white-space:normal;overflow-wrap:anywhere}
-#lab-candidates td:is(:nth-child(2),:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(7)){font-weight:700}
+#lab-candidates td:is(:nth-child(2),:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(6)){font-weight:700}
 
 /* Compact policy explanation, matching the research dashboard palette. */
 .lab-policy{font-size:13px;line-height:1.65}

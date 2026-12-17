@@ -76,7 +76,6 @@ function candidateEntries(d){
   c,values:[
    i+1,c.theoryNumber||null,
    candidateMetric(c,d,'research'),candidateMetric(c,d,'validation'),candidateMetric(c,d,'overall'),
-   c.parentTheoryNumber||null,
    RESEARCH_CATEGORY_LABELS[c.modelGroup||c.category]||null,CANDIDATE_ROLE_LABELS[c.modelRole]||(c.modelGroup==='cultivate'&&c.modelRole?c.modelRole+'位':null),
    c.ruleLabel||(CANDIDATE_RULE_GROUP_LABELS[c.ruleGroup]?(CANDIDATE_RULE_GROUP_LABELS[c.ruleGroup]+(CANDIDATE_ROLE_LABELS[c.ruleRole]?'・'+CANDIDATE_ROLE_LABELS[c.ruleRole]:'')):null)
   ]
@@ -94,7 +93,7 @@ function nextSortDirection(column,sort=candidateSort){
 }
 function candidateCell(c,value,column,index){
  if(column===0)return index+1;
- if(column===6){
+ if(column===5){
   const label=node('span',value??'―'),color=(c.ruleLabel?ALLOCATION_GROUPS:RENEWAL_GROUPS).find(([key])=>key===(c.modelGroup||c.category))?.[2]||RESEARCH_CATEGORY_COLORS[c.modelGroup||c.category];
   if(color)label.style.color=color;
   return {content:label};
@@ -114,7 +113,7 @@ function renderCandidates(d=data){
  const body=$('lab-candidates'),champion=d?.comparison?.champion;
  const entries=candidateEntries(d).sort((a,b)=>compareCandidateEntries(a,b,candidateSort));
  body.replaceChildren();
- if(!entries.length)empty(body,9,'理論の全期間検証を待っています');
+ if(!entries.length)empty(body,8,'理論の全期間検証を待っています');
  else entries.slice(0,showAll?entries.length:3).forEach(({c,values},index)=>{
   const selected=champion&&(champion.id!=null?c.id===champion.id:champion.theoryNumber!=null&&c.theoryNumber===champion.theoryNumber);
   row(body,values.map((value,column)=>candidateCell(c,value,column,index)),selected?'lab-candidate-selected':null);
@@ -320,7 +319,7 @@ function renderParentPools(d){
    for(const role of ['score','stability','expansion']){
     const e=kind==='親モデル'?parents[role]?.[i]:rules[heat]?.[role];
     const label=(kind==='親モデル'?e?.theoryNumber:e?.label)||'―';
-    cells.push({content:node('strong',kind==='親ルール'&&e?.rank?e.rank+'位 '+label:label)},scoreText(e?.researchScore),scoreText(e?.checkScore));
+    cells.push({content:node('strong',label)},scoreText(e?.researchScore),scoreText(e?.checkScore));
    }
    row(body,cells);
   }
