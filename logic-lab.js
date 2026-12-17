@@ -66,7 +66,7 @@ function svgChart(width,height,label){
  };
  return {svg,add};
 }
-const CHART_REFERENCE_STYLE={stroke:'var(--muted)','stroke-width':1.5,'stroke-dasharray':'4 3'};
+const CHART_REFERENCE_STYLE={stroke:'#c62828','stroke-width':2.5};
 function distributionScale(values){
  const finite=values.filter(Number.isFinite);
  if(!finite.length)return null;
@@ -102,7 +102,7 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
  const {min,max,ticks}=distributionScale(values);
  const width=Math.max(300,Math.round(host.clientWidth||640)),labelFont=width<450?11:12;
  // Measure the rendered SVG glyphs, including the actual fallback font and weight.
- const {svg,add}=svgChart(width,180,groups.length+'研究区分の'+label+'分布。点は各理論、実線は区分中央値、破線は採用理論、金色の輪は選出理論。');
+ const {svg,add}=svgChart(width,180,groups.length+'研究区分の'+label+'分布。点は各理論、区分色の実線は区分中央値、赤い太実線は採用理論、金色の輪は選出理論。');
  host.append(svg);
  const labelAttrs={'text-anchor':'end',fill:'var(--ink)','font-size':labelFont};
  const labelWidth=Math.max(0,...groups.map(g=>{
@@ -123,7 +123,7 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
   add('text',{x:tickX,y:denseTicks?tickY:axisY+15,'text-anchor':denseTicks?'end':'middle',fill:'var(--muted)','font-size':10,...(denseTicks?{transform:'rotate(-90 '+tickX+' '+tickY+')'}:{})},v);
  }
  if(Number.isFinite(adopted)){
-  add('line',{x1:x(adopted),x2:x(adopted),y1:top-4,y2:axisY,...CHART_REFERENCE_STYLE});
+  add('line',{x1:x(adopted),x2:x(adopted),y1:top-4,y2:axisY,...CHART_REFERENCE_STYLE,'data-adopted-reference':'true'});
  }
  groups.forEach((g,i)=>{
   const start=top+slots.slice(0,i).reduce((a,b)=>a+b,0)*step;
@@ -145,7 +145,7 @@ function renderCategoryDistribution(d,groups=categoryGroups(d),metric='research'
  });
  const legend=node('div',null,'lab-chart-legend');
  legend.append(toggleLabel());
- for(const [symbol,label,cls] of [['●','研究理論','lab-dist-dot'],['◎','選出理論','lab-dist-selected'],['┃','区分中央値','lab-dist-median'],['┊','採用理論','lab-dist-adopted']]){
+ for(const [symbol,label,cls] of [['●','研究理論','lab-dist-dot'],['◎','選出理論','lab-dist-selected'],['┃','区分中央値','lab-dist-median'],['┃','採用理論','lab-dist-adopted']]){
   if(label==='採用理論'&&!Number.isFinite(adopted))continue;
   const item=node('span');item.append(node('span',symbol,cls),document.createTextNode(' '+label));legend.append(item);
  }
@@ -161,7 +161,7 @@ function chart(history){
  const host=$('lab-chart');host.replaceChildren();
  if(!history.length){host.append(node('p','継続研究のラウンド1集計後に表示します。','lab-note'));return;}
  const width=Math.max(280,Math.round(host.clientWidth||640)),left=42,right=width-22;
- const {svg,add}=svgChart(width,174,'研究評価・判定評価・総合評価の推移。細い縦実線は研究方針変更、太い縦破線は新理論採用決定。');
+ const {svg,add}=svgChart(width,174,'研究評価・判定評価・総合評価の推移。細い縦実線は研究方針変更、赤い太い縦実線は新理論採用決定。');
  const validationScore=h=>periodScore(Object.keys(h.champion?.yearly||{}).filter(y=>isValidationYear(y,data)),h.champion?.yearly);
  const scoreColor=CHART_COLORS.teal,checkColor=CHART_COLORS.blue,totalColor=CHART_COLORS.purple;
  const series=[['研究評価',scoreColor,h=>h.champion?.score],['判定評価',checkColor,validationScore],['総合評価',totalColor,h=>h.champion?.totalScore]];
@@ -191,7 +191,7 @@ function chart(history){
  });
  const stride=Math.max(1,Math.ceil(history.length/Math.max(4,Math.floor((right-left)/55))));
  history.forEach((h,i)=>{if(i%stride===0||i===history.length-1)add('text',{x:x(i),y:170,'text-anchor':'middle',fill:'#65716a','font-size':10},h.round);});
- host.append(svg);const legend=node('div',null,'lab-chart-legend');for(const [label,color] of series){const item=node('span','━ '+label);item.style.color=color;legend.append(item);}const policy=node('span','│ 方針変更');policy.style.color='var(--muted)';legend.append(policy);const adopted=node('span','┊ 採用');adopted.style.color='var(--muted)';legend.append(adopted);host.append(legend);
+ host.append(svg);const legend=node('div',null,'lab-chart-legend');for(const [label,color] of series){const item=node('span','━ '+label);item.style.color=color;legend.append(item);}const adopted=node('span');adopted.append(node('span','┃','lab-dist-adopted'),document.createTextNode(' 採用理論'));legend.append(adopted);host.append(legend);
  if(values.some(v=>v<min||v>max))host.append(node('p','50～110の範囲外の評価値は履歴表で確認できます。','lab-note'));
 }
 function adoptionTable(host,headers,rows,tableClass){
