@@ -68,7 +68,7 @@ assert "RENEWAL_GROUPS" in js and "h.round>=201" in js
 assert "displayResearch" in js and "placeholder||!subset.length" in js
 # Current single-lineage parent table replaces the retired heat label.
 assert "lab-heat-label" not in js
-assert "for(const kind of ['親モデル','親ルール'])" in js
+assert all(label in js for label in ("継承モデル","育成モデル","継承ルール"))
 assert "const title=single?kind:kind+' '+heat;" in js
 assert "lab-parent-category" in js and "lab-heat-active" not in js
 assert 'id="lab-parent-rule-section"' not in html

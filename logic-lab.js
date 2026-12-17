@@ -313,13 +313,19 @@ function renderParentPools(d){
  const single=Number.isInteger(d.renewal?.singleLineageStart)||Number(d.round)>=281;
  const heats=single?['A']:['A','B','C'];
  for(const [i,heat] of heats.entries()){
-  for(const kind of ['親モデル','親ルール']){
+  const pools=[
+   ['継承モデル',['score','stability','expansion'].map(role=>parents[role]?.[i])],
+   ...(single?[['育成モデル',d.renewal?.cultivationParents||[]]]:[]),
+   ['継承ルール',['score','stability','expansion'].map(role=>rules[heat]?.[role])]
+  ];
+  for(const [kind,entries] of pools){
    const title=single?kind:kind+' '+heat;
    const cells=[{t:title,c:'lab-parent-category'}];
-   for(const role of ['score','stability','expansion']){
-    const e=kind==='親モデル'?parents[role]?.[i]:rules[heat]?.[role];
-    const label=(kind==='親モデル'?e?.theoryNumber:e?.label)||'―';
-    cells.push({content:node('strong',label)},scoreText(e?.researchScore),scoreText(e?.checkScore));
+   for(let slot=0;slot<3;slot++){
+    const e=entries[slot],label=e?.theoryNumber||e?.label||'―';
+    const number=node('strong',label);
+    if(e?.changed&&label!=='―')number.classList.add('lab-parent-changed');
+    cells.push({content:number},scoreText(e?.researchScore),scoreText(e?.checkScore));
    }
    row(body,cells);
   }

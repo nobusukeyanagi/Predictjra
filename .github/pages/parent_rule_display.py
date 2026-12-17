@@ -6,7 +6,7 @@ import json,math,re,sys
 from pathlib import Path
 from core.renewal_envelope import read_envelope
 from core.renewal_rule_policy import rule_id
-from core.renewal_layout import period_research_score,ROLES
+from core.renewal_layout import period_research_score,ROLES,fingerprint
 
 ROOT=Path(__file__).resolve().parents[2]
 STORE=ROOT/"data/history_cache/continuous_lab"
@@ -74,7 +74,59 @@ def enrich(data,store=STORE):
                 raise ValueError("rule representative score mismatch")
             e.update(label=f"R{n}-{ids.index(rid)+1:02d}",researchScore=research,checkScore=check)
             print("PARENT RULE",heat,role,e["label"],round(research,4),round(check,4))
+def cultivation_sources(boundary):
+    # Same ordering and exclusion as renewal_allocation.next_sources.
+    occupied={p["modelId"] for rows in boundary["parents"].values() for p in rows}
+    seen=set();sources=[]
+    for row in sorted(boundary["ranked"],key=lambda e:(-e["researchScore"],e["id"])):
+        mid=row["modelId"]
+        if row["group"] not in ("cultivate","explore") or mid in occupied or mid in seen:continue
+        sources.append(row);seen.add(mid)
+        if len(sources)==2:break
+    return sources
+
+def completed_session(store,n):
+    report=read(store/"rounds"/str(n)/"report.json")
+    plan=read_envelope(store/"renewal_sessions"/str(n)/"plan.json.gz")
+    boundary=read_envelope(store/"renewal_sessions"/str(n)/"boundary.json.gz")
+    if (plan["round"]!=n or boundary["round"]!=n or report["round"]!=n
+        or plan["identity"]!=report["planIdentity"]
+        or plan["identity"]!=fingerprint({k:v for k,v in plan.items() if k!="identity"})):
+        raise ValueError("invalid parent pool source")
+    return plan,boundary
+
+def annotate_pools(data,store=STORE):
+    renewal=data.get("renewal") or {}
+    start=renewal.get("allocationStart")
+    if not isinstance(start,int) or not data.get("history"):return
+    n=data["history"][-1]["round"]
+    if n+1<start:return
+    plan,boundary=completed_session(store,n)
+    sources=cultivation_sources(boundary)
+    previous_sources=[]
+    if n>=start:
+        _,prior=completed_session(store,n-1)
+        previous_sources=cultivation_sources(prior)
+        actual=[m["parentId"] for m in plan["layout"]["models"] if m["group"]=="cultivate"]
+        if actual!=[r["id"] for r in previous_sources]:
+            raise ValueError("previous cultivation source mismatch")
+    for role in ROLES:
+        e=renewal["parents"][role][0]
+        if e["modelId"]!=boundary["parents"][role][0]["modelId"]:
+            raise ValueError("published parent model mismatch")
+        e["changed"]=e["modelId"]!=plan["parents"][role][0]["modelId"]
+    previous_rules=[r["id"] for r in plan["layout"]["ruleBank"] if r["group"]=="maintain"]
+    for i,role in enumerate(ROLES[:2]):
+        e=renewal["parentRules"]["A"][role]
+        e["changed"]=i>=len(previous_rules) or e["id"]!=previous_rules[i]
+    renewal["cultivationParents"]=[
+        {"theoryNumber":f'L{n}-{row["number"]:02d}',"researchScore":row["researchScore"],
+         "checkScore":row.get("validationScore"),"changed":i>=len(previous_sources) or
+             row["modelId"]!=previous_sources[i]["modelId"]}
+        for i,row in enumerate(sources)]
+    print("PASS current cultivation sources and parent replacement flags",n+1,len(sources))
+
 def main():
-    path=Path(sys.argv[1]);data=read(path);enrich(data)
+    path=Path(sys.argv[1]);data=read(path);enrich(data);annotate_pools(data)
     path.write_text(json.dumps(data,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
 if __name__=="__main__":main()
