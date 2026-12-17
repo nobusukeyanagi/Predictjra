@@ -59,8 +59,10 @@ def table_header_width(name):
 for table_name in ("lab-parent-table","lab-candidate-table","lab-history-table"):
     width,header=table_header_width(table_name)
     if table_name=="lab-candidate-table":
-        sort_columns=[int(x) for x in re.findall(r'data-sort-column="(\d+)"',header)]
-        assert sort_columns==list(range(1,width)),("candidate sort mapping",sort_columns)
+        assert width==10 and "<button" not in header
+        assert re.findall(r"<th[^>]*>([^<]+)</th>",header)==["理論番号","研究評価","研究順位","判定評価","判定順位","総合評価","総合順位","モデル区分","モデル役割","ルール"]
+assert 'id="lab-evaluation"' in html and html.index('id="lab-evaluation"')<html.index('id="lab-more"')
+assert "lab-candidate-sort" not in html and "lab-distribution-toggle" not in js
 assert "singleLineageStart" in js and "renderParentRules" not in js
 assert "lab-history-note" not in html and "右3列は各研究区分の判定評価の中央値。" not in html
 history_table=html.split('<table class="lab-history-table">',1)[1].split('</table>',1)[0]

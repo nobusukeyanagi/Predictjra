@@ -64,22 +64,27 @@ for(const [values,expected] of [
 }
 console.log('PASS point chart retains the standard 50–110 scale and extends by ten for outliers');
 
-// One metric definition for the three synchronized views; sort ties and missing values.
-assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(Object.entries(EVALUATIONS).map(([key,v])=>[key,v.column,v.best,v.next,COLUMN_METRICS[v.column]]))',labCtx)),[
- ['research',2,'researchBest','validation','research'],
- ['validation',3,'validationBest','overall','validation'],
- ['overall',4,'overallBest','research','overall']
+// Three independent round-wide ranks and descending metric ordering.
+assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(Object.entries(EVALUATIONS).map(([key,v])=>[key,v.column,v.rankColumn,v.best,v.next]))',labCtx)),[
+ ['research',1,2,'researchBest','validation'],
+ ['validation',3,4,'validationBest','overall'],
+ ['overall',5,6,'overallBest','research']
 ]);
-labCtx.sortFixture=[{values:[1,null,80]},{values:[2,'R9-2',95]},{values:[3,'R9-10',95]},{values:[4,'R9-1',null]}];
-for(const [column,direction,expected] of [[2,-1,[2,3,1,4]],[2,1,[1,2,3,4]],[1,1,[4,2,3,1]]]){
- labCtx.sortConfig={column,direction};
- assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify([...sortFixture].sort((a,b)=>compareCandidateEntries(a,b,sortConfig)).map(x=>x.values[0]))',labCtx)),expected);
+labCtx.rankFixture={comparison:{validationYears:[2025],candidates:[
+ {theoryNumber:'R1-01',score:95,totalScore:75,yearly:{2025:{winStake:100,triStake:100,winROI:60,triROI:60}}},
+ {theoryNumber:'R1-02',score:70,totalScore:80,yearly:{2025:{winStake:100,triStake:100,winROI:95,triROI:95}}},
+ {theoryNumber:'R1-03',score:80,totalScore:90,yearly:{2025:{winStake:100,triStake:100,winROI:80,triROI:80}}},
+ {theoryNumber:'R1-04',score:95,totalScore:75},
+ {theoryNumber:'R1-05'}
+]}};
+assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(candidateEntries(rankFixture).map(e=>[e.values[0],e.values[2],e.values[4],e.values[6]]))',labCtx)),[
+ ['R1-01',1,3,3],['R1-02',4,1,2],['R1-03',3,2,1],['R1-04',2,null,4],['R1-05',null,null,null]
+]);
+for(const [metric,expected] of [['research',['R1-01','R1-04','R1-03','R1-02','R1-05']],['validation',['R1-02','R1-03','R1-01','R1-04','R1-05']],['overall',['R1-03','R1-02','R1-01','R1-04','R1-05']]]){
+ labCtx.metric=metric;
+ assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(candidateEntries(rankFixture).sort((a,b)=>compareCandidateEntries(a,b,metric)).map(e=>e.values[0]))',labCtx)),expected);
 }
-assert.equal(vm.runInContext("nextSortDirection(3,{column:2,direction:-1})",labCtx),-1);
-assert.equal(vm.runInContext("nextSortDirection(3,{column:3,direction:-1})",labCtx),1);
-assert.equal(vm.runInContext("nextSortDirection(1,{column:2,direction:-1})",labCtx),1);
-console.log('PASS evaluation mapping, numeric ordering, stable ties, missing values and sort directions');
-
+console.log('PASS three full-round ranks, descending metric ordering, stable ties and missing values');
 
 // Missing prediction metadata must never fall back to a hard-coded race sample.
 const sampleId='202601010811';
