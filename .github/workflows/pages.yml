@@ -98,6 +98,13 @@ jobs:
             echo "::error::Legacy mixed-case repository URL in tracked source"
             exit 1
           fi
+      - name: Preflight research page structure and scripts
+        run: |
+          node --check logic-lab.js
+          node --check scripts/test_browser.cjs
+          python3 scripts/test_renewal_ui.py
+          PYTHONPATH=scripts python3 -S .github/pages/test_theory_matrix.py
+
       - name: Build static artifact
         shell: bash
         env:
@@ -132,8 +139,6 @@ jobs:
           python3 scripts/test_race_integrity.py
           python3 scripts/audit_race_integrity.py _site
           python3 scripts/test_public_rounds.py
-          python3 scripts/test_renewal_ui.py
-          PYTHONPATH=scripts python3 -S .github/pages/test_theory_matrix.py
           python3 -S scripts/build_lab_dashboard.py --output _site/data/logic-lab.json
           python3 -S .github/pages/display_clock.py _site/data/logic-lab.json
           PYTHONPATH=scripts python3 -S .github/pages/parent_rule_display.py _site/data/logic-lab.json

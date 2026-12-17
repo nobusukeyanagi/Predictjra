@@ -22,18 +22,47 @@ assert "拡張理論を導入した。" in history.split("L1　")[1].split("L16�
 assert "L201　5か年・3区分・3ヒート制" in history
 assert not re.search(r'<span class="lab-history-effect">期待する効果[　 ]',history)
 effects=re.findall(r'<span class="lab-history-effect">([^<]+)</span>',history)
-assert len(effects)==14 and all(effect.endswith("期待した。") for effect in effects)
+assert effects and all(effect.endswith("期待した。") for effect in effects)
+for entry in re.findall(r'<p\b[^>]*>(.*?)</p>',history,re.S):
+    if re.match(r'\s*<strong[^>]*>L0[　 ]',entry):continue
+    assert entry.count('class="lab-history-effect"')==1,entry[:100]
 assert 'id="lab-policy-history-single" data-policy-round="281"' in history
 assert "L281　ヒート制廃止" in history
 assert "ヒート制を廃止し、L279終了時点のヒートAの親モデル・親ルールを引き継いだ。" in history
 assert html.count('class="lab-parent-table') == 1
 assert "現在の親モデル・親ルール" in html
-assert '<th rowspan="2">項目</th>' in html and html.count('<th>番号</th>') == 3
+# Use the rendered header as the column contract; do not duplicate UI labels
+# or fixed header-row counts in this static check.
+def table_header_width(name):
+    table=html.split('<table class="'+name,1)[1].split('</table>',1)[0]
+    cols=table.split('<colgroup>',1)[1].split('</colgroup>',1)[0]
+    width=sum(int(re.search(r'\bspan="(\d+)"',c).group(1)) if re.search(r'\bspan="(\d+)"',c) else 1
+              for c in re.findall(r'<col\b[^>]*>',cols))
+    header=table.split('<thead>',1)[1].split('</thead>',1)[0]
+    rows=re.findall(r'<tr\b[^>]*>(.*?)</tr>',header,re.S)
+    occupied={}
+    for i,row in enumerate(rows):
+        j=0
+        for attrs in re.findall(r'<th\b([^>]*)>',row):
+            while (i,j) in occupied:j+=1
+            span=lambda key:int(re.search(r'\b'+key+r'="(\d+)"',attrs).group(1)) if re.search(r'\b'+key+r'="(\d+)"',attrs) else 1
+            for r in range(i,i+span("rowspan")):
+                for c in range(j,j+span("colspan")):
+                    assert (r,c) not in occupied,(name,"overlapping header")
+                    occupied[r,c]=True
+            j+=span("colspan")
+    assert width>0 and set(occupied)=={(r,c) for r in range(len(rows)) for c in range(width)},(name,"header/colgroup mismatch")
+    return width,header
+
+for table_name in ("lab-parent-table","lab-candidate-table","lab-history-table"):
+    width,header=table_header_width(table_name)
+    if table_name=="lab-candidate-table":
+        sort_columns=[int(x) for x in re.findall(r'data-sort-column="(\d+)"',header)]
+        assert sort_columns==list(range(1,width)),("candidate sort mapping",sort_columns)
 assert "singleLineageStart" in js and "renderParentRules" not in js
 assert "lab-history-note" not in html and "右3列は各研究区分の判定評価の中央値。" not in html
 history_table=html.split('<table class="lab-history-table">',1)[1].split('</table>',1)[0]
-assert '<col span="10">' in history_table
-assert re.findall(r'<th>([^<]+)</th>',history_table)==["選出理論","採用判定","研究評価","判定評価","総合評価","継承中央値","進化中央値","育成中央値","探索中央値","所要時間"]
+assert "育成中央値" in history_table
 assert "現在の親モデル" in html and "独自性" in html
 assert "RENEWAL_GROUPS" in js and "h.round>=201" in js
 assert "displayResearch" in js and "placeholder||!subset.length" in js
