@@ -95,6 +95,24 @@ def completed_session(store,n):
         raise ValueError("invalid parent pool source")
     return plan,boundary
 
+def cultivation_changes(plan,sources,previous_sources):
+    """Compare direct cultivation lineage, not the identity of a mutated model.
+
+    A descendant continuing in the same ranked cultivation slot is unchanged.
+    An exploration entrant, a different lineage in that slot, or a newly
+    occupied slot is a replacement. Use the frozen plan, never infer from
+    changing public theory numbers or similar scores.
+    """
+    models={m["modelIdentity"]:m for m in plan["layout"]["models"]}
+    changes=[]
+    for i,row in enumerate(sources):
+        model=models[row["modelId"]]
+        if model["group"]!=row["group"] or model["group"] not in ("cultivate","explore"):
+            raise ValueError("invalid cultivation source lineage")
+        changes.append(i>=len(previous_sources) or model["group"]!="cultivate"
+                       or model["parentId"]!=previous_sources[i]["id"])
+    return changes
+
 def annotate_pools(data,store=STORE):
     renewal=data.get("renewal") or {}
     start=renewal.get("allocationStart")
@@ -119,11 +137,11 @@ def annotate_pools(data,store=STORE):
     for i,role in enumerate(ROLES[:2]):
         e=renewal["parentRules"]["A"][role]
         e["changed"]=i>=len(previous_rules) or e["id"]!=previous_rules[i]
+    changes=cultivation_changes(plan,sources,previous_sources)
     renewal["cultivationParents"]=[
         {"theoryNumber":f'R{n}-{row["number"]:02d}',"researchScore":row["researchScore"],
-         "checkScore":row.get("validationScore"),"changed":i>=len(previous_sources) or
-             row["modelId"]!=previous_sources[i]["modelId"]}
-        for i,row in enumerate(sources)]
+         "checkScore":row.get("validationScore"),"changed":changed}
+        for row,changed in zip(sources,changes)]
     print("PASS current cultivation sources and parent replacement flags",n+1,len(sources))
 
 def main():
