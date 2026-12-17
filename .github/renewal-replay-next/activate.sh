@@ -5,7 +5,7 @@ cd "$(git rev-parse --show-toplevel)"
 base="$(git rev-parse HEAD)"
 stage=.github/renewal-replay-next
 round="$(python -c 'import json; print(json.load(open("data/history_cache/continuous_lab/state.json"))["round"])')"
-if ((round<305)) || [[ -f "data/history_cache/continuous_lab/renewal_sessions/$round/plan.json.gz" ]]; then
+if ((round<323)) || [[ -f "data/history_cache/continuous_lab/renewal_sessions/$round/plan.json.gz" ]]; then
   echo "Deferred annual replay activation: R$round"
   exit 0
 fi

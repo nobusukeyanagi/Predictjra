@@ -5,7 +5,7 @@ cd "$(git rev-parse --show-toplevel)"
 base="$(git rev-parse HEAD)"
 stage=.github/renewal-feature-next
 round="$(python -c 'import json; print(json.load(open("data/history_cache/continuous_lab/state.json"))["round"])')"
-if ((round<313)) || [[ -f "data/history_cache/continuous_lab/renewal_sessions/$round/plan.json.gz" ]]; then
+if ((round<331)) || [[ -f "data/history_cache/continuous_lab/renewal_sessions/$round/plan.json.gz" ]]; then
   echo "Deferred feature activation: R$round"
   exit 0
 fi
@@ -26,6 +26,9 @@ if ! PYTHONPATH=scripts python scripts/test_feature_reuse.py; then
 fi
 git add scripts/index_research.py scripts/test_feature_reuse.py
 git rm -r "$stage" .github/renewal-next/activate.sh
+mkdir -p .github/renewal-next
+cp .github/renewal-settlement-next/activate.sh .github/renewal-next/activate.sh
+git add .github/renewal-next/activate.sh
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 git commit -m "Activate verified race-level historical feature reuse"
