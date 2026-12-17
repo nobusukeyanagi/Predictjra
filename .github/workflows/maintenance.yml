@@ -3,13 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'regression = 回帰・復元 / preflight = R201開始前の実データ隔離検証'
+        description: 'regression = 回帰・復元 / acceptance = 回帰・復元・画面・停止検証 / preflight = 実データ隔離検証'
         type: choice
-        options: [regression, preflight]
+        options: [regression, acceptance, preflight]
         default: regression
   push:
     branches: [main]
-    paths: ['.github/workflows/maintenance.yml','scripts/test_renewal_coordinator_real.py','scripts/test_final_workflows.py','scripts/test_browser.cjs','scripts/test_renewal_ui.py']
+    paths: ['.github/workflows/maintenance.yml','scripts/test_renewal_coordinator_real.py','scripts/test_final_workflows.py']
   schedule:
     - cron: '17 20 * * 0'
     - cron: '*/15 * * * *'
@@ -41,7 +41,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: bash scripts/renewal_recovery.sh dispatch
   regression:
-    if: (github.event_name == 'workflow_dispatch' && inputs.mode == 'regression') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[renewal-acceptance]'))
+    if: (github.event_name == 'workflow_dispatch' && (inputs.mode == 'regression' || inputs.mode == 'acceptance')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[renewal-acceptance]'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -80,7 +80,7 @@ jobs:
           ref: ${{ github.sha }}
       - run: python3 scripts/test_final_workflows.py
   restore:
-    if: (github.event_name == 'schedule' && github.event.schedule == '17 20 * * 0') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'regression') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[renewal-acceptance]'))
+    if: (github.event_name == 'schedule' && github.event.schedule == '17 20 * * 0') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'regression' || inputs.mode == 'acceptance')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[renewal-acceptance]'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -120,7 +120,7 @@ jobs:
           test -z "$(git status --porcelain)"
 
   acceptance-hold:
-    if: (github.event_name == 'push' && contains(github.event.head_commit.message, '[renewal-acceptance]'))
+    if: (github.event_name == 'workflow_dispatch' && inputs.mode == 'acceptance') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[renewal-acceptance]'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -161,7 +161,7 @@ jobs:
           echo "PASS actual operational entry point refused research under an isolated hold without canonical writes"
 
   acceptance-ui:
-    if: (github.event_name == 'push' && contains(github.event.head_commit.message, '[renewal-acceptance]'))
+    if: (github.event_name == 'workflow_dispatch' && inputs.mode == 'acceptance') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[renewal-acceptance]'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -170,70 +170,12 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Audit canonical repository and Pages references
-        shell: bash
-        run: |
-          if git grep -n -I -E 'nobusukeyanagi/[P]redictjra|nobusukeyanagi\.github\.io/[P]redictjra' -- . ':!data/**' ':!.github/workflows/pages.yml'; then
-            echo "::error::Legacy mixed-case repository URL in tracked source"
-            exit 1
-          fi
+      - name: Preflight research page structure and scripts
+        run: bash .github/pages/preflight.sh
       - name: Build static artifact
-        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          rm -rf _site
-          mkdir -p _site
-
-          # Explicit public allowlist. Keep historical raw race files solely
-          # for the existing browser fallback; do not copy repository internals.
-          cp index.html app.js styles.css logic-lab.html logic-lab.js logic-lab.css _site/
-          for asset in favicon.ico favicon.png favicon.svg apple-touch-icon.png CNAME; do
-            if [[ -f "$asset" ]]; then cp "$asset" _site/; fi
-          done
-          mkdir -p _site/assets _site/data/history_years
-          cp assets/prediction-core.js _site/assets/
-          cp data/races.json _site/data/
-          cp data/history_years/index.json _site/data/history_years/
-          for file in data/history_years/????-??.json; do
-            [[ -f "$file" ]] && cp "$file" _site/data/history_years/
-          done
-          if [[ -d images ]]; then cp -a images _site/; fi
-
-          # Expose only compact aggregate research data, not raw caches or future picks.
-          python3 scripts/production_replay.py --publish _site
-          node scripts/normalize_debut_races.cjs _site .
-          python3 scripts/build_prediction_lists.py _site
-          python3 scripts/test_current_ui.py
-          node scripts/test_prediction_frontend.cjs
-          node scripts/build_race_catalogue.cjs _site
-          python3 scripts/test_race_integrity.py
-          python3 scripts/audit_race_integrity.py _site
-          python3 scripts/test_public_rounds.py
-          python3 scripts/test_renewal_ui.py
-          python3 -S scripts/build_lab_dashboard.py --output _site/data/logic-lab.json
-          python3 scripts/test_public_rounds.py _site/data/logic-lab.json
-          # Keep HTML and its exact JS/CSS versions in sync across deployments.
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib, re
-          root = Path("_site")
-          for filename, names in (
-              ("index.html", ("styles.css", "assets/prediction-core.js", "app.js")),
-              ("logic-lab.html", ("styles.css", "logic-lab.css", "logic-lab.js")),
-          ):
-              page = root / filename
-              html = page.read_text(encoding="utf-8")
-              for name in names:
-                  digest = hashlib.sha256((root / name).read_bytes()).hexdigest()[:16]
-                  pattern = r'(?<=\="./)' + re.escape(name) + r'(?:\?v=[^"]*)?(?=")'
-                  html, count = re.subn(pattern, name + "?v=" + digest, html)
-                  if count != 1:
-                      raise RuntimeError(f"Unexpected asset reference count: {filename}: {name}: {count}")
-              page.write_text(html, encoding="utf-8")
-          PY
-          touch _site/.nojekyll
-          python3 scripts/audit_public_artifact.py _site
+        run: bash .github/pages/build.sh
       - name: Require desktop and mobile browser checks
         shell: bash
         run: |

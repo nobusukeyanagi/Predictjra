@@ -4,6 +4,7 @@ from pathlib import Path
 from core.renewal_envelope import read_envelope
 from core.renewal_layout import GROUPS,ROLES,heat_for_round,fingerprint
 from public_identifiers import theory_label
+from parent_rule_display import cultivation_sources
 from build_lab_dashboard import theory_numbers
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -36,13 +37,7 @@ def enrich(data,store=STORE):
     ranked="rankedRuleIds" in plan
     if ranked:
         previous=read_envelope(store/"renewal_sessions"/str(n-1)/"boundary.json.gz")
-        occupied={p["modelId"] for rows in plan["parents"].values() for p in rows}
-        sources=[];seen=set()
-        for row in sorted(previous["ranked"],key=lambda e:(-e["researchScore"],e["id"])):
-            mid=row["modelId"]
-            if row["group"] not in ("cultivate","explore") or mid in occupied or mid in seen:continue
-            sources.append(row["id"]);seen.add(mid)
-            if len(sources)==2:break
+        sources=[row["id"] for row in cultivation_sources(previous)]
     meta={}
     for m in layout["models"]:
         role,group=m["role"],m["group"]
