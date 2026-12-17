@@ -207,6 +207,32 @@ def index_estimators(config):
     raise ValueError("Unknown index algorithm: "+str(algorithm))
 
 
+def parallel_fit_available():
+    """Use two independent fits only on a runner with four usable CPUs."""
+    import os
+    count=getattr(os,"process_cpu_count",os.cpu_count)() or 1
+    return count>=4 and all(os.environ.get(k)=="2" for k in
+                            ("OMP_NUM_THREADS","OPENBLAS_NUM_THREADS","MKL_NUM_THREADS"))
+
+
+def fit_index_pair(config,x,wins,places,*,parallel=None):
+    # Same inputs, estimator seeds, ordering and refit dates as serial fitting.
+    # Only histogram learners use this path; keep other estimators unchanged.
+    w,p=index_estimators(config)
+    enabled=parallel_fit_available() if parallel is None else parallel
+    if enabled and config.get("algorithm","histogram")=="histogram":
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first=pool.submit(w.fit,x,wins)
+            second=pool.submit(p.fit,x,places)
+            first.result()
+            second.result()
+    else:
+        w.fit(x,wins)
+        p.fit(x,places)
+    return w,p
+
+
 def walk_forward_index_scores(config,days,read_day,*,target_day=None,pending_days=(),capture_target=None):
     # Only earlier completed days enter the feature history and training.
     from time import perf_counter
@@ -241,8 +267,7 @@ def walk_forward_index_scores(config,days,read_day,*,target_day=None,pending_day
         if len(training)>=MIN_TRAIN_ROWS and i-last_fit>=config["refit"]:
             tick=perf_counter()
             x=np.asarray(training[-config["window"]:],dtype=float)
-            w,p=index_estimators(config)
-            w.fit(x,wins[-len(x):]);p.fit(x,places[-len(x):]);model=(w,p);last_fit=i
+            model=fit_index_pair(config,x,wins[-len(x):],places[-len(x):]);last_fit=i
             phase["fit"]+=perf_counter()-tick;fits+=1
         if day==target_day and capture_target is not None:
             # Capture the fully trained state exactly at the target boundary.
