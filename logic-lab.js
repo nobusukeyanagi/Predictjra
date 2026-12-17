@@ -452,8 +452,6 @@ function renderYearlyComparison(d){
  if(c?.adopted&&!c.adopted.sameSnapshot)notes.push('採用理論は採用時の集計結果（再評価待ち）');
  periodNote.hidden=!notes.length;periodNote.textContent=notes.join(' ');
  const best=c?.[{research:'researchBest',validation:'validationBest',overall:'overallBest'}[distributionMetric]]?.champion;
- const metricLabel={research:'研究',validation:'判定',overall:'総合'}[distributionMetric];
- for(const th of document.querySelectorAll('.lab-yearly-metric'))th.textContent=metricLabel;
  $('lab-research-highest-label').textContent='最高'+(best?.theoryNumber?'（'+best.theoryNumber+'）':'');
  $('lab-previous-label').textContent='選出'+(c?.champion?.theoryNumber?'（'+c.champion.theoryNumber+'）':'');
  $('lab-best-label').textContent='採用'+(c?.adopted?.theoryNumber?'（'+c.adopted.theoryNumber+'）':'');
