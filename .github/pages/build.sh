@@ -31,13 +31,8 @@ node scripts/test_prediction_frontend.cjs
 node scripts/build_race_catalogue.cjs _site
 python3 scripts/test_race_integrity.py
 python3 scripts/audit_race_integrity.py _site
-python3 scripts/test_public_rounds.py
 python3 -S scripts/build_lab_dashboard.py --output _site/data/logic-lab.json
-python3 -S .github/pages/display_clock.py _site/data/logic-lab.json
-PYTHONPATH=scripts python3 -S .github/pages/parent_rule_display.py _site/data/logic-lab.json
-python3 scripts/test_public_rounds.py _site/data/logic-lab.json
-python3 -S .github/pages/public_identifiers.py dashboard _site
-PYTHONPATH=scripts python3 -S .github/pages/candidate_lineage.py _site/data/logic-lab.json
+PYTHONPATH=scripts python3 -S .github/pages/dashboard_pipeline.py _site/data/logic-lab.json
 python3 -S .github/pages/version_assets.py _site
 touch _site/.nojekyll
 python3 scripts/audit_public_artifact.py _site

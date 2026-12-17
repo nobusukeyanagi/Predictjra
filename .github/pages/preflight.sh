@@ -10,3 +10,4 @@ node --check logic-lab.js
 node --check scripts/test_browser.cjs
 python3 scripts/test_renewal_ui.py
 PYTHONPATH=scripts python3 -S .github/pages/test_theory_matrix.py
+PYTHONPATH=scripts python3 -S .github/pages/test_dashboard_pipeline.py
