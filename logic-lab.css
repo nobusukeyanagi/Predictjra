@@ -26,13 +26,13 @@
 .lab-down{color:var(--ink)}
 .lab-chart svg,.lab-category-distribution svg{width:100%;height:auto;display:block}
 .lab-chart-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;font-size:12px;color:var(--muted);margin:2px 0 5px}
-.lab-progress-candidates,.lab-adoption-part{margin-top:24px}
+.lab-progress-candidates{margin-top:24px}
 .lab-panel-heading #lab-more,.lab-panel-heading #lab-history-more{margin:0 0 0 auto}
 @media(max-width:600px){.lab-kpis{gap:4px}.lab-kpi{min-width:0;padding:6px 4px;display:flex;flex-direction:column;justify-content:space-between}.lab-kpi span{font-size:clamp(9px,2.6vw,11px);line-height:1.4;overflow-wrap:anywhere}.lab-kpi strong{font-size:clamp(14px,4.2vw,20px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.lab-panel{padding:9px}}
 
 
 
-.lab-scroll :is(.lab-yearly-table,.lab-candidate-table,.lab-historical-table,.lab-parent-table,.lab-history-table){table-layout:fixed;min-width:var(--lab-table-min-width)}
+.lab-scroll :is(.lab-yearly-table,.lab-candidate-table,.lab-parent-table,.lab-history-table){table-layout:fixed;min-width:var(--lab-table-min-width)}
 .lab-parent-section{margin-top:24px}
 :is(.lab-parent-table,.lab-history-table) col{width:calc(100% / 9)}
 .lab-parent-table td:first-child{text-align:center}
@@ -59,16 +59,11 @@
 .lab-round-time{font-size:12px;color:var(--muted);text-align:left;white-space:nowrap;line-height:1.2;font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){.lab-progress-research.lab-time-progress.lab-time-animate{transition:none}}
 
-#lab-adoption-historical .lab-historical-table th{text-align:center}
 
 .lab-candidate-table col{width:10%}
 .lab-scroll .lab-candidate-table :is(th,td){padding-inline:3px;white-space:normal;overflow-wrap:anywhere}
 #lab-candidates td:is(:nth-child(2),:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(7)){font-weight:700}
 
-.lab-historical-table col{width:10%}
-.lab-historical-table col:last-child{width:60%}
-#lab-adoption-historical .lab-historical-table :is(th,td){text-align:center;white-space:nowrap}
-#lab-adoption-historical .lab-historical-table td:last-child{text-align:left;white-space:normal}
 
 
 
@@ -130,7 +125,6 @@
 .lab-category-distribution svg text[text-anchor="end"]{font-weight:700}
 
 /* All four evaluation scores are bold; result colors reuse the decision palette. */
-#lab-adoption-historical .lab-historical-table td:is(:nth-child(2),:nth-child(3),:nth-child(4)){font-weight:750}
 
 
 .lab-parent-table.lab-parent-nine col{width:10%}

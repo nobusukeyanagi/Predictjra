@@ -56,9 +56,10 @@ function renderCandidates(){
   return direction*cmp||a.values[0]-b.values[0];
  });
  if(!entries.length)empty(b,10,'理論の全期間検証を待っています');
- else entries.slice(0,showAll?entries.length:3).forEach(({c,values})=>{
+ else entries.slice(0,showAll?entries.length:3).forEach(({c,values},index)=>{
   const selected=champion&&(champion.id!=null?c.id===champion.id:champion.theoryNumber!=null&&c.theoryNumber===champion.theoryNumber);
   row(b,values.map((v,i)=>{
+   if(i===0)return index+1;
    if(i===6){const label=node('span',v??'―');const color=RESEARCH_CATEGORY_COLORS[c.modelGroup||c.category];if(color)label.style.color=color;return {content:label};}
    return i>=2&&i<=4?scoreText(v):v??'―';
   }),selected?'lab-candidate-selected':null);
@@ -117,6 +118,7 @@ function renderCategoryDistribution(d,groups=categoryGroups(d,distributionMetric
   button.addEventListener('click',()=>{
    distributionMetric=DISTRIBUTION_NEXT[metric];
    renderCategoryDistribution(d,categoryGroups(d,distributionMetric),distributionMetric);
+   renderYearlyComparison(d);
    host.querySelector('.lab-distribution-toggle')?.focus({preventScroll:true});
   });return button;
  };
@@ -225,28 +227,13 @@ function chart(history){
  host.append(svg);const legend=node('div',null,'lab-chart-legend');for(const [label,color] of series){const item=node('span','━ '+label);item.style.color=color;legend.append(item);}const adopted=node('span');adopted.append(node('span','┃','lab-dist-adopted'),document.createTextNode(' 採用理論'));legend.append(adopted);host.append(legend);
  if(values.some(v=>v<min||v>max))host.append(node('p','50～110の範囲外の評価値は履歴表で確認できます。','lab-note'));
 }
-function adoptionTable(host,headers,rows,tableClass){
- const wrap=node('div',null,'lab-scroll'),table=node('table'),head=node('thead'),tr=node('tr'),body=node('tbody');
- if(tableClass)table.className=tableClass;
- if(tableClass==='lab-historical-table'){
-  const cols=node('colgroup');headers.forEach(()=>cols.append(node('col')));table.append(cols);
- }
- headers.forEach(label=>tr.append(node('th',label)));head.append(tr);table.append(head,body);
- rows.forEach(cells=>row(body,cells));wrap.append(table);host.append(wrap);
-}
-function decision(v){return {t:v===true?'合格':v===false?'不合格':'未判定',c:v===true?'lab-up':v===false?'lab-down':''};}
-function decisionScore(value,passed){return {t:scoreText(value),c:passed===true?'lab-up':passed===false?'lab-down':''};}
-function renderAdoption(d){
- const s=d.shadow,hist=$('lab-adoption-historical');
- hist.replaceChildren();
- const status={promoted:'採用',adopted:'採用',not_qualified:'不採用',implementation_pending:'不採用（本番適用準備中）',pending:'判定保留',comparison_pending:'判定保留（採用理論の再評価待ち）',previously_adopted:'不採用（再採用対象外）'}[s?.status]||'判定待ち';
- hist.append(node('h2','判定結果：'+status));
- if(s?.id&&d.comparison?.champion?.id&&s.id!==d.comparison.champion.id)hist.append(node('p','判定対象は最新の選出理論とは異なります。','lab-note'));
- const h=s?.historical||{},c=h.checks||{};
- adoptionTable(hist,['評価','判定','選出','採用','判定項目'],[
- ['研究評価',decision(c.researchImprovement),decisionScore(h.researchScore,c.researchImprovement),scoreText(h.incumbentResearchScore),'選出理論の研究評価が採用理論を上回る'],
- ['判定評価',decision(c.checkImprovement),decisionScore(h.checkScore,c.checkImprovement),scoreText(h.incumbentCheckScore),'選出理論の判定評価が採用理論を上回る']
- ],'lab-historical-table');
+function selectionStatus(d){
+ const champion=d.comparison?.champion;
+ const s=d.shadow;
+ const matching=s&&champion&&((s.id!=null&&s.id===champion.id)||(s.id==null&&s.theoryNumber!=null&&s.theoryNumber===champion.theoryNumber));
+ const saved=d.history?.findLast(h=>h.champion?.id===champion?.id&&h.champion?.theoryNumber===champion?.theoryNumber);
+ const status=matching?s.status:saved?.adoptionStatus;
+ return {promoted:'採用',adopted:'採用',not_qualified:'不採用',implementation_pending:'不採用（本番適用準備中）',pending:'判定保留',comparison_pending:'判定保留（採用理論の再評価待ち）',previously_adopted:'不採用（再採用対象外）'}[status]||'判定待ち';
 }
 
 function renderRawRacing(d){
@@ -458,44 +445,41 @@ function renderPolicy(d){
  const activeYears=d.renewal?.researchYears||[2020,2021,2022,2023,2024];
  const policy=$('lab-policy-research-years');if(policy)policy.textContent='研究期間｜'+Math.min(...activeYears)+'～'+(validationStart(d)-1)+'年';
 }
-function renderComparison(d){
- const c=d.comparison,b=$('lab-yearly'),v=$('lab-validation-yearly');b.replaceChildren();v.replaceChildren();
+function renderYearlyComparison(d){
+ const c=d.comparison,b=$('lab-yearly');b.replaceChildren();
  const periodNote=$('lab-comparison-period-note'),plannedResearch=(d.renewal?.researchYears||[2020,2021,2022,2023,2024]).map(String);
  const notes=[];
  if(c?.adopted&&!c.adopted.sameSnapshot)notes.push('採用理論は採用時の集計結果（再評価待ち）');
  periodNote.hidden=!notes.length;periodNote.textContent=notes.join(' ');
- $('lab-validation-best-label').textContent='選出'+(c?.champion?.theoryNumber?'（'+c.champion.theoryNumber+'）':'');
- $('lab-overall-best-label').textContent='最高'+(c?.validationBest?.champion?.theoryNumber?'（'+c.validationBest.champion.theoryNumber+'）':'');
- $('lab-validation-adopted-label').textContent='採用'+(c?.adopted?.theoryNumber?'（'+c.adopted.theoryNumber+'）':'');
- $('lab-research-highest-label').textContent='最高'+(c?.researchBest?.champion?.theoryNumber?'（'+c.researchBest.champion.theoryNumber+'）':'');
- $('lab-previous-label').textContent="選出"+(c?.champion?.theoryNumber?"（"+c.champion.theoryNumber+"）":"");
- $('lab-best-label').textContent="採用"+(c?.adopted?.theoryNumber?"（"+c.adopted.theoryNumber+"）":"");
- $('lab-selected-heading').textContent='選出理論'+(c?.champion?.theoryNumber?'：'+c.champion.theoryNumber:'');
+ const best=c?.[{research:'researchBest',validation:'validationBest',overall:'overallBest'}[distributionMetric]]?.champion;
+ const metricLabel={research:'研究',validation:'判定',overall:'総合'}[distributionMetric];
+ for(const th of document.querySelectorAll('.lab-yearly-metric'))th.textContent=metricLabel;
+ $('lab-research-highest-label').textContent='最高'+(best?.theoryNumber?'（'+best.theoryNumber+'）':'');
+ $('lab-previous-label').textContent='選出'+(c?.champion?.theoryNumber?'（'+c.champion.theoryNumber+'）':'');
+ $('lab-best-label').textContent='採用'+(c?.adopted?.theoryNumber?'（'+c.adopted.theoryNumber+'）':'');
+ $('lab-selected-heading').textContent=c?.champion?.theoryNumber?c.champion.theoryNumber+'：'+selectionStatus(d):'判定待ち';
+ const ys=Object.keys(c?.baseline||{}).sort((a,b)=>Number(a)-Number(b));
+ const research=ys.filter(y=>isResearchYear(y,d)),validation=ys.filter(y=>isValidationYear(y,d));
+ const displayResearch=[...new Set([...plannedResearch,...research])].sort((a,b)=>Number(a)-Number(b));
+ const plannedValidation=(d.periods?.validationYears||c?.validationYears||[]).map(String);
+ const displayValidation=[...new Set([...plannedValidation,...validation])].sort((a,b)=>Number(a)-Number(b));
+ const periods=[...displayResearch.map(y=>[y,[y],false,!research.includes(y)]),['研究期間',research,true],...displayValidation.map(y=>[y,[y],false,!validation.includes(y)]),['判定期間',validation,true],['全期間',ys,false]];
+ for(const [label,subset,official,placeholder] of periods){
+  if(placeholder||!subset.length){row(b,[label,...Array(9).fill('―')],official?'lab-period-highlight':undefined);continue;}
+  const values=(theory,selected=false)=>{
+   const records=theory?.yearly,base=c?.adopted?.yearly;
+   const w=overallROI(subset,records,'win'),t=overallROI(subset,records,'tri'),sc=periodScore(subset,records);
+   if(!selected)return [scoreText(sc),pct(w),pct(t)];
+   const cell=compare(sc,periodScore(subset,base));
+   return [{t:scoreText(sc),c:['lab-selected',cell.c].filter(Boolean).join(' ')},pct(w),pct(t)];
+  };
+  row(b,[label,...values(c?.champion,true),...values(c?.adopted),...values(best)],official?'lab-period-highlight':undefined);
+ }
+}
+function renderComparison(d){
+ const c=d.comparison;
  $('lab-comparison-label').textContent=c?.label?(/^ラウンド\d+$/.test(c.label)?c.label+' 研究結果':c.label):'研究結果（集計待ち）';
- if(c){
-  const ys=Object.keys(c.baseline||{}).sort((a,b)=>Number(a)-Number(b));
-  const previous=c.champion,adopted=c.adopted,researchBest=c.researchBest?.champion,validationBest=c.validationBest?.champion;
-  const research=ys.filter(y=>isResearchYear(y,d)),validation=ys.filter(y=>isValidationYear(y,d));
-  const displayResearch=[...new Set([...plannedResearch,...research])].sort((a,b)=>Number(a)-Number(b));
-  const periods=[...displayResearch.map(y=>[y,[y],false,b,!research.includes(y)]),['研究期間',research,true,b],...validation.map(y=>[y,[y],false,v]),['判定期間',validation,true,v],['全期間',ys,false,v]];
-  for(const [label,subset,official,target,placeholder] of periods){
-   if(placeholder||!subset.length){row(target,[label,...Array(9).fill('―')],official?'lab-period-highlight':undefined);continue;}
-   const values=(theory,selected=false)=>{
-    const records=theory?.yearly,base=adopted?.yearly;
-    const w=overallROI(subset,records,'win'),t=overallROI(subset,records,'tri');
-    const sc=periodScore(subset,records);
-    if(!selected)return [scoreText(sc),pct(w),pct(t)];
-    const highlight=(value,reference,formatted)=>{
-     const cell=compare(value,reference);
-     return {t:formatted,c:['lab-selected',cell.c].filter(Boolean).join(' ')};
-    };
-    return [highlight(sc,periodScore(subset,base),scoreText(sc)),pct(w),pct(t)];
-   };
-   row(target,[label,...values(previous,true),...values(adopted),...values(target===b?researchBest:validationBest)],official?'lab-period-highlight':undefined);
-  }
-  if(!b.children.length)empty(b,10,'集計待ち');
-  if(!v.children.length)empty(v,10,'集計待ち');
- }else{for(const y of plannedResearch)row(b,[y,...Array(9).fill('―')]);row(b,['研究期間',...Array(9).fill('―')],'lab-period-highlight');for(const y of (d.periods?.validationYears||[]))row(v,[y,...Array(9).fill('―')]);row(v,['判定期間',...Array(9).fill('―')],'lab-period-highlight');row(v,['全期間',...Array(9).fill('―')]);}
+ renderYearlyComparison(d);
  renderCandidates();renderCategoryResults(d);
 }
 function render(d){
@@ -505,11 +489,10 @@ function render(d){
  updateSection('progress',[d.round,d.rounds.find(x=>x.round===d.round),d.years,d.candidateEvaluations,d.production,d.state,d.maintenance],()=>renderProgress(d));
  paintResearchState(d);
  updateSection('policy',[d.periods,d.renewal],()=>renderPolicy(d));
- updateSection('comparison',[d.comparison,d.renewal?.researchYears,d.periods?.validationYears,d.shadow],()=>renderComparison(d));
+ updateSection('comparison',[d.comparison,d.renewal?.researchYears,d.periods?.validationYears,d.shadow,d.history?.at(-1)?.adoptionStatus],()=>renderComparison(d));
  updateSection('history',[d.history,d.production?.events],()=>{
   renderHistory();
  });
- updateSection('adoption',[d.shadow,d.comparison?.champion?.id,d.comparison?.candidates,d.comparison?.validationYears,d.comparison?.baseline,d.production?.events],()=>renderAdoption(d));
  updateSection('parents',d.renewal,()=>renderParentPools(d));
  updateSection('raw',[d.rawRacing,d.periods?.priorHistory,d.publishedAt],()=>renderRawRacing(d));
  refreshActionsState();
