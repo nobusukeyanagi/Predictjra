@@ -2,7 +2,8 @@
 import json,re,sys
 from pathlib import Path
 from core.renewal_envelope import read_envelope
-from core.renewal_layout import GROUPS,ROLES,heat_for_round,fingerprint
+from core.renewal_layout import GROUPS,ROLES,heat_for_round,fingerprint,model_count,CULTIVATION_START
+from core.renewal_cultivation import cultivation_sources as fixed_sources
 from public_identifiers import theory_label
 from parent_rule_display import cultivation_sources
 from build_lab_dashboard import theory_numbers
@@ -37,7 +38,10 @@ def enrich(data,store=STORE):
     ranked="rankedRuleIds" in plan
     if ranked:
         previous=read_envelope(store/"renewal_sessions"/str(n-1)/"boundary.json.gz")
-        sources=[row["id"] for row in cultivation_sources(previous)]
+        if n>=CULTIVATION_START:
+            sources={role:row["id"] if row else None for role,row in fixed_sources(n,previous["parents"],previous).items()}
+        else:
+            sources=[row["id"] for row in cultivation_sources(previous)]
     meta={}
     for m in layout["models"]:
         role,group=m["role"],m["group"]
@@ -45,7 +49,9 @@ def enrich(data,store=STORE):
         if group=="explore":
             if pid is not None:raise ValueError("exploration has direct parent")
         elif ranked and group=="cultivate":
-            if not role.isdigit() or not 1<=int(role)<=len(sources) or pid!=sources[int(role)-1]:
+            if n>=CULTIVATION_START:
+                if role not in sources or pid!=sources[role]:raise ValueError("wrong fixed cultivation source")
+            elif not role.isdigit() or not 1<=int(role)<=len(sources) or pid!=sources[int(role)-1]:
                 raise ValueError("wrong cultivation source")
         elif pid!=plan["parents"][role][m["parentSlot"]]["id"]:
             raise ValueError("wrong generation parent")
@@ -58,7 +64,7 @@ def enrich(data,store=STORE):
             if ranked:
                 fields["ruleLabel"]={"maintain":"継承","improve":"進化","explore":"探索"}[row["ruleGroup"]]+row["ruleRole"]
             meta[row["id"]]=(row["number"],fields)
-    if len(meta)!=108 or set(meta)!={c["id"] for c in candidates}:raise ValueError("incomplete candidate lineage")
+    if len(meta)!=model_count(n)*12 or set(meta)!={c["id"] for c in candidates}:raise ValueError("incomplete candidate lineage")
     for c in candidates:
         number,fields=meta[c["id"]]
         if c["theoryNumber"]!=f"R{n}-{number:02d}" or c["category"]!=fields["modelGroup"]:
@@ -67,8 +73,9 @@ def enrich(data,store=STORE):
     if comparison.get("champion"):
         winner=next(c for c in candidates if c["id"]==comparison["champion"]["id"])
         comparison["champion"].update(meta[winner["id"]][1])
-    print("PASS 108 candidate lineages",n,"direct parents",len(parents))
+    print("PASS",len(meta),"candidate lineages",n,"direct parents",len(parents))
 
 if __name__=="__main__":
     path=Path(sys.argv[1]);data=read(path);enrich(data)
     path.write_text(json.dumps(data,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
+

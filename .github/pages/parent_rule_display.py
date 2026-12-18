@@ -6,7 +6,8 @@ import json,math,re,sys
 from pathlib import Path
 from core.renewal_envelope import read_envelope
 from core.renewal_rule_policy import rule_id
-from core.renewal_layout import period_research_score,ROLES,fingerprint
+from core.renewal_layout import period_research_score,ROLES,fingerprint,model_count,CULTIVATION_START,CULTIVATION_ROLES
+from core.renewal_cultivation import cultivation_sources as fixed_sources
 
 ROOT=Path(__file__).resolve().parents[2]
 STORE=ROOT/"data/history_cache/continuous_lab"
@@ -55,7 +56,7 @@ def enrich(data,store=STORE):
         for row in report["ranked"]:
             key=rule_id(row["spec"]["rule"])
             grouped[key].append(row)
-        if any(len(rows)!=9 or len({r["modelId"] for r in rows})!=9 for rows in grouped.values()):
+        if any(len(rows)!=model_count(n) or len({r["modelId"] for r in rows})!=model_count(n) for rows in grouped.values()):
             raise ValueError("incomplete rule/model results")
         if ranked:
             selection=report["parentRules"]
@@ -119,14 +120,21 @@ def annotate_pools(data,store=STORE):
     n=data["history"][-1]["round"]
     if n+1<start:return
     plan,boundary=completed_session(store,n)
-    sources=cultivation_sources(boundary)
+    sources=cultivation_sources(boundary) if n+1<CULTIVATION_START else fixed_sources(n+1,boundary["parents"],boundary)
     previous_sources=[]
     if n>=start:
         _,prior=completed_session(store,n-1)
-        previous_sources=cultivation_sources(prior)
-        actual=[m["parentId"] for m in plan["layout"]["models"] if m["group"]=="cultivate"]
-        if actual!=[r["id"] for r in previous_sources]:
-            raise ValueError("previous cultivation source mismatch")
+        if n>=CULTIVATION_START:
+            previous_sources=fixed_sources(n,prior["parents"],prior)
+            actual={m["role"]:m["parentId"] for m in plan["layout"]["models"] if m["group"]=="cultivate"}
+            expected={r:e["id"] if e else None for r,e in previous_sources.items()}
+            if actual!=expected:
+                raise ValueError("previous fixed cultivation source mismatch")
+        else:
+            previous_sources=cultivation_sources(prior)
+            actual=[m["parentId"] for m in plan["layout"]["models"] if m["group"]=="cultivate"]
+            if actual!=[r["id"] for r in previous_sources]:
+                raise ValueError("previous cultivation source mismatch")
     for role in ROLES:
         e=renewal["parents"][role][0]
         if e["modelId"]!=boundary["parents"][role][0]["modelId"]:
@@ -136,14 +144,29 @@ def annotate_pools(data,store=STORE):
     for i,role in enumerate(ROLES[:2]):
         e=renewal["parentRules"]["A"][role]
         e["changed"]=i>=len(previous_rules) or e["id"]!=previous_rules[i]
-    changes=cultivation_changes(plan,sources,previous_sources)
-    renewal["cultivationParents"]=[
-        {"theoryNumber":f'R{n}-{row["number"]:02d}',"researchScore":row["researchScore"],
-         "checkScore":row.get("validationScore"),"changed":changed}
-        for row,changed in zip(sources,changes)]
+    if n+1>=CULTIVATION_START:
+        models={m["modelIdentity"]:m for m in plan["layout"]["models"]}
+        renewal["cultivationParents"]=[]
+        for role in CULTIVATION_ROLES:
+            row=sources.get(role)
+            if row is None:
+                renewal["cultivationParents"].append({"slot":role,"theoryNumber":"新規" if role in sources else "探索補充"})
+                continue
+            m=models[row["modelId"]]
+            changed=m["group"]!="cultivate" or (n>=CULTIVATION_START and m["parentId"] is None)
+            renewal["cultivationParents"].append({"slot":role,
+                "theoryNumber":f'R{n}-{row["number"]:02d}',"researchScore":row["researchScore"],
+                "checkScore":row.get("validationScore"),"changed":changed})
+    else:
+        changes=cultivation_changes(plan,sources,previous_sources)
+        renewal["cultivationParents"]=[
+            {"theoryNumber":f'R{n}-{row["number"]:02d}',"researchScore":row["researchScore"],
+             "checkScore":row.get("validationScore"),"changed":changed}
+            for row,changed in zip(sources,changes)]
     print("PASS current cultivation sources and parent replacement flags",n+1,len(sources))
 
 def main():
     path=Path(sys.argv[1]);data=read(path);enrich(data);annotate_pools(data)
     path.write_text(json.dumps(data,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
 if __name__=="__main__":main()
+
