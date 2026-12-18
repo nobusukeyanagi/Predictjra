@@ -1,5 +1,5 @@
 name: 02 理論研究
-# Resume the verified frozen round after isolating page-only clock code.
+# Explicit replan requests can also be supplied by a trusted main push.
 on:
   workflow_dispatch:
     inputs:
@@ -44,6 +44,7 @@ jobs:
       checkpoint: ${{ steps.checkpoint.outputs.commit }}
       parallel_control: ${{ steps.speedup.outputs.enabled }}
       generation_cache: ${{ steps.generation_publish.outputs.key }}
+      recovery_mode: ${{ steps.recovery.outputs.mode }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -118,7 +119,17 @@ jobs:
           RECOVERY_MODE: ${{ inputs.recovery_mode || 'resume' }}
           RECOVERY_ROUND: ${{ inputs.recovery_round }}
           RECOVERY_SOURCE_RUN: ${{ inputs.recovery_source_run }}
-        run: bash scripts/renewal_recovery.sh prepare
+          PUSH_MESSAGE: ${{ github.event_name == 'push' && github.event.head_commit.message || '' }}
+        run: |
+          # Explicit, round-scoped recovery via a main commit; the recovery script
+          # checks the live round, hold, confirmed report and runtime mismatch.
+          if [[ "$PUSH_MESSAGE" =~ ^Research\ replan\ R([0-9]+)\ from\ run\ ([0-9]+)$ ]]; then
+            export RECOVERY_MODE=replan
+            export RECOVERY_ROUND="${BASH_REMATCH[1]}"
+            export RECOVERY_SOURCE_RUN="${BASH_REMATCH[2]}"
+          fi
+          echo "mode=$RECOVERY_MODE" >> "$GITHUB_OUTPUT"
+          bash scripts/renewal_recovery.sh prepare
       - name: Identify compatible generation score cache
         id: generation_scope
         if: steps.recovery.outputs.proceed == 'true'
@@ -131,7 +142,7 @@ jobs:
           echo "key=renewal-generation-v1-$RUNNER_OS_NAME-$runtime-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Restore verified annual generation scores
         id: generation_restore
-        if: steps.generation_scope.outcome == 'success' && inputs.recovery_mode != 'fresh' && inputs.recovery_mode != 'replan'
+        if: steps.generation_scope.outcome == 'success' && steps.recovery.outputs.mode != 'fresh' && steps.recovery.outputs.mode != 'replan'
         continue-on-error: true
         uses: actions/cache/restore@v5
         with:
@@ -239,7 +250,7 @@ jobs:
           key: ${{ steps.python_scope.outputs.key }}
       - uses: actions/cache/restore@v5
         id: model_cache
-        if: inputs.recovery_mode != 'fresh' && inputs.recovery_mode != 'replan'
+        if: needs.prepare.outputs.recovery_mode != 'fresh' && needs.prepare.outputs.recovery_mode != 'replan'
         continue-on-error: true
         with:
           path: .ci-renewal-cache
@@ -257,7 +268,7 @@ jobs:
         run: python .github/renewal-speedup/generation_cache.py scope "$ROUND" "$MODEL" "$RUNNER_TEMP/shared-score-scope.json"
       - name: Restore model-independent annual scores
         id: shared_restore
-        if: inputs.recovery_mode != 'fresh' && inputs.recovery_mode != 'replan' && steps.shared_scope.outputs.key != ''
+        if: needs.prepare.outputs.recovery_mode != 'fresh' && needs.prepare.outputs.recovery_mode != 'replan' && steps.shared_scope.outputs.key != ''
         continue-on-error: true
         uses: actions/cache/restore@v5
         with:
@@ -265,14 +276,14 @@ jobs:
           key: ${{ steps.shared_scope.outputs.key }}
           restore-keys: ${{ steps.shared_scope.outputs.prefix }}
       - name: Restore shared preparation scores for cold models
-        if: inputs.recovery_mode != 'fresh' && inputs.recovery_mode != 'replan' && steps.shared_scope.outputs.key != '' && steps.shared_restore.outputs.cache-hit != 'true' && needs.prepare.outputs.generation_cache != '' && steps.model_cache.outputs.cache-matched-key == ''
+        if: needs.prepare.outputs.recovery_mode != 'fresh' && needs.prepare.outputs.recovery_mode != 'replan' && steps.shared_scope.outputs.key != '' && steps.shared_restore.outputs.cache-hit != 'true' && needs.prepare.outputs.generation_cache != '' && steps.model_cache.outputs.cache-matched-key == ''
         continue-on-error: true
         uses: actions/cache/restore@v5
         with:
           path: .ci-renewal-cache/generation
           key: ${{ needs.prepare.outputs.generation_cache }}
       - name: Seed only matching annual score files
-        if: inputs.recovery_mode != 'fresh' && inputs.recovery_mode != 'replan' && steps.shared_scope.outputs.key != ''
+        if: needs.prepare.outputs.recovery_mode != 'fresh' && needs.prepare.outputs.recovery_mode != 'replan' && steps.shared_scope.outputs.key != ''
         continue-on-error: true
         run: python .github/renewal-speedup/generation_cache.py seed-manifest "$RUNNER_TEMP/shared-score-scope.json"
       - name: Check live stop switch and compute missing model
@@ -366,7 +377,7 @@ jobs:
         run: python .github/renewal-speedup/control_cache.py scope "$ROUND"
       - name: Restore independently evaluated incumbent
         id: control_restore
-        if: inputs.recovery_mode != 'fresh' && inputs.recovery_mode != 'replan' && steps.control_scope.outputs.key != ''
+        if: needs.prepare.outputs.recovery_mode != 'fresh' && needs.prepare.outputs.recovery_mode != 'replan' && steps.control_scope.outputs.key != ''
         continue-on-error: true
         uses: actions/cache/restore@v5
         with:
