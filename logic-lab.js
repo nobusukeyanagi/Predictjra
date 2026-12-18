@@ -306,7 +306,7 @@ function renderParentPools(d){
  const pools=[
   ['継承',models.filter(e=>e.group==='maintain')],
   ['進化',models.filter(e=>e.group==='improve')],
-  ['育成・探索',cultivation.slice(0,3)],
+  ['育成',cultivation.slice(0,3)],
   ['育成・探索',cultivation.slice(3,6)]
  ];
  for(const [kind,entries] of pools){
@@ -323,7 +323,9 @@ function renderParentPools(d){
    const number=node('strong',label);
    if(e?.status==='promoted'){
     number.classList.add('lab-parent-changed');
-    number.setAttribute('aria-label',label+' 昇格');
+    const target=ALLOCATION_GROUPS.find(([key])=>key===e.nextGroup);
+    if(target)number.style.color=target[2];
+    number.setAttribute('aria-label',label+' '+(target?target[1]+'に':'')+'昇格');
    }else if(e?.status==='retired'){
     number.classList.add('lab-parent-retired');
     number.setAttribute('aria-label',label+' 引退');
