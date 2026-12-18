@@ -115,13 +115,13 @@ function renderCandidates(d=data){
  const entries=candidateEntries(d).sort((a,b)=>compareCandidateEntries(a,b));
  body.replaceChildren();
  if(!entries.length)empty(body,10,'理論の全期間検証を待っています');
- else entries.slice(0,showAll?entries.length:3).forEach(({c,values})=>{
+ else entries.slice(0,showAll?entries.length:5).forEach(({c,values})=>{
   const selected=champion&&(champion.id!=null?c.id===champion.id:champion.theoryNumber!=null&&c.theoryNumber===champion.theoryNumber);
   row(body,values.map((value,column)=>candidateCell(c,value,column)),selected?'lab-candidate-selected':null);
  });
  renderCandidateHeaders();
  const more=$('lab-more');
- more.hidden=entries.length<=3;
+ more.hidden=entries.length<=5;
  setToggleLabel(more,showAll?'全理論表示':'上位理論表示');
 }
 function categoryGroups(d,metric='research'){
