@@ -85,7 +85,15 @@ def clean(text: str) -> str:
     return re.sub(r"\s+", "", text or "")
 
 
+# Per-process circuit breaker for unreachable hosts; later scheduled runs retry.
+_HTTP_HOST_COOLDOWN: dict[str, float] = {}
+
+
 def request_html(url: str, *, pause: float = 0.35, referer: str | None = None) -> str:
+    from urllib.parse import urlsplit
+    host = urlsplit(url).netloc.lower()
+    if _HTTP_HOST_COOLDOWN.get(host, 0) > time.monotonic():
+        raise RuntimeError(f"GET deferred: {host} temporarily unreachable")
     last = None
     headers = {"Referer": referer} if referer else {}
     for attempt in range(3):
@@ -97,6 +105,9 @@ def request_html(url: str, *, pause: float = 0.35, referer: str | None = None) -
             html = r.text
             time.sleep(pause)
             return html
+        except (requests.exceptions.ConnectTimeout, requests.exceptions.ConnectionError) as exc:
+            _HTTP_HOST_COOLDOWN[host] = time.monotonic() + 300
+            raise RuntimeError(f"GET failed: {url}: {exc}") from exc
         except Exception as exc:  # noqa: BLE001
             last = exc
             time.sleep(1.3 * (attempt + 1))
