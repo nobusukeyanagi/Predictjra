@@ -15,6 +15,17 @@ STORE=ROOT/"data/history_cache/continuous_lab"
 def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
+def ranked_parent_source(roles):
+    matches=[re.fullmatch(r"R(\d+)-(0[1-9]|1[0-2])",e["label"]) for e in roles.values()]
+    if not matches or not all(matches) or len({m[1] for m in matches})!=1:
+        raise ValueError("invalid ranked parent source labels")
+    n=int(matches[0][1])
+    count=ranked_rule_counts(n+1)[0]
+    if set(roles)!=set(ROLES[:count]) or [roles[r]["rank"] for r in ROLES[:count]]!=list(range(1,count+1)):
+        raise ValueError("invalid ranked parent roles")
+    return n,count
+
+
 def enrich(data,store=STORE):
     renewal=data.get("renewal") or {}
     parents=renewal.get("parentRules")
@@ -23,13 +34,7 @@ def enrich(data,store=STORE):
     for heat,roles in parents.items():
         ranked=all("rank" in e for e in roles.values())
         if ranked:
-            matches=[re.fullmatch(r"R(\d+)-(0[1-9]|1[0-2])",e["label"]) for e in roles.values()]
-            if not matches or not all(matches) or len({m[1] for m in matches})!=1:
-                raise ValueError("invalid ranked parent source labels")
-            n=int(matches[0][1])
-            count=ranked_rule_counts(n+1)[0]
-            if set(roles)!=set(ROLES[:count]) or [roles[r]["rank"] for r in ROLES[:count]]!=list(range(1,count+1)):
-                raise ValueError("invalid ranked parent roles")
+            n,count=ranked_parent_source(roles)
             for e in roles.values():e["sourceRound"]=n
         else:
             n=roles[ROLES[0]]["sourceRound"]
