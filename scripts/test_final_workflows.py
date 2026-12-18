@@ -17,7 +17,20 @@ assert "health:" not in files["raw-racing"]
 assert "cron: '*/15 * * * *'" in files["maintenance"]
 assert "research-watchdog:" in files["maintenance"] and "recover:" in files["renewal-operational"]
 assert "renewal_recovery.sh dispatch" in files["maintenance"] and "renewal_recovery.sh dispatch" in files["renewal-operational"]
-assert "inputs.recovery_mode != 'fresh'" in files["renewal-operational"]
+# Each recovery-sensitive cache must bypass both clean recomputation modes.
+renewal=files["renewal-operational"]
+assert "recovery_mode: ${{ steps.recovery.outputs.mode }}" in renewal
+for key,mode in (
+    ("id: generation_restore", "steps.recovery.outputs.mode"),
+    ("id: model_cache", "needs.prepare.outputs.recovery_mode"),
+    ("id: shared_restore", "needs.prepare.outputs.recovery_mode"),
+    ("name: Restore shared preparation scores for cold models", "needs.prepare.outputs.recovery_mode"),
+    ("name: Seed only matching annual score files", "needs.prepare.outputs.recovery_mode"),
+    ("id: control_restore", "needs.prepare.outputs.recovery_mode"),
+):
+    condition=renewal.split(key+"\n",1)[1].splitlines()[0].strip()
+    assert condition.startswith("if: "),key
+    assert all(f"{mode} != '{m}'" in condition for m in ("fresh","replan")),key
 assert "inputs.mode == 'preflight'" in files["maintenance"]
 assert "test_renewal_completed_real.py" in files["maintenance"]
 assert "persist-credentials: false" in files["maintenance"].split("\n  preflight:\n",1)[1]
