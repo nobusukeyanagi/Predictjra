@@ -6,7 +6,7 @@ Only a separately verified transaction may persist the returned records.
 """
 from copy import deepcopy
 import math,re
-from .renewal_layout import fingerprint,RESEARCH_YEARS,GROUPS,period_research_score
+from .renewal_layout import fingerprint,RESEARCH_YEARS,GROUPS,period_research_score,CULTIVATION_START
 from .research_metrics import research_score,ranked_for_research
 
 VERSION="renewal-report-v1"
@@ -58,7 +58,8 @@ def prepare_records(plan,boundary,incumbent,baseline,proof):
         specs[tid]={"family":"renewal","model":model,"rule":deepcopy(t["policy"])}
         categories[tid]=m["group"];models[tid]=m["modelIdentity"]
     quotas=plan["layout"].get("categoryCounts",{g:36 for g in GROUPS})
-    if len(specs)!=108 or any(list(categories.values()).count(g)!=count for g,count in quotas.items()):
+    expected=plan["layout"]["theoryCount"]
+    if len(specs)!=expected or any(list(categories.values()).count(g)!=count for g,count in quotas.items()):
         raise ValueError("incorrect renewal quotas")
     ranked=[]
     for e in boundary["ranked"]:
@@ -72,7 +73,7 @@ def prepare_records(plan,boundary,incumbent,baseline,proof):
             raise ValueError("research score mismatch")
         if tid==selected["id"]:row["predictionFingerprints"]=deepcopy(fps)
         ranked.append(row)
-    if len(ranked)!=108 or set(r["id"] for r in ranked)!=set(specs):raise ValueError("missing candidates")
+    if len(ranked)!=expected or set(r["id"] for r in ranked)!=set(specs):raise ValueError("missing candidates")
     ranked=ranked_for_research({"ranked":ranked})
     if ranked[0]["id"]!=selected["id"]:raise ValueError("selected theory mismatch")
     ref={**deepcopy(incumbent),"development":aggregate(incumbent["yearly"],dev),"check":aggregate(incumbent["yearly"],check)}
@@ -84,7 +85,7 @@ def prepare_records(plan,boundary,incumbent,baseline,proof):
             "researchMode":VERSION,"developmentYears":dev,"checkYears":check,"planIdentity":plan["identity"],
             "researchManifest":{"version":2,"runtime":plan["runtime"],"years":years,"codeCommit":plan.get("codeCommit")}}
     public_plan={**common,"specs":specs,"categories":categories,"controls":[],"categoryCounts":quotas,"groupSize":12}
-    report={**common,"candidateCount":108,"ranked":ranked,"champion":ranked[0],"baseline":{"yearly":deepcopy(baseline),"development":aggregate(baseline,dev),"check":aggregate(baseline,check)},
+    report={**common,"candidateCount":expected,"ranked":ranked,"champion":ranked[0],"baseline":{"yearly":deepcopy(baseline),"development":aggregate(baseline,dev),"check":aggregate(baseline,check)},
             "controls":{ref["id"]:ref},"productionPromoted":False,"renewalBoundaryDigest":fingerprint(boundary),
             "renewalAdoption":deepcopy(boundary["adoption"])}
     if plan.get("version")=="renewal-round-v2":
@@ -92,9 +93,9 @@ def prepare_records(plan,boundary,incumbent,baseline,proof):
         report["ruleMode"]="shared-v2"
         public_plan["ruleBank"]=deepcopy(plan["layout"]["ruleBank"])
         if "rankedRuleIds" in plan:
-            public_plan["allocation"]="3321-264"
+            public_plan["allocation"]="3351-264" if n>=CULTIVATION_START else "3321-264"
             public_plan["candidateSlots"]={t["id"]:{"ruleGroup":t["ruleGroup"],"ruleRole":t["ruleRole"],"ruleLabel":{"maintain":"継承","improve":"進化","explore":"探索"}[t["ruleGroup"]]+t["ruleRole"],"modelRole":m["role"] if m["group"]!="explore" else None,"modelGroup":m["group"],"parentId":m["parentId"]} for m,t in ordered}
-            report["allocation"]="3321-264"
+            report["allocation"]=public_plan["allocation"]
         report["parentRules"]=deepcopy(boundary["parentRules"])
         if len(plan["parents"]["score"])==1:
             public_plan["singleLineage"]=report["singleLineage"]=True

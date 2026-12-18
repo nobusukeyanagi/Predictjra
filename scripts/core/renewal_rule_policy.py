@@ -209,16 +209,16 @@ def theory_number(model_group_index, model_role_index, rule_index):
         raise ValueError("invalid model/rule slot")
     return model_group_index*36+rule_index*3+model_role_index+1
 
-def select_parents(bank, results, incumbent, prediction_distance, *, initial=False, ranked=False):
+def select_parents(bank, results, incumbent, prediction_distance, *, initial=False, ranked=False, expected_models=9):
     """results[rule_id][model_id] = yearly totals. Research only.
-    prediction_distance(a,b) is the full-coverage nine-model mean.
+    prediction_distance(a,b) is the full-coverage model mean.
     """
     rules = {r["id"]:canonical_rule(r["rule"]) for r in bank}
     if (len(rules)<3 if initial else len(rules)!=12) or len(rules)!=len(bank) or set(results)!=set(rules) or any(rule_id(r)!=k for k,r in rules.items()):
         raise ValueError("complete twelve-rule bank required")
     mids = set(next(iter(results.values())))
-    if len(mids)!=9 or any(set(rows)!=mids for rows in results.values()):
-        raise ValueError("nine identical model slots required")
+    if len(mids)!=expected_models or any(set(rows)!=mids for rows in results.values()):
+        raise ValueError("identical model slots required")
     metrics = {}
     for k, rows in results.items():
         yearly = [period_research_score(rows[m],[y]) for m in sorted(mids) for y in RESEARCH_YEARS]

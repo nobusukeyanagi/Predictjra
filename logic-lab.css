@@ -129,7 +129,7 @@
 /* Numbering matrix: shared table design, no category-specific colors. */
 .lab-theory-matrix-wrap{margin:8px 0 12px}
 .lab-scroll .lab-theory-matrix{table-layout:fixed;min-width:var(--lab-table-min-width)}
-.lab-theory-matrix col{width:10%}
+.lab-theory-matrix col{width:calc(100% / 13)}
 .lab-scroll .lab-theory-matrix :is(th,td){padding-inline:3px;white-space:normal;overflow-wrap:anywhere;vertical-align:middle;font-variant-numeric:tabular-nums}
 .lab-scroll .lab-theory-matrix tbody th{background:var(--surface);color:var(--ink);font-weight:700}
 .lab-scroll .lab-theory-matrix tbody td{font-weight:400}

@@ -12,7 +12,7 @@ from core.renewal_rule_state_v2 import inputs
 from core.json_io import read_json
 root=Path(__file__).resolve().parents[1]
 store=root/"data/history_cache/continuous_lab"
-n=read_json(store/"state.json")["round"]
+n=365  # fixed pre-expansion fixture: never follow the advancing state
 boundary=read_envelope(store/"renewal_sessions"/str(n-1)/"boundary.json.gz")
 state=boundary["ruleState"]
 prior=inputs(state,n)

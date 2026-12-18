@@ -78,7 +78,7 @@ function candidateEntries(d){
    candidateMetric(c,d,'research'),null,
    candidateMetric(c,d,'validation'),null,
    candidateMetric(c,d,'overall'),null,
-   RESEARCH_CATEGORY_LABELS[c.modelGroup||c.category]||null,CANDIDATE_ROLE_LABELS[c.modelRole]||(c.modelGroup==='cultivate'&&c.modelRole?c.modelRole+'位':null),
+   RESEARCH_CATEGORY_LABELS[c.modelGroup||c.category]||null,CANDIDATE_ROLE_LABELS[c.modelRole]||(c.modelGroup==='cultivate'&&c.modelRole?(/^[A-E]$/.test(c.modelRole)?c.modelRole:c.modelRole+'位'):null),
    c.ruleLabel||(CANDIDATE_RULE_GROUP_LABELS[c.ruleGroup]?(CANDIDATE_RULE_GROUP_LABELS[c.ruleGroup]+(CANDIDATE_ROLE_LABELS[c.ruleRole]?'・'+CANDIDATE_ROLE_LABELS[c.ruleRole]:'')):null)
   ]
  }));
@@ -307,7 +307,10 @@ function renderParentPools(d){
  for(const [i,heat] of heats.entries()){
   const pools=[
    ['継承モデル',['score','stability','expansion'].map(role=>parents[role]?.[i])],
-   ...(single?[['育成モデル',d.renewal?.cultivationParents||[]]]:[]),
+   ...(single?(Number.isInteger(d.renewal?.cultivationStart)?[
+    ['育成モデル A～C',(d.renewal?.cultivationParents||[]).slice(0,3)],
+    ['育成モデル D～E',(d.renewal?.cultivationParents||[]).slice(3,5)]
+   ]:[['育成モデル',d.renewal?.cultivationParents||[]]]):[]),
    ['継承ルール',['score','stability','expansion'].map(role=>rules[heat]?.[role])]
   ];
   for(const [kind,entries] of pools){
@@ -315,7 +318,7 @@ function renderParentPools(d){
    const cells=[{t:title,c:'lab-parent-category'}];
    for(let slot=0;slot<3;slot++){
     const e=entries[slot],label=e?.theoryNumber||e?.label||'―';
-    const number=node('strong',label);
+    const number=node('strong',e?.slot?e.slot+' '+label:label);
     if(e?.changed&&label!=='―')number.classList.add('lab-parent-changed');
     cells.push({content:number},scoreText(e?.researchScore),scoreText(e?.checkScore));
    }
@@ -500,6 +503,7 @@ function renderPolicy(d){
  if(single)$('lab-policy-model-originality').textContent=$('lab-policy-model-originality').textContent.replace('他の8親モデル','他の2親モデル');
  $('lab-policy-research-program').textContent=v2?'9モデルと共通12ルールによる108理論を検証する。他ヒートの比較用6モデルも含めて並列処理し、学習・検証結果を再利用する。親モデル・親ルールの更新と採用判定を行い、確定保存後は01・03の必要な処理と次回研究を独立して進める。定時起動は停止時の復旧用とする。':oldResearchProgram;
  if(single)$('lab-policy-research-program').textContent=$('lab-policy-research-program').textContent.replace('他ヒートの比較用6モデルも含めて並列処理し','9モデルを並列処理し');
+ if(Number.isInteger(d.renewal?.cultivationStart))$('lab-policy-research-program').textContent=$('lab-policy-research-program').textContent.replaceAll('9モデル','12モデル').replace('108理論','144理論');
  $('lab-policy-history-v2').hidden=!Number.isInteger(start);
  $('lab-policy-history-v2-title').textContent=Number.isInteger(start)?'R'+start+'　共通12ルール・親ルール制へ移行':'';
  const allocation=d.renewal?.allocationStart;
@@ -512,6 +516,7 @@ function renderPolicy(d){
   reselectionHistory.dataset.policyRound=reselection;
   $('lab-policy-history-reselection-title').textContent='R'+reselection+'　継承モデルの再選定';
   $('lab-policy-parent-selection').textContent='前回の9モデルから、高評価・安定性・独自性の順に重複なく3モデルを選定する。高評価は9モデル、安定性は残り8モデル、独自性は残り7モデルを対象とし、既存の役割に制約されない。各モデルは共通12ルールのうち研究評価が最高の理論を代表とし、判定評価は選定に用いない。継承対象から外れた親モデルは探索材料として保存する。';
+  if(Number.isInteger(d.renewal?.cultivationStart))$('lab-policy-parent-selection').textContent=$('lab-policy-parent-selection').textContent.replace('前回の9モデル','前回の全12モデル（探索を含む）').replace('高評価は9モデル、安定性は残り8モデル、独自性は残り7モデル','高評価は12モデル、安定性は残り11モデル、独自性は残り10モデル');
   $('lab-policy-model-originality').textContent=$('lab-policy-model-originality').textContent.replace('他の2親モデル','先に選定した高評価・安定性モデル');
  }
  const activeYears=d.renewal?.researchYears||[2020,2021,2022,2023,2024];

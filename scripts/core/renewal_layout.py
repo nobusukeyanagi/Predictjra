@@ -11,6 +11,12 @@ import math
 
 START=201
 PARENT_RESELECTION_START=297
+CULTIVATION_START=366
+CULTIVATION_ROLES=("A","B","C","D","E")
+
+def model_count(round_no):
+    return 12 if round_no>=CULTIVATION_START else 9
+
 HEATS=("A","B","C")
 ROLES=("score","stability","expansion")
 ROLE_LABELS=dict(zip(ROLES,("高評価","安定性","独自性")))
@@ -112,16 +118,16 @@ def update_heat_parents(round_no,parents,entries,identity,stability,diversity):
     if len({identity(e) for role in ROLES for e in result[role]})!=3*count:raise ValueError("duplicate updated parents")
     return result
 
-def reselect_parent_models(entries,identity,stability,diversity):
-    """Select three distinct representatives from all nine researched models.
+def reselect_parent_models(entries,identity,stability,diversity,*,expected_models=9):
+    """Select three distinct representatives from all researched models.
 
     No previous-role reservation and no extra reference rule: every model
     competes on its best research-scored candidate among the common twelve.
     Ties use research score and deterministic theory identity.
     """
     remaining=representatives(entries,identity)
-    if len(remaining)!=9:
-        raise ValueError("nine researched models required")
+    if len(remaining)!=expected_models:
+        raise ValueError("incomplete researched model pool")
     selected=[]
     for role in ROLES:
         def quality(e):

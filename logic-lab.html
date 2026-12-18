@@ -11,8 +11,8 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <title>YANAGI SYSTEM FOR JRA</title>
 <link rel="stylesheet" href="./styles.css?v=20261215-footer-center">
-<link rel="stylesheet" href="./logic-lab.css?v=allocation-3321-264">
-<script src="./logic-lab.js?v=allocation-3321-264" defer></script>
+<link rel="stylesheet" href="./logic-lab.css?v=allocation-3351-264">
+<script src="./logic-lab.js?v=allocation-3351-264" defer></script>
 </head>
 <body>
 <main class="page-shell lab-shell">
@@ -95,9 +95,9 @@
 <section class="lab-panel lab-policy" id="lab-research-policy"><h2>研究方針</h2>
 <p class="lab-policy-intro">JRAの競走データを用いて、本命・対抗・相手を選定する理論を研究し、単勝と三連単2頭軸マルチの的中率・回収率を公開する。過去のレースで予想理論を継続的に検証し、研究評価と判定評価の両方で採用理論を上回った理論を公開する。予想対象は新馬戦を除くレースとする。</p>
 <h3>1. 研究期間と判定期間</h3>
-<p>研究は108理論を比較するラウンド単位で行う。モデル・ルールの生成、研究順位、親モデルの選定には研究期間の成績のみを用いる。判定期間は採用判定に用いる。各レースの予想には予想時点で利用可能な情報のみを用いる。</p>
+<p>研究は144理論を比較するラウンド単位で行う。モデル・ルールの生成、研究順位、親モデルの選定には研究期間の成績のみを用いる。判定期間は採用判定に用いる。各レースの予想には予想時点で利用可能な情報のみを用いる。</p>
 <p><strong id="lab-policy-research-years">研究期間｜2020～2024年</strong>
-2020～2024年の5年間に固定し、108理論を検証する。2019年以前の戦績は予想材料として用い、研究評価の対象には含めない。</p>
+2020～2024年の5年間に固定し、144理論を検証する。2019年以前の戦績は予想材料として用い、研究評価の対象には含めない。</p>
 <p><strong>判定期間｜2025年以降</strong>
 2025年以降の結果確定済みレースを順次追加し、選出理論が採用理論を上回るか確認する。</p>
 <h3>2. 評価方法と比較対象</h3>
@@ -108,7 +108,7 @@
 <p>回収率100%は購入総額と払戻総額が同じことを表す。単勝と三連単を同じ比重で評価し、研究期間の評価を「研究評価」、判定期間の評価を「判定評価」、両期間全体の評価を「総合評価」と呼ぶ。年別の回収率を単純平均するのではなく、対象期間全体の払戻総額と購入総額から計算する。</p>
 <dl class="lab-policy-deflist">
 <dt>選出理論</dt>
-<dd>当回の108理論のうち、研究評価が最も高い1理論。</dd>
+<dd>当回の144理論のうち、研究評価が最も高い1理論。</dd>
 <dt>採用理論</dt>
 <dd>採用決定済みの最新の理論。採用判定では、選出理論と同じ対象期間で再評価した成績を比較する。</dd>
 <dt>最高理論</dt>
@@ -120,18 +120,18 @@
  <div class="lab-cycle-categories lab-cycle-renewal">
   <div class="lab-policy-block" data-cycle="current"><strong class="lab-cycle-count">継承36理論</strong><span>親モデルの構造を維持<br>3モデル × 12ルール</span></div>
   <div class="lab-policy-block" data-cycle="current"><strong class="lab-cycle-count">進化36理論</strong><span>親モデルの構造を改良<br>3モデル × 12ルール</span></div>
-  <div class="lab-policy-block" data-cycle="current"><strong class="lab-cycle-count">育成0～24理論</strong><span>新興系統を改良<br>0～2モデル × 12ルール</span></div>
-  <div class="lab-policy-block" data-cycle="current"><strong class="lab-cycle-count">探索12～36理論</strong><span>独立したモデルを生成<br>1～3モデル × 12ルール</span></div>
+  <div class="lab-policy-block" data-cycle="current"><strong class="lab-cycle-count">育成60理論</strong><span>新興系統を改良<br>5モデル × 12ルール</span></div>
+  <div class="lab-policy-block" data-cycle="current"><strong class="lab-cycle-count">探索12理論</strong><span>独立したモデルを生成<br>1モデル × 12ルール</span></div>
  </div>
  <div class="lab-policy-arrow" aria-hidden="true">↓</div>
- <div class="lab-policy-block lab-policy-flow-start"><strong>108理論を検証</strong><span>研究期間・判定期間の回収率を算出<br>研究評価のみで順位付け</span></div>
+ <div class="lab-policy-block lab-policy-flow-start"><strong>144理論を検証</strong><span>研究期間・判定期間の回収率を算出<br>研究評価のみで順位付け</span></div>
  <div class="lab-cycle-split" aria-hidden="true"><span></span><span></span></div>
  <div class="lab-policy-branches">
   <div class="lab-policy-branch" data-cycle="inheritance">
    <div class="lab-cycle-heading">親モデル・共通ルールの更新</div>
    <div class="lab-policy-block"><strong id="lab-policy-parent-update">当回ヒートの親モデルを更新</strong><span id="lab-policy-parent-update-detail">高評価・安定性・独自性の3枠<br>共通ルールの有効性を検証</span></div>
    <div class="lab-policy-arrow" aria-hidden="true">↓</div>
-   <div class="lab-policy-block lab-cycle-next" data-cycle="next"><strong>次回ラウンド</strong><span>A → B → C の順で研究</span></div>
+   <div class="lab-policy-block lab-cycle-next" data-cycle="next"><strong>次回ラウンド</strong><span>育成対決はA～Eを順番に実施</span></div>
   </div>
   <div class="lab-policy-branch" data-cycle="adoption">
    <div class="lab-cycle-heading">採用判定・予想公開</div>
@@ -142,12 +142,12 @@
  </div>
 </div>
 <p><strong>モデルの生成</strong>
-モデルとは、競走データ等から各馬の能力、勝率、3着以内率などを推定する仕組みを指す。使用データ、評価方法、係数、学習範囲・設定をモデル構造とする。各ラウンドで<span data-single-text="3親モデルを継承し">当回ヒートの3親モデルを継承し</span>、それぞれの構造を1～3項目変更して進化モデルを生成する。残り3モデルは育成・探索に配分する。育成は前回の育成・探索モデルのうち次回の継承対象外の研究評価上位2モデルを改良する。候補が不足する場合は空き枠を探索に充てる。探索では独立したモデルを生成する。実質的に同一の新規モデル・理論の重複研究を避ける。</p>
+モデルとは、競走データ等から各馬の能力、勝率、3着以内率などを推定する仕組みを指す。使用データ、評価方法、係数、学習範囲・設定をモデル構造とする。各ラウンドで<span data-single-text="3親モデルを継承し">当回ヒートの3親モデルを継承し</span>、それぞれの構造を1～3項目変更して進化モデルを生成する。育成はA～Eの固定5枠で前回の各系統を改良する。探索は原則1モデルを独立生成する。育成枠の空きが生じた場合は当該枠も探索に充てる。実質的に同一の新規モデル・理論の重複研究を避ける。</p>
 <p id="lab-policy-rules-v1"><strong>ルールの構成</strong>
 ルールとは、モデルの評価結果から本命・対抗・相手などを決定する仕組みを指す。評価の比重や選定条件などをルール構造とする。各モデルに共通8ルール、固有4ルールを組み合わせる。共通8ルールは全モデルで同じものを使用し、すべてを更新対象とする。固有ルールは最良ルールを基準とした継承・小幅変更・大幅変更・新規生成を基本とする。最良ルールが未確定の場合は初期ルールを用いる。固有ルールのうち複数モデルで有効性が確認されたものを、共通ルールの入替候補とし、1ラウンドで最大1ルールを更新する。</p>
 <div id="lab-policy-rules-v2" hidden>
 <p><strong>ルールの構成</strong>
-ルールとは、モデルの評価結果から本命・対抗・相手などを決定する仕組みを指す。9モデルすべてに同一の12ルールを組み合わせる。ルール構造は係数・評価式・選定方法・組合せ方法で構成する。</p>
+ルールとは、モデルの評価結果から本命・対抗・相手などを決定する仕組みを指す。12モデルすべてに同一の12ルールを組み合わせる。ルール構造は係数・評価式・選定方法・組合せ方法で構成する。</p>
 <dl class="lab-policy-deflist">
 <dt>継承2ルール</dt><dd>前回の研究評価1～2位のルールをそのまま使用する。</dd>
 <dt>進化6ルール</dt><dd>前回の研究評価1～6位の各ルールを改良する。小幅変更と構造変更を含む。</dd>
@@ -155,27 +155,27 @@
 </dl>
 <p>変化率は継承3モデルの研究期間の予想差を平均する。各年10%の抽出レースで候補を絞り、全研究レースで確認する。通常5回・変更幅を広げた5回の試行を基本とし、基準未達の場合は重複しない最大変化の候補を許容する。完全一致時は段階的に代替方法を試し、生成できない場合は状態を保存して停止する。<span data-single-text="当回と前回の新規ルールの重複を避ける。">当回と同一ヒート前回の新規ルールの重複を避ける。</span></p>
 <p><strong>理論番号</strong>
-継承モデルは1～36、進化モデルは37～72、育成モデルは73～96、探索モデルは97～108とする。各モデルに連続する12番号を割り当てる。育成候補が不足する場合は73～96の空きモデル枠を探索に使用する。</p>
+継承モデルは1～36、進化モデルは37～72、育成モデルは73～132、探索モデルは133～144とする。各モデルに連続する12番号を割り当てる。育成候補が不足する場合は73～132の空きモデル枠を探索に使用する。</p>
 <div class="lab-scroll lab-theory-matrix-wrap">
-<table class="lab-theory-matrix" id="lab-theory-matrix" aria-label="9モデルと12ルールの組合せによる108理論の番号">
-<colgroup><col><col span="9"></colgroup>
+<table class="lab-theory-matrix" id="lab-theory-matrix" aria-label="12モデルと12ルールの組合せによる144理論の番号">
+<colgroup><col><col span="12"></colgroup>
 <thead>
-<tr><th rowspan="2" scope="col">ルール</th><th colspan="3" scope="colgroup">継承モデル</th><th colspan="3" scope="colgroup">進化モデル</th><th colspan="2" scope="colgroup">育成モデル</th><th rowspan="2" scope="col">探索モデル</th></tr>
-<tr><th scope="col">高評価</th><th scope="col">安定性</th><th scope="col">独自性</th><th scope="col">高評価</th><th scope="col">安定性</th><th scope="col">独自性</th><th scope="col">1位</th><th scope="col">2位</th></tr>
+<tr><th rowspan="2" scope="col">ルール</th><th colspan="3" scope="colgroup">継承モデル</th><th colspan="3" scope="colgroup">進化モデル</th><th colspan="5" scope="colgroup">育成モデル</th><th rowspan="2" scope="col">探索モデル</th></tr>
+<tr><th scope="col">高評価</th><th scope="col">安定性</th><th scope="col">独自性</th><th scope="col">高評価</th><th scope="col">安定性</th><th scope="col">独自性</th><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">D</th><th scope="col">E</th></tr>
 </thead>
 <tbody>
-<tr><th class="lab-matrix-role-cell" scope="row">継承1</th><td>01</td><td>13</td><td>25</td><td>37</td><td>49</td><td>61</td><td>73</td><td>85</td><td>97</td></tr>
-<tr><th class="lab-matrix-role-cell" scope="row">継承2</th><td>02</td><td>14</td><td>26</td><td>38</td><td>50</td><td>62</td><td>74</td><td>86</td><td>98</td></tr>
-<tr><th class="lab-matrix-role-cell" scope="row">進化1</th><td>03</td><td>15</td><td>27</td><td>39</td><td>51</td><td>63</td><td>75</td><td>87</td><td>99</td></tr>
-<tr><th class="lab-matrix-role-cell" scope="row">進化2</th><td>04</td><td>16</td><td>28</td><td>40</td><td>52</td><td>64</td><td>76</td><td>88</td><td>100</td></tr>
-<tr><th class="lab-matrix-role-cell" scope="row">進化3</th><td>05</td><td>17</td><td>29</td><td>41</td><td>53</td><td>65</td><td>77</td><td>89</td><td>101</td></tr>
-<tr><th class="lab-matrix-role-cell" scope="row">進化4</th><td>06</td><td>18</td><td>30</td><td>42</td><td>54</td><td>66</td><td>78</td><td>90</td><td>102</td></tr>
-<tr><th class="lab-matrix-role-cell" scope="row">進化5</th><td>07</td><td>19</td><td>31</td><td>43</td><td>55</td><td>67</td><td>79</td><td>91</td><td>103</td></tr>
-<tr><th class="lab-matrix-role-cell" scope="row">進化6</th><td>08</td><td>20</td><td>32</td><td>44</td><td>56</td><td>68</td><td>80</td><td>92</td><td>104</td></tr>
-<tr><th class="lab-matrix-role-cell" scope="row">探索1</th><td>09</td><td>21</td><td>33</td><td>45</td><td>57</td><td>69</td><td>81</td><td>93</td><td>105</td></tr>
-<tr><th class="lab-matrix-role-cell" scope="row">探索2</th><td>10</td><td>22</td><td>34</td><td>46</td><td>58</td><td>70</td><td>82</td><td>94</td><td>106</td></tr>
-<tr><th class="lab-matrix-role-cell" scope="row">探索3</th><td>11</td><td>23</td><td>35</td><td>47</td><td>59</td><td>71</td><td>83</td><td>95</td><td>107</td></tr>
-<tr><th class="lab-matrix-role-cell" scope="row">探索4</th><td>12</td><td>24</td><td>36</td><td>48</td><td>60</td><td>72</td><td>84</td><td>96</td><td>108</td></tr>
+<tr><th class="lab-matrix-role-cell" scope="row">継承1</th><td>01</td><td>13</td><td>25</td><td>37</td><td>49</td><td>61</td><td>73</td><td>85</td><td>97</td><td>109</td><td>121</td><td>133</td></tr>
+<tr><th class="lab-matrix-role-cell" scope="row">継承2</th><td>02</td><td>14</td><td>26</td><td>38</td><td>50</td><td>62</td><td>74</td><td>86</td><td>98</td><td>110</td><td>122</td><td>134</td></tr>
+<tr><th class="lab-matrix-role-cell" scope="row">進化1</th><td>03</td><td>15</td><td>27</td><td>39</td><td>51</td><td>63</td><td>75</td><td>87</td><td>99</td><td>111</td><td>123</td><td>135</td></tr>
+<tr><th class="lab-matrix-role-cell" scope="row">進化2</th><td>04</td><td>16</td><td>28</td><td>40</td><td>52</td><td>64</td><td>76</td><td>88</td><td>100</td><td>112</td><td>124</td><td>136</td></tr>
+<tr><th class="lab-matrix-role-cell" scope="row">進化3</th><td>05</td><td>17</td><td>29</td><td>41</td><td>53</td><td>65</td><td>77</td><td>89</td><td>101</td><td>113</td><td>125</td><td>137</td></tr>
+<tr><th class="lab-matrix-role-cell" scope="row">進化4</th><td>06</td><td>18</td><td>30</td><td>42</td><td>54</td><td>66</td><td>78</td><td>90</td><td>102</td><td>114</td><td>126</td><td>138</td></tr>
+<tr><th class="lab-matrix-role-cell" scope="row">進化5</th><td>07</td><td>19</td><td>31</td><td>43</td><td>55</td><td>67</td><td>79</td><td>91</td><td>103</td><td>115</td><td>127</td><td>139</td></tr>
+<tr><th class="lab-matrix-role-cell" scope="row">進化6</th><td>08</td><td>20</td><td>32</td><td>44</td><td>56</td><td>68</td><td>80</td><td>92</td><td>104</td><td>116</td><td>128</td><td>140</td></tr>
+<tr><th class="lab-matrix-role-cell" scope="row">探索1</th><td>09</td><td>21</td><td>33</td><td>45</td><td>57</td><td>69</td><td>81</td><td>93</td><td>105</td><td>117</td><td>129</td><td>141</td></tr>
+<tr><th class="lab-matrix-role-cell" scope="row">探索2</th><td>10</td><td>22</td><td>34</td><td>46</td><td>58</td><td>70</td><td>82</td><td>94</td><td>106</td><td>118</td><td>130</td><td>142</td></tr>
+<tr><th class="lab-matrix-role-cell" scope="row">探索3</th><td>11</td><td>23</td><td>35</td><td>47</td><td>59</td><td>71</td><td>83</td><td>95</td><td>107</td><td>119</td><td>131</td><td>143</td></tr>
+<tr><th class="lab-matrix-role-cell" scope="row">探索4</th><td>12</td><td>24</td><td>36</td><td>48</td><td>60</td><td>72</td><td>84</td><td>96</td><td>108</td><td>120</td><td>132</td><td>144</td></tr>
 </tbody>
 </table>
 </div>
@@ -184,6 +184,8 @@
 <h3>4. 親モデルの選定と更新</h3>
 <p>
 <span id="lab-policy-parent-selection" data-single-text="高評価・安定性・独自性の親モデルを各1モデル、計3モデル保持する。毎ラウンド3枠を高評価・安定性・独自性の順に更新する。各モデルは研究評価が最も高い理論を代表とし、判定評価は親モデル選定に用いない。同一モデルを複数枠に配置しない。更新前の親モデルは探索材料として保存する。">A・B・Cの3ヒートに高評価・安定性・独自性の親モデルを各1モデル、計9モデル保持する。ラウンドごとにヒートを交替し、当回ヒートの3枠のみを高評価・安定性・独自性の順に更新する。各モデルは研究評価が最も高い理論を代表とし、判定評価は親モデル選定に用いない。同一モデルを複数枠に配置しない。更新前の親モデルは所属ヒートの探索材料として保存する。</span></p>
+<p><strong>育成モデルの入替</strong>
+R366をAとして、A・B・C・D・Eの順に毎ラウンド1枠だけを探索モデルと比較する。各モデルの共通12ルール中の最高研究評価を比較し、探索が厳密に上回った場合のみ次回から入れ替える。同点は育成を継続する。継承に昇格した育成モデルは枠を空け、探索モデルを対決なしで編入する。複数昇格や探索の継承昇格で補充できない枠は、補充されるまで追加探索枠とする。欠員の補充を優先し、対決を省略した回も巡回順は変えない。</p>
 <dl class="lab-policy-deflist lab-policy-nested">
 <dt>高評価</dt><dd>研究評価の高さを重視する。</dd>
 <dt>安定性</dt><dd>2020年と2021年、2020～2021年と2022年、2020～2022年と2023年、2020～2023年と2024年をそれぞれ比較する。各組の低い方の評価を平均した値を重視する。</dd>
@@ -191,7 +193,7 @@
 </dl>
 <div id="lab-policy-parent-rules-v2" hidden>
 <p><strong>親ルールの選定と更新</strong>
-当回の12ルールを9モデルにおける研究評価の最高値で順位付けする。予想が完全に一致するルールは重複して選定せず、同点の場合は継承ルールを優先する。1～2位を継承、1～6位を進化の生成元とする。</p>
+当回の12ルールを12モデルにおける研究評価の最高値で順位付けする。予想が完全に一致するルールは重複して選定せず、同点の場合は継承ルールを優先する。1～2位を継承、1～6位を進化の生成元とする。</p>
 </div>
 <h3>5. 採用判定と予想公開</h3>
 <p><strong>採用条件</strong>
@@ -236,7 +238,7 @@
 <dt><span class="lab-program-name">01 ページ公開</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">公開対象の変更時等</span></dt>
 <dd>予想ページと研究ラボの公開用データを生成し、整合性と表示・動作を検証したうえで公開する。失敗時は従来の公開内容を維持する。</dd>
 <dt><span class="lab-program-name">02 理論研究</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">連続実行・3:17・11:17・19:17</span></dt>
-<dd id="lab-policy-research-program">9モデルに各12ルールを組み合わせた108理論を検証する。最大9モデルを並列処理し、学習・検証結果を再利用する。親モデルと共通ルールの更新・採用判定を行い、確定保存後は01・03の必要な処理と次回研究を独立して進める。定時起動は停止時の復旧用とする。</dd>
+<dd id="lab-policy-research-program">12モデルに各12ルールを組み合わせた144理論を検証する。最大12モデルを並列処理し、学習・検証結果を再利用する。親モデルと共通ルールの更新・採用判定を行い、確定保存後は01・03の必要な処理と次回研究を独立して進める。定時起動は停止時の復旧用とする。</dd>
 <dt><span class="lab-program-name">03 予想再構築</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">採用・データ更新時等</span></dt>
 <dd>採用理論の変更や競走データの更新に応じて全予想対象レースの予想・精算を再構築する。検証済みの結果を保存し、01を起動する。</dd>
 <dt><span class="lab-program-name">04 最新データ取得</span><span class="lab-program-separator">｜</span><span class="lab-program-timing">3:17・11:17・19:17</span></dt>
@@ -280,6 +282,8 @@
 育成区分を導入し、継承3・進化3を固定して育成0～2・探索1～3の可変配分とした。共通ルールを継承2・進化6・探索4とし、研究評価による順位選定とモデル単位の理論番号に変更した。<span class="lab-history-effect">有望な新興系統の継続育成とルールの分散改良による研究効率の向上を期待した。</span></p>
 <p id="lab-policy-history-reselection" hidden><strong id="lab-policy-history-reselection-title"></strong>
 前回の9モデルを対象に、高評価・安定性・独自性の順に重複なく継承3モデルを再選定する方式とした。既存の役割にかかわらず、各モデルの共通12ルール中の研究評価最高理論を代表とした。<span class="lab-history-effect">優れたモデルの役割移動を許容し、研究評価の向上と系統の多様性を両立することを期待した。</span></p>
+<p data-policy-round="366"><strong>R366　育成5枠・144理論体制へ移行</strong>
+継承3・進化3・育成5・探索1を基本とした。育成A～Eの各系統を順番に5ラウンドごとに探索と比較し、継承昇格時は探索から対決なしで補充する方式とした。共通12ルールの配分は維持した。<span class="lab-history-effect">有望な系統に継続的な改良機会を確保し、探索による新規発見と両立することを期待した。</span></p>
 </section>
 </div>
 </main>

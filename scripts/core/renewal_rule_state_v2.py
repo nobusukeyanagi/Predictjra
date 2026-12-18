@@ -83,7 +83,7 @@ def advance(state, plan, result, *, allow_qualified=False):
         raise ValueError("duplicate previous rule")
     expected = {t["id"]:t for m in layout["models"] for t in m["theories"]}
     ranked = result["ranked"]
-    if result["candidateCount"] != 108 or len(ranked) != 108 or {r["id"] for r in ranked} != set(expected):
+    if result["candidateCount"] != layout["theoryCount"] or len(ranked) != layout["theoryCount"] or {r["id"] for r in ranked} != set(expected):
         raise ValueError("incomplete research")
     if any(r["number"] != expected[r["id"]]["number"] or r["ruleId"] != expected[r["id"]]["ruleId"] for r in ranked):
         raise ValueError("theory metadata mismatch")

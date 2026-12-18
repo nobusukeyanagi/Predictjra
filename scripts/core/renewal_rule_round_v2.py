@@ -5,7 +5,7 @@ from copy import deepcopy
 from functools import lru_cache
 import math
 from .renewal_generation import generate, model_id, theory_id
-from .renewal_layout import GROUPS, ROLES, RESEARCH_YEARS, heat_for_round, fingerprint, period_research_score
+from .renewal_layout import GROUPS, ROLES, RESEARCH_YEARS, heat_for_round, fingerprint, period_research_score,model_count,CULTIVATION_START,CULTIVATION_ROLES
 from .renewal_rule_policy import canonical_rule, rule_id, sample_races, generate_bank, theory_number, select_parents
 from .renewal_worker import evaluate_model, predict_rules
 from .renewal_boundary import validate_record
@@ -20,11 +20,22 @@ def model_slots(round_no,parents,**kwargs):
     return generate(round_no,parents,models_only=True,**kwargs)
 
 def build_layout(round_no,models,bank,*,single=False):
-    if len(models)!=9 or len({m["modelIdentity"] for m in models})!=9 or len(bank)!=12 or len({r["id"] for r in bank})!=12:
-        raise ValueError("9 distinct models and 12 distinct rules required")
+    count_models=model_count(round_no)
+    count_theories=count_models*12
+    if len(models)!=count_models or len({m["modelIdentity"] for m in models})!=count_models or len(bank)!=12 or len({r["id"] for r in bank})!=12:
+        raise ValueError("distinct models and 12 distinct rules required")
     ranked=bank[0]["role"]=="1"
     expected=[(g,r) for g in GROUPS for r in ROLES]
-    if ranked:
+    if round_no>=CULTIVATION_START:
+        if not ranked or not single:raise ValueError("fixed cultivation requires single ranked layout")
+        expected=expected[:6]
+        extra=2
+        for i,role in enumerate(CULTIVATION_ROLES):
+            group=models[6+i]["group"]
+            if group=="cultivate":expected.append((group,role))
+            else:expected.append(("explore",str(extra)));extra+=1
+        expected.append(("explore","1"))
+    elif ranked:
         count=sum(m["group"]=="cultivate" for m in models)
         expected=expected[:6]+[("cultivate",str(i+1)) for i in range(count)]+[("explore",str(i+1)) for i in range(3-count)]
         if not single or count>2:raise ValueError("invalid cultivation allocation")
@@ -46,15 +57,15 @@ def build_layout(round_no,models,bank,*,single=False):
                          "ruleRole":r["role"],"number":i*12+j+1 if ranked else theory_number(i//3,i%3,j)})
         result.append({**deepcopy(m),"theories":rows})
     flat=[t for m in result for t in m["theories"]]
-    if sorted(t["number"] for t in flat)!=list(range(1,109)) or len({t["id"] for t in flat})!=108:
-        raise ValueError("invalid 108-theory cardinality")
+    if sorted(t["number"] for t in flat)!=list(range(1,count_theories+1)) or len({t["id"] for t in flat})!=count_theories:
+        raise ValueError("invalid theory cardinality")
     return {"version":VERSION,"round":round_no,"heat":heat_for_round(round_no,single),"models":result,
-            "ruleBank":deepcopy(bank),"theoryCount":108,"categoryCounts":({g:12*sum(m["group"]==g for m in models) for g in ("maintain","improve","cultivate","explore")} if ranked else dict.fromkeys(GROUPS,36)),
+            "ruleBank":deepcopy(bank),"theoryCount":count_theories,"categoryCounts":({g:12*sum(m["group"]==g for m in models) for g in ("maintain","improve","cultivate","explore")} if ranked else dict.fromkeys(GROUPS,36)),
             "commonRuleVersion":fingerprint([r["id"] for r in bank])}
 
 def check_results(models,rules,workers,years,source,raw):
     mids={model_id(m):m for m in models}
-    if len(mids)!=9 or set(workers)!=set(mids):raise ValueError("nine complete workers required")
+    if len(mids)!=len(models) or len(mids) not in (9,12) or set(workers)!=set(mids):raise ValueError("complete distinct workers required")
     reference=None;snapshot=None;runtime=None
     for mid,worker in workers.items():
         if worker["modelId"]!=mid or worker["sourceCommit"]!=source or worker["rawCommit"]!=raw:
@@ -90,8 +101,8 @@ def select_from_workers(bank,models,workers,*,years,source,raw,incumbent=None,in
         return encode([p for y in RESEARCH_YEARS for p in data[str(y)]])
     @lru_cache(None)
     def compare(a,b):
-        return math.fsum(rule_difference(vectors(m,a),vectors(m,b)) for m in ids)/9
-    return select_parents(bank,results,incumbent or {},lambda a,b:compare(*sorted((rule_id(a),rule_id(b)))),initial=initial,ranked=bank[0]["role"]=="1")
+        return math.fsum(rule_difference(vectors(m,a),vectors(m,b)) for m in ids)/len(ids)
+    return select_parents(bank,results,incumbent or {},lambda a,b:compare(*sorted((rule_id(a),rule_id(b)))),initial=initial,ranked=bank[0]["role"]=="1",expected_models=len(ids))
 
 class DistanceOracle:
     """Generate score streams only once for each of 3 retained models.

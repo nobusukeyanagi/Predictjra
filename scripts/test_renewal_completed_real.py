@@ -58,7 +58,7 @@ def main():
     production = previous_json(commit, "promotion/production.json")
     validate(bundle, before, production)
 
-    # Reconstruct all 108 public records and adoption evidence without altering
+    # Reconstruct all public records and adoption evidence without altering
     # the saved report or the historical research runtime identity.
     incumbent = deepcopy(report["controls"][boundary["adoption"]["incumbentId"]])
     for key in ("development", "check"):
@@ -109,7 +109,7 @@ def main():
         assert actual["predictionFingerprints"] == winner["predictionFingerprints"]
         assert actual["exactPicksVerified"] == sum(boundary["raceCounts"].values())
 
-    print("PASS completed real round", n, "108 stored records, 12 recomputed theories,",
+    print("PASS completed real round", n, f"{report['candidateCount']} stored records, 12 recomputed theories,",
           actual["exactPicksVerified"], "exact winner picks, isolated persistence and hold", flush=True)
 
 

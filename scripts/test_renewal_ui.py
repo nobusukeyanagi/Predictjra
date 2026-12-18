@@ -86,4 +86,4 @@ assert "pauseAfterRound" in d and (d["pauseAfterRound"] is None or (type(d["paus
 assert type(d["renewalOperationalReady"]) is bool
 print("PASS staged renewal UI policy, legacy history and maintenance guard")
 
-assert re.findall(r'<strong class="lab-cycle-count">([^<]+)</strong>',html)==["継承36理論","進化36理論","育成0～24理論","探索12～36理論"]
+assert re.findall(r'<strong class="lab-cycle-count">([^<]+)</strong>',html)==["継承36理論","進化36理論","育成60理論","探索12理論"]

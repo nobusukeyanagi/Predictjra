@@ -536,11 +536,26 @@ def build():
             public_heat_rounds={"A":{"round":active if active is not None else rule_state["heats"]["A"]["round"],"active":active is not None}}
         else:
             public_heat_rounds={r["heat"]:{"round":r["round"],"active":r["active"]} for r in heat_round_rows(completed_new,active)}
-        from core.renewal_layout import PARENT_RESELECTION_START
+        from core.renewal_layout import PARENT_RESELECTION_START,CULTIVATION_START,CULTIVATION_ROLES
         renewal={"parentReselectionStart":PARENT_RESELECTION_START if current>=PARENT_RESELECTION_START else None,"allocationStart":readiness.get("renewalAllocationStartRound"),"researchYears":initial["researchYears"],"singleLineageStart":single_start if single else None,"parents":{
             role:[{"id":e["id"],"modelId":e["modelId"],"theoryNumber":first_numbers.get(e["id"]) or last_numbers.get(e["id"]) or "旧研究理論",
                    "researchScore":e["researchScore"],"checkScore":e.get("validationScore")} for e in p[role]] for role in ROLES},
             "heatRounds":public_heat_rounds}
+        if current>=CULTIVATION_START:
+            from core.renewal_cultivation import cultivation_sources
+            choices=cultivation_sources(current,p,boundary)
+            numbers=by_round.get(boundary["round"],{})
+            renewal["cultivationStart"]=CULTIVATION_START
+            renewal["cultivationDuelSlot"]=CULTIVATION_ROLES[(current-CULTIVATION_START)%5]
+            renewal["cultivationParents"]=[]
+            for role in CULTIVATION_ROLES:
+                e=choices.get(role)
+                renewal["cultivationParents"].append(
+                    {"slot":role,"id":e["id"],"modelId":e["modelId"],
+                     "theoryNumber":numbers.get(e["id"]) or first_numbers.get(e["id"]),
+                     "researchScore":e["researchScore"],"checkScore":e.get("validationScore"),
+                     "changed":e["group"]=="explore"} if e else
+                    {"slot":role,"theoryNumber":"新規" if role in choices else "探索補充"})
         if active is not None:
             active_plan=read_envelope(STORE/"renewal_sessions"/str(active)/"plan.json.gz")
             if active_plan.get("version")=="renewal-round-v2":
@@ -563,6 +578,9 @@ def build():
             if rule_state["nextRound"]!=current:raise ValueError("public rule state round mismatch")
             renewal.update(ruleMode="shared-v2",ruleModeFirstCompleted=rule_first,
                            parentRules=public_parent_rules(rule_state,rule_metrics))
+            if current>=CULTIVATION_START:
+                n_cult=len(choices)
+                parent_plan={**parent_plan,"categorySize":36,"groupSize":12,"categoryCounts":{"maintain":36,"improve":36,"cultivate":12*n_cult,"explore":12*(6-n_cult)}}
             if renewal.get("allocationStart") is not None and current>=renewal["allocationStart"]:
                 selection=rule_metrics["A"]
                 bank=rule_state["heats"]["A"]["previousBank"]
@@ -593,7 +611,7 @@ def build():
                 except (OSError,EOFError,ValueError,KeyError,TypeError):pass
             progress[m["group"]].append({"done":12*len(years) if complete else 0,"total":12*len(years),"complete":complete})
         rounds=[r for r in rounds if r["round"]!=current]
-        rounds.append({"round":current,"candidateCount":108,"years":[],"complete":False,"groupProgress":progress,"adoptionComplete":False,"sourceCommit":plan["sourceCommit"]})
+        rounds.append({"round":current,"candidateCount":plan["layout"]["theoryCount"],"years":[],"complete":False,"groupProgress":progress,"adoptionComplete":False,"sourceCommit":plan["sourceCommit"]})
     history_durations=renewal_history_durations(current)
     for item in history:item["durationSeconds"]=history_durations.get(item["round"])
     display_round=public_round(current) or 1

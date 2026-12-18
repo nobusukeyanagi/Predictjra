@@ -1,4 +1,4 @@
-"""V2 research boundary: 108 candidates, six comparison models, incumbent.
+"""V2 research boundary: research candidates, comparison models, incumbent.
 Pure proposal; no canonical state or production writes.
 """
 from copy import deepcopy
@@ -37,7 +37,8 @@ def make_tasks(layout,parents):
     slot=active_slot(layout["round"],parents)
     if {model_id(parents[r][slot]) for r in ROLES}!={m["modelIdentity"] for m in layout["models"][:3]}:
         raise ValueError("retained parent slots mismatch")
-    if len(tasks)!=9+3*(count-1) or sum(t["candidate"] for t in tasks.values())!=9:
+    candidate_count=len(layout["models"])
+    if len(tasks)!=candidate_count+3*(count-1) or sum(t["candidate"] for t in tasks.values())!=candidate_count:
         raise ValueError("invalid candidate/control model count")
     return tasks,refs
 
@@ -88,7 +89,7 @@ def finalize(plan,workers,control):
     coverage,snapshot,incumbent=validate_inputs(plan,workers,control)
     years=plan["years"];rules=[r["rule"] for r in layout["ruleBank"]]
     # Reuse exactly the common records for rule selection; controls and
-    # native reference rules are excluded from the 108 candidate pool.
+    # native reference rules are excluded from the candidate pool.
     candidates={}
     entries=[]
     for m in layout["models"]:
@@ -131,7 +132,7 @@ def finalize(plan,workers,control):
     stability=lambda e:e["stability"]
     diversity=lambda a,b:pair(*sorted((model_id(a),model_id(b))))
     if reselect:
-        new=reselect_parent_models(entries,model_id,stability,diversity)
+        new=reselect_parent_models(entries,model_id,stability,diversity,expected_models=len(layout["models"]))
     else:
         new=update_heat_parents(layout["round"],fresh,entries,model_id,stability,diversity)
     retained={model_id(p) for role in ROLES for p in new[role]}
@@ -152,7 +153,7 @@ def finalize(plan,workers,control):
     checks={"researchImprovement":winner["researchScore"]>ref["researchScore"],
             "checkImprovement":winner["validationScore"]>ref["validationScore"]}
     result.update({"version":VERSION,"ranked":entries,"selected":winner,"parents":new,"retired":retired,
-                   "pairEvidence":pairs,"workerCount":len(workers),"candidateModelCount":9,
+                   "pairEvidence":pairs,"workerCount":len(workers),"candidateModelCount":len(layout["models"]),
                    "raceCounts":{y:len(ids) for y,ids in coverage.items()},"snapshot":snapshot,
                    "adoption":{"id":winner["id"],"incumbentId":ref["id"],"checks":checks,
                                "qualified":all(checks.values()),"productionPromoted":False},

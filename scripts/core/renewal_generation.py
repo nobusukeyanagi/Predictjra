@@ -7,7 +7,7 @@ pre-race score family; expanded models mutate active learning parameters.
 """
 from copy import deepcopy
 import random
-from .renewal_layout import build_layout,fingerprint,ROLES,heat_for_round,parent_slot_count,active_slot
+from .renewal_layout import build_layout,fingerprint,ROLES,heat_for_round,parent_slot_count,active_slot,CULTIVATION_START,CULTIVATION_ROLES,model_count
 from .renewal_rules import common_rules,INITIAL_UPDATED_RULES
 from .index_score_cache import effective_model_config
 
@@ -222,7 +222,27 @@ def generate(round_no,parents,*,updated=INITIAL_UPDATED_RULES,seen_models=(),see
                 m=maintain(parent) if group=="maintain" else improve(parent,seed) if group=="improve" else explore(role,seed)
                 models.append({"group":group,"role":role,"parentSlot":slot if parent is not None else None,
                     "parentId":parent["id"] if parent is not None else None,"model":m,"modelIdentity":model_id(m)})
-        if cultivation is not None:
+        if round_no>=CULTIVATION_START:
+            if count!=1 or not isinstance(cultivation,dict) or not set(cultivation)<=set(CULTIVATION_ROLES):
+                raise ValueError("fixed cultivation allocation required")
+            sources=[p for p in cultivation.values() if p is not None]
+            if (len({model_id(p) for p in sources})!=len(sources) or any(model_id(p) in occupied for p in sources)
+                or (round_no!=CULTIVATION_START and len(sources)!=len(cultivation))
+                or (round_no==CULTIVATION_START and set(cultivation)!=set(CULTIVATION_ROLES))):
+                raise ValueError("invalid cultivation sources")
+            extra=2
+            for i,role in enumerate(CULTIVATION_ROLES):
+                parent=cultivation.get(role)
+                group="cultivate" if role in cultivation else "explore"
+                if group=="explore":
+                    role=str(extra);extra+=1
+                seed=round_no*100003+3027+i*31
+                model=improve(parent,seed) if parent is not None else explore(None,seed)
+                models.append({"group":group,"role":role,"parentSlot":None,
+                    "parentId":parent["id"] if parent is not None else None,"model":model,"modelIdentity":model_id(model)})
+            model=explore(None,round_no*100003+3027+5*31)
+            models.append({"group":"explore","role":"1","parentSlot":None,"parentId":None,"model":model,"modelIdentity":model_id(model)})
+        elif cultivation is not None:
             if len(cultivation)>2 or len({model_id(p) for p in cultivation})!=len(cultivation) or any(model_id(p) in occupied for p in cultivation):
                 raise ValueError("invalid cultivation sources")
             for i in range(3):
@@ -233,7 +253,7 @@ def generate(round_no,parents,*,updated=INITIAL_UPDATED_RULES,seen_models=(),see
                 model=improve(parent,seed) if parent is not None else explore(None,seed)
                 models.append({"group":group,"role":role,"parentSlot":None,
                     "parentId":parent["id"] if parent is not None else None,"model":model,"modelIdentity":model_id(model)})
-        if len({m["modelIdentity"] for m in models})!=9:
+        if len(models)!=model_count(round_no) or len({m["modelIdentity"] for m in models})!=model_count(round_no):
             raise ValueError("duplicate model")
         return models
     def specific(m,role,group,seed):

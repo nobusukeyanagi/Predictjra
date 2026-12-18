@@ -101,6 +101,8 @@ jobs:
           python scripts/test_renewal_deterministic_scores.py
           python scripts/test_renewal_parallel_control.py
           python scripts/test_renewal_single_lineage.py
+          python scripts/test_renewal_allocation.py
+          python scripts/test_renewal_cultivation.py
       - name: Activate staged orchestration only at an unfrozen round boundary
         id: speedup
         run: |
