@@ -316,10 +316,10 @@ function renderParentPools(d){
    const number=node('strong',label);
    if(e?.status==='promoted'){
     number.classList.add('lab-parent-changed');
-    number.title='昇格：'+(e.nextGroup==='maintain'?'継承':'育成');
+    number.setAttribute('aria-label',label+' 昇格');
    }else if(e?.status==='retired'){
     number.classList.add('lab-parent-retired');
-    number.title='引退';
+    number.setAttribute('aria-label',label+' 引退');
    }
    cells.push({content:number},scoreText(e?.researchScore),scoreText(e?.checkScore));
   }
