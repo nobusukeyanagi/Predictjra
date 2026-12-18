@@ -239,14 +239,14 @@ async function main(){
     const parentRaw=await evaluate("(()=>{renderRawRacing({publishedAt:'2026-12-15T00:00:00Z',rawRacing:{coverage:{years:{2022:{expected:100,complete:95},2020:{expected:100,complete:99}}}},periods:{priorHistory:{checked:98,horses:100,acquiredRaces:199,expectedRaces:200}}});const raw=document.getElementById('lab-raw-racing'),heading=document.querySelector('#lab-system-operation h3');let within=false;for(let el=heading.nextElementSibling;el&&!el.matches('h3');el=el.nextElementSibling)if(el===raw)within=true;const result={raw:[...raw.children].map(x=>x.textContent),within,plain:!raw.querySelector('table')&&!document.querySelector('.lab-raw-table')&&!document.querySelector('#lab-raw-status')};renderRawRacing(data);return result})()");
 
     const modelLayout=await evaluate("(()=>{const original=data;const previousModels=[...Array(12)].map((_,i)=>({group:i<3?'maintain':i<6?'improve':i<11?'cultivate':'explore',theoryNumber:'R366-'+String(i+1).padStart(2,'0'),researchScore:90+i,checkScore:70+i,status:i===4||i===11?'promoted':i===1||i===3?'retired':'continued',nextGroup:i===11?'cultivate':'maintain'}));renderParentPools({renewal:{previousModels}});const t=document.querySelector('.lab-parent-table'),rows=[...t.tBodies[0].rows];const out={labels:rows.map(r=>r.cells[0].textContent),categoryColors:rows.map(r=>[...r.cells[0].querySelectorAll('span>span')].map(x=>[x.textContent,getComputedStyle(x).color])),changed:[...t.querySelectorAll('strong.lab-parent-changed')].map(x=>[x.textContent,getComputedStyle(x).color]),retired:[...t.querySelectorAll('strong.lab-parent-retired')].map(x=>[x.textContent,getComputedStyle(x).textDecorationLine]),aligned:rows.every(r=>r.cells.length===[...t.querySelectorAll('colgroup col')].reduce((n,c)=>n+c.span,0)),numbers:rows.flatMap(r=>[1,4,7].map(i=>r.cells[i].textContent)),plain:rows.every(r=>[...r.cells].every(c=>getComputedStyle(c).backgroundColor!=='rgb(255, 243, 196)'))};renderParentPools(original);return out})()");
-    assert.deepEqual(modelLayout.labels,['継承','進化','育成・探索','育成・探索']);
+    assert.deepEqual(modelLayout.labels,['継承','進化','育成','育成・探索']);
     assert.deepEqual(modelLayout.categoryColors,[
       [['継承','rgb(33, 132, 119)']],
       [['進化','rgb(70, 92, 181)']],
-      [['育成','rgb(163, 78, 133)'],['探索','rgb(181, 138, 36)']],
+      [['育成','rgb(163, 78, 133)']],
       [['育成','rgb(163, 78, 133)'],['探索','rgb(181, 138, 36)']]
     ]);
-    assert.deepEqual(modelLayout.changed,[['R366-05','rgb(198, 40, 40)'],['R366-12','rgb(198, 40, 40)']]);
+    assert.deepEqual(modelLayout.changed,[['R366-05','rgb(33, 132, 119)'],['R366-12','rgb(163, 78, 133)']]);
     assert.deepEqual(modelLayout.retired,[['R366-02','line-through'],['R366-04','line-through']]);
     assert.deepEqual(modelLayout.numbers,['R366-01','R366-02','R366-03','R366-04','R366-05','R366-06','R366-07','R366-08','R366-09','R366-10','R366-11','R366-12']);
     assert.ok(modelLayout.plain&&modelLayout.aligned);
