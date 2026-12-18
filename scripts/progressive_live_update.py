@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse
 import json
+import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 import update_races as legacy
@@ -93,7 +94,11 @@ def run(mode, explicit, phase, state_path, diagnostics):
     attempted_results=False
     # Prefer upcoming cards over past result repairs, then revisit all gaps.
     ordered=sorted(state,key=lambda d:(not updater.before_race_day(date.fromisoformat(d)),d))
+    deadline = time.monotonic() + 1200
     for iso in ordered:
+        if time.monotonic() >= deadline:
+            reports.append({"target":iso,"success":False,"partial":True,"deferred":True,"error":"Enrichment time budget reached"})
+            continue
         target=date.fromisoformat(iso)
         info=state[iso]
         day=legacy.find_day(data,target,create=False)
