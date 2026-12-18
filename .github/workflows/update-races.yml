@@ -853,6 +853,7 @@ jobs:
       - name: Test monitoring decisions
         run: |
           python3 scripts/test_workflow_health.py
+          python3 scripts/test_discord_health.py
           python3 scripts/test_action_push_serialization.py
       - name: Inspect tracked data capacity and retained checkpoints
         run: |
@@ -902,7 +903,7 @@ jobs:
             echo "::warning::Discord webhook not configured"
             exit 0
           fi
-          jq -n --arg content "$(jq -r '"⚠️ Predictjra 稼働監視\n" + ([.alerts[].message] | join("\n"))' "$RUNNER_TEMP/predictjra-health.json")"$'\n'"https://github.com/${GITHUB_REPOSITORY}/actions" '{content:$content}' > "$RUNNER_TEMP/health-discord.json"
+          python scripts/discord_health.py --report "$RUNNER_TEMP/predictjra-health.json" --repository "$GITHUB_REPOSITORY" --output "$RUNNER_TEMP/health-discord.json"
           curl --fail --silent --show-error --max-time 15 -H 'Content-Type: application/json' --data-binary @"$RUNNER_TEMP/health-discord.json" "$DISCORD_WEBHOOK_URL"
           mkdir -p .ci-health
           printf 'sent\n' > .ci-health/alert

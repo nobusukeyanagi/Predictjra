@@ -532,6 +532,60 @@ jobs:
           if (( next != 0 )); then wait "$next" || result=1; fi
           exit "$result"
 
+  notify-adoption:
+    needs: [prepare, finalize]
+    if: needs.finalize.result == 'success' && needs.prepare.outputs.enabled == 'true' && needs.prepare.outputs.round != ''
+    runs-on: ubuntu-latest
+    concurrency:
+      group: predictjra-adoption-notification
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13.18'
+      - name: Validate notification formatting and committed promotion
+        id: adoption
+        env:
+          ROUND: ${{ needs.prepare.outputs.round }}
+        run: |
+          python scripts/test_discord_adoption.py
+          python scripts/discord_adoption.py --round "$ROUND" --output "$RUNNER_TEMP/adoption-discord.json"
+      - name: Check previously delivered event
+        if: steps.adoption.outputs.send == 'true'
+        id: notified
+        uses: actions/cache/restore@v5
+        with:
+          path: .ci-health/adoption-notified
+          key: adoption-discord-v1-${{ steps.adoption.outputs.event_id }}
+      - name: Send adoption notification
+        if: steps.adoption.outputs.send == 'true' && steps.notified.outputs.cache-hit != 'true'
+        id: send
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          if [[ -z "$DISCORD_WEBHOOK_URL" ]]; then
+            echo "::warning::Discord webhook not configured; adoption notification skipped"
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 15 \
+            -H 'Content-Type: application/json' \
+            --data-binary "@$RUNNER_TEMP/adoption-discord.json" \
+            "$DISCORD_WEBHOOK_URL"
+          mkdir -p .ci-health/adoption-notified
+          printf 'sent\n' > .ci-health/adoption-notified/complete
+          echo "sent=true" >> "$GITHUB_OUTPUT"
+      - name: Remember delivered adoption
+        if: steps.send.outputs.sent == 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: .ci-health/adoption-notified
+          key: adoption-discord-v1-${{ steps.adoption.outputs.event_id }}
+
   recover:
     needs: [prepare, worker, finalize]
     if: always() && !cancelled() && (needs.prepare.result == 'failure' || needs.worker.result == 'failure' || needs.finalize.result == 'failure')
