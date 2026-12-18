@@ -305,12 +305,19 @@ function renderParentPools(d){
  const cultivation=models.filter(e=>e.group==='cultivate'||e.group==='explore');
  const pools=[
   ['継承',models.filter(e=>e.group==='maintain')],
+  ['進化',models.filter(e=>e.group==='improve')],
   ['育成・探索',cultivation.slice(0,3)],
-  ['育成・探索',cultivation.slice(3,6)],
-  ['進化',models.filter(e=>e.group==='improve')]
+  ['育成・探索',cultivation.slice(3,6)]
  ];
  for(const [kind,entries] of pools){
-  const cells=[{t:kind,c:'lab-parent-category'}];
+  const category=node('span');
+  for(const [i,label] of kind.split('・').entries()){
+   if(i)category.append(document.createTextNode('・'));
+   const word=node('span',label),color=ALLOCATION_GROUPS.find(([,name])=>name===label)?.[2];
+   if(color)word.style.color=color;
+   category.append(word);
+  }
+  const cells=[{content:category,c:'lab-parent-category'}];
   for(let slot=0;slot<3;slot++){
    const e=entries[slot],label=e?.theoryNumber||'―';
    const number=node('strong',label);
