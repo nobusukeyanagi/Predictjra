@@ -101,7 +101,12 @@ def prepare_day(data: dict, target: date, diagnostics: dict, *, progressive=Fals
         unified.apply_live(row, target.isoformat(), context)
         promoted_targets.append(row)
 
+    import time
+    deadline = time.monotonic() + 900
     for race_id in ids:
+        if progressive and time.monotonic() >= deadline:
+            print(f"DEFER {target}: preparation time budget reached; remaining cards will be retried", flush=True)
+            break
         existing_race = existing.get(race_id)
         if progressive and existing_race and (existing_race.get("prediction") or existing_race.get("result") or (existing_race.get("predictionDisabledReason") == "新馬戦" and legacy.horse_frame_map_complete(existing_race.get("horseFrames"), existing_race.get("horseCount")))):
             continue
