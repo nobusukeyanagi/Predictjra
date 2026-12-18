@@ -14,6 +14,15 @@ STORE=ROOT/"data/history_cache/continuous_lab"
 def read(p):
     return json.loads(p.read_text(encoding="utf-8"))
 
+def validate_candidate_matrix(n,meta,candidates):
+    expected=model_count(n)*12
+    ids=[c["id"] for c in candidates]
+    if len(meta)!=expected or len(ids)!=expected or set(meta)!=set(ids):
+        raise ValueError("incomplete or duplicate candidate lineage")
+    if {number for number,_ in meta.values()}!=set(range(1,expected+1)):
+        raise ValueError("invalid candidate numbering matrix")
+
+
 def enrich(data,store=STORE):
     comparison=data.get("comparison") or {}
     candidates=comparison.get("candidates") or []
@@ -64,7 +73,7 @@ def enrich(data,store=STORE):
             if ranked:
                 fields["ruleLabel"]={"maintain":"継承","improve":"進化","explore":"探索"}[row["ruleGroup"]]+row["ruleRole"]
             meta[row["id"]]=(row["number"],fields)
-    if len(meta)!=model_count(n)*12 or set(meta)!={c["id"] for c in candidates}:raise ValueError("incomplete candidate lineage")
+    validate_candidate_matrix(n,meta,candidates)
     for c in candidates:
         number,fields=meta[c["id"]]
         if c["theoryNumber"]!=f"R{n}-{number:02d}" or c["category"]!=fields["modelGroup"]:

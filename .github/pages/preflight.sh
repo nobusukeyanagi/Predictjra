@@ -14,3 +14,4 @@ PYTHONPATH=scripts python3 -S .github/pages/test_dashboard_pipeline.py
 PYTHONPATH=scripts python3 -S .github/pages/test_cultivation_changes.py
 PYTHONPATH=scripts python3 -S .github/pages/test_historical_best.py
 PYTHONPATH=scripts python3 -S .github/pages/test_parent_rule_boundary.py
+PYTHONPATH=scripts python3 -S .github/pages/test_candidate_matrix_boundary.py
