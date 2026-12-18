@@ -1,0 +1,26 @@
+name: R376 ルール配分切替
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/renewal-cutover.yml']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  queue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Queue boundary activation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [[ -f .github/renewal-next/activate.sh ]] || exit 0
+          jq -e '.pauseAfterRound==375 and .renewalOperationalReady==true' scripts/research_maintenance.json >/dev/null || exit 0
+          n="$(jq -er .round data/history_cache/continuous_lab/state.json)"
+          [[ "$n" == 375 || "$n" == 376 ]] || exit 0
+          gh workflow run renewal-operational.yml --ref main
