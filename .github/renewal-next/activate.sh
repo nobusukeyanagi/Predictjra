@@ -32,7 +32,8 @@ p.write_text(json.dumps(d,indent=2)+"\n")
 PY
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-git add scripts logic-lab.html
+while read -r sha file; do git add -- "$file"; done < "$stage/base-blobs.txt"
+git add -- scripts/test_renewal_rule_allocation_cutover.py scripts/research_maintenance.json
 git rm -r "$stage"
 git commit -m "R376: activate 1 retained, 5 evolved and 6 exploratory rules"
 bash scripts/push_renewal_transaction.sh partial 376
