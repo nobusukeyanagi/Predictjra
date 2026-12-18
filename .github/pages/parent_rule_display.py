@@ -6,7 +6,7 @@ import json,math,re,sys
 from pathlib import Path
 from core.renewal_envelope import read_envelope
 from core.renewal_rule_policy import rule_id
-from core.renewal_layout import period_research_score,ROLES,fingerprint,model_count,CULTIVATION_START,CULTIVATION_ROLES
+from core.renewal_layout import period_research_score,ROLES,fingerprint,model_count,CULTIVATION_START,CULTIVATION_ROLES,ranked_rule_counts
 from core.renewal_cultivation import cultivation_sources as fixed_sources
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -23,12 +23,13 @@ def enrich(data,store=STORE):
     for heat,roles in parents.items():
         ranked=all("rank" in e for e in roles.values())
         if ranked:
-            if set(roles)!=set(ROLES[:2]) or [roles[r]["rank"] for r in ROLES[:2]]!=[1,2]:
-                raise ValueError("invalid ranked parent roles")
             matches=[re.fullmatch(r"R(\d+)-(0[1-9]|1[0-2])",e["label"]) for e in roles.values()]
-            if not all(matches) or len({m[1] for m in matches})!=1:
+            if not matches or not all(matches) or len({m[1] for m in matches})!=1:
                 raise ValueError("invalid ranked parent source labels")
             n=int(matches[0][1])
+            count=ranked_rule_counts(n+1)[0]
+            if set(roles)!=set(ROLES[:count]) or [roles[r]["rank"] for r in ROLES[:count]]!=list(range(1,count+1)):
+                raise ValueError("invalid ranked parent roles")
             for e in roles.values():e["sourceRound"]=n
         else:
             n=roles[ROLES[0]]["sourceRound"]
@@ -62,7 +63,7 @@ def enrich(data,store=STORE):
             selection=report["parentRules"]
             incumbent=set(selection["parentIds"].values())
             order=selection.get("rankedRuleIds") or sorted(ids,key=lambda k:(-max(r["score"] for r in grouped[k]),k not in incumbent,k))
-            if len(order)<2 or len(set(order))!=len(order) or not set(order)<=set(ids):
+            if len(order)<count or len(set(order))!=len(order) or not set(order)<=set(ids):
                 raise ValueError("invalid ranked rule evidence")
         for role,e in roles.items():
             rid=e["id"]
@@ -173,7 +174,7 @@ def annotate_pools(data,store=STORE):
             raise ValueError("published parent model mismatch")
         e["changed"]=e["modelId"]!=plan["parents"][role][0]["modelId"]
     previous_rules=[r["id"] for r in plan["layout"]["ruleBank"] if r["group"]=="maintain"]
-    for i,role in enumerate(ROLES[:2]):
+    for i,role in enumerate(ROLES[:ranked_rule_counts(n+1)[0]]):
         e=renewal["parentRules"]["A"][role]
         e["changed"]=i>=len(previous_rules) or e["id"]!=previous_rules[i]
     if n+1>=CULTIVATION_START:
