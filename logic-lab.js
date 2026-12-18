@@ -301,29 +301,29 @@ function renderRawRacing(d){
 
 function renderParentPools(d){
  const body=$('lab-parent-pools');body.replaceChildren();
- const parents=d.renewal?.parents||{},rules=d.renewal?.parentRules||{};
- const single=Number.isInteger(d.renewal?.singleLineageStart)||Number(d.round)>=281;
- const heats=single?['A']:['A','B','C'];
- for(const [i,heat] of heats.entries()){
-  const pools=[
-   ['継承モデル',['score','stability','expansion'].map(role=>parents[role]?.[i])],
-   ...(single?(Number.isInteger(d.renewal?.cultivationStart)?[
-    ['育成モデル A～C',(d.renewal?.cultivationParents||[]).slice(0,3)],
-    ['育成モデル D～E',(d.renewal?.cultivationParents||[]).slice(3,5)]
-   ]:[['育成モデル',d.renewal?.cultivationParents||[]]]):[]),
-   ['継承ルール',['score','stability','expansion'].map(role=>rules[heat]?.[role])]
-  ];
-  for(const [kind,entries] of pools){
-   const title=single?kind:kind+' '+heat;
-   const cells=[{t:title,c:'lab-parent-category'}];
-   for(let slot=0;slot<3;slot++){
-    const e=entries[slot],label=e?.theoryNumber||e?.label||'―';
-    const number=node('strong',e?.slot?e.slot+' '+label:label);
-    if(e?.changed&&label!=='―')number.classList.add('lab-parent-changed');
-    cells.push({content:number},scoreText(e?.researchScore),scoreText(e?.checkScore));
+ const models=d.renewal?.previousModels||[];
+ const cultivation=models.filter(e=>e.group==='cultivate'||e.group==='explore');
+ const pools=[
+  ['継承',models.filter(e=>e.group==='maintain')],
+  ['育成・探索',cultivation.slice(0,3)],
+  ['育成・探索',cultivation.slice(3,6)],
+  ['進化',models.filter(e=>e.group==='improve')]
+ ];
+ for(const [kind,entries] of pools){
+  const cells=[{t:kind,c:'lab-parent-category'}];
+  for(let slot=0;slot<3;slot++){
+   const e=entries[slot],label=e?.theoryNumber||'―';
+   const number=node('strong',label);
+   if(e?.status==='promoted'){
+    number.classList.add('lab-parent-changed');
+    number.title='昇格：'+(e.nextGroup==='maintain'?'継承':'育成');
+   }else if(e?.status==='retired'){
+    number.classList.add('lab-parent-retired');
+    number.title='引退';
    }
-   row(body,cells);
+   cells.push({content:number},scoreText(e?.researchScore),scoreText(e?.checkScore));
   }
+  row(body,cells);
  }
 }
 // Retain the former heat modes for legacy snapshots.

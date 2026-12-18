@@ -113,6 +113,37 @@ def cultivation_changes(plan,sources,previous_sources):
         changes.append(model["group"]!="cultivate" or model["parentId"] not in prior_ids)
     return changes
 
+def previous_models(plan,boundary,sources):
+    """Represent every previous model by its best research theory.
+
+    Use the completed session's model identities and verified next sources;
+    never infer promotions from a change of rank, role or theory number.
+    """
+    n=plan["round"]
+    models=plan["layout"]["models"]
+    best={}
+    for row in sorted(boundary["ranked"],key=lambda e:(-e["researchScore"],e["id"])):
+        best.setdefault(row["modelId"],row)
+    expected={m["modelIdentity"] for m in models}
+    if boundary["round"]!=n or len(expected)!=model_count(n) or set(best)!=expected:
+        raise ValueError("incomplete previous model representatives")
+    maintain={e["modelId"] for entries in boundary["parents"].values() for e in entries}
+    cultivate={e["modelId"] for e in (sources.values() if isinstance(sources,dict) else sources) if e is not None}
+    if maintain & cultivate or not (maintain|cultivate)<=expected:
+        raise ValueError("invalid next model selection")
+    rows=[]
+    for model in models:
+        mid=model["modelIdentity"];group=model["group"];e=best[mid]
+        if (e["group"]!=group or e["role"]!=model["role"]
+            or not any(t["id"]==e["id"] and t["number"]==e["number"] for t in model["theories"])):
+            raise ValueError("previous model representative mismatch")
+        target="maintain" if mid in maintain else "cultivate" if mid in cultivate else None
+        status="retired" if target is None else "continued" if target==group else "promoted"
+        rows.append({"modelId":mid,"group":group,"theoryNumber":f'R{n}-{e["number"]:02d}',
+                     "researchScore":e["researchScore"],"checkScore":e.get("validationScore"),
+                     "status":status,"nextGroup":target})
+    return rows
+
 def annotate_pools(data,store=STORE):
     renewal=data.get("renewal") or {}
     start=renewal.get("allocationStart")
@@ -121,6 +152,7 @@ def annotate_pools(data,store=STORE):
     if n+1<start:return
     plan,boundary=completed_session(store,n)
     sources=cultivation_sources(boundary) if n+1<CULTIVATION_START else fixed_sources(n+1,boundary["parents"],boundary)
+    renewal["previousModels"]=previous_models(plan,boundary,sources)
     previous_sources=[]
     if n>=start:
         _,prior=completed_session(store,n-1)

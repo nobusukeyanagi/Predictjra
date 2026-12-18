@@ -32,7 +32,7 @@ assert 'id="lab-policy-history-single" data-policy-round="281"' in history
 assert "R281　ヒート制廃止" in history
 assert "ヒート制を廃止し、R279終了時点のヒートAの親モデル・親ルールを引き継いだ。" in history
 assert html.count('class="lab-parent-table') == 1
-assert "現在の親モデル・親ルール" in html
+assert "<h2>親モデル</h2>" in html
 # Use the rendered header as the column contract; do not duplicate UI labels
 # or fixed header-row counts in this static check.
 def table_header_width(name):
@@ -58,6 +58,8 @@ def table_header_width(name):
 
 for table_name in ("lab-parent-table","lab-candidate-table","lab-history-table"):
     width,header=table_header_width(table_name)
+    if table_name=="lab-parent-table":
+        assert width==10 and re.findall(r"<th[^>]*>([^<]+)</th>",header)==["モデル区分"]+["理論番号","研究評価","判定評価"]*3
     if table_name=="lab-candidate-table":
         assert width==10 and "<button" not in header
         assert re.findall(r"<th[^>]*>([^<]+)</th>",header)==["理論番号","研究評価","研究順位","判定評価","判定順位","総合評価","総合順位","モデル区分","モデル役割","ルール"]
@@ -67,13 +69,13 @@ assert "singleLineageStart" in js and "renderParentRules" not in js
 assert "lab-history-note" not in html and "右3列は各研究区分の判定評価の中央値。" not in html
 history_table=html.split('<table class="lab-history-table">',1)[1].split('</table>',1)[0]
 assert "育成中央値" in history_table
-assert "現在の親モデル" in html and "独自性" in html
+assert "<h2>親モデル</h2>" in html and "独自性" in html
 assert "RENEWAL_GROUPS" in js and "h.round>=201" in js
 assert "displayResearch" in js and "placeholder||!subset.length" in js
 # Current single-lineage parent table replaces the retired heat label.
 assert "lab-heat-label" not in js
-assert all(label in js for label in ("継承モデル","育成モデル","継承ルール"))
-assert "const title=single?kind:kind+' '+heat;" in js
+assert all(label in js for label in ("継承","育成・探索","進化"))
+assert "previousModels" in js and "lab-parent-retired" in js
 assert "lab-parent-category" in js and "lab-heat-active" not in js
 assert 'id="lab-parent-rule-section"' not in html
 assert 'id="lab-parent-pools"' in html
