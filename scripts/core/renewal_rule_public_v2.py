@@ -26,9 +26,9 @@ def public_parent_rules(state,metrics_by_heat=None):
 
 def candidate_slots(plan):
     if plan.get("ruleMode")!="shared-v2":return {}
-    if plan.get("allocation") in ("3321-264","3351-264"):
+    if plan.get("allocation") in ("3321-264","3351-264","3351-156"):
         slots=plan["candidateSlots"]
-        if set(slots)!=set(plan["specs"]) or len(slots)!=(144 if plan["allocation"]=="3351-264" else 108):raise ValueError("invalid allocation slots")
+        if set(slots)!=set(plan["specs"]) or len(slots)!=(144 if plan["allocation"] in ("3351-264","3351-156") else 108):raise ValueError("invalid allocation slots")
         return slots
     bank=plan["ruleBank"];keys=list(plan["specs"])
     if len(keys)!=108 or len(bank)!=12:raise ValueError("invalid public v2 plan")

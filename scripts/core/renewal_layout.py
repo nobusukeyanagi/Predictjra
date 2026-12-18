@@ -12,6 +12,11 @@ import math
 START=201
 PARENT_RESELECTION_START=297
 CULTIVATION_START=366
+RULE_ALLOCATION_START=376
+
+def ranked_rule_counts(round_no):
+    """Retained, evolved, explored shared rules; preserve historical plans."""
+    return (1,5,6) if round_no>=RULE_ALLOCATION_START else (2,6,4)
 CULTIVATION_ROLES=("A","B","C","D","E")
 
 def model_count(round_no):

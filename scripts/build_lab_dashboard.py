@@ -590,7 +590,9 @@ def build():
                 retained=set(selection["parentIds"].values())
                 ranking=selection.get("rankedRuleIds") or sorted(best,key=lambda k:(-best[k]["researchScore"],k not in retained,k))
                 ids=[r["id"] for r in bank]
-                renewal["parentRules"]={"A":{role:{"rank":i+1,"id":key,"label":f'R{boundary["round"]}-{ids.index(key)+1:02d}',"researchScore":best[key]["researchScore"],"checkScore":best[key].get("validationScore")} for i,(role,key) in enumerate(zip(ROLES[:2],ranking[:2]))}}
+                from core.renewal_layout import ranked_rule_counts
+                retained_count=ranked_rule_counts(current)[0]
+                renewal["parentRules"]={"A":{role:{"rank":i+1,"id":key,"label":f'R{boundary["round"]}-{ids.index(key)+1:02d}',"researchScore":best[key]["researchScore"],"checkScore":best[key].get("validationScore")} for i,(role,key) in enumerate(zip(ROLES[:retained_count],ranking[:retained_count]))}}
     if renewal and active is not None:
         # Only the real, committed renewal session supplies current progress.
         from core.renewal_layout import GROUPS,fingerprint

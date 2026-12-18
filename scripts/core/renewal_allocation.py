@@ -1,7 +1,7 @@
 """Research-only sources for variable cultivation and ranked rule evolution."""
 from .renewal_generation import model_id
 from .renewal_rule_policy import rule_id
-from .renewal_layout import ROLES,CULTIVATION_START
+from .renewal_layout import ROLES,CULTIVATION_START,ranked_rule_counts
 from .renewal_cultivation import cultivation_sources
 
 def next_sources(round_no,parents,previous_bank,boundary):
@@ -19,13 +19,15 @@ def next_sources(round_no,parents,previous_bank,boundary):
     if round_no>=CULTIVATION_START:
         cultivation=cultivation_sources(round_no,parents,boundary)
     bank={rule_id(r):r for r in previous_bank}
+    previous_count=ranked_rule_counts(round_no-1)[1]
+    next_count=ranked_rule_counts(round_no)[1]
     ranking=boundary["parentRules"].get("rankedRuleIds")
     if ranking is None:
         retained=set(boundary["parentRules"]["parentIds"].values())
         scores={}
         for row in rows:scores[row["ruleId"]]=max(scores.get(row["ruleId"],float("-inf")),row["researchScore"])
         if set(scores)!=set(bank):raise ValueError("incomplete previous rule scores")
-        ranking=sorted(scores,key=lambda k:(-scores[k],k not in retained,k))[:6]
-    if len(ranking)!=6 or len(set(ranking))!=6 or not set(ranking)<=set(bank):
+        ranking=sorted(scores,key=lambda k:(-scores[k],k not in retained,k))[:previous_count]
+    if len(ranking)!=previous_count or len(set(ranking))!=previous_count or not set(ranking)<=set(bank):
         raise ValueError("invalid verified ranked rules")
-    return cultivation,[bank[k] for k in ranking]
+    return cultivation,[bank[k] for k in ranking[:next_count]]

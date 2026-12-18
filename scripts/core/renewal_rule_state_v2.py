@@ -7,7 +7,7 @@ The operational coordinator must separately commit model/adoption/report state.
 from copy import deepcopy
 from pathlib import Path
 import re
-from .renewal_layout import ROLES, heat_for_round, fingerprint
+from .renewal_layout import ROLES, heat_for_round, fingerprint, ranked_rule_counts
 from .renewal_rule_policy import rule_id
 from .renewal_envelope import read_envelope, write_envelope
 
@@ -74,9 +74,9 @@ def advance(state, plan, result, *, allow_qualified=False):
     if rebuilt != layout or result["planDigest"] != fingerprint(plan):
         raise ValueError("plan mismatch")
     ranked=plan.get("rankedRuleIds")
-    retained_count=2 if ranked is not None else 3
+    retained_count=ranked_rule_counts(n)[0] if ranked is not None else 3
     retained = layout["ruleBank"][:retained_count]
-    if [r["id"] for r in retained] != (ranked[:2] if ranked is not None else [prior["parentIds"][r] for r in ROLES]):
+    if [r["id"] for r in retained] != (ranked[:retained_count] if ranked is not None else [prior["parentIds"][r] for r in ROLES]):
         raise ValueError("retained rule mismatch")
     old_ids = {r["id"] for r in prior["previousBank"]}
     if any(r["id"] in old_ids for r in layout["ruleBank"][retained_count:]):

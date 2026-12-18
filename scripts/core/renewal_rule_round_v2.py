@@ -5,7 +5,7 @@ from copy import deepcopy
 from functools import lru_cache
 import math
 from .renewal_generation import generate, model_id, theory_id
-from .renewal_layout import GROUPS, ROLES, RESEARCH_YEARS, heat_for_round, fingerprint, period_research_score,model_count,CULTIVATION_START,CULTIVATION_ROLES
+from .renewal_layout import GROUPS, ROLES, RESEARCH_YEARS, heat_for_round, fingerprint, period_research_score,model_count,CULTIVATION_START,CULTIVATION_ROLES,ranked_rule_counts
 from .renewal_rule_policy import canonical_rule, rule_id, sample_races, generate_bank, theory_number, select_parents
 from .renewal_worker import evaluate_model, predict_rules
 from .renewal_boundary import validate_record
@@ -41,7 +41,7 @@ def build_layout(round_no,models,bank,*,single=False):
         if not single or count>2:raise ValueError("invalid cultivation allocation")
     if [(m["group"],m["role"]) for m in models]!=expected:
         raise ValueError("unexpected model slot order")
-    rule_slots=([(g,str(i+1)) for g,n in (("maintain",2),("improve",6),("explore",4)) for i in range(n)] if ranked else
+    rule_slots=([(g,str(i+1)) for g,n in zip(("maintain","improve","explore"),ranked_rule_counts(round_no)) for i in range(n)] if ranked else
         [(g,r) for g in ("maintain","improve","deepen") for r in ROLES]+[("explore",str(i)) for i in (1,2,3)])
     if [(r["group"],r["role"]) for r in bank]!=rule_slots:
         raise ValueError("unexpected rule slot order")

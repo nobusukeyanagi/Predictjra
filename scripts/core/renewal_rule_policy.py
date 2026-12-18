@@ -8,7 +8,7 @@ from hashlib import sha256
 import math
 import random
 import statistics
-from .renewal_layout import fingerprint, ROLES, RESEARCH_YEARS, heat_for_round, period_research_score
+from .renewal_layout import fingerprint, ROLES, RESEARCH_YEARS, heat_for_round, period_research_score, ranked_rule_counts
 
 VERSION = "renewal-rule-v2"
 GROUPS = ("maintain", "improve", "deepen", "explore")
@@ -140,16 +140,17 @@ def generate_bank(round_no, parents, previous, distance, *, mutation=mutate, exp
     if set(parents) != set(ROLES):
         raise ValueError("three parent roles required")
     sources = [canonical_rule(parents[r]) for r in ROLES] if ranked is None else [canonical_rule(r) for r in ranked]
-    if len(sources)!=(3 if ranked is None else 6) or len({rule_id(r) for r in sources})!=len(sources):
+    retain_count, evolve_count, explore_count = ranked_rule_counts(round_no)
+    if len(sources)!=(3 if ranked is None else evolve_count) or len({rule_id(r) for r in sources})!=len(sources):
         raise ValueError("distinct rule sources required")
-    retained = sources if ranked is None else sources[:2]
+    retained = sources if ranked is None else sources[:retain_count]
     previous = [canonical_rule(r) for r in previous]
     prior_ids = {rule_id(r) for r in previous}
     bank = [{"group":"maintain","role":role,"rule":r,"id":rule_id(r),
              "actualGroup":"maintain","change":0.,"metThreshold":True}
-            for role,r in zip(ROLES if ranked is None else ("1","2"),retained)]
+            for role,r in zip(ROLES if ranked is None else tuple(str(i+1) for i in range(retain_count)),retained)]
     for group in (GROUPS[1:] if ranked is None else ("improve","explore")):
-        for index in range(3 if ranked is None else (6 if group=="improve" else 4)):
+        for index in range(3 if ranked is None else (evolve_count if group=="improve" else explore_count)):
             parent = sources[index] if group != "explore" else None
             role = ROLES[index] if parent is not None and ranked is None else str(index+1)
             rng = random.Random(round_no*100003 + GROUPS.index(group)*1009 + index*31)
@@ -234,11 +235,12 @@ def select_parents(bank, results, incumbent, prediction_distance, *, initial=Fal
     if ranked:
         retained={r["id"] for r in bank if r["group"]=="maintain"}
         order=sorted(rules,key=lambda k:(-metrics[k]["score"],k not in retained,k))
+        required=sum(r["group"]=="improve" for r in bank)
         distinct=[]
         for key in order:
             if all(difference(key,old)>0 for old in distinct):distinct.append(key)
-            if len(distinct)==6:break
-        if len(distinct)<6:raise ValueError("six distinct ranked rules required")
+            if len(distinct)==required:break
+        if len(distinct)<required:raise ValueError("distinct ranked rules required")
         selected=dict(zip(ROLES,distinct[:3]))
         for k in distinct[:3]:metrics[k]["selectedMetric"]=metrics[k]["score"]
         return {"parents":{r:deepcopy(rules[k]) for r,k in selected.items()},

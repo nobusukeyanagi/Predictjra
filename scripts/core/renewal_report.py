@@ -93,7 +93,8 @@ def prepare_records(plan,boundary,incumbent,baseline,proof):
         report["ruleMode"]="shared-v2"
         public_plan["ruleBank"]=deepcopy(plan["layout"]["ruleBank"])
         if "rankedRuleIds" in plan:
-            public_plan["allocation"]="3351-264" if n>=CULTIVATION_START else "3321-264"
+            from .renewal_layout import RULE_ALLOCATION_START
+            public_plan["allocation"]="3351-156" if n>=RULE_ALLOCATION_START else "3351-264" if n>=CULTIVATION_START else "3321-264"
             public_plan["candidateSlots"]={t["id"]:{"ruleGroup":t["ruleGroup"],"ruleRole":t["ruleRole"],"ruleLabel":{"maintain":"継承","improve":"進化","explore":"探索"}[t["ruleGroup"]]+t["ruleRole"],"modelRole":m["role"] if m["group"]!="explore" else None,"modelGroup":m["group"],"parentId":m["parentId"]} for m,t in ordered}
             report["allocation"]=public_plan["allocation"]
         report["parentRules"]=deepcopy(boundary["parentRules"])

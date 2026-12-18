@@ -1,6 +1,6 @@
 """Versioned v2 operational plan adapter. No production I/O or activation."""
 from copy import deepcopy
-from .renewal_layout import fingerprint, ROLES, RESEARCH_YEARS, heat_for_round,parent_slot_count
+from .renewal_layout import fingerprint, ROLES, RESEARCH_YEARS, heat_for_round,parent_slot_count,ranked_rule_counts
 from .renewal_rule_state_v2 import inputs, validate_state, advance
 from .renewal_rule_round_v2 import model_slots, actual_bank, build_layout
 from .renewal_rule_boundary_v2 import make_tasks, finalize
@@ -37,14 +37,15 @@ def validate_plan(p):
     if p["seedParents"]["parentIds"]!={r:rule_id(prior["parents"][r]) for r in ROLES}:
         raise ValueError("v2 parent identities mismatch")
     ranked=p.get("rankedRuleIds")
+    retained_count,evolved_count,_=ranked_rule_counts(n) if ranked is not None else (3,3,3)
     if ranked is not None:
-        if not single or len(ranked)!=6 or len(set(ranked))!=6 or not set(ranked)<={rule_id(r) for r in prior["previous"]}:
+        if not single or len(ranked)!=evolved_count or len(set(ranked))!=evolved_count or not set(ranked)<={rule_id(r) for r in prior["previous"]}:
             raise ValueError("invalid ranked rule sources")
-        if [r["id"] for r in layout["ruleBank"][:2]]!=ranked[:2] or [r.get("parentRuleId") for r in layout["ruleBank"][2:8]]!=ranked:
+        if [r["id"] for r in layout["ruleBank"][:retained_count]]!=ranked[:retained_count] or [r.get("parentRuleId") for r in layout["ruleBank"][retained_count:retained_count+evolved_count]]!=ranked:
             raise ValueError("ranked rule lineage mismatch")
     elif [r["id"] for r in layout["ruleBank"][:3]]!=[p["seedParents"]["parentIds"][r] for r in ROLES]:
         raise ValueError("v2 retained rules mismatch")
-    if {r["id"] for r in layout["ruleBank"][2 if ranked is not None else 3:]} & {rule_id(r) for r in prior["previous"]}:
+    if {r["id"] for r in layout["ruleBank"][retained_count:]} & {rule_id(r) for r in prior["previous"]}:
         raise ValueError("v2 previous rule repeated")
     if build_layout(n,[{k:v for k,v in m.items() if k!="theories"} for m in layout["models"]],layout["ruleBank"],single=single)!=layout:
         raise ValueError("v2 rebuilt layout mismatch")
