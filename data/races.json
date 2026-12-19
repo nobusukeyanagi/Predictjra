@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T17:24:53+09:00",
+  "updatedAt": "2026-12-19T21:12:15+09:00",
   "bet": {
     "type": "3連単2頭軸マルチ",
     "axes": 2,
@@ -40764,18 +40764,163 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
-          "winReturn": 0,
+          "winReturn": 150,
           "payout": 0,
           "winMain": 14,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                14
+              ],
+              [
+                9
+              ],
+              [
+                6
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  14
+                ],
+                "payout": 150
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  14,
+                  9,
+                  6
+                ],
+                "payout": 13300
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 40.1,
+                "popularity": 40,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 38.9,
+                "popularity": 38,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 485.1,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 237.3,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 7.0,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 14.5,
+                "popularity": 14,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 359.3,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 518.5,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 14.0,
+                "popularity": 14,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 90.5,
+                "popularity": 90,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 4.6,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 195.8,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 126.4,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 1.5,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 32.8,
+                "popularity": 32,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 223.2,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 16,
@@ -42021,7 +42166,10 @@
               "actionMains": {
                 "published-main": 14
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 1.5
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -42088,7 +42236,9 @@
               "publishedAt": "2026-12-18T05:39:34.082630+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            13300
+          ]
         },
         {
           "raceId": "202606050502",
@@ -42115,18 +42265,163 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
-          "winReturn": 0,
+          "winReturn": 270,
           "payout": 0,
           "winMain": 1,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                1
+              ],
+              [
+                9
+              ],
+              [
+                6
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  1
+                ],
+                "payout": 270
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  1,
+                  9,
+                  6
+                ],
+                "payout": 3000
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 2.7,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 145.8,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 27.1,
+                "popularity": 27,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 7.4,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 174.3,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 48.6,
+                "popularity": 48,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 395.4,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 109.4,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 1.7,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 446.6,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 14.6,
+                "popularity": 14,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 195.7,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 223.3,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 626.8,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 290.1,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 382.4,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 16,
@@ -43372,7 +43667,10 @@
               "actionMains": {
                 "published-main": 1
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 2.7
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -43439,7 +43737,9 @@
               "publishedAt": "2026-12-18T05:39:34.082705+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            3000
+          ]
         },
         {
           "raceId": "202606050503",
@@ -43466,18 +43766,156 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 15,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                2
+              ],
+              [
+                8
+              ],
+              [
+                7
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  2
+                ],
+                "payout": 440
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  2,
+                  8,
+                  7
+                ],
+                "payout": 396820
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 158.7,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 4.4,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 28.7,
+                "popularity": 28,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 714.4,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 141.0,
+                "popularity": 0,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 5.4,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 685.3,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 2.6,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 61.6,
+                "popularity": 61,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 17.8,
+                "popularity": 17,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 44.5,
+                "popularity": 44,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 7.6,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 278.1,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 5.6,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 80.6,
+                "popularity": 80,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 16,
@@ -44723,7 +45161,10 @@
               "actionMains": {
                 "published-main": 15
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -44790,7 +45231,9 @@
               "publishedAt": "2026-12-18T05:39:34.082767+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            396820
+          ]
         },
         {
           "raceId": "202606050504",
@@ -44800,18 +45243,163 @@
           "danger": [],
           "predictionDisabled": true,
           "predictionDisabledReason": "新馬戦",
-          "status": "pending",
+          "status": "result-only",
           "stake": 0,
           "winStake": 0,
           "winReturn": 0,
           "payout": 0,
           "winMain": null,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                4
+              ],
+              [
+                6
+              ],
+              [
+                14
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  4
+                ],
+                "payout": 1210
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  4,
+                  6,
+                  14
+                ],
+                "payout": 1868390
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 16.2,
+                "popularity": 16,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 107.5,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 241.1,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 12.1,
+                "popularity": 12,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 5.4,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 127.7,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 1.9,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 22.3,
+                "popularity": 22,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 10.3,
+                "popularity": 10,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 423.4,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 205.8,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 21.9,
+                "popularity": 21,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 40.8,
+                "popularity": 40,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 72.4,
+                "popularity": 72,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 19.3,
+                "popularity": 19,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 8.6,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceGrade": "新",
           "raceName": "新馬",
@@ -46036,7 +46624,9 @@
             },
             "historicalOddsAttached": 0
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            1868390
+          ]
         },
         {
           "raceId": "202606050505",
@@ -46046,18 +46636,156 @@
           "danger": [],
           "predictionDisabled": true,
           "predictionDisabledReason": "新馬戦",
-          "status": "pending",
+          "status": "result-only",
           "stake": 0,
           "winStake": 0,
           "winReturn": 0,
           "payout": 0,
           "winMain": null,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                13
+              ],
+              [
+                10
+              ],
+              [
+                3
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  13
+                ],
+                "payout": 260
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  13,
+                  10,
+                  3
+                ],
+                "payout": 11310
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 136.5,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 8.7,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 63.1,
+                "popularity": 63,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 33.3,
+                "popularity": 33,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 111.8,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 124.7,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 20.4,
+                "popularity": 20,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 65.8,
+                "popularity": 65,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 28.1,
+                "popularity": 28,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 2.1,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 226.5,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 14.2,
+                "popularity": 14,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 2.6,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 32.0,
+                "popularity": 32,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 54.7,
+                "popularity": 54,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceGrade": "新",
           "raceName": "新馬",
@@ -47208,7 +47936,9 @@
             },
             "historicalOddsAttached": 0
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            11310
+          ]
         },
         {
           "raceId": "202606050506",
@@ -47218,18 +47948,163 @@
           "danger": [],
           "predictionDisabled": true,
           "predictionDisabledReason": "新馬戦",
-          "status": "pending",
+          "status": "result-only",
           "stake": 0,
           "winStake": 0,
           "winReturn": 0,
           "payout": 0,
           "winMain": null,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                12
+              ],
+              [
+                7
+              ],
+              [
+                1
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  12
+                ],
+                "payout": 350
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  12,
+                  7,
+                  1
+                ],
+                "payout": 262820
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 195.6,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 151.4,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 277.6,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 2.5,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 186.3,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 23.2,
+                "popularity": 23,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 10.8,
+                "popularity": 10,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 31.8,
+                "popularity": 31,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 20.1,
+                "popularity": 20,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 48.2,
+                "popularity": 48,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 29.9,
+                "popularity": 29,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 3.5,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 44.2,
+                "popularity": 44,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 331.9,
+                "popularity": 9,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 21.9,
+                "popularity": 21,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 4.7,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceGrade": "新",
           "raceName": "新馬",
@@ -48454,7 +49329,9 @@
             },
             "historicalOddsAttached": 0
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            262820
+          ]
         },
         {
           "raceId": "202606050507",
@@ -48481,18 +49358,163 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 15,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                5
+              ],
+              [
+                8
+              ],
+              [
+                15
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  5
+                ],
+                "payout": 160
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  5,
+                  8,
+                  15
+                ],
+                "payout": 5820
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 158.1,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 165.2,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 45.5,
+                "popularity": 45,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 402.2,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 1.6,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 5.6,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 344.6,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 3.8,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 64.7,
+                "popularity": 64,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 120.6,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 25.2,
+                "popularity": 25,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 63.5,
+                "popularity": 63,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 320.0,
+                "popularity": 0,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 26.5,
+                "popularity": 26,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 50.3,
+                "popularity": 50,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 34.5,
+                "popularity": 34,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 16,
@@ -49738,7 +50760,10 @@
               "actionMains": {
                 "published-main": 15
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -49805,7 +50830,9 @@
               "publishedAt": "2026-12-18T05:39:34.082943+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            5820
+          ]
         },
         {
           "raceId": "202606050508",
@@ -49832,18 +50859,163 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 7,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                13
+              ],
+              [
+                2
+              ],
+              [
+                16
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  13
+                ],
+                "payout": 570
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  13,
+                  2,
+                  16
+                ],
+                "payout": 66090
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 47.7,
+                "popularity": 47,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 25.8,
+                "popularity": 25,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 17.4,
+                "popularity": 17,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 45.7,
+                "popularity": 45,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 172.8,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 2.5,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 5.3,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 296.3,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 20.6,
+                "popularity": 20,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 120.5,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 56.7,
+                "popularity": 56,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 55.3,
+                "popularity": 55,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 5.7,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 349.7,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 13.9,
+                "popularity": 13,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 5.4,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 16,
@@ -51089,7 +52261,10 @@
               "actionMains": {
                 "published-main": 7
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -51156,7 +52331,9 @@
               "publishedAt": "2026-12-18T05:39:34.082980+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            66090
+          ]
         },
         {
           "raceId": "202606050509",
@@ -51180,18 +52357,107 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 1200,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 3,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                5
+              ],
+              [
+                1
+              ],
+              [
+                7
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  5
+                ],
+                "payout": 370
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  5,
+                  1,
+                  7
+                ],
+                "payout": 57810
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 34.2,
+                "popularity": 34,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 180.1,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 19.0,
+                "popularity": 19,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 1.5,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 3.7,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 13.7,
+                "popularity": 13,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 8.8,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 18.5,
+                "popularity": 18,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 8,
@@ -51842,7 +53108,10 @@
               "actionMains": {
                 "published-main": 3
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -51900,7 +53169,9 @@
               "publishedAt": "2026-12-18T05:39:34.083016+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            57810
+          ]
         },
         {
           "raceId": "202606050510",
@@ -51925,18 +53196,114 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 1800,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 1,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                7
+              ],
+              [
+                1
+              ],
+              [
+                9
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  7
+                ],
+                "payout": 190
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  7,
+                  1,
+                  9
+                ],
+                "payout": 1460
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 2.6,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 49.5,
+                "popularity": 49,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 60.8,
+                "popularity": 60,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 14.0,
+                "popularity": 14,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 14.7,
+                "popularity": 14,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 26.3,
+                "popularity": 26,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 1.9,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 83.1,
+                "popularity": 83,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 8.3,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 9,
@@ -52662,7 +54029,10 @@
               "actionMains": {
                 "published-main": 1
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -52723,7 +54093,9 @@
               "publishedAt": "2026-12-18T05:39:34.083049+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            1460
+          ]
         },
         {
           "raceId": "202606050511",
@@ -52750,18 +54122,163 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 3,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                12
+              ],
+              [
+                15
+              ],
+              [
+                2
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  12
+                ],
+                "payout": 190
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  12,
+                  15,
+                  2
+                ],
+                "payout": 51990
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 14.4,
+                "popularity": 14,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 5.3,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 66.7,
+                "popularity": 66,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 13.0,
+                "popularity": 13,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 76.7,
+                "popularity": 76,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 60.6,
+                "popularity": 60,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 155.2,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 40.6,
+                "popularity": 40,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 53.5,
+                "popularity": 53,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 31.1,
+                "popularity": 31,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 32.4,
+                "popularity": 32,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 1.9,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 20.5,
+                "popularity": 20,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 11.5,
+                "popularity": 11,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 49.8,
+                "popularity": 49,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 11.7,
+                "popularity": 11,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 16,
@@ -54007,7 +55524,10 @@
               "actionMains": {
                 "published-main": 3
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -54074,7 +55594,9 @@
               "publishedAt": "2026-12-18T05:39:34.083084+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            51990
+          ]
         },
         {
           "raceId": "202606050512",
@@ -54101,18 +55623,163 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 7,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                3
+              ],
+              [
+                7
+              ],
+              [
+                10
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  3
+                ],
+                "payout": 180
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  3,
+                  7,
+                  10
+                ],
+                "payout": 9660
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 28.0,
+                "popularity": 28,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 245.9,
+                "popularity": 9,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 1.8,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 652.7,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 16.3,
+                "popularity": 16,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 73.8,
+                "popularity": 73,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 3.5,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 188.2,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 37.3,
+                "popularity": 37,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 280.0,
+                "popularity": 0,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 48.8,
+                "popularity": 48,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 101.1,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 8.6,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 462.7,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 34.4,
+                "popularity": 34,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 9.7,
+                "popularity": 9,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 16,
@@ -55358,7 +57025,10 @@
               "actionMains": {
                 "published-main": 7
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -55425,7 +57095,9 @@
               "publishedAt": "2026-12-18T05:39:34.083120+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            9660
+          ]
         },
         {
           "raceId": "202607040501",
@@ -55452,18 +57124,163 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 14,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                13
+              ],
+              [
+                12
+              ],
+              [
+                4
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  13
+                ],
+                "payout": 2740
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  13,
+                  12,
+                  4
+                ],
+                "payout": 46790
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 48.4,
+                "popularity": 48,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 4.0,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 21.6,
+                "popularity": 21,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 10.3,
+                "popularity": 10,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 27.4,
+                "popularity": 27,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 29.1,
+                "popularity": 29,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 79.0,
+                "popularity": 79,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 451.5,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 244.7,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 206.3,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 38.3,
+                "popularity": 38,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 2.3,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 27.4,
+                "popularity": 27,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 5.1,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 18.0,
+                "popularity": 18,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 71.7,
+                "popularity": 71,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 16,
@@ -56709,7 +58526,10 @@
               "actionMains": {
                 "published-main": 14
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -56776,7 +58596,9 @@
               "publishedAt": "2026-12-18T05:39:34.083158+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            46790
+          ]
         },
         {
           "raceId": "202607040502",
@@ -56803,18 +58625,163 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 6,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                2
+              ],
+              [
+                9
+              ],
+              [
+                4
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  2
+                ],
+                "payout": 860
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  2,
+                  9,
+                  4
+                ],
+                "payout": 14920
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 48.5,
+                "popularity": 48,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 8.6,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 364.8,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 9.7,
+                "popularity": 9,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 130.3,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 15.3,
+                "popularity": 15,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 57.8,
+                "popularity": 57,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 64.1,
+                "popularity": 64,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 2.5,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 5.6,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 271.2,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 11.9,
+                "popularity": 11,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 389.5,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 4.4,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 110.0,
+                "popularity": 0,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 188.3,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 16,
@@ -58060,7 +60027,10 @@
               "actionMains": {
                 "published-main": 6
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -58127,7 +60097,9 @@
               "publishedAt": "2026-12-18T05:39:34.083196+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            14920
+          ]
         },
         {
           "raceId": "202607040503",
@@ -58154,18 +60126,163 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 5,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                12
+              ],
+              [
+                13
+              ],
+              [
+                15
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  12
+                ],
+                "payout": 450
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  12,
+                  13,
+                  15
+                ],
+                "payout": 107810
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 22.8,
+                "popularity": 22,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 12.1,
+                "popularity": 12,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 88.9,
+                "popularity": 88,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 49.0,
+                "popularity": 49,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 105.6,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 4.9,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 13.1,
+                "popularity": 13,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 4.5,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 34.2,
+                "popularity": 34,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 8.2,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 26.3,
+                "popularity": 26,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 4.5,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 17.7,
+                "popularity": 17,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 16.6,
+                "popularity": 16,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 28.5,
+                "popularity": 28,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 42.6,
+                "popularity": 42,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 16,
@@ -59411,7 +61528,10 @@
               "actionMains": {
                 "published-main": 5
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -59478,7 +61598,9 @@
               "publishedAt": "2026-12-18T05:39:34.083232+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            107810
+          ]
         },
         {
           "raceId": "202607040504",
@@ -59505,18 +61627,163 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 13,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                10
+              ],
+              [
+                1
+              ],
+              [
+                14
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  10
+                ],
+                "payout": 400
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  10,
+                  1,
+                  14
+                ],
+                "payout": 98430
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 13.4,
+                "popularity": 13,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 9.0,
+                "popularity": 9,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 55.2,
+                "popularity": 55,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 101.1,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 22.7,
+                "popularity": 22,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 3.2,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 29.2,
+                "popularity": 29,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 17.5,
+                "popularity": 17,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 25.1,
+                "popularity": 25,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 4.0,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 6.9,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 35.7,
+                "popularity": 35,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 76.9,
+                "popularity": 76,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 28.8,
+                "popularity": 28,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 12.0,
+                "popularity": 12,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 128.3,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 16,
@@ -60762,7 +63029,10 @@
               "actionMains": {
                 "published-main": 13
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -60829,7 +63099,9 @@
               "publishedAt": "2026-12-18T05:39:34.083268+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            98430
+          ]
         },
         {
           "raceId": "202607040505",
@@ -60839,18 +63111,156 @@
           "danger": [],
           "predictionDisabled": true,
           "predictionDisabledReason": "新馬戦",
-          "status": "pending",
+          "status": "result-only",
           "stake": 0,
           "winStake": 0,
           "winReturn": 0,
           "payout": 0,
           "winMain": null,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                7
+              ],
+              [
+                5
+              ],
+              [
+                1
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  7
+                ],
+                "payout": 120
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  7,
+                  5,
+                  1
+                ],
+                "payout": 3770
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 33.5,
+                "popularity": 33,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 220.6,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 163.1,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 54.4,
+                "popularity": 54,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 7.1,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 9.9,
+                "popularity": 9,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 1.2,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 196.5,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 50.3,
+                "popularity": 50,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 161.3,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 101.0,
+                "popularity": 0,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 136.3,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 10.0,
+                "popularity": 10,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 62.6,
+                "popularity": 62,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 135.0,
+                "popularity": 0,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceGrade": "新",
           "raceName": "新馬",
@@ -62075,7 +64485,9 @@
             },
             "historicalOddsAttached": 0
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            3770
+          ]
         },
         {
           "raceId": "202607040506",
@@ -62102,18 +64514,177 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 2,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                3
+              ],
+              [
+                2
+              ],
+              [
+                7
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  3
+                ],
+                "payout": 630
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  3,
+                  2,
+                  7
+                ],
+                "payout": 30550
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 24.7,
+                "popularity": 24,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 8.4,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 6.3,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 82.1,
+                "popularity": 82,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 573.7,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 7.4,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 12.1,
+                "popularity": 12,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 289.9,
+                "popularity": 9,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 16.5,
+                "popularity": 16,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 269.6,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 2.9,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 140.9,
+                "popularity": 9,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 249.8,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 568.1,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 5.9,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 92.8,
+                "popularity": 92,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 17,
+                "odds": 11.0,
+                "popularity": 11,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 18,
+                "odds": 104.5,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 18,
@@ -63507,7 +66078,10 @@
               "actionMains": {
                 "published-main": 2
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -63574,7 +66148,9 @@
               "publishedAt": "2026-12-18T05:39:34.083345+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            30550
+          ]
         },
         {
           "raceId": "202607040507",
@@ -63601,18 +66177,163 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 2,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                6
+              ],
+              [
+                12
+              ],
+              [
+                3
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  6
+                ],
+                "payout": 950
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  6,
+                  12,
+                  3
+                ],
+                "payout": 58350
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 65.2,
+                "popularity": 65,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 11.4,
+                "popularity": 11,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 9.3,
+                "popularity": 9,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 17.5,
+                "popularity": 17,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 7.9,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 9.5,
+                "popularity": 9,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 3.5,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 36.3,
+                "popularity": 36,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 35.2,
+                "popularity": 35,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 4.3,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 62.9,
+                "popularity": 62,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 7.2,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 175.7,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 292.1,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 66.2,
+                "popularity": 66,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 93.4,
+                "popularity": 93,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 16,
@@ -64858,7 +67579,10 @@
               "actionMains": {
                 "published-main": 2
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -64925,7 +67649,9 @@
               "publishedAt": "2026-12-18T05:39:34.083382+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            58350
+          ]
         },
         {
           "raceId": "202607040508",
@@ -64952,18 +67678,163 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 10,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                1
+              ],
+              [
+                4
+              ],
+              [
+                9
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  1
+                ],
+                "payout": 2840
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  1,
+                  4,
+                  9
+                ],
+                "payout": 32080
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 28.4,
+                "popularity": 28,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 92.3,
+                "popularity": 92,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 15.0,
+                "popularity": 15,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 2.9,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 53.0,
+                "popularity": 53,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 330.8,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 20.0,
+                "popularity": 20,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 227.1,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 3.7,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 49.8,
+                "popularity": 49,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 7.6,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 7.8,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 14.6,
+                "popularity": 14,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 14.8,
+                "popularity": 14,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 82.1,
+                "popularity": 82,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 37.1,
+                "popularity": 37,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 16,
@@ -66209,7 +69080,10 @@
               "actionMains": {
                 "published-main": 10
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -66276,7 +69150,9 @@
               "publishedAt": "2026-12-18T05:39:34.083419+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            32080
+          ]
         },
         {
           "raceId": "202607040509",
@@ -66302,18 +69178,128 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 2400,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 9,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                11
+              ],
+              [
+                7
+              ],
+              [
+                1
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  11
+                ],
+                "payout": 240
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  11,
+                  7,
+                  1
+                ],
+                "payout": 7490
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 21.0,
+                "popularity": 21,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 50.9,
+                "popularity": 50,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 48.0,
+                "popularity": 48,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 10.5,
+                "popularity": 10,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 3.8,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 51.9,
+                "popularity": 51,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 4.5,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 230.2,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 6.3,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 445.7,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 2.4,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 11,
@@ -67188,7 +70174,10 @@
               "actionMains": {
                 "published-main": 9
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -67252,7 +70241,9 @@
               "publishedAt": "2026-12-18T05:39:34.083474+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            7490
+          ]
         },
         {
           "raceId": "202607040510",
@@ -67279,18 +70270,163 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
-          "winReturn": 0,
+          "winReturn": 390,
           "payout": 0,
           "winMain": 5,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                5
+              ],
+              [
+                16
+              ],
+              [
+                1
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  5
+                ],
+                "payout": 390
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  5,
+                  16,
+                  1
+                ],
+                "payout": 26810
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 36.1,
+                "popularity": 36,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 215.0,
+                "popularity": 0,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 109.3,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 165.2,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 3.9,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 30.2,
+                "popularity": 30,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 11.7,
+                "popularity": 11,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 243.0,
+                "popularity": 0,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 8.7,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 24.3,
+                "popularity": 24,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 82.1,
+                "popularity": 82,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 12.7,
+                "popularity": 12,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 24.5,
+                "popularity": 24,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 9.2,
+                "popularity": 9,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 10.3,
+                "popularity": 10,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 2.9,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 16,
@@ -68536,7 +71672,10 @@
               "actionMains": {
                 "published-main": 5
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 3.9
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -68603,7 +71742,9 @@
               "publishedAt": "2026-12-18T05:39:34.083659+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            26810
+          ]
         },
         {
           "raceId": "202607040511",
@@ -68629,18 +71770,135 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 2400,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 8,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                2
+              ],
+              [
+                1
+              ],
+              [
+                5
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  2
+                ],
+                "payout": 2190
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  2,
+                  1,
+                  5
+                ],
+                "payout": 179930
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 4.7,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 21.9,
+                "popularity": 21,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 13.9,
+                "popularity": 13,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 59.3,
+                "popularity": 59,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 15.9,
+                "popularity": 15,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 2.2,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 11.7,
+                "popularity": 11,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 14.0,
+                "popularity": 14,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 21.5,
+                "popularity": 21,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 6.5,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 55.2,
+                "popularity": 55,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 52.6,
+                "popularity": 52,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 12,
@@ -69589,7 +72847,10 @@
               "actionMains": {
                 "published-main": 8
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -69653,7 +72914,9 @@
               "publishedAt": "2026-12-18T05:39:34.083728+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            179930
+          ]
         },
         {
           "raceId": "202607040512",
@@ -69680,18 +72943,177 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 1,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                14
+              ],
+              [
+                11
+              ],
+              [
+                7
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  14
+                ],
+                "payout": 480
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  14,
+                  11,
+                  7
+                ],
+                "payout": 29780
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 136.4,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 11.0,
+                "popularity": 11,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 54.5,
+                "popularity": 54,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 5.3,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 544.7,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 32.7,
+                "popularity": 32,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 11.2,
+                "popularity": 11,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 10.8,
+                "popularity": 10,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 68.9,
+                "popularity": 68,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 16.5,
+                "popularity": 16,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 4.8,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 21.3,
+                "popularity": 21,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 103.6,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 4.8,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 104.1,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 25.0,
+                "popularity": 25,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 17,
+                "odds": 145.5,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 18,
+                "odds": 7.4,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 18,
@@ -71085,7 +74507,10 @@
               "actionMains": {
                 "published-main": 1
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -71152,7 +74577,9 @@
               "publishedAt": "2026-12-18T05:39:34.083794+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            29780
+          ]
         },
         {
           "raceId": "202609050501",
@@ -71179,18 +74606,163 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 4,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                12
+              ],
+              [
+                4
+              ],
+              [
+                14
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  12
+                ],
+                "payout": 500
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  12,
+                  4,
+                  14
+                ],
+                "payout": 6760
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 4.3,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 339.8,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 664.6,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 1.9,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 27.7,
+                "popularity": 27,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 14.4,
+                "popularity": 14,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 71.5,
+                "popularity": 71,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 350.8,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 103.4,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 92.5,
+                "popularity": 92,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 273.0,
+                "popularity": 0,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 5.0,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 135.0,
+                "popularity": 0,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 27.5,
+                "popularity": 27,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 122.4,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 8.9,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 16,
@@ -72436,7 +76008,10 @@
               "actionMains": {
                 "published-main": 4
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -72503,7 +76078,9 @@
               "publishedAt": "2026-12-18T05:39:34.083864+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            6760
+          ]
         },
         {
           "raceId": "202609050502",
@@ -72530,18 +76107,163 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 6,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                15
+              ],
+              [
+                3
+              ],
+              [
+                5
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  15
+                ],
+                "payout": 1380
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  15,
+                  3,
+                  5
+                ],
+                "payout": 687470
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 139.0,
+                "popularity": 0,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 96.6,
+                "popularity": 96,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 13.3,
+                "popularity": 13,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 12.8,
+                "popularity": 12,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 71.8,
+                "popularity": 71,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 11.4,
+                "popularity": 11,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 305.2,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 5.4,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 5.9,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 24.0,
+                "popularity": 24,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 56.9,
+                "popularity": 56,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 54.8,
+                "popularity": 54,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 3.8,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 5.1,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 13.8,
+                "popularity": 13,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 48.1,
+                "popularity": 48,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 16,
@@ -73787,7 +77509,10 @@
               "actionMains": {
                 "published-main": 6
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -73854,7 +77579,9 @@
               "publishedAt": "2026-12-18T05:39:34.083935+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            687470
+          ]
         },
         {
           "raceId": "202609050503",
@@ -73881,18 +77608,156 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 4,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                14
+              ],
+              [
+                5
+              ],
+              [
+                1
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  14
+                ],
+                "payout": 220
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  14,
+                  5,
+                  1
+                ],
+                "payout": 12600
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 3.6,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 106.5,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 37.3,
+                "popularity": 37,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 5.8,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 19.1,
+                "popularity": 19,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 158.9,
+                "popularity": 9,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 176.5,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 7.9,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 232.8,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 38.8,
+                "popularity": 38,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 43.3,
+                "popularity": 43,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 47.0,
+                "popularity": 47,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 19.6,
+                "popularity": 19,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 2.2,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 344.4,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 15,
@@ -75064,7 +78929,10 @@
               "actionMains": {
                 "published-main": 4
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -75131,7 +78999,9 @@
               "publishedAt": "2026-12-18T05:39:34.084005+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            12600
+          ]
         },
         {
           "raceId": "202609050504",
@@ -75158,18 +79028,149 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 5,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                4
+              ],
+              [
+                3
+              ],
+              [
+                12
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  4
+                ],
+                "payout": 630
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  4,
+                  3,
+                  12
+                ],
+                "payout": 23390
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 38.7,
+                "popularity": 38,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 89.9,
+                "popularity": 89,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 3.0,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 6.3,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 149.6,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 51.9,
+                "popularity": 51,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 12.6,
+                "popularity": 12,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 7.5,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 10.8,
+                "popularity": 10,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 157.8,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 25.8,
+                "popularity": 25,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 9.3,
+                "popularity": 9,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 4.2,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 62.0,
+                "popularity": 62,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 14,
@@ -76267,7 +80268,10 @@
               "actionMains": {
                 "published-main": 5
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -76334,7 +80338,9 @@
               "publishedAt": "2026-12-18T05:39:34.084074+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            23390
+          ]
         },
         {
           "raceId": "202609050505",
@@ -76344,18 +80350,149 @@
           "danger": [],
           "predictionDisabled": true,
           "predictionDisabledReason": "新馬戦",
-          "status": "pending",
+          "status": "result-only",
           "stake": 0,
           "winStake": 0,
           "winReturn": 0,
           "payout": 0,
           "winMain": null,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                9
+              ],
+              [
+                14
+              ],
+              [
+                6
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  9
+                ],
+                "payout": 1500
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  9,
+                  14,
+                  6
+                ],
+                "payout": 98380
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 18.3,
+                "popularity": 18,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 164.2,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 6.2,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 142.9,
+                "popularity": 9,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 5.5,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 5.5,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 123.7,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 82.8,
+                "popularity": 82,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 15.0,
+                "popularity": 15,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 24.8,
+                "popularity": 24,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 3.2,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 40.3,
+                "popularity": 40,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 8.5,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 11.1,
+                "popularity": 11,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceGrade": "新",
           "raceName": "新馬",
@@ -77432,7 +81569,9 @@
             },
             "historicalOddsAttached": 0
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            98380
+          ]
         },
         {
           "raceId": "202609050506",
@@ -77442,18 +81581,135 @@
           "danger": [],
           "predictionDisabled": true,
           "predictionDisabledReason": "新馬戦",
-          "status": "pending",
+          "status": "result-only",
           "stake": 0,
           "winStake": 0,
           "winReturn": 0,
           "payout": 0,
           "winMain": null,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                9
+              ],
+              [
+                1
+              ],
+              [
+                2
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  9
+                ],
+                "payout": 1310
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  9,
+                  1,
+                  2
+                ],
+                "payout": 12220
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 1.5,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 7.2,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 111.3,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 20.7,
+                "popularity": 20,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 52.7,
+                "popularity": 52,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 28.7,
+                "popularity": 28,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 5.0,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 19.8,
+                "popularity": 19,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 13.1,
+                "popularity": 13,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 93.4,
+                "popularity": 93,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 112.0,
+                "popularity": 0,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 46.8,
+                "popularity": 46,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceGrade": "新",
           "raceName": "新馬",
@@ -78382,7 +82638,9 @@
             },
             "historicalOddsAttached": 0
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            12220
+          ]
         },
         {
           "raceId": "202609050507",
@@ -78409,18 +82667,177 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 17,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                15
+              ],
+              [
+                6
+              ],
+              [
+                14
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  15
+                ],
+                "payout": 690
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  15,
+                  6,
+                  14
+                ],
+                "payout": 12610
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 66.5,
+                "popularity": 66,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 61.5,
+                "popularity": 61,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 43.9,
+                "popularity": 43,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 548.2,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 428.9,
+                "popularity": 9,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 3.6,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 280.1,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 18.2,
+                "popularity": 18,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 362.2,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 45.2,
+                "popularity": 45,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 4.6,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 20.3,
+                "popularity": 20,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 58.0,
+                "popularity": 58,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 3.8,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 6.9,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 85.1,
+                "popularity": 85,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 17,
+                "odds": 7.4,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 18,
+                "odds": 456.3,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 18,
@@ -79814,7 +84231,10 @@
               "actionMains": {
                 "published-main": 17
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -79881,7 +84301,9 @@
               "publishedAt": "2026-12-18T05:39:34.084271+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            12610
+          ]
         },
         {
           "raceId": "202609050508",
@@ -79906,18 +84328,121 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 1800,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 10,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                5
+              ],
+              [
+                9
+              ],
+              [
+                4
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  5
+                ],
+                "payout": 320
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  5,
+                  9,
+                  4
+                ],
+                "payout": 9310
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 4.5,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 177.1,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 110.8,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 5.3,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 3.2,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 213.0,
+                "popularity": 0,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 7.6,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 21.0,
+                "popularity": 21,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 4.7,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 7.7,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 10,
@@ -80717,7 +85242,10 @@
               "actionMains": {
                 "published-main": 10
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -80778,7 +85306,9 @@
               "publishedAt": "2026-12-18T05:39:34.084336+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            9310
+          ]
         },
         {
           "raceId": "202609050509",
@@ -80804,18 +85334,135 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 2400,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 1,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                8
+              ],
+              [
+                12
+              ],
+              [
+                7
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  8
+                ],
+                "payout": 370
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  8,
+                  12,
+                  7
+                ],
+                "payout": 28840
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 4.4,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 156.0,
+                "popularity": 0,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 59.3,
+                "popularity": 59,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 10.1,
+                "popularity": 10,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 8.6,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 14.9,
+                "popularity": 14,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 26.4,
+                "popularity": 26,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 3.7,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 12.9,
+                "popularity": 12,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 9.6,
+                "popularity": 9,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 7.6,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 10.0,
+                "popularity": 10,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 12,
@@ -81764,7 +86411,10 @@
               "actionMains": {
                 "published-main": 1
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -81828,7 +86478,9 @@
               "publishedAt": "2026-12-18T05:39:34.084398+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            28840
+          ]
         },
         {
           "raceId": "202609050510",
@@ -81853,18 +86505,114 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 1800,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 8,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                1
+              ],
+              [
+                3
+              ],
+              [
+                2
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  1
+                ],
+                "payout": 530
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  1,
+                  3,
+                  2
+                ],
+                "payout": 17920
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 5.3,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 26.9,
+                "popularity": 26,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 3.3,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 35.5,
+                "popularity": 35,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 168.8,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 150.6,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 1.7,
+                "popularity": 1,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 102.4,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 8.2,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 9,
@@ -82590,7 +87338,10 @@
               "actionMains": {
                 "published-main": 8
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -82651,7 +87402,9 @@
               "publishedAt": "2026-12-18T05:39:34.084458+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            17920
+          ]
         },
         {
           "raceId": "202609050511",
@@ -82678,18 +87431,163 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 9,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                5
+              ],
+              [
+                16
+              ],
+              [
+                8
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  5
+                ],
+                "payout": 250
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  5,
+                  16,
+                  8
+                ],
+                "payout": 74150
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 8.3,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 48.5,
+                "popularity": 48,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 14.9,
+                "popularity": 14,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 209.3,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 2.5,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 22.4,
+                "popularity": 22,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 28.0,
+                "popularity": 28,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 10.3,
+                "popularity": 10,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 27.6,
+                "popularity": 27,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 35.2,
+                "popularity": 35,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 53.3,
+                "popularity": 53,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 4.2,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 14.9,
+                "popularity": 14,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 19.9,
+                "popularity": 19,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 77.0,
+                "popularity": 77,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 39.7,
+                "popularity": 39,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 16,
@@ -83935,7 +88833,10 @@
               "actionMains": {
                 "published-main": 9
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -84002,7 +88903,9 @@
               "publishedAt": "2026-12-18T05:39:34.084538+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            74150
+          ]
         },
         {
           "raceId": "202609050512",
@@ -84029,18 +88932,163 @@
           ],
           "predictionDisabled": false,
           "predictionDisabledReason": "",
-          "status": "pending",
+          "status": "miss",
           "stake": 3000,
           "winStake": 100,
           "winReturn": 0,
           "payout": 0,
           "winMain": 15,
-          "result": null,
+          "result": {
+            "places": [
+              [
+                3
+              ],
+              [
+                2
+              ],
+              [
+                6
+              ]
+            ],
+            "winPayouts": [
+              {
+                "horses": [
+                  3
+                ],
+                "payout": 560
+              }
+            ],
+            "trifectas": [
+              {
+                "horses": [
+                  3,
+                  2,
+                  6
+                ],
+                "payout": 25450
+              }
+            ],
+            "runnerMarket": [
+              {
+                "horse": 1,
+                "odds": 18.5,
+                "popularity": 18,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 2,
+                "odds": 6.0,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 3,
+                "odds": 5.6,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 4,
+                "odds": 10.3,
+                "popularity": 10,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 5,
+                "odds": 112.5,
+                "popularity": 5,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 6,
+                "odds": 7.4,
+                "popularity": 7,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 7,
+                "odds": 43.4,
+                "popularity": 43,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 8,
+                "odds": 72.7,
+                "popularity": 72,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 9,
+                "odds": 178.4,
+                "popularity": 4,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 10,
+                "odds": 8.1,
+                "popularity": 8,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 11,
+                "odds": 131.3,
+                "popularity": 3,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 12,
+                "odds": 47.6,
+                "popularity": 47,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 13,
+                "odds": 2.7,
+                "popularity": 2,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 14,
+                "odds": 21.7,
+                "popularity": 21,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 15,
+                "odds": 176.6,
+                "popularity": 6,
+                "surface": "",
+                "distance": null
+              },
+              {
+                "horse": 16,
+                "odds": 83.6,
+                "popularity": 83,
+                "surface": "",
+                "distance": null
+              }
+            ]
+          },
           "dataSources": {
             "discovery": "jra-calendar+netkeiba",
             "entries": "sportsnavi",
             "frames": "jra-deterministic",
-            "indexDetail": "netkeiba-past5"
+            "indexDetail": "netkeiba-past5",
+            "result": "sportsnavi"
           },
           "raceName": "",
           "horseCount": 16,
@@ -85286,7 +90334,10 @@
               "actionMains": {
                 "published-main": 15
               },
-              "modelMode": "promoted-theory"
+              "modelMode": "promoted-theory",
+              "actionReturns": {
+                "published-main": 0.0
+              }
             },
             "unifiedMain": {
               "version": "unified-d3-main-v1",
@@ -85353,7 +90404,9 @@
               "publishedAt": "2026-12-18T05:39:34.084607+00:00"
             }
           },
-          "trifectaPayouts": []
+          "trifectaPayouts": [
+            25450
+          ]
         }
       ],
       "scheduleVerified": true
